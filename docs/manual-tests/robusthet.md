@@ -829,3 +829,55 @@ stable countdown and retries only on request”.
 
 - En nedräkning visar när ett nytt försök är möjligt. Exporten startar först
   på din begäran, nedladdningen fungerar och fokus återgår till Exportera.
+
+<a id="obs-01"></a>
+
+### OBS-01: Följ en kravunderlagsrapport i Grafana
+
+**Syfte:** Kontrollera att rapportens kapacitetsdata når Grafana även när
+applikationens JSON-logg stängs av.
+
+**Användare:** Ada.
+
+**Förutsättningar:** Använd ett kravunderlag i Upphandling med minst ett krav.
+
+**Separat förberedelse:** Starta Grafana enligt
+[utvecklarguiden](../development/devcontainer-developer-workflow.md#local-capacity-dashboard)
+och starta applikationen med `npm run dev`.
+
+**Kräver mänsklig observation:** Jämför rapportens mätvärden, loggpost och
+spår i Grafana med applikationens terminal vid båda körningarna.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "external-client",
+    "observation": "Jämför rapportens mätvärden, loggpost och spår i Grafana med applikationens terminal vid båda körningarna."
+  },
+  "reference": "Använd ett kravunderlag i Upphandling med minst ett krav.",
+  "outcomes": [
+    "Grafana visar rapportens kapacitetsdata vid båda körningarna. Terminalen visar JSON för rapportens kapacitetshändelse endast vid första körningen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Logga in som Ada, öppna kravunderlaget och välj **Kravbilaga för
+   upphandling** i rapportmenyn. Anteckna klockslaget.
+2. Öppna `http://localhost:3300` och välj **Kravhantering Capacity
+   Observability**. Välj ett tidsintervall som omfattar rapporten och leta
+   upp operationens varaktighet, loggpost och spår. Jämför med JSON-raden
+   för samma händelse i terminalen.
+3. Starta om appen med `CAPACITY_JSON_LOGS_ENABLED=false npm run dev`.
+   Hämta rapporten igen och upprepa jämförelsen för det nya klockslaget.
+4. Starta om appen med `npm run dev` för att återställa JSON-loggningen.
+
+**Förväntat resultat:**
+
+- Grafana visar rapportens kapacitetsdata vid båda körningarna. Terminalen
+  visar JSON för rapportens kapacitetshändelse endast vid första körningen.

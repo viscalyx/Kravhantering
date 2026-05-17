@@ -1332,6 +1332,7 @@
     "ztna",
     "pointerup",
     "pointercancel",
+    "piechart",
     "Kravtexter",
     "Kravtexterna",
     "viewports",
@@ -1464,6 +1465,9 @@
     "misroutes",
     "misalign",
     "deepseek",
+    "dedup",
+    "drilldown",
+    "drilldowns",
     "konfidens",
     "medelkonfidens",
     "mistralai",
@@ -1504,6 +1508,7 @@
     "authorsteward",
     "resursnära",
     "systemnära",
+    "rgba",
     "routas",
     "sandboxed",
     "tokenverifierare",
@@ -1877,7 +1882,9 @@
     "sidägda",
     "valideringsbuild",
     "modelleverantör",
-    "ovalbara"
+    "ovalbara",
+    "timepicker",
+    "traceql"
   ],
   "flagWords": [],
   "ignorePaths": [
