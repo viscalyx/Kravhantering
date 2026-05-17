@@ -230,6 +230,20 @@ startup validation error: existing secrets depend on it. See
 [AI Connections Operations](../operations/ai-connections.md#external-root-keyring)
 for validation and rotation guidance.
 
+### Local capacity dashboard
+
+Both profiles start Grafana LGTM and send OpenTelemetry data from the app to
+`http://otel-lgtm:4318`. For host-based development, start the collector from
+the repository root with `docker compose -f docker-compose.otel.yml up -d`.
+The host app uses `http://127.0.0.1:4318`. The default OTLP ports are 4318
+for HTTP and 4317 for gRPC.
+
+Open `http://localhost:3300` and select **Kravhantering Capacity Observability**
+to inspect event volume, failures, throttling, durations, status codes, item
+and image volumes, tokens, cost, logs and traces. See the
+[operator guide](../operations/capacity-management.md#opentelemetry-export)
+for deployment settings.
+
 ## Codex Network Sandbox
 
 The devcontainer initializes `/home/vscode/.codex/config.toml` from

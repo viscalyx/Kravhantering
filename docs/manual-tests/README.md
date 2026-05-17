@@ -35,7 +35,8 @@ efter det i mappen `docs/manual-tests/`.
   Förhandsgranska, exportera och radera personuppgifter och följ upp åtgärden i
   loggen.
 - [Utvecklar- och robusthetsytor](./robusthet.md)
-  Prova tjänstens åtkomstkontroll, fellägen och diagnostik.
+  Prova tjänstens åtkomstkontroll, fellägen, diagnostik och kapacitetsdata i
+  Grafana.
 
 ## Så läser du testunderlaget
 

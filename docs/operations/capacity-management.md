@@ -37,8 +37,7 @@ proxy when diagnosing a 413.
 
 ## Event Flow
 
-The application does not send events directly to an external service. Instead,
-it writes one JSON line per event to stdout or stderr:
+By default the application writes one JSON line per event to stdout or stderr.
 
 ```json
 {
@@ -61,6 +60,29 @@ The external service should filter on
 `channel == "capacity-observability"` and use the log platform to build
 dashboards, alerts, and retention policies. Security audit events remain on the
 separate `security-audit` channel.
+
+## OpenTelemetry export
+
+To send the same sanitized events to a platform collector, set
+`OTEL_SDK_ENABLED=true` and configure the OTLP endpoint for the environment.
+For example:
+
+```dotenv
+OTEL_SDK_ENABLED=true
+OTEL_EXPORTER_OTLP_ENDPOINT=https://otel-collector.example.com
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_SERVICE_NAME=kravhantering
+```
+
+Each event produces a span named `capacity <operation>`, metrics under
+`kravhantering.capacity.*` and a log record. Request, correlation and event
+IDs are available on spans and logs. Metrics use event, operation, source,
+outcome and status code as labels to bound the number of time series.
+
+Keep the default JSON output until you verify collection and dashboards in
+the target environment. Set `CAPACITY_JSON_LOGS_ENABLED=false` to disable the
+JSON stream independently of OpenTelemetry. Operations owns collector routing,
+sampling, retention and dashboard promotion.
 
 ## Identifiers
 
