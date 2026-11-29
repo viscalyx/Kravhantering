@@ -1,12 +1,12 @@
 ---
-applyTo: "{docs/manual-tests/**/*.md,docs/governance/manuella-testfall.md,tests/integration/**/*.ts,tests/support/authorization-test-helpers.ts,scripts/*manual-mapping.mjs}"
+applyTo: "{docs/manual-tests/**/*.md,tests/integration/**/*.ts,tests/support/authorization-test-helpers.ts,scripts/*manual-mapping.mjs}"
 ---
 
 # Kravhantering manual test conventions
 
 - Keep shared accounts and setup in `docs/manual-tests/forberedelser.md`.
-  Preserve stable anchors and old heading and report fragments in the catalog
-  at `docs/governance/manuella-testfall.md`. Update report annotations on moves.
+  Preserve stable case anchors in the area files. Update report annotations
+  when a case moves.
 - Record replaced IDs in the area register under `## Ersatta ID`, one entry
   per line as `- OLD-01 → NEW-01, NEW-02`. Preserve chains of successors.
 - Apply Kravhantering’s many-to-many mapping to the skill’s case template.

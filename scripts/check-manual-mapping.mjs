@@ -99,7 +99,6 @@ try {
       cases,
       selectedAreas,
       register: read(path.join(directory, 'README.md')),
-      catalog: read('docs/governance/manuella-testfall.md'),
     },
     scenarios,
   )

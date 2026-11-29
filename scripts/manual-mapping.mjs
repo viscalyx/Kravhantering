@@ -76,12 +76,11 @@ export function readManualCases(areas) {
   return cases
 }
 
-function checkRegister(cases, register, catalog, errors) {
+function checkRegister(cases, register, errors) {
+  const content = visible(register)
   const retired = new Map()
   const history =
-    visible(register)
-      .split(/^## Ersatta ID[ \t]*$/m)[1]
-      ?.split(/^## /m)[0] ?? ''
+    content.split(/^## Ersatta ID[ \t]*$/m)[1]?.split(/^## /m)[0] ?? ''
   for (const row of history.split('\n').filter(line => line.startsWith('- '))) {
     const [old, next] = row.slice(2).split(' → ')
     if (!idPattern.test(old) || !next) {
@@ -92,34 +91,30 @@ function checkRegister(cases, register, catalog, errors) {
       errors.push(`${old}: ersatt ID används igen`)
     retired.set(old, next.split(', '))
   }
-  function successors(id, seen = new Set()) {
-    if (cases.has(id)) return [id]
+  function checkSuccessors(id, seen = new Set()) {
+    if (cases.has(id)) return
     if (seen.has(id) || !retired.has(id)) {
       errors.push(`${id}: okänd efterföljare eller cirkel i ID-historiken`)
-      return []
+      return
     }
-    return retired
-      .get(id)
-      .flatMap(next => successors(next, new Set([...seen, id])))
+    for (const next of retired.get(id))
+      checkSuccessors(next, new Set([...seen, id]))
   }
-  for (const id of retired.keys()) successors(id)
-  const indexed = new Set()
-  for (const match of visible(catalog).matchAll(
-    /^\[([A-Z][A-Z0-9]*-\d+[a-zA-Z]?): .+?\]\(([^)]+)\)$/gm,
-  )) {
-    const [, id, target] = match
-    const destinations = successors(id).map(next => {
-      const file = cases.get(next).file
-      return `${path.posix.relative('docs/governance', file)}#${next.toLowerCase()}`
-    })
-    if (!destinations.includes(target))
-      errors.push(`${id}: fel mål i fallregistret: ${target}`)
-    indexed.add(id)
-  }
+  for (const id of retired.keys()) checkSuccessors(id)
+  const areas = new Set()
   for (const [id, entry] of cases) {
-    if (!indexed.has(id) || !entry.hasAnchor)
-      errors.push(`${id}: saknar registerlänk eller stabilt ankare`)
+    areas.add(entry.file)
+    if (!entry.hasAnchor) errors.push(`${id}: saknar stabilt ankare`)
   }
+  const areaList =
+    content.split(/^## Områden[ \t]*$/m)[1]?.split(/^## /m)[0] ?? ''
+  for (const [, target] of areaList.matchAll(/^- \[[^\]]+\]\(([^)]+)\)/gm)) {
+    const file = path.posix.join('docs/manual-tests', target)
+    if (!areas.delete(file))
+      errors.push(`${target}: okänt eller upprepat område i registret`)
+  }
+  for (const file of areas)
+    errors.push(`${file}: saknar länk i områdesregistret`)
 }
 
 function checkReference(id, entry, ref, scenarios, errors) {
@@ -182,11 +177,11 @@ function checkReference(id, entry, ref, scenarios, errors) {
 }
 
 export function validateManualMapping(
-  { cases, register, catalog, selectedAreas },
+  { cases, register, selectedAreas },
   discovered,
 ) {
   const errors = []
-  checkRegister(cases, register, catalog, errors)
+  checkRegister(cases, register, errors)
   const scenarios = discovered.map(test => ({
     ...test,
     ids: new Set(test.title.match(idsInTitle)),

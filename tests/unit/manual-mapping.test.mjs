@@ -20,10 +20,8 @@ import {
 const repo = process.cwd()
 const file = 'docs/manual-tests/prov.md'
 const title = 'EX-01a/EX-02 sparar'
-const register = '## Ersatta ID\n\n- EX-00 → EX-01a\n'
-const catalog = ['EX-01a', 'EX-02', 'EX-03']
-  .map(id => `[${id}: prov](../manual-tests/prov.md#${id.toLowerCase()})`)
-  .join('\n')
+const areaList = '## Områden\n\n- [Prov](./prov.md)\n\n'
+const register = `${areaList}## Ersatta ID\n\n- EX-00 → EX-01a\n`
 function reference(environment, title, purpose = 'Anteckningen sparas.') {
   return {
     runner: 'playwright',
@@ -105,10 +103,7 @@ const scenarios = [
 ]
 function check(content, options = {}) {
   const cases = readManualCases([[file, content]])
-  return validateManualMapping(
-    { cases, register, catalog, ...options },
-    scenarios,
-  )
+  return validateManualMapping({ cases, register, ...options }, scenarios)
 }
 it('resolves generated variants, many-to-many links and a manual exception', () => {
   expect(check(area())).toEqual([])
@@ -151,7 +146,7 @@ it('ignores hidden headings and rejects anchors that lead to another case', () =
   ).toEqual([])
   const misplaced = area().replace('<a id="ex-03"></a>', '')
   expect(check(`<a id="ex-03"></a>\n${misplaced}`).join('\n')).toMatch(
-    /EX-03: saknar registerlänk/,
+    /EX-03: saknar stabilt ankare/,
   )
 })
 it.each([
@@ -216,7 +211,7 @@ it.each([
   [
     'lost anchor',
     area().replace('<a id="ex-03"></a>', ''),
-    /EX-03: saknar registerlänk/,
+    /EX-03: saknar stabilt ankare/,
   ],
   [
     'empty results',
@@ -237,7 +232,7 @@ it.each([
   expect(check(content).join('\n')).toMatch(message)
 })
 it('reserves replaced IDs through later splits and reports broken succession', () => {
-  const history = '## Ersatta ID\n- EX-98 → EX-00\n- EX-00 → EX-01a, EX-02'
+  const history = `${areaList}## Ersatta ID\n- EX-98 → EX-00\n- EX-00 → EX-01a, EX-02`
   expect(check(area(), { register: history })).toEqual([])
   expect(
     check(area(), { register: history.replace('EX-01a, EX-02', 'EX-98') }).join(
@@ -245,11 +240,21 @@ it('reserves replaced IDs through later splits and reports broken succession', (
     ),
   ).toMatch(/cirkel/)
   expect(
-    check(area(), { register: '## Ersatta ID\n- EX-00 → EX-99' }).join('\n'),
+    check(area(), {
+      register: `${areaList}## Ersatta ID\n- EX-00 → EX-99`,
+    }).join('\n'),
   ).toMatch(/EX-99: okänd/)
-  expect(
-    check(area(), { catalog: catalog.replace('#ex-01a', '#ex-02') }).join('\n'),
-  ).toMatch(/EX-01a: fel mål/)
+})
+it('checks the area links in the index against the actual case files', () => {
+  const errors = check(area(), {
+    register: register.replace('./prov.md', './annat.md'),
+  })
+  expect(errors).toContain(
+    'docs/manual-tests/prov.md: saknar länk i områdesregistret',
+  )
+  expect(errors).toContain(
+    './annat.md: okänt eller upprepat område i registret',
+  )
 })
 it('identifies invalid or repeated case declarations and missing metadata', () => {
   expect(() =>
@@ -267,7 +272,7 @@ it('identifies invalid or repeated case declarations and missing metadata', () =
 })
 it('flags missing and unknown title IDs on discovered Playwright scenarios', () => {
   const cases = readManualCases([[file, area()]])
-  const errors = validateManualMapping({ cases, register, catalog }, [
+  const errors = validateManualMapping({ cases, register }, [
     ...scenarios,
     ...listing('dev', [
       ['', 'ingen koppling'],
@@ -292,7 +297,7 @@ it('accepts named Vitest evidence as partial support and a unique case selector'
     [file, area({ ...first, evidence: [english, byId, focused] })],
   ])
   expect(
-    validateManualMapping({ cases, register, catalog }, [
+    validateManualMapping({ cases, register }, [
       ...scenarios,
       {
         suite: 'unit',
@@ -325,7 +330,6 @@ beforeAll(() => {
     'dir',
   )
   write('docs/manual-tests/README.md', register)
-  write('docs/governance/manuella-testfall.md', catalog)
   for (const [suite, suffix, definition] of [
     [
       'dev',

@@ -1,8 +1,8 @@
 # Manuella testfall
 
 Välj ett område nedan. För konton, roller, testdata och återställning, följ
-[förberedelserna](./forberedelser.md). Sök efter ett fall-ID i
-[registret över alla fall](../governance/manuella-testfall.md).
+[förberedelserna](./forberedelser.md). Om du har ett fall-ID kan du söka
+efter det i mappen `docs/manual-tests/`.
 
 ## Områden
 
