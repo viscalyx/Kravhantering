@@ -126,6 +126,28 @@ it('accepts the unextended counterpart from the area template', () => {
   }
   expect(check(area({ ...first, counterpart }))).toEqual([])
 })
+it('keeps a technical browser check separate from the user journey', () => {
+  const technical = {
+    ...swedish,
+    suite: 'technical-browser',
+    kind: 'technical',
+    title: 'focus returns to the dialog',
+  }
+  const listed = [
+    ...scenarios,
+    { ...scenarios[0], suite: technical.suite, title: technical.title },
+  ]
+  function validate(evidence) {
+    const cases = readManualCases([
+      [file, area({ ...first, evidence: [evidence] })],
+    ])
+    return validateManualMapping({ cases, register }, listed)
+  }
+  expect(validate(technical)).toEqual([])
+  expect(validate({ ...technical, kind: 'overlap' }).join('\n')).toMatch(
+    /ogiltig typ/,
+  )
+})
 it('scopes case evidence to named areas and rejects missing or unknown arguments', () => {
   const areas = new Set([file, 'next.md'])
   const selectedAreas = selectAreas(

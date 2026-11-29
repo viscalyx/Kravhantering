@@ -132,6 +132,7 @@ function checkReference(id, entry, ref, scenarios, errors, primary = false) {
   if (
     (!implicitRunner && (ref.runner !== 'playwright' || !ref.suite)) ||
     (!technicalBrowser && suite !== 'integration') ||
+    (technicalBrowser && kind !== 'technical') ||
     (ref.environment !== undefined &&
       !['dev', 'prodlike', 'mcp'].includes(ref.environment)) ||
     !['overlap', 'technical', 'api'].includes(kind)
