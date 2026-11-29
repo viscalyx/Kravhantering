@@ -793,8 +793,11 @@ remove only those no longer needed with `docker rm <container>` or
 `podman rm <container>`. To remove unused images including tagged images, use
 `docker image prune -a` or `podman image prune -a`; they may need to be pulled
 or built again. `docker builder prune` removes unused Docker build cache and
-may make later builds slower. Reclaimable figures are estimates: shared image
-layers and containers still using images can limit actual savings. Never prune
+may make later builds slower. `podman system prune --all` cleans unused build
+cache and also removes stopped containers, unused pods, networks, and unused
+images. Review those resources before running it. Reclaimable figures are
+estimates: shared image layers and containers still using images can limit
+actual savings. Never prune
 container volumes; they may contain the active development database.
 
 ### Git worktrees

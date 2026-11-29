@@ -154,10 +154,26 @@ cleanup_suggestions() {
   printf '\nCleanup suggestions (never run automatically)\n'
   printf '%s\n' \
     '- Remove only worktrees classified as clean above.' \
-    '- Inspect details with docker system df -v or podman system df -v, using the same user as this report.' \
-    '- Stopped containers: review with docker ps -a or podman ps -a; remove selected containers with docker rm or podman rm.' \
-    '- Unused images (including tagged images): docker image prune -a or podman image prune -a; images may need to be pulled or built again.' \
-    '- Docker build cache: docker builder prune; builds may take longer afterwards.' \
+    'Run commands as the same user as this report. Review before removing anything.' \
+    'Docker: inspect usage, remove unused images and build cache (later builds may be slower):' \
+    '  docker system df -v && docker image prune -a && docker builder prune' \
+    'Podman: inspect usage, then remove unused build cache, stopped containers, pods, networks and unused images:' \
+    '  podman system df -v && podman system prune --all' \
+    'Inspect container storage:' \
+    '  docker system df -v' \
+    '  podman system df -v' \
+    'Review stopped containers, then remove selected containers by ID or name:' \
+    '  docker ps -a' \
+    '  docker rm <container>' \
+    '  podman ps -a' \
+    '  podman rm <container>' \
+    'Remove unused images, including tagged images (they may need to be pulled or built again):' \
+    '  docker image prune -a' \
+    '  podman image prune -a' \
+    'Remove Docker build cache (later builds may be slower):' \
+    '  docker builder prune' \
+    'Podman cleanup including unused build cache, stopped containers, pods, networks and unused images:' \
+    '  podman system prune --all' \
     '- Reclaimable values are estimates; shared image layers and containers still using images can limit actual savings.' \
     '- Reprovision the temporary environment if several tool caches are disposable.' \
     '- Do not prune container volumes; they may contain the active development database.'
