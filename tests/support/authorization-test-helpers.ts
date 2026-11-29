@@ -109,59 +109,34 @@ const AUTHORIZATION_RESPONSIBILITY_PEOPLE: Record<
 }
 
 const MANUAL_CASE_LINKS = {
-  'AUTH-03':
-    'docs/governance/manuella-testfall.md#auth-03-anonym-api-begaran-ger-json-401',
-  'AUTH-06':
-    'docs/governance/manuella-testfall.md#auth-06-admin-utan-dataskyddsroll-kan-inte-anvanda-dataskyddsflikar',
-  'AUTH-07':
-    'docs/governance/manuella-testfall.md#auth-07-dataskyddshandlaggare-utan-adminbehorighet',
-  'AUTH-08':
-    'docs/governance/manuella-testfall.md#auth-08-anvandare-utan-roll-nekas-privilegierat-arbete',
-  'AUTH-10':
-    'docs/governance/manuella-testfall.md#auth-10-behorighetsmatris-for-ansvarstilldelningar',
-  'AUTH-11':
-    'docs/governance/manuella-testfall.md#auth-11-playwrightfaser-for-behorighetsroller',
-  'AUTHZ-00':
-    'docs/governance/manuella-testfall.md#authz-00-fas-0-testdata-och-identiteter',
-  'AUTHZ-01':
-    'docs/governance/manuella-testfall.md#authz-01-ingen-global-roll-och-ingen-ansvarstilldelning',
-  'AUTHZ-02': 'docs/governance/manuella-testfall.md#authz-02-kravomradesagare',
-  'AUTHZ-03':
-    'docs/governance/manuella-testfall.md#authz-03-kravomradesmedforfattare',
-  'AUTHZ-04':
-    'docs/governance/manuella-testfall.md#authz-04-kravunderlagsansvarig',
-  'AUTHZ-05':
-    'docs/governance/manuella-testfall.md#authz-05-kravunderlagsmedforfattare',
-  'AUTHZ-06':
-    'docs/governance/manuella-testfall.md#authz-06-kravpaketsansvarig',
-  'AUTHZ-07':
-    'docs/governance/manuella-testfall.md#authz-07-kravpaketsmedforfattare',
-  'AUTHZ-08': 'docs/governance/manuella-testfall.md#authz-08-admin',
-  'AUTHZ-09': 'docs/governance/manuella-testfall.md#authz-09-reviewer',
-  'AUTHZ-10':
-    'docs/governance/manuella-testfall.md#authz-10-dataskyddshandlaggare',
-  'AUTHZ-11':
-    'docs/governance/manuella-testfall.md#authz-11-skrivbehorighet-for-innehall-i-kravunderlag',
-  'ADMIN-10':
-    'docs/governance/manuella-testfall.md#admin-10-arkiveringsgallring-kraver-dataskyddsroll',
-  'ADMIN-13':
-    'docs/governance/manuella-testfall.md#admin-13-kravomradesansvar-visas-i-listan',
-  'LIFE-11':
-    'docs/governance/manuella-testfall.md#life-11-detaljrapporter-finns-per-status',
-  'NAV-02':
-    'docs/governance/manuella-testfall.md#nav-02-fliktitlar-för-enskilda-poster',
-  'REQ-10':
-    'docs/governance/manuella-testfall.md#req-10-skapa-pdf-fran-kravlistan',
-  'REQ-10a':
-    'docs/governance/manuella-testfall.md#req-10a-avbryt-pdf-generering-fran-kravlistan',
-  'REQ-18':
-    'docs/governance/manuella-testfall.md#req-18-exportera-kravbiblioteket-till-csv',
-  'REQ-18a':
-    'docs/governance/manuella-testfall.md#req-18a-avbryt-csv-export-fran-kravbiblioteket',
-  'SPEC-10':
-    'docs/governance/manuella-testfall.md#spec-10-generera-upphandlingsrapport-och-anbuds-csv',
-  'SPEC-10d':
-    'docs/governance/manuella-testfall.md#spec-10d-kravunderlagsrapporter-kraver-lasbehorighet',
+  'AUTH-03': 'docs/manual-tests/behorighet.md#auth-03',
+  'AUTH-06': 'docs/manual-tests/behorighet.md#auth-06',
+  'AUTH-07': 'docs/manual-tests/behorighet.md#auth-07',
+  'AUTH-08': 'docs/manual-tests/behorighet.md#auth-08',
+  'AUTH-10': 'docs/manual-tests/behorighet.md#auth-10',
+  'AUTH-11': 'docs/manual-tests/behorighet.md#auth-11',
+  'AUTHZ-00': 'docs/manual-tests/behorighet.md#authz-00',
+  'AUTHZ-01': 'docs/manual-tests/behorighet.md#authz-01',
+  'AUTHZ-02': 'docs/manual-tests/behorighet.md#authz-02',
+  'AUTHZ-03': 'docs/manual-tests/behorighet.md#authz-03',
+  'AUTHZ-04': 'docs/manual-tests/behorighet.md#authz-04',
+  'AUTHZ-05': 'docs/manual-tests/behorighet.md#authz-05',
+  'AUTHZ-06': 'docs/manual-tests/behorighet.md#authz-06',
+  'AUTHZ-07': 'docs/manual-tests/behorighet.md#authz-07',
+  'AUTHZ-08': 'docs/manual-tests/behorighet.md#authz-08',
+  'AUTHZ-09': 'docs/manual-tests/behorighet.md#authz-09',
+  'AUTHZ-10': 'docs/manual-tests/behorighet.md#authz-10',
+  'AUTHZ-11': 'docs/manual-tests/behorighet.md#authz-11',
+  'ADMIN-10': 'docs/manual-tests/admincenter.md#admin-10',
+  'ADMIN-13': 'docs/manual-tests/admincenter.md#admin-13',
+  'LIFE-11': 'docs/manual-tests/livscykel.md#life-11',
+  'NAV-02': 'docs/manual-tests/navigering.md#nav-02',
+  'REQ-10': 'docs/manual-tests/kravbibliotek.md#req-10',
+  'REQ-10a': 'docs/manual-tests/kravbibliotek.md#req-10a',
+  'REQ-18': 'docs/manual-tests/kravbibliotek.md#req-18',
+  'REQ-18a': 'docs/manual-tests/kravbibliotek.md#req-18a',
+  'SPEC-10': 'docs/manual-tests/kravunderlag.md#spec-10',
+  'SPEC-10d': 'docs/manual-tests/kravunderlag.md#spec-10d',
 } as const
 
 export type ManualCaseId = keyof typeof MANUAL_CASE_LINKS

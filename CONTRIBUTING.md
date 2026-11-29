@@ -48,7 +48,11 @@ Before opening or updating a PR:
   change.
 - For user-facing functionality, roles/permissions, reports, lifecycle, privacy,
   admin behavior, or visible workflows, update
-  [manual test cases](docs/governance/manuella-testfall.md).
+  the affected area in the [manual test catalog](docs/manual-tests/README.md).
+  Update both sides of each scenario reference in the same change.
+  Run `npm run test:manual-mapping` to check the links against discovery.
+  When a spec file is added, moved, renamed or removed, also run
+  `npm run test:integration:chunks:generate` and include the manifest.
 - Keep secrets out of commits. Use `.env.*.local` or the organization's secret
   manager.
 - Follow the matching `.github/instructions/*.md` file for specialized areas

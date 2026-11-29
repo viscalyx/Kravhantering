@@ -87,8 +87,15 @@ Focused tests run in `quality-checks` (the Quality Checks workflow) or
 constraints, transactions, rollback, and concurrency. Use these suites for
 those risks while keeping user-visible workflows in browser coverage.
 
-Manual cases remain in [the manual test catalog](../governance/manuella-testfall.md).
-Their ownership notes distinguish browser steps from focused permutations.
+Run `npm run test:manual-mapping` to list development, prodlike and MCP
+scenarios with Playwright and validate case IDs, variants and evidence in
+both directions. Listing requires installed npm dependencies and runs no test
+steps. Quality Checks records the duration with a cold and warm Playwright
+transform cache. Compare the durations in the workflow step summary.
+
+When adding, moving, renaming or deleting spec files, regenerate the chunk
+manifest with `npm run test:integration:chunks:generate`. Run the owning
+suite when assertions, steps or runtime behavior change.
 Desktop executions own functional coverage; responsive checks own the
 separate viewport risks.
 

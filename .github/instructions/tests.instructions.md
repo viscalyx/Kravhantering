@@ -72,7 +72,7 @@ expect(result).toEqual([{ slug: 'post-1' }, { slug: 'post-2' }])
   authentication, authorization, CSRF, privacy, audit, token handling, or
   secret redaction. Name the current security invariant in the test.
 - Keep user-visible workflows in
-  `docs/governance/manuella-testfall.md` and matching Playwright tests.
+  `docs/manual-tests/` and matching Playwright tests.
 - Keep DAL, concurrency, constraint, transaction, and rollback invariants in
   focused unit tests or `tests/sql-integration/`.
 - Test observable behavior. Do not assert source text or only a successful

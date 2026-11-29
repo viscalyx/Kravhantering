@@ -63,5 +63,5 @@ npx playwright test \
 The tests cover split and stacked summaries, long text at desktop, 768px and
 320px widths, hierarchy access, keyboard disclosure, target sizes, drag preview
 geometry and saved pointer/keyboard ordering. Functional manual cases are
-REQ-14b and REQ-14e in the
-[manual test catalog](../governance/manuella-testfall.md).
+[REQ-14b](../manual-tests/kravbibliotek.md#req-14b) and
+[REQ-14e](../manual-tests/kravbibliotek.md#req-14e).

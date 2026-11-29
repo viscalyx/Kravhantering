@@ -1,48 +1,33 @@
 ---
-applyTo: "{docs/governance/manuella-testfall.md,tests/integration/**/*.ts}"
+applyTo: "{docs/manual-tests/**/*.md,docs/governance/manuella-testfall.md,tests/integration/**/*.ts,tests/support/authorization-test-helpers.ts,scripts/*manual-mapping.mjs}"
 ---
 
-# Manual Test and Playwright Lockstep
+# Kravhantering manual test conventions
 
-## Coverage Contract
-
-- Call the Skill tool with "maintain-manual-tests".
-- Give this file precedence for Kravhantering's manual-test conventions.
-- Maintain cases in `docs/governance/manuella-testfall.md`, the source of truth
-  for Playwright scenario coverage. Use its table of contents as the case index.
-- Write case prose, including steps and expected results, in Swedish. Preserve
-  each case's documented product languages, exact UI text in each language,
-  and other test variants.
-- Keep manual cases to functional workflows and user-observable accessibility.
-  Do not include CSS-pixel measurements, target geometry, or visual layout
-  inspection; cover those with automated checks.
-- Keep each manual test case add, change, rename, or removal synchronized with
-  the matching Playwright spec in the same change.
-- Synchronize functional scenario changes with the matching manual cases.
-- Allow selector, flake, title, setup, and refactoring maintenance without
-  production changes when expected behavior and coverage remain intact.
-  Update manual cases when their instructions or references change.
-- In each case's existing prose format, link to the matching Playwright spec
-  and name the exact scenario title. If several scenarios cover a case, list
-  them all with their spec links. Include every matching case ID in each
-  Playwright scenario title.
-- When moving or renaming a case, spec, or scenario, keep its case IDs and
-  assertion coverage and update the affected links and title references.
-- Use `docs/development/ci-integration-ownership.md` to select and run
-  integration tests.
-- When adding, moving, renaming, or removing Playwright spec files under
-  `tests/integration`, run `npm run test:integration:chunks:generate` and
-  include the updated `tests/integration-chunks.manifest.json`.
-- Keep shared integration setup and assertion helpers under `tests/support/`.
-- Do not change production code only to satisfy these tests. If a spec exposes
-  a production defect, let the user decide the production change.
-
-## Authorization
-
-- Keep authorization Playwright coverage split by the documented role-matrix
-  phases in `AUTH-11` and `AUTHZ-*`.
-- Preserve dedicated role storage states in `tests/integration/global-setup.ts`
-  when authorization tests depend on them.
-- Automated Playwright scenarios may use isolated AUTHZ fixtures instead of the
-  deterministic seeded objects, as long as they verify the same roles,
-  assignments, and positive and negative authorization boundaries.
+- Keep shared accounts and setup in `docs/manual-tests/forberedelser.md`.
+  Preserve stable anchors and old heading and report fragments in the catalog
+  at `docs/governance/manuella-testfall.md`. Update report annotations on moves.
+- Record replaced IDs in the area register under `## Ersatta ID`, one entry
+  per line as `- OLD-01 → NEW-01, NEW-02`. Preserve chains of successors.
+- Apply Kravhantering’s many-to-many mapping to the skill’s case template.
+  Keep shared IDs in generated variants and multi-case Playwright titles.
+  Link back from each ID to every matching title.
+- For Playwright use `runner: playwright`, `suite: integration` and the
+  environment `dev`, `prodlike` or `mcp`. Use the project, group names
+  and discovered title joined with ` > ` when short names repeat. Set
+  `kind` to `overlap`, `api` or `technical`, `purpose` to the supported
+  result and `coverage` to `partial` or `full`. Reserve `full` for a
+  functional scenario that checks the whole case.
+- Cite supporting Vitest cases with `runner: vitest`, suite `unit` or
+  `sql-integration`, and `kind: technical`. For a documented gap, describe
+  the remaining result in visible prose and `gap`. Use `manual-check` for
+  a manual check that does not require a particular assistive device.
+- Run `npm run test:manual-mapping` for all three environments. Follow
+  `docs/development/ci-integration-ownership.md` for execution. After adding,
+  moving, renaming or removing integration spec files, regenerate and include
+  `tests/integration-chunks.manifest.json` with
+  `npm run test:integration:chunks:generate`.
+- Keep role-matrix phases in `AUTH-11` and `AUTHZ-*` and their separate
+  storage states in `tests/integration/global-setup.ts`. Isolated fixtures
+  must exercise the same assignments and allowed and denied actions.
+  Put shared integration helpers in `tests/support/`.

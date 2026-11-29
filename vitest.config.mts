@@ -79,6 +79,9 @@ export default defineConfig({
         'lib/runtime/expo-sqlite-unavailable.ts',
         // Side-effect-only build orchestration with no importable logic seam.
         'scripts/prebuild.js',
+        // Discovery subprocesses and documentation I/O. The mapping rules and
+        // report transformations live in the covered manual-mapping module.
+        'scripts/check-manual-mapping.mjs',
         // Cleanup artifact/filesystem orchestration; deterministic validation
         // lives in the covered cleanup-source and compatibility-contract helpers.
         'scripts/release/prepare-cleanup-source.mjs',

@@ -71,5 +71,6 @@ npx playwright test \
 The checks cover desktop geometry, long text at 1440px, 768px and 320px,
 keyboard disclosure, independent row actions, filters, suggestion handling,
 status styling and selection-question drag previews. Functional manual cases
-are SPEC-16c, SPEC-16d and REQ-14e in the
-[manual test catalog](../governance/manuella-testfall.md).
+are [SPEC-16c](../manual-tests/kravunderlag.md#spec-16c),
+[SPEC-16d](../manual-tests/kravunderlag.md#spec-16d) and
+[REQ-14e](../manual-tests/kravbibliotek.md#req-14e).
