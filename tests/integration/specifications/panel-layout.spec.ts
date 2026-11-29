@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { DESKTOP_VIEWPORT } from '@/tests/helpers/desktop-viewport'
 import { requireTestValue } from '@/tests/helpers/require-test-value'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
@@ -6,10 +6,11 @@ import {
   expectVerticalScroll,
   recordVerticalScroll,
 } from '@/tests/support/scroll-recording'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 
 const storageKey = 'specification-panel-layout-v1'
 
-test('SPEC-30: reads the locked RFI mode without overlapping actions in a narrow panel', async ({
+test('SPEC-78: reads the locked RFI mode without overlapping actions in a narrow panel', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -64,7 +65,7 @@ test('SPEC-30: reads the locked RFI mode without overlapping actions in a narrow
   )
 })
 
-test('SPEC-30: reads the full RFI mode explanation with the keyboard', async ({
+test('SPEC-79: reads the full RFI mode explanation with the keyboard', async ({
   page,
 }) => {
   let finishLoading = () => {}
@@ -114,7 +115,7 @@ test('SPEC-30: reads the full RFI mode explanation with the keyboard', async ({
   await expect(tooltip).toBeHidden()
 })
 
-test('SPEC-06 SPEC-30: keeps multiple package selections and toolbar actions usable at narrow widths', async ({
+test('SPEC-80: keeps multiple package selections and toolbar actions usable at narrow widths', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -174,116 +175,122 @@ test('SPEC-06 SPEC-30: keeps multiple package selections and toolbar actions usa
   ).toBeVisible()
 })
 
-for (const theme of ['light', 'dark'] as const) {
-  for (const width of [320, 1440, 1920]) {
-    test(`SPEC-06: package choosers match the library and span each panel at ${width}, ${theme}`, async ({
-      page,
-      request,
-    }) => {
-      const created = await request.post('/api/requirements-specifications', {
-        data: {
-          name: 'Package chooser layout',
-          specificationCode: `CHOOSER-${Date.now()}`,
-          specificationLifecycleStatusId: 1,
-        },
-      })
-      await expectApiResponseOk(created, 'create package chooser specification')
-      const { id } = (await created.json()) as { id: number }
-      try {
-        // The manual-case seed publishes this requirement in the source package.
-        await expectApiResponseOk(
-          await request.post(`/api/requirements-specifications/${id}/items`, {
-            data: { requirementIds: [920004] },
-          }),
-          'add packaged requirement to chooser fixture',
-        )
-        const catalog = await request.get(
-          `/api/requirements-specifications/${id}/requirement-packages`,
-        )
-        await expectApiResponseOk(
-          catalog,
-          'read chooser fixture package catalog',
-        )
-        expect(
-          (await catalog.json()).requirementPackages.length,
-        ).toBeGreaterThan(0)
-        await page.setViewportSize({ width, height: 900 })
-        await page.emulateMedia({ reducedMotion: 'reduce' })
-        await page.addInitScript(
-          theme => localStorage.setItem('theme', theme),
-          theme,
-        )
-        await page.goto('/sv/requirements')
-        await page
-          .getByRole('button', { name: 'Filtrera kravpaket', exact: true })
-          .hover()
-        const chooser = page.getByRole('group', {
-          name: 'Tillgängliga kravpaket',
-          exact: true,
+test('SPEC-81: uses consistent package choosers in both panels and the library', async ({
+  browser,
+  request,
+}) => {
+  for (const theme of ['light', 'dark'] as const) {
+    for (const width of [320, 1440, 1920]) {
+      const variant = `${theme}, ${width}px`
+      await withVariantPage(browser, variant, {}, async page => {
+        const created = await request.post('/api/requirements-specifications', {
+          data: {
+            name: 'Package chooser layout',
+            specificationCode: `CHOOSER-${Date.now()}`,
+            specificationLifecycleStatusId: 1,
+          },
         })
-        await expect(chooser).toBeVisible()
-        await expect(chooser).toHaveCSS('opacity', '1')
-        const surface = () =>
-          chooser.evaluate(node => {
-            const style = getComputedStyle(node)
-            return {
-              background: style.backgroundColor,
-              padding: style.padding,
-              border: style.borderBottomWidth,
-            }
-          })
-        const librarySurface = await surface()
-        expect(librarySurface.background).not.toBe('rgba(0, 0, 0, 0)')
-        await page.keyboard.press('Escape')
-        await openSpecification(page, id)
-        await page
-          .getByRole('button', { name: 'Öppna Kravbibliotek', exact: true })
-          .click()
-        for (const side of ['left', 'right']) {
-          const panel = page.locator(`#specification-${side}-panel`)
-          const trigger = panel.getByRole('button', {
-            name: 'Filtrera kravpaket',
+        await expectApiResponseOk(
+          created,
+          'create package chooser specification',
+        )
+        const { id } = (await created.json()) as { id: number }
+        try {
+          // The manual-case seed publishes this requirement in the source package.
+          await expectApiResponseOk(
+            await request.post(`/api/requirements-specifications/${id}/items`, {
+              data: { requirementIds: [920004] },
+            }),
+            'add packaged requirement to chooser fixture',
+          )
+          const catalog = await request.get(
+            `/api/requirements-specifications/${id}/requirement-packages`,
+          )
+          await expectApiResponseOk(
+            catalog,
+            'read chooser fixture package catalog',
+          )
+          expect(
+            (await catalog.json()).requirementPackages.length,
+          ).toBeGreaterThan(0)
+          await page.setViewportSize({ width, height: 900 })
+          await page.emulateMedia({ reducedMotion: 'reduce' })
+          await page.addInitScript(
+            theme => localStorage.setItem('theme', theme),
+            theme,
+          )
+          await page.goto('/sv/requirements')
+          await page
+            .getByRole('button', { name: 'Filtrera kravpaket', exact: true })
+            .hover()
+          const chooser = page.getByRole('group', {
+            name: 'Tillgängliga kravpaket',
             exact: true,
           })
-          await trigger.scrollIntoViewIfNeeded()
-          await trigger.hover()
           await expect(chooser).toBeVisible()
           await expect(chooser).toHaveCSS('opacity', '1')
-          expect(await surface()).toEqual(librarySurface)
-          const toolbar = panel.locator(
-            '[data-developer-mode-name="panel toolbar"]',
-          )
-          await expect
-            .poll(async () => {
-              const menu = requireTestValue(await chooser.boundingBox())
-              const bar = requireTestValue(await toolbar.boundingBox())
-              const band = requireTestValue(
-                await panel
-                  .locator('[data-requirement-package-filter-band]')
-                  .boundingBox(),
-              )
-              return (
-                Math.abs(menu.x - bar.x) < 1 &&
-                Math.abs(menu.width - bar.width) < 1 &&
-                Math.abs(menu.y - band.y - band.height) < 1
-              )
+          const surface = () =>
+            chooser.evaluate(node => {
+              const style = getComputedStyle(node)
+              return {
+                background: style.backgroundColor,
+                padding: style.padding,
+                border: style.borderBottomWidth,
+              }
             })
-            .toBe(true)
-          await chooser.getByRole('button').first().hover()
-          await expect(chooser).toBeVisible()
+          const librarySurface = await surface()
+          expect(librarySurface.background).not.toBe('rgba(0, 0, 0, 0)')
           await page.keyboard.press('Escape')
-          await expect(chooser).toBeHidden()
-          await expect(trigger).toBeFocused()
+          await openSpecification(page, id)
+          await page
+            .getByRole('button', { name: 'Öppna Kravbibliotek', exact: true })
+            .click()
+          for (const side of ['left', 'right']) {
+            const panel = page.locator(`#specification-${side}-panel`)
+            const trigger = panel.getByRole('button', {
+              name: 'Filtrera kravpaket',
+              exact: true,
+            })
+            await trigger.scrollIntoViewIfNeeded()
+            await trigger.hover()
+            await expect(chooser).toBeVisible()
+            await expect(chooser).toHaveCSS('opacity', '1')
+            expect(await surface()).toEqual(librarySurface)
+            const toolbar = panel.locator(
+              '[data-developer-mode-name="panel toolbar"]',
+            )
+            await expect
+              .poll(async () => {
+                const menu = requireTestValue(await chooser.boundingBox())
+                const bar = requireTestValue(await toolbar.boundingBox())
+                const band = requireTestValue(
+                  await panel
+                    .locator('[data-requirement-package-filter-band]')
+                    .boundingBox(),
+                )
+                return (
+                  Math.abs(menu.x - bar.x) < 1 &&
+                  Math.abs(menu.width - bar.width) < 1 &&
+                  Math.abs(menu.y - band.y - band.height) < 1
+                )
+              })
+              .toBe(true)
+            await chooser.getByRole('button').first().hover()
+            await expect(chooser).toBeVisible()
+            await page.keyboard.press('Escape')
+            await expect(chooser).toBeHidden()
+            await expect(trigger).toBeFocused()
+          }
+        } finally {
+          await expectApiResponseOk(
+            await request.delete(`/api/requirements-specifications/${id}`),
+            'delete package chooser specification',
+          )
         }
-      } finally {
-        await expectApiResponseOk(
-          await request.delete(`/api/requirements-specifications/${id}`),
-          'delete package chooser specification',
-        )
-      }
-    })
+      })
+    }
   }
-}
+})
 
 test('SPEC-33: resizes both panels live without changing their gap or table columns', async ({
   page,
@@ -526,314 +533,341 @@ test('SPEC-36: clamps narrow workspaces without losing the preferred ratio and c
   })
 })
 
-for (const pointer of ['touch', 'pen'] as const) {
-  test(`SPEC-36: supports ${pointer} resizing and cancels lost gestures`, async ({
-    page,
-  }) => {
-    await openSpecification(page, 8, 'en')
-    await page
-      .getByRole('button', { name: 'Expand Requirements Library', exact: true })
-      .click()
-    const divider = page.getByRole('separator', {
-      name: 'Resize specification panels',
-    })
-    const left = page.locator('#specification-left-panel')
-    const handle = requireTestValue(await divider.boundingBox())
-    const before = requireTestValue(await left.boundingBox()).width
-    const x = handle.x + 8
-    const y = handle.y + handle.height / 2
-    const session = await page.context().newCDPSession(page)
-    const send = async (phase: 'start' | 'move' | 'end', clientX: number) => {
-      if (pointer === 'touch') {
-        await session.send('Input.dispatchTouchEvent', {
-          type: (
-            { start: 'touchStart', move: 'touchMove', end: 'touchEnd' } as const
-          )[phase],
-          touchPoints: phase === 'end' ? [] : [{ x: clientX, y }],
-        })
-      } else {
-        await session.send('Input.dispatchMouseEvent', {
-          type: (
-            {
-              start: 'mousePressed',
-              move: 'mouseMoved',
-              end: 'mouseReleased',
-            } as const
-          )[phase],
-          x: clientX,
-          y,
-          button: 'left',
-          buttons: phase === 'end' ? 0 : 1,
-          clickCount: 1,
-          pointerType: 'pen',
-        })
-      }
-    }
-    await test.step('Cancel an interrupted gesture', async () => {
-      await send('start', x)
-      await send('move', x + 64)
-      await expect
-        .poll(async () =>
-          Math.round(requireTestValue(await left.boundingBox()).width - before),
-        )
-        .toBe(64)
-      if (pointer === 'touch')
-        await session.send('Input.dispatchTouchEvent', {
-          type: 'touchCancel',
-          touchPoints: [],
-        })
-      else {
-        // A blur interrupts a real pen gesture, without depending on Chromium's pointer IDs.
-        await page.evaluate(() => window.dispatchEvent(new Event('blur')))
-        await send('end', x + 64)
-      }
-      await expect
-        .poll(async () => requireTestValue(await left.boundingBox()).width)
-        .toBeCloseTo(before, 0)
-    })
-    await test.step('Commit a completed gesture', async () => {
-      await send('start', x)
-      await send('move', x + 64)
-      await send('end', x + 64)
-      await expect
-        .poll(async () =>
-          Math.round(requireTestValue(await left.boundingBox()).width - before),
-        )
-        .toBe(64)
-    })
-    await session.detach()
-  })
-}
-
-for (const side of ['left', 'right'] as const) {
-  test(`SPEC-35: previews, cancels and commits dragging the ${side} panel closed`, async ({
-    page,
-  }) => {
-    await openSpecification(page, 8, 'en')
-    await page
-      .getByRole('button', { name: 'Expand Requirements Library', exact: true })
-      .click()
-    const divider = page.getByRole('separator', {
-      name: 'Resize specification panels',
-    })
-    await divider.press('Shift+ArrowRight')
-    const panel = page.locator(`#specification-${side}-panel`)
-    const left = page.locator('#specification-left-panel')
-    const before = requireTestValue(await left.boundingBox()).width
-    const panelBefore = requireTestValue(await panel.boundingBox()).width
-    const label =
-      side === 'left' ? 'Requirements in specification' : 'Requirements Library'
-    const direction = side === 'left' ? -1 : 1
-    const handle = requireTestValue(await divider.boundingBox())
-    const x = handle.x + handle.width / 2
-    const y = handle.y + handle.height / 2
-    const atMinimum = x + direction * (panelBefore - 400)
-
-    await test.step('Preview collapse, move back and cancel with Escape', async () => {
-      await divider.hover()
-      await page.mouse.down()
-      await page.mouse.move(atMinimum, y, { steps: 5 })
-      await expect(
-        page
-          .getByRole('status')
-          .filter({ hasText: `Continue dragging to collapse ${label}` }),
-      ).toBeVisible()
-      await expect
-        .poll(async () =>
-          Math.round(requireTestValue(await panel.boundingBox()).width),
-        )
-        .toBe(400)
-      await page.mouse.move(atMinimum + direction * 81, y, { steps: 5 })
-      await expect(
-        page
-          .getByRole('status')
-          .filter({ hasText: `Release to collapse ${label}` }),
-      ).toBeVisible()
-      await expect(panel).toHaveCSS('opacity', '0.45')
-      await expect(panel).toBeVisible()
-      await page.mouse.move(atMinimum - direction * 20, y, { steps: 3 })
-      await expect(panel).toHaveCSS('opacity', '1')
-      await expect
-        .poll(async () =>
-          Math.round(requireTestValue(await panel.boundingBox()).width),
-        )
-        .toBe(420)
-      await page.keyboard.press('Escape')
-      await page.mouse.up()
-      await expect
-        .poll(async () => requireTestValue(await left.boundingBox()).width)
-        .toBeCloseTo(before, 0)
-    })
-    await test.step('Collapse on release and restore the prior ratio on reopening', async () => {
-      await divider.hover()
-      await page.mouse.down()
-      await page.mouse.move(atMinimum + direction * 81, y, { steps: 5 })
-      await expect(panel).toHaveCSS('opacity', '0.45')
-      await page.mouse.up()
-      await expect(panel).toBeHidden()
-      await expect(divider).toBeHidden()
-      const reopen = page.getByRole('button', {
-        name: `Expand ${label}`,
-        exact: true,
-      })
-      await expect(reopen).toBeFocused()
-      await reopen.press('Enter')
-      await expect(panel).toHaveCSS('opacity', '1')
-      await expect
-        .poll(async () => requireTestValue(await left.boundingBox()).width)
-        .toBeCloseTo(before, 0)
-    })
-  })
-}
-
-for (const locale of ['sv', 'en'] as const) {
-  const labels =
-    locale === 'sv'
-      ? {
-          left: 'Krav i underlaget',
-          right: 'Kravbibliotek',
-          needs: 'Behovsreferenser',
-          rfi: 'RFI-frågelista',
-          questions: 'Kravurvalsfrågor',
-          expand: 'Öppna',
-          collapse: 'Fäll ihop',
-        }
-      : {
-          left: 'Requirements in specification',
-          right: 'Requirements Library',
-          needs: 'Needs references',
-          rfi: 'RFI question list',
-          questions: 'Requirement selection questions',
-          expand: 'Expand',
-          collapse: 'Collapse',
-        }
-
-  test(`SPEC-30: keyboard transitions, names and responsive workspace in ${locale}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({
-      reducedMotion: locale === 'en' ? 'reduce' : 'no-preference',
-    })
-    await test.step('Open specification and settle its initial layout', () =>
-      openSpecification(page, 8, locale))
-    await test.step('Keep the specification name at 20px bold on wide and narrow screens', async () => {
-      const title = page.getByRole('heading', { level: 1 })
-      await expect(title).toHaveAttribute(
-        'data-developer-mode-value',
-        'specification name',
-      )
-      await expect(title).toHaveCSS('font-size', '20px')
-      await expect(title).toHaveCSS('font-weight', '700')
-      await page.setViewportSize({ width: 375, height: 812 })
-      await expect(title).toHaveCSS('font-size', '20px')
-      await expect(title).toHaveCSS('font-weight', '700')
-      await page.setViewportSize(DESKTOP_VIEWPORT)
-    })
-    const control = (action: 'expand' | 'collapse', label: string) =>
-      page.getByRole('button', {
-        name: `${labels[action]} ${label}`,
-        exact: true,
-      })
-    await test.step('Keep focus and use freed width through keyboard transitions', async () => {
-      await control('expand', labels.right).focus()
-      await page.keyboard.press('Enter')
-      await expect(control('collapse', labels.right)).toBeFocused()
-      const workspace = page.locator('[data-specification-detail-split-panel]')
-      const leftPanel = page.locator('#specification-left-panel')
-      const rightPanel = page.locator('#specification-right-panel')
-      if (locale === 'en') {
-        await expect(rightPanel).toHaveCSS('animation-name', 'none')
-      }
-      for (const [side, label] of [
-        ['left', labels.left],
-        ['right', labels.right],
-      ]) {
-        const header = page.locator(
-          `[data-developer-mode-name="panel header"][data-developer-mode-value="${side} panel"]`,
-        )
-        const button = header.getByRole('button', {
-          name: `${labels.collapse} ${label}`,
+test('SPEC-87: resizes panels with touch or pen and cancels lost gestures', async ({
+  browser,
+}) => {
+  for (const pointer of ['touch', 'pen'] as const) {
+    await withVariantPage(browser, pointer, {}, async page => {
+      await openSpecification(page, 8, 'en')
+      await page
+        .getByRole('button', {
+          name: 'Expand Requirements Library',
           exact: true,
         })
-        const tabs = header.getByRole('tablist')
-        const buttonBounds = requireTestValue(await button.boundingBox())
-        const tabBounds = requireTestValue(await tabs.boundingBox())
-        expect(buttonBounds.x + buttonBounds.width).toBeLessThanOrEqual(
-          tabBounds.x,
-        )
-        expect(
-          Math.abs(
-            buttonBounds.y +
-              buttonBounds.height / 2 -
-              tabBounds.y -
-              tabBounds.height / 2,
-          ),
-        ).toBeLessThan(2)
-        await expect(button.locator(`.lucide-panel-${side}-close`)).toHaveCount(
-          1,
-        )
+        .click()
+      const divider = page.getByRole('separator', {
+        name: 'Resize specification panels',
+      })
+      const left = page.locator('#specification-left-panel')
+      const handle = requireTestValue(await divider.boundingBox())
+      const before = requireTestValue(await left.boundingBox()).width
+      const x = handle.x + 8
+      const y = handle.y + handle.height / 2
+      const session = await page.context().newCDPSession(page)
+      const send = async (phase: 'start' | 'move' | 'end', clientX: number) => {
+        if (pointer === 'touch') {
+          await session.send('Input.dispatchTouchEvent', {
+            type: (
+              {
+                start: 'touchStart',
+                move: 'touchMove',
+                end: 'touchEnd',
+              } as const
+            )[phase],
+            touchPoints: phase === 'end' ? [] : [{ x: clientX, y }],
+          })
+        } else {
+          await session.send('Input.dispatchMouseEvent', {
+            type: (
+              {
+                start: 'mousePressed',
+                move: 'mouseMoved',
+                end: 'mouseReleased',
+              } as const
+            )[phase],
+            x: clientX,
+            y,
+            button: 'left',
+            buttons: phase === 'end' ? 0 : 1,
+            clickCount: 1,
+            pointerType: 'pen',
+          })
+        }
       }
-      const originalWidth = requireTestValue(
-        await leftPanel.boundingBox(),
-      ).width
-      await control('collapse', labels.right).press('Space')
-      await expect(control('expand', labels.right)).toBeFocused()
-      await expect(rightPanel).toBeHidden()
-      await expect
-        .poll(async () => requireTestValue(await leftPanel.boundingBox()).width)
-        .toBeGreaterThan(originalWidth + 100)
-      const bounds = requireTestValue(await workspace.boundingBox())
-      const tab = requireTestValue(
-        await control('expand', labels.right).boundingBox(),
-      )
-      expect(tab.x + tab.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1)
-      expect(tab.x + tab.width).toBeLessThanOrEqual(DESKTOP_VIEWPORT.width)
-      expect(tab.width).toBeLessThan(60)
-      await expect(control('expand', labels.right)).toHaveAttribute(
-        'aria-expanded',
-        'false',
-      )
-      await expect(control('expand', labels.right)).toHaveAttribute(
-        'data-developer-mode-value',
-        'right panel',
-      )
+      await test.step('Cancel an interrupted gesture', async () => {
+        await send('start', x)
+        await send('move', x + 64)
+        await expect
+          .poll(async () =>
+            Math.round(
+              requireTestValue(await left.boundingBox()).width - before,
+            ),
+          )
+          .toBe(64)
+        if (pointer === 'touch')
+          await session.send('Input.dispatchTouchEvent', {
+            type: 'touchCancel',
+            touchPoints: [],
+          })
+        else {
+          // A blur interrupts a real pen gesture, without depending on Chromium's pointer IDs.
+          await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+          await send('end', x + 64)
+        }
+        await expect
+          .poll(async () => requireTestValue(await left.boundingBox()).width)
+          .toBeCloseTo(before, 0)
+      })
+      await test.step('Commit a completed gesture', async () => {
+        await send('start', x)
+        await send('move', x + 64)
+        await send('end', x + 64)
+        await expect
+          .poll(async () =>
+            Math.round(
+              requireTestValue(await left.boundingBox()).width - before,
+            ),
+          )
+          .toBe(64)
+      })
+      await session.detach()
+    })
+  }
+})
 
-      await control('collapse', labels.left).press('Enter')
-      await expect(control('expand', labels.left)).toBeFocused()
-      await expect(rightPanel).toBeVisible()
-      const leftTab = requireTestValue(
-        await control('expand', labels.left).boundingBox(),
-      )
-      expect(leftTab.x).toBeCloseTo(bounds.x, 0)
-      await control('collapse', labels.right).press('Enter')
-      await expect(leftPanel).toBeVisible()
-      await control('expand', labels.right).press('Enter')
-    })
-    await test.step('Preserve each active tab across narrow and wide layouts', async () => {
-      for (const [tabName, panelLabel] of [
-        [labels.needs, `${labels.left} – ${labels.needs}`],
-        [labels.rfi, `${labels.left} – RFI`],
-        [labels.questions, `${labels.right} – ${labels.questions}`],
-      ]) {
-        await page.getByRole('tab', { name: tabName, exact: false }).click()
-        await control('collapse', panelLabel).click()
-        await expect(control('expand', panelLabel)).toHaveText(panelLabel)
-        await page.setViewportSize({ width: 375, height: 812 })
-        const compact = requireTestValue(
-          await control('expand', panelLabel).boundingBox(),
-        )
-        expect(compact.width).toBeGreaterThan(compact.height)
-        expect(compact.x).toBeGreaterThanOrEqual(0)
-        expect(compact.x + compact.width).toBeLessThanOrEqual(375)
-        await control('expand', panelLabel).press('Enter')
+test('SPEC-35: previews, cancels and completes drag-to-collapse for both panels', async ({
+  browser,
+}) => {
+  for (const side of ['left', 'right'] as const) {
+    await withVariantPage(browser, side, {}, async page => {
+      await openSpecification(page, 8, 'en')
+      await page
+        .getByRole('button', {
+          name: 'Expand Requirements Library',
+          exact: true,
+        })
+        .click()
+      const divider = page.getByRole('separator', {
+        name: 'Resize specification panels',
+      })
+      await divider.press('Shift+ArrowRight')
+      const panel = page.locator(`#specification-${side}-panel`)
+      const left = page.locator('#specification-left-panel')
+      const before = requireTestValue(await left.boundingBox()).width
+      const panelBefore = requireTestValue(await panel.boundingBox()).width
+      const label =
+        side === 'left'
+          ? 'Requirements in specification'
+          : 'Requirements Library'
+      const direction = side === 'left' ? -1 : 1
+      const handle = requireTestValue(await divider.boundingBox())
+      const x = handle.x + handle.width / 2
+      const y = handle.y + handle.height / 2
+      const atMinimum = x + direction * (panelBefore - 400)
+
+      await test.step('Preview collapse, move back and cancel with Escape', async () => {
+        await divider.hover()
+        await page.mouse.down()
+        await page.mouse.move(atMinimum, y, { steps: 5 })
         await expect(
-          page.getByRole('tab', { name: tabName, exact: false }),
-        ).toHaveAttribute('aria-selected', 'true')
-        await page.setViewportSize(DESKTOP_VIEWPORT)
-      }
+          page
+            .getByRole('status')
+            .filter({ hasText: `Continue dragging to collapse ${label}` }),
+        ).toBeVisible()
+        await expect
+          .poll(async () =>
+            Math.round(requireTestValue(await panel.boundingBox()).width),
+          )
+          .toBe(400)
+        await page.mouse.move(atMinimum + direction * 81, y, { steps: 5 })
+        await expect(
+          page
+            .getByRole('status')
+            .filter({ hasText: `Release to collapse ${label}` }),
+        ).toBeVisible()
+        await expect(panel).toHaveCSS('opacity', '0.45')
+        await expect(panel).toBeVisible()
+        await page.mouse.move(atMinimum - direction * 20, y, { steps: 3 })
+        await expect(panel).toHaveCSS('opacity', '1')
+        await expect
+          .poll(async () =>
+            Math.round(requireTestValue(await panel.boundingBox()).width),
+          )
+          .toBe(420)
+        await page.keyboard.press('Escape')
+        await page.mouse.up()
+        await expect
+          .poll(async () => requireTestValue(await left.boundingBox()).width)
+          .toBeCloseTo(before, 0)
+      })
+      await test.step('Collapse on release and restore the prior ratio on reopening', async () => {
+        await divider.hover()
+        await page.mouse.down()
+        await page.mouse.move(atMinimum + direction * 81, y, { steps: 5 })
+        await expect(panel).toHaveCSS('opacity', '0.45')
+        await page.mouse.up()
+        await expect(panel).toBeHidden()
+        await expect(divider).toBeHidden()
+        const reopen = page.getByRole('button', {
+          name: `Expand ${label}`,
+          exact: true,
+        })
+        await expect(reopen).toBeFocused()
+        await reopen.press('Enter')
+        await expect(panel).toHaveCSS('opacity', '1')
+        await expect
+          .poll(async () => requireTestValue(await left.boundingBox()).width)
+          .toBeCloseTo(before, 0)
+      })
     })
-  })
-}
+  }
+})
+
+test('SPEC-30: uses keyboard controls to switch panels at different widths', async ({
+  browser,
+}) => {
+  for (const locale of ['sv', 'en'] as const) {
+    const labels =
+      locale === 'sv'
+        ? {
+            left: 'Krav i underlaget',
+            right: 'Kravbibliotek',
+            needs: 'Behovsreferenser',
+            rfi: 'RFI-frågelista',
+            questions: 'Kravurvalsfrågor',
+            expand: 'Öppna',
+            collapse: 'Fäll ihop',
+          }
+        : {
+            left: 'Requirements in specification',
+            right: 'Requirements Library',
+            needs: 'Needs references',
+            rfi: 'RFI question list',
+            questions: 'Requirement selection questions',
+            expand: 'Expand',
+            collapse: 'Collapse',
+          }
+    await withVariantPage(browser, locale, {}, async page => {
+      await page.emulateMedia({
+        reducedMotion: locale === 'en' ? 'reduce' : 'no-preference',
+      })
+      await test.step('Open specification and settle its initial layout', () =>
+        openSpecification(page, 8, locale))
+      await test.step('Keep the specification name at 20px bold on wide and narrow screens', async () => {
+        const title = page.getByRole('heading', { level: 1 })
+        await expect(title).toHaveAttribute(
+          'data-developer-mode-value',
+          'specification name',
+        )
+        await expect(title).toHaveCSS('font-size', '20px')
+        await expect(title).toHaveCSS('font-weight', '700')
+        await page.setViewportSize({ width: 375, height: 812 })
+        await expect(title).toHaveCSS('font-size', '20px')
+        await expect(title).toHaveCSS('font-weight', '700')
+        await page.setViewportSize(DESKTOP_VIEWPORT)
+      })
+      const control = (action: 'expand' | 'collapse', label: string) =>
+        page.getByRole('button', {
+          name: `${labels[action]} ${label}`,
+          exact: true,
+        })
+      await test.step('Keep focus and use freed width through keyboard transitions', async () => {
+        await control('expand', labels.right).focus()
+        await page.keyboard.press('Enter')
+        await expect(control('collapse', labels.right)).toBeFocused()
+        const workspace = page.locator(
+          '[data-specification-detail-split-panel]',
+        )
+        const leftPanel = page.locator('#specification-left-panel')
+        const rightPanel = page.locator('#specification-right-panel')
+        if (locale === 'en') {
+          await expect(rightPanel).toHaveCSS('animation-name', 'none')
+        }
+        for (const [side, label] of [
+          ['left', labels.left],
+          ['right', labels.right],
+        ]) {
+          const header = page.locator(
+            `[data-developer-mode-name="panel header"][data-developer-mode-value="${side} panel"]`,
+          )
+          const button = header.getByRole('button', {
+            name: `${labels.collapse} ${label}`,
+            exact: true,
+          })
+          const tabs = header.getByRole('tablist')
+          const buttonBounds = requireTestValue(await button.boundingBox())
+          const tabBounds = requireTestValue(await tabs.boundingBox())
+          expect(buttonBounds.x + buttonBounds.width).toBeLessThanOrEqual(
+            tabBounds.x,
+          )
+          expect(
+            Math.abs(
+              buttonBounds.y +
+                buttonBounds.height / 2 -
+                tabBounds.y -
+                tabBounds.height / 2,
+            ),
+          ).toBeLessThan(2)
+          await expect(
+            button.locator(`.lucide-panel-${side}-close`),
+          ).toHaveCount(1)
+        }
+        const originalWidth = requireTestValue(
+          await leftPanel.boundingBox(),
+        ).width
+        await control('collapse', labels.right).press('Space')
+        await expect(control('expand', labels.right)).toBeFocused()
+        await expect(rightPanel).toBeHidden()
+        await expect
+          .poll(
+            async () => requireTestValue(await leftPanel.boundingBox()).width,
+          )
+          .toBeGreaterThan(originalWidth + 100)
+        const bounds = requireTestValue(await workspace.boundingBox())
+        const tab = requireTestValue(
+          await control('expand', labels.right).boundingBox(),
+        )
+        expect(tab.x + tab.width).toBeLessThanOrEqual(
+          bounds.x + bounds.width + 1,
+        )
+        expect(tab.x + tab.width).toBeLessThanOrEqual(DESKTOP_VIEWPORT.width)
+        expect(tab.width).toBeLessThan(60)
+        await expect(control('expand', labels.right)).toHaveAttribute(
+          'aria-expanded',
+          'false',
+        )
+        await expect(control('expand', labels.right)).toHaveAttribute(
+          'data-developer-mode-value',
+          'right panel',
+        )
+
+        await control('collapse', labels.left).press('Enter')
+        await expect(control('expand', labels.left)).toBeFocused()
+        await expect(rightPanel).toBeVisible()
+        const leftTab = requireTestValue(
+          await control('expand', labels.left).boundingBox(),
+        )
+        expect(leftTab.x).toBeCloseTo(bounds.x, 0)
+        await control('collapse', labels.right).press('Enter')
+        await expect(leftPanel).toBeVisible()
+        await control('expand', labels.right).press('Enter')
+      })
+      await test.step('Preserve each active tab across narrow and wide layouts', async () => {
+        for (const [tabName, panelLabel] of [
+          [labels.needs, `${labels.left} – ${labels.needs}`],
+          [labels.rfi, `${labels.left} – RFI`],
+          [labels.questions, `${labels.right} – ${labels.questions}`],
+        ]) {
+          await page.getByRole('tab', { name: tabName, exact: false }).click()
+          await control('collapse', panelLabel).click()
+          await expect(control('expand', panelLabel)).toHaveText(panelLabel)
+          await page.setViewportSize({ width: 375, height: 812 })
+          const compact = requireTestValue(
+            await control('expand', panelLabel).boundingBox(),
+          )
+          expect(compact.width).toBeGreaterThan(compact.height)
+          expect(compact.x).toBeGreaterThanOrEqual(0)
+          expect(compact.x + compact.width).toBeLessThanOrEqual(375)
+          await control('expand', panelLabel).press('Enter')
+          await expect(
+            page.getByRole('tab', { name: tabName, exact: false }),
+          ).toHaveAttribute('aria-selected', 'true')
+          await page.setViewportSize(DESKTOP_VIEWPORT)
+        }
+      })
+    })
+  }
+})
 
 test('SPEC-31: keeps only the latest specification layout across reloads and other pages', async ({
   page,
@@ -1031,7 +1065,7 @@ test('SPEC-32: preserves selection, unsaved filters and scroll while hiding and 
   })
 })
 
-test('SPEC-31: unavailable browser storage still permits panel transitions', async ({
+test('SPEC-91: unavailable browser storage still permits panel transitions', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -1054,7 +1088,7 @@ test('SPEC-31: unavailable browser storage still permits panel transitions', asy
   )
 })
 
-test('SPEC-31: invalid saved layout falls back to the content default', async ({
+test('SPEC-92: invalid saved layout falls back to the content default', async ({
   page,
 }) => {
   await page.addInitScript(
@@ -1072,7 +1106,7 @@ test('SPEC-31: invalid saved layout falls back to the content default', async ({
   })
 })
 
-test('A11Y-06: follow-up question links respect a live reduced-motion change', async ({
+test('A11Y-16: follow-up question links respect a live reduced-motion change', async ({
   page,
 }) => {
   const questions = page.getByRole('tabpanel', { name: 'Kravurvalsfrågor' })
@@ -1137,7 +1171,7 @@ test('A11Y-06: follow-up question links respect a live reduced-motion change', a
   })
 })
 
-test('SPEC-32: keeps an expanded requirement and component-owned question input', async ({
+test('SPEC-93: keeps an expanded requirement and component-owned question input', async ({
   page,
 }) => {
   await test.step('Keep the expanded requirement through a collapse', async () => {
@@ -1207,165 +1241,176 @@ test('SPEC-32: keeps an expanded requirement and component-owned question input'
   })
 })
 
-for (const width of [1440, 1920]) {
-  for (const expanded of [false, true]) {
-    for (const theme of ['light', 'dark'] as const) {
-      test(`SPEC-05 SPEC-30: compact headers and independent lists at ${width}, navigation ${expanded ? 'expanded' : 'collapsed'}, ${theme}`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({
-          width,
-          height: width === 1440 ? 900 : 1080,
-        })
-        await page.emulateMedia({ reducedMotion: 'reduce' })
-        await page.addInitScript(
-          theme => localStorage.setItem('theme', theme),
-          theme,
-        )
-        await openSpecification(page)
-        if (expanded) {
+test('SPEC-94: keeps compact headers and independent lists readable', async ({
+  browser,
+}) => {
+  for (const width of [1440, 1920]) {
+    for (const expanded of [false, true]) {
+      for (const theme of ['light', 'dark'] as const) {
+        const navigation = expanded ? 'expanded' : 'collapsed'
+        const variant = `${width}px, navigation: ${navigation}, ${theme}`
+        await withVariantPage(browser, variant, {}, async page => {
+          await page.setViewportSize({
+            width,
+            height: width === 1440 ? 900 : 1080,
+          })
+          await page.emulateMedia({ reducedMotion: 'reduce' })
+          await page.addInitScript(
+            theme => localStorage.setItem('theme', theme),
+            theme,
+          )
+          await openSpecification(page)
+          if (expanded) {
+            await page
+              .locator(
+                '[data-developer-mode-context="navigation"][data-developer-mode-value="expand rail"]',
+              )
+              .click()
+          }
           await page
-            .locator(
-              '[data-developer-mode-context="navigation"][data-developer-mode-value="expand rail"]',
-            )
+            .getByRole('button', { name: 'Öppna Kravbibliotek', exact: true })
             .click()
-        }
-        await page
-          .getByRole('button', { name: 'Öppna Kravbibliotek', exact: true })
-          .click()
-        const left = page.locator(
-          '[data-specification-detail-list-panel="items"]',
-        )
-        const right = page.locator(
-          '[data-specification-detail-list-panel="available"]',
-        )
-        await expect(left.locator('tbody tr').first()).toBeVisible()
-        await expect(right.locator('tbody tr').first()).toBeVisible()
-        await expect(page.getByText('Arbetar…', { exact: true })).toBeHidden()
-        await expect(
-          page.getByText('Hämtar krav…', { exact: true }),
-        ).toBeHidden()
-        const bounds = async (locator: ReturnType<Page['locator']>) =>
-          requireTestValue(await locator.boundingBox())
-        const leftTabs = page.getByRole('tablist', {
-          name: 'Tabbar för detaljer i kravunderlag',
-        })
-        const rightTabs = page.getByRole('tablist', {
-          name: 'Tabbar i kravunderlagets högra panel',
-        })
-        const tabGeometry = async (tabs: ReturnType<Page['locator']>) =>
-          Promise.all((await tabs.getByRole('tab').all()).map(bounds))
-        const originalLeft = await tabGeometry(leftTabs)
-        const originalRight = await tabGeometry(rightTabs)
-        const expectSameTabs = async (
-          tabs: ReturnType<Page['locator']>,
-          original: typeof originalLeft,
-        ) => {
-          const actual = await tabGeometry(tabs)
-          expect(actual).toHaveLength(original.length)
-          for (const [index, rect] of actual.entries()) {
-            for (const dimension of ['x', 'y', 'width', 'height'] as const) {
-              expect(rect[dimension]).toBeCloseTo(original[index][dimension], 0)
+          const left = page.locator(
+            '[data-specification-detail-list-panel="items"]',
+          )
+          const right = page.locator(
+            '[data-specification-detail-list-panel="available"]',
+          )
+          await expect(left.locator('tbody tr').first()).toBeVisible()
+          await expect(right.locator('tbody tr').first()).toBeVisible()
+          await expect(page.getByText('Arbetar…', { exact: true })).toBeHidden()
+          await expect(
+            page.getByText('Hämtar krav…', { exact: true }),
+          ).toBeHidden()
+          const bounds = async (locator: ReturnType<Page['locator']>) =>
+            requireTestValue(await locator.boundingBox())
+          const leftTabs = page.getByRole('tablist', {
+            name: 'Tabbar för detaljer i kravunderlag',
+          })
+          const rightTabs = page.getByRole('tablist', {
+            name: 'Tabbar i kravunderlagets högra panel',
+          })
+          const tabGeometry = async (tabs: ReturnType<Page['locator']>) =>
+            Promise.all((await tabs.getByRole('tab').all()).map(bounds))
+          const originalLeft = await tabGeometry(leftTabs)
+          const originalRight = await tabGeometry(rightTabs)
+          const expectSameTabs = async (
+            tabs: ReturnType<Page['locator']>,
+            original: typeof originalLeft,
+          ) => {
+            const actual = await tabGeometry(tabs)
+            expect(actual).toHaveLength(original.length)
+            for (const [index, rect] of actual.entries()) {
+              for (const dimension of ['x', 'y', 'width', 'height'] as const) {
+                expect(rect[dimension]).toBeCloseTo(
+                  original[index][dimension],
+                  0,
+                )
+              }
             }
           }
-        }
-        await test.step('Give the lists space without page overflow or smaller row text', async () => {
-          const needsReference = left
-            .locator('[data-developer-mode-name="column header"]')
-            .filter({ hasText: 'Behovsreferens' })
-          const referenceBounds = await bounds(needsReference)
-          const leftBounds = await bounds(left)
-          expect(referenceBounds.x + referenceBounds.width).toBeLessThanOrEqual(
-            leftBounds.x + leftBounds.width,
-          )
-
-          const footer = await bounds(page.getByRole('contentinfo'))
-          expect(footer.height).toBe(41)
-          for (const panel of [left, right]) {
-            const panelBounds = await bounds(panel)
-            const firstRow = panel.locator('tbody tr').first()
-            const row = await bounds(firstRow)
-            const toolbar = panel.locator(
-              '[data-developer-mode-name="panel toolbar"]',
-            )
-            const toolbarBounds = await bounds(toolbar)
-            // The compact right panel wraps filters and actions onto two rows
-            // when its 40% share cannot fit them beside one another.
-            expect(toolbarBounds.height).toBeLessThanOrEqual(
-              width === 1440 && panel === right ? 67 : 37,
-            )
+          await test.step('Give the lists space without page overflow or smaller row text', async () => {
+            const needsReference = left
+              .locator('[data-developer-mode-name="column header"]')
+              .filter({ hasText: 'Behovsreferens' })
+            const referenceBounds = await bounds(needsReference)
+            const leftBounds = await bounds(left)
             expect(
-              row.y - panelBounds.y - toolbarBounds.height,
-            ).toBeLessThanOrEqual(93)
-            expect(footer.y - panelBounds.y - panelBounds.height).toBe(8)
-            await expect(firstRow).toHaveCSS('font-size', '14px')
-            await expect(toolbar).toBeVisible()
-          }
-          expect(
-            await page.evaluate(
-              () => document.documentElement.scrollHeight - innerHeight,
-            ),
-          ).toBe(0)
-          await page.screenshot({
-            path: test.info().outputPath('compact-lists.png'),
-            fullPage: true,
+              referenceBounds.x + referenceBounds.width,
+            ).toBeLessThanOrEqual(leftBounds.x + leftBounds.width)
+
+            const footer = await bounds(page.getByRole('contentinfo'))
+            expect(footer.height).toBe(41)
+            for (const panel of [left, right]) {
+              const panelBounds = await bounds(panel)
+              const firstRow = panel.locator('tbody tr').first()
+              const row = await bounds(firstRow)
+              const toolbar = panel.locator(
+                '[data-developer-mode-name="panel toolbar"]',
+              )
+              const toolbarBounds = await bounds(toolbar)
+              // The compact right panel wraps filters and actions onto two rows
+              // when its 40% share cannot fit them beside one another.
+              expect(toolbarBounds.height).toBeLessThanOrEqual(
+                width === 1440 && panel === right ? 67 : 37,
+              )
+              expect(
+                row.y - panelBounds.y - toolbarBounds.height,
+              ).toBeLessThanOrEqual(93)
+              expect(footer.y - panelBounds.y - panelBounds.height).toBe(8)
+              await expect(firstRow).toHaveCSS('font-size', '14px')
+              await expect(toolbar).toBeVisible()
+            }
+            expect(
+              await page.evaluate(
+                () => document.documentElement.scrollHeight - innerHeight,
+              ),
+            ).toBe(0)
+            await page.screenshot({
+              path: test
+                .info()
+                .outputPath(
+                  `compact-lists-${width}-${navigation}-${theme}.png`,
+                ),
+              fullPage: true,
+            })
+          })
+          await test.step('Keep tabs in place when changing either panel view', async () => {
+            for (const label of [
+              'Behovsreferenser',
+              'RFI-frågelista',
+              'Krav i underlaget',
+            ]) {
+              await leftTabs.getByRole('tab', { name: label }).click()
+              await expectSameTabs(leftTabs, originalLeft)
+              const toolbar = page.locator(
+                '#specification-left-panel [data-developer-mode-name="panel toolbar"]',
+              )
+              if (label === 'RFI-frågelista') {
+                await expect(
+                  toolbar.getByRole('link', { name: 'CSV', exact: true }),
+                ).toBeVisible()
+                await expect(
+                  toolbar.getByRole('link', { name: 'PDF', exact: true }),
+                ).toBeVisible()
+                await expect(toolbar.getByRole('switch')).toBeVisible()
+              }
+              if (label === 'Behovsreferenser') {
+                await expect(
+                  toolbar.getByRole('button', { name: 'Ny behovsreferens' }),
+                ).toBeVisible()
+              }
+              expect((await bounds(toolbar)).height).toBe(37)
+            }
+            for (const label of ['Kravurvalsfrågor', 'Tillgängliga krav']) {
+              await rightTabs.getByRole('tab', { name: label }).click()
+              await expectSameTabs(rightTabs, originalRight)
+            }
+          })
+          await test.step('Scroll each list while keeping its tabs, filter and table header fixed', async () => {
+            await page.setViewportSize({ width, height: 650 })
+            await left.getByRole('button', { name: /^BEH0001\b/ }).click()
+            for (const [panel, other] of [
+              [left, right],
+              [right, left],
+            ]) {
+              const chrome = panel.locator('[data-sticky-table-chrome]')
+              const before = await bounds(chrome)
+              const otherScroll = await other.evaluate(node => node.scrollTop)
+              await panel.hover()
+              await page.mouse.wheel(0, 450)
+              await expect
+                .poll(() => panel.evaluate(node => node.scrollTop))
+                .toBeGreaterThan(0)
+              expect((await bounds(chrome)).y).toBeCloseTo(before.y, 0)
+              expect(await other.evaluate(node => node.scrollTop)).toBe(
+                otherScroll,
+              )
+              expect(await page.evaluate(() => window.scrollY)).toBe(0)
+            }
           })
         })
-        await test.step('Keep tabs in place when changing either panel view', async () => {
-          for (const label of [
-            'Behovsreferenser',
-            'RFI-frågelista',
-            'Krav i underlaget',
-          ]) {
-            await leftTabs.getByRole('tab', { name: label }).click()
-            await expectSameTabs(leftTabs, originalLeft)
-            const toolbar = page.locator(
-              '#specification-left-panel [data-developer-mode-name="panel toolbar"]',
-            )
-            if (label === 'RFI-frågelista') {
-              await expect(
-                toolbar.getByRole('link', { name: 'CSV', exact: true }),
-              ).toBeVisible()
-              await expect(
-                toolbar.getByRole('link', { name: 'PDF', exact: true }),
-              ).toBeVisible()
-              await expect(toolbar.getByRole('switch')).toBeVisible()
-            }
-            if (label === 'Behovsreferenser') {
-              await expect(
-                toolbar.getByRole('button', { name: 'Ny behovsreferens' }),
-              ).toBeVisible()
-            }
-            expect((await bounds(toolbar)).height).toBe(37)
-          }
-          for (const label of ['Kravurvalsfrågor', 'Tillgängliga krav']) {
-            await rightTabs.getByRole('tab', { name: label }).click()
-            await expectSameTabs(rightTabs, originalRight)
-          }
-        })
-        await test.step('Scroll each list while keeping its tabs, filter and table header fixed', async () => {
-          await page.setViewportSize({ width, height: 650 })
-          await left.getByRole('button', { name: /^BEH0001\b/ }).click()
-          for (const [panel, other] of [
-            [left, right],
-            [right, left],
-          ]) {
-            const chrome = panel.locator('[data-sticky-table-chrome]')
-            const before = await bounds(chrome)
-            const otherScroll = await other.evaluate(node => node.scrollTop)
-            await panel.hover()
-            await page.mouse.wheel(0, 450)
-            await expect
-              .poll(() => panel.evaluate(node => node.scrollTop))
-              .toBeGreaterThan(0)
-            expect((await bounds(chrome)).y).toBeCloseTo(before.y, 0)
-            expect(await other.evaluate(node => node.scrollTop)).toBe(
-              otherScroll,
-            )
-            expect(await page.evaluate(() => window.scrollY)).toBe(0)
-          }
-        })
-      })
+      }
     }
   }
-}
+})

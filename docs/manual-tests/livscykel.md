@@ -38,8 +38,8 @@ skapandehistorik.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Det sparade kravet öppnas och dess
-skapande syns i åtgärdsloggen på skrivbordet.
+Utveckling · användarflöde. Det sparade kravet öppnas och dess skapande syns i
+åtgärdsloggen på skrivbordet.
 [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
 ”chromium > Requirement creation > LIFE-01: form submit opens the saved
 requirement and records its action history (desktop)”.
@@ -95,11 +95,11 @@ nekad kassering bevarar inmatningen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Nekad navigering behåller inmatningen.
-Bekräftad navigering lämnar formuläret.
+Utveckling · användarflöde. Nekad navigering behåller inmatningen. Bekräftad
+navigering lämnar formuläret.
 [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
 ”chromium > Requirement creation > LIFE-01D: new requirement preserves input
-on declined link and leaves on confirmation”.
+when departure is declined”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -110,69 +110,19 @@ on declined link and leaves on confirmation”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/create.spec.ts",
-    "title": "chromium > Requirement creation > LIFE-01D: new requirement preserves input on declined link and leaves on confirmation",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Nekad navigering behåller inmatningen. Bekräftad navigering lämnar formuläret."
+    "purpose": "Nekad navigering behåller inmatningen. Bekräftad navigering lämnar formuläret.",
+    "caseId": "LIFE-01D"
   },
   "reference": "Ett kravområde och ett aktivt kravpaket finns.",
   "outcomes": [
     "Nekad kassering behåller formuläret, alla texter och val. Bekräftad kassering når kravunderlagslistan, den andra språkversionens nya formulär respektive kravbiblioteket utan en andra bekräftelse. Dialogen använder svenska respektive engelska enligt formulärets språk."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/create.spec.ts",
-      "title": "chromium > Requirement creation > LIFE-01D: new requirement preserves input on declined language and leaves on confirmation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Nekad navigering behåller inmatningen. Bekräftad navigering lämnar formuläret."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/create.spec.ts",
-      "title": "chromium > Requirement creation > LIFE-01D: new requirement preserves input on declined Back and leaves on confirmation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Nekad navigering behåller inmatningen. Bekräftad navigering lämnar formuläret."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/create.spec.ts",
-      "title": "chromium > Requirement creation > LIFE-01D: new requirement preserves input on declined Cancel and leaves on confirmation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Nekad navigering behåller inmatningen. Bekräftad navigering lämnar formuläret."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Nekad navigering behåller inmatningen. Bekräftad
-  navigering lämnar formuläret.
-  [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
-  ”chromium > Requirement creation > LIFE-01D: new requirement preserves input
-  on declined language and leaves on confirmation”.
-- Utveckling · användarflöde. Nekad navigering behåller inmatningen. Bekräftad
-  navigering lämnar formuläret.
-  [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
-  ”chromium > Requirement creation > LIFE-01D: new requirement preserves input
-  on declined Back and leaves on confirmation”.
-- Utveckling · användarflöde. Nekad navigering behåller inmatningen. Bekräftad
-  navigering lämnar formuläret.
-  [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
-  ”chromium > Requirement creation > LIFE-01D: new requirement preserves input
-  on declined Cancel and leaves on confirmation”.
 
 **Steg:**
 
@@ -205,8 +155,8 @@ on declined link and leaves on confirmation”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ett orört eller återställt formulär går
-att lämna direkt.
+Utveckling · användarflöde. Ett orört eller återställt formulär går att lämna
+direkt.
 [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
 ”chromium > Requirement creation > LIFE-01E: clean and restored new forms
 leave without confirmation”.
@@ -258,8 +208,8 @@ leave without confirmation”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Omladdning och stängning kräver
-bekräftelse när formuläret har ändrats.
+Utveckling · användarflöde. Omladdning och stängning kräver bekräftelse när
+formuläret har ändrats.
 [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
 ”chromium > Requirement creation > LIFE-01F: reload and tab close protect a
 new requirement until departure is accepted”.
@@ -315,8 +265,8 @@ för `POST /api/requirements` med HTTP 500 och JSON
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Valideringsfel och misslyckat sparande
-behåller inmatningen och skyddet för osparade ändringar.
+Utveckling · användarflöde. Valideringsfel och misslyckat sparande behåller
+inmatningen och skyddet för osparade ändringar.
 [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
 ”chromium > Requirement creation > LIFE-01G: validation and failed creation
 preserve input and protection until successful save”.
@@ -372,8 +322,8 @@ inloggad session, så att webbläsarens Bakåt inte har någon destination.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Avbryt utan föregående sida behåller
-inmatningen och skyddet.
+Utveckling · användarflöde. Avbryt utan föregående sida behåller inmatningen
+och skyddet.
 [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
 ”chromium > Requirement creation > LIFE-01H: a new form at the first history
 entry keeps input and protection after Cancel”.
@@ -429,8 +379,8 @@ en länk till `/sv/requirements/new`. Länken öppnas i samma flik.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Bekräftat avbrott återgår till föregående
-sida på annat ursprung.
+Utveckling · användarflöde. Bekräftat avbrott återgår till föregående sida på
+annat ursprung.
 [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
 ”chromium > Requirement creation > LIFE-01I: confirmed Cancel returns to a
 cross-origin predecessor”.
@@ -482,8 +432,8 @@ cross-origin predecessor”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Förflyttning till ett annat fragment
-behåller skyddet för senare navigering och omladdning.
+Utveckling · användarflöde. Förflyttning till ett annat fragment behåller
+skyddet för senare navigering och omladdning.
 [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
 ”chromium > Requirement creation > LIFE-01J: fragment-only Cancel keeps later
 navigation and reload guarded”.
@@ -574,8 +524,8 @@ manuellt undantag.
 
 **Ytterligare underlag:**
 
-- Enhetstest · teknisk kontroll. Osparade värden finns kvar och endast katalogen
-  som fallerade hämtas igen.
+- Enhetstest · teknisk kontroll. Osparade värden finns kvar och endast
+  katalogen som fallerade hämtas igen.
   [requirement-form.test.tsx](../../tests/unit/requirement-form.test.tsx)
   ”RequirementForm > preserves edits, blocks programmatic submit, and retries
   only failed reference data”.
@@ -656,10 +606,10 @@ inte höra uppläsningen.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/form-associations.spec.ts",
-      "title": "chromium > LIFE-01B/A11Y-02: association drafts, fixed groups and nested creation persist through requirement save",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Val i underdialogerna följer med när användaren sparar kravet."
+      "purpose": "Val i underdialogerna följer med när användaren sparar kravet.",
+      "caseId": "LIFE-01B"
     }
   ]
 }
@@ -672,8 +622,8 @@ inte höra uppläsningen.
 - Utveckling · användarflöde. Val i underdialogerna följer med när användaren
   sparar kravet.
   [form-associations.spec.ts](../../tests/integration/requirements/form-associations.spec.ts)
-  ”chromium > LIFE-01B/A11Y-02: association drafts, fixed groups and nested
-  creation persist through requirement save”.
+  ”chromium > LIFE-01B: association drafts, fixed groups and nested creation
+  persist through requirement save”.
 
 **Steg:**
 
@@ -749,30 +699,10 @@ de långa namnen, välj ett objekt och ta bort dess märke med tangentbordet.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/form-associations.spec.ts",
-      "title": "chromium > LIFE-01C: form and selector geometry at 320px with both themes and navigation states",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Med infälld navigation i båda teman ryms formuläret utan sidledsrullning. Tab stannar i väljaren och Escape återför fokus."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/form-associations.spec.ts",
-      "title": "chromium > LIFE-01C: form and selector geometry at 1440px with both themes and navigation states",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Med infälld och utfälld navigation i båda teman ryms formuläret utan sidledsrullning. Tab stannar i väljaren och Escape återför fokus."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/form-associations.spec.ts",
-      "title": "chromium > LIFE-01C: form and selector geometry at 1920px with both themes and navigation states",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Med infälld och utfälld navigation i båda teman ryms formuläret utan sidledsrullning. Tab stannar i väljaren och Escape återför fokus."
+      "purpose": "Med infälld navigation i båda teman ryms formuläret utan sidledsrullning. Tab stannar i väljaren och Escape återför fokus. Med infälld och utfälld navigation i båda teman ryms formuläret utan sidledsrullning. Tab stannar i väljaren och Escape återför fokus.",
+      "caseId": "LIFE-01C"
     }
   ]
 }
@@ -784,23 +714,11 @@ de långa namnen, välj ett objekt och ta bort dess märke med tangentbordet.
 
 - Utveckling · användarflöde. Med infälld navigation i båda teman ryms
   formuläret utan sidledsrullning. Tab stannar i väljaren och Escape återför
-  fokus.
+  fokus. Med infälld och utfälld navigation i båda teman ryms formuläret utan
+  sidledsrullning. Tab stannar i väljaren och Escape återför fokus.
   [form-associations.spec.ts](../../tests/integration/requirements/form-associations.spec.ts)
-  ”chromium > LIFE-01C: form and selector geometry at 320px with both themes
-  and navigation states”.
-
-- Utveckling · användarflöde. Med infälld och utfälld navigation i båda teman
-  ryms formuläret utan sidledsrullning. Tab stannar i väljaren och Escape
-  återför fokus.
-  [form-associations.spec.ts](../../tests/integration/requirements/form-associations.spec.ts)
-  ”chromium > LIFE-01C: form and selector geometry at 1440px with both themes
-  and navigation states”.
-- Utveckling · användarflöde. Med infälld och utfälld navigation i båda teman
-  ryms formuläret utan sidledsrullning. Tab stannar i väljaren och Escape
-  återför fokus.
-  [form-associations.spec.ts](../../tests/integration/requirements/form-associations.spec.ts)
-  ”chromium > LIFE-01C: form and selector geometry at 1920px with both themes
-  and navigation states”.
+  ”chromium > LIFE-01C: form selectors remain usable across widths, themes and
+  navigation states”.
 
 **Steg:**
 
@@ -831,8 +749,8 @@ får skapa krav.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Formuläret visar fel när obligatoriska
-uppgifter saknas och inget krav skickas.
+Utveckling · användarflöde. Formuläret visar fel när obligatoriska uppgifter
+saknas och inget krav skickas.
 [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
 ”chromium > Requirement lifecycle manual cases > LIFE-02: incomplete
 requirement creation stays client-side invalid”.
@@ -885,8 +803,8 @@ nätverksverktyg som kan pausa och släppa en enskild förfrågan.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Utkastet övergår till granskning och
-åtgärderna följer det nya läget.
+Utveckling · användarflöde. Utkastet övergår till granskning och åtgärderna
+följer det nya läget.
 [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
 ”chromium > Requirement lifecycle manual cases > LIFE-03: draft requirement
 can be sent to review from the UI”.
@@ -943,11 +861,11 @@ till granskning innan Rita öppnar det.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Granskaren kan återföra en kravversion
-till utkast.
+Utveckling · användarflöde. Granskaren kan återföra en kravversion till
+utkast.
 [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
-”chromium > Requirement lifecycle manual cases > LIFE-04/AUTHZ-09: requirement
-in review can be returned to draft from the UI by a Reviewer”.
+”chromium > Requirement lifecycle manual cases > LIFE-04: requirement in
+review can be returned to draft from the UI by a Reviewer”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -958,10 +876,10 @@ in review can be returned to draft from the UI by a Reviewer”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/lifecycle.spec.ts",
-    "title": "chromium > Requirement lifecycle manual cases > LIFE-04/AUTHZ-09: requirement in review can be returned to draft from the UI by a Reviewer",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Granskaren kan återföra en kravversion till utkast."
+    "purpose": "Granskaren kan återföra en kravversion till utkast.",
+    "caseId": "LIFE-04"
   },
   "reference": "Skapa ett eget krav och låt författaren skicka utkastet till granskning innan Rita öppnar det.",
   "outcomes": [
@@ -995,11 +913,11 @@ till granskning innan Rita öppnar det.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Granskaren kan publicera en kravversion
-som väntar på granskning.
+Utveckling · användarflöde. Den nya publicerade versionen ersätter den
+tidigare, som arkiveras.
 [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
-”chromium > Requirement lifecycle manual cases > LIFE-05/AUTHZ-09: requirement
-in review can be published from the UI by a Reviewer”.
+”chromium > Requirement lifecycle manual cases > LIFE-05: publishing a
+successor archives the previous published version”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1010,10 +928,10 @@ in review can be published from the UI by a Reviewer”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/lifecycle.spec.ts",
-    "title": "chromium > Requirement lifecycle manual cases > LIFE-05/AUTHZ-09: requirement in review can be published from the UI by a Reviewer",
+    "title": "chromium > Requirement lifecycle manual cases > LIFE-05: publishing a successor archives the previous published version",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Granskaren kan publicera en kravversion som väntar på granskning."
+    "purpose": "Den nya publicerade versionen ersätter den tidigare, som arkiveras."
   },
   "reference": "Skapa ett eget krav och låt författaren skicka utkastet till granskning innan Rita öppnar det.",
   "outcomes": [
@@ -1025,10 +943,10 @@ in review can be published from the UI by a Reviewer”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/lifecycle.spec.ts",
-      "title": "chromium > Requirement lifecycle manual cases > LIFE-05: publishing a successor archives the previous published version",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Den nya publicerade versionen ersätter den tidigare, som arkiveras."
+      "purpose": "Granskaren kan publicera en kravversion som väntar på granskning.",
+      "caseId": "LIFE-21"
     }
   ]
 }
@@ -1038,11 +956,11 @@ in review can be published from the UI by a Reviewer”.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Den nya publicerade versionen ersätter den
-  tidigare, som arkiveras.
+- Utveckling · användarflöde. Granskaren kan publicera en kravversion som
+  väntar på granskning.
   [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
-  ”chromium > Requirement lifecycle manual cases > LIFE-05: publishing a
-  successor archives the previous published version”.
+  ”chromium > Requirement lifecycle manual cases > LIFE-21: requirement in
+  review can be published from the UI by a Reviewer”.
 
 **Steg:**
 
@@ -1069,8 +987,8 @@ krav för varje förlopp som ändrar eller avslutar versionen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ändring av ett publicerat krav skapar en
-ny utkastversion.
+Utveckling · användarflöde. Ändring av ett publicerat krav skapar en ny
+utkastversion.
 [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
 ”chromium > Requirement lifecycle manual cases > LIFE-06: editing a published
 requirement creates a new draft version”.
@@ -1125,8 +1043,8 @@ också ett krav med en nyare version.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. En arkiverad kravversion kan återställas
-från gränssnittet.
+Utveckling · användarflöde. En arkiverad kravversion kan återställas från
+gränssnittet.
 [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
 ”chromium > Requirement lifecycle manual cases > LIFE-07: restores an archived
 requirement version through the UI”.
@@ -1181,7 +1099,7 @@ krav för varje förlopp som ändrar eller avslutar versionen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Avbruten arkivering lämnar den publicerade
+Utveckling · användarflöde. Avbruten arkivering lämnar den publicerade
 versionen oförändrad.
 [lifecycle.spec.ts](../../tests/integration/archiving/lifecycle.spec.ts)
 ”chromium > Archive lifecycle — desktop (1440×1200) > LIFE-08: cancels archive
@@ -1232,7 +1150,7 @@ krav för varje förlopp som ändrar eller avslutar versionen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Granskaren kan avbryta och sedan godkänna
+Utveckling · användarflöde. Granskaren kan avbryta och sedan godkänna
 arkiveringen.
 [lifecycle.spec.ts](../../tests/integration/archiving/lifecycle.spec.ts)
 ”chromium > Archive lifecycle — desktop (1440×1200) > reviewer archive
@@ -1284,8 +1202,8 @@ krav för varje förlopp som ändrar eller avslutar versionen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Granskaren kan lämna bekräftelsen och
-sedan avbryta arkiveringen.
+Utveckling · användarflöde. Granskaren kan lämna bekräftelsen och sedan
+avbryta arkiveringen.
 [lifecycle.spec.ts](../../tests/integration/archiving/lifecycle.spec.ts)
 ”chromium > Archive lifecycle — desktop (1440×1200) > reviewer archive
 decisions > LIFE-10: cancels archiving after cancelling the cancellation
@@ -1336,8 +1254,8 @@ granskning.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Rapportmenyn visar alternativen för
-kravets status.
+Utveckling · användarflöde. Rapportmenyn visar alternativen för kravets
+status.
 [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
 ”chromium > Requirement lifecycle manual cases > LIFE-11: authorized report
 menu matches requirement status”.
@@ -1366,10 +1284,10 @@ menu matches requirement status”.
       "suite": "integration",
       "environment": "prodlike",
       "spec": "tests/integration/00-report-pdf/authorization-boundaries.spec.ts",
-      "title": "chromium > REQ-10/LIFE-11/SPEC-10d/AUTH-10/AUTH-11: report PDFs enforce published and history boundaries",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "Historikrapporten kräver åtkomst till den begärda versionen."
+      "purpose": "Historikrapporten kräver åtkomst till den begärda versionen.",
+      "caseId": "SPEC-10d"
     }
   ]
 }
@@ -1379,11 +1297,10 @@ menu matches requirement status”.
 
 **Ytterligare underlag:**
 
-- Produktionslik miljö · API-kontroll. Historikrapporten kräver åtkomst till den
-  begärda versionen.
+- Produktionslik miljö · API-kontroll. Historikrapporten kräver åtkomst till
+  den begärda versionen.
   [authorization-boundaries.spec.ts](../../tests/integration/00-report-pdf/authorization-boundaries.spec.ts)
-  ”chromium > REQ-10/LIFE-11/SPEC-10d/AUTH-10/AUTH-11: report PDFs enforce
-  published and history boundaries”.
+  ”chromium > SPEC-10d: report PDFs enforce published and history boundaries”.
 
 **Steg:**
 
@@ -1411,8 +1328,8 @@ krav för varje förlopp som ändrar eller avslutar versionen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Vid publicering följer paketmedlemskapet
-den nya versionen.
+Utveckling · användarflöde. Vid publicering följer paketmedlemskapet den nya
+versionen.
 [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
 ”chromium > Requirement lifecycle manual cases > LIFE-12: publication replaces
 practical package membership”.
@@ -1470,8 +1387,8 @@ krav för varje förlopp som ändrar eller avslutar versionen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Det arkiverade kravets tidigare
-paketmedlemskap visas.
+Utveckling · användarflöde. Det arkiverade kravets tidigare paketmedlemskap
+visas.
 [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
 ”chromium > Requirement lifecycle manual cases > LIFE-13: package membership
 remains visible for the archived package-history fixture”.
@@ -1525,11 +1442,11 @@ granskning.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Gransknings- och historikrapporterna
-använder svenska texter.
+Utveckling · användarflöde. Gransknings- och historikrapporterna använder
+svenska texter.
 [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
-”chromium > Requirement lifecycle manual cases > LIFE-14/LIFE-15: report PDFs
-support Swedish and English locales”.
+”chromium > Requirement lifecycle manual cases > LIFE-14: report PDFs support
+Swedish and English locales”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1540,10 +1457,10 @@ support Swedish and English locales”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/lifecycle.spec.ts",
-    "title": "chromium > Requirement lifecycle manual cases > LIFE-14/LIFE-15: report PDFs support Swedish and English locales",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Gransknings- och historikrapporterna använder svenska texter."
+    "purpose": "Gransknings- och historikrapporterna använder svenska texter.",
+    "caseId": "LIFE-14"
   },
   "reference": "Förbered krav med versionshistorik och minst en genomförd granskning.",
   "outcomes": [
@@ -1579,36 +1496,47 @@ support Swedish and English locales”.
 **Förutsättningar:** Förbered krav med versionshistorik och minst en genomförd
 granskning.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Gransknings- och historikrapporterna
-använder engelska texter.
-[lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
-”chromium > Requirement lifecycle manual cases > LIFE-14/LIFE-15: report PDFs
-support Swedish and English locales”.
+**Kräver mänsklig observation:** Granska båda rapporterna i engelsk vy. Jämför
+rubriker, kolumnnamn, datumurval, tidslinje och prioritet med det svenska
+provet.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/requirements/lifecycle.spec.ts",
-    "title": "chromium > Requirement lifecycle manual cases > LIFE-14/LIFE-15: report PDFs support Swedish and English locales",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Gransknings- och historikrapporterna använder engelska texter."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Granska båda rapporterna i engelsk vy. Jämför rubriker, kolumnnamn, datumurval, tidslinje och prioritet med det svenska provet."
   },
   "reference": "Förbered krav med versionshistorik och minst en genomförd granskning.",
   "outcomes": [
     "Metadataändringarnas rubrik och kolumner samt tidslinjens datumetiketter visas på engelska. Datumurvalet är oförändrat från det svenska testfallet och inga svenska strukturetiketter visas. Prioriteten visas med samma P-kod och sitt engelska namn."
+  ],
+  "gap": "Granska båda rapporterna i engelsk vy. Jämför rubriker, kolumnnamn, datumurval, tidslinje och prioritet med det svenska provet.",
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/requirements/lifecycle.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Gransknings- och historikrapporterna använder engelska texter.",
+      "caseId": "LIFE-14"
+    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Utveckling · användarflöde. Gransknings- och historikrapporterna använder
+  engelska texter.
+  [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
+  ”chromium > Requirement lifecycle manual cases > LIFE-14: report PDFs
+  support Swedish and English locales”.
 
 **Steg:**
 
@@ -1622,3 +1550,56 @@ support Swedish and English locales”.
   tidslinjens datumetiketter visas på engelska. Datumurvalet är oförändrat från
   det svenska testfallet och inga svenska strukturetiketter visas. Prioriteten
   visas med samma P-kod och sitt engelska namn.
+
+<a id="life-21"></a>
+
+### LIFE-21: Publicera ett krav från granskning som granskare
+
+**Syfte:** Publicera ett krav från granskning som granskare.
+
+**Användare:** `rita.reviewer`.
+
+**Förutsättningar:** Förbered ett eget krav i status Granskning som
+administratör och öppna en separat granskarinloggning.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Granskaren kan publicera en kravversion som väntar
+på granskning.
+[lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
+”chromium > Requirement lifecycle manual cases > LIFE-21: requirement in
+review can be published from the UI by a Reviewer”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/lifecycle.spec.ts",
+    "caseId": "LIFE-21",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Granskaren kan publicera en kravversion som väntar på granskning."
+  },
+  "reference": "Förbered ett eget krav i status Granskning som administratör och öppna en separat granskarinloggning.",
+  "outcomes": [
+    "Kravversionens aktuella steg blir Publicerad och statusen finns kvar när du öppnar kravet igen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna ett krav i status Granskning i granskarens session.
+1. Välj **Publicera ↗** och bekräfta. Öppna kravdetaljen igen och läs den
+   aktuella statusen.
+
+**Förväntat resultat:**
+
+- Kravversionens aktuella steg blir Publicerad och statusen finns kvar när du
+  öppnar kravet igen.

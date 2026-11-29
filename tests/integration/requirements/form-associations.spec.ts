@@ -1,11 +1,12 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
 import { expectModalKeyboardIsolation } from '@/tests/support/modal-keyboard'
 import { expectNormReferenceIdentifierHints } from '@/tests/support/norm-reference-form'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 
 const marker = (name: string) => `[data-developer-mode-name="${name}"]`
 
-test('LIFE-01B/A11Y-02: association drafts, fixed groups and nested creation persist through requirement save', async ({
+test('LIFE-01B: association drafts, fixed groups and nested creation persist through requirement save', async ({
   page,
   request,
 }) => {
@@ -266,105 +267,110 @@ test('LIFE-01B/A11Y-02: association drafts, fixed groups and nested creation per
   }
 })
 
-for (const width of [320, 1440, 1920]) {
-  test(`LIFE-01C: form and selector geometry at ${width}px with both themes and navigation states`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: width === 1920 ? 1080 : 900 })
-    await page.goto('/sv/requirements/new')
-    for (const dark of [false, true]) {
-      for (const expanded of width === 320 ? [false] : [false, true]) {
-        await test.step(`${dark ? 'dark' : 'light'}, ${expanded ? 'expanded' : 'collapsed'}`, async () => {
-          await page.evaluate(
-            ({ dark, expanded }) => {
-              localStorage.setItem('theme', dark ? 'dark' : 'light')
-              localStorage.setItem(
-                'requirements.navigationRail.expanded.v1',
-                expanded ? 'expanded' : 'collapsed',
-              )
-            },
-            { dark, expanded },
-          )
-          await page.reload()
-          const choose = page.getByRole('button', {
-            name: 'Välj normreferenser',
-          })
-          await expect(choose).toBeEnabled()
-          await expect(page.locator('form')).toHaveCSS('opacity', '1')
-          expect(
+test('LIFE-01C: form selectors remain usable across widths, themes and navigation states', async ({
+  browser,
+}) => {
+  for (const width of [320, 1440, 1920]) {
+    await withVariantPage(browser, `${width}px`, {}, async page => {
+      await page.setViewportSize({ width, height: width === 1920 ? 1080 : 900 })
+      await page.goto('/sv/requirements/new')
+      for (const dark of [false, true]) {
+        for (const expanded of width === 320 ? [false] : [false, true]) {
+          await test.step(`${dark ? 'dark' : 'light'}, ${expanded ? 'expanded' : 'collapsed'}`, async () => {
             await page.evaluate(
-              () => document.documentElement.scrollWidth <= innerWidth,
-            ),
-          ).toBe(true)
-          const text = await page.locator('#description').boundingBox()
-          expect(text?.height).toBeGreaterThanOrEqual(100)
-          if (width >= 1440) {
-            const category = await page.locator('#categoryId').boundingBox()
-            expect(category?.x).toBeGreaterThan(
-              (text?.x ?? 0) + (text?.width ?? 0),
+              ({ dark, expanded }) => {
+                localStorage.setItem('theme', dark ? 'dark' : 'light')
+                localStorage.setItem(
+                  'requirements.navigationRail.expanded.v1',
+                  expanded ? 'expanded' : 'collapsed',
+                )
+              },
+              { dark, expanded },
             )
-            const save = await page
-              .getByRole('button', { name: 'Spara', exact: true })
-              .boundingBox()
-            const destination = await page
-              .getByRole('button', { name: 'Listvy', exact: true })
-              .boundingBox()
+            await page.reload()
+            const choose = page.getByRole('button', {
+              name: 'Välj normreferenser',
+            })
+            await expect(choose).toBeEnabled()
+            await expect(page.locator('form')).toHaveCSS('opacity', '1')
             expect(
-              Math.abs((save?.y ?? 0) - (destination?.y ?? 0)),
-            ).toBeLessThan(5)
-          }
-          await page.screenshot({
-            path: `test-results/1349-${width}-${dark}-${expanded}.png`,
-            fullPage: true,
+              await page.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth,
+              ),
+            ).toBe(true)
+            const text = await page.locator('#description').boundingBox()
+            expect(text?.height).toBeGreaterThanOrEqual(100)
+            if (width >= 1440) {
+              const category = await page.locator('#categoryId').boundingBox()
+              expect(category?.x).toBeGreaterThan(
+                (text?.x ?? 0) + (text?.width ?? 0),
+              )
+              const save = await page
+                .getByRole('button', { name: 'Spara', exact: true })
+                .boundingBox()
+              const destination = await page
+                .getByRole('button', { name: 'Listvy', exact: true })
+                .boundingBox()
+              expect(
+                Math.abs((save?.y ?? 0) - (destination?.y ?? 0)),
+              ).toBeLessThan(5)
+            }
+            await page.screenshot({
+              path: `test-results/1349-${width}-${dark}-${expanded}.png`,
+              fullPage: true,
+            })
+            await choose.click()
+            const dialog = page.getByRole('dialog')
+            await expect(dialog.getByRole('table')).toHaveAttribute(
+              'data-developer-mode-name',
+              'association table',
+            )
+            expect(
+              await page.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth,
+              ),
+            ).toBe(true)
+            const search = dialog.getByRole('searchbox')
+            await expect(search).toBeFocused()
+            const last = dialog.getByRole('button', {
+              name: 'Välj',
+              exact: true,
+            })
+            await last.focus()
+            await page.keyboard.press('Tab')
+            await expect(
+              dialog.getByRole('button', { name: 'Stäng', exact: true }),
+            ).toBeFocused()
+            await dialog.press('Escape')
+            await expect(choose).toBeFocused()
+            await choose.click()
+            const row = page
+              .getByRole('dialog')
+              .getByRole('row')
+              .filter({ has: page.getByRole('checkbox') })
+              .first()
+            const normName = (
+              await row.getByRole('cell').nth(2).innerText()
+            ).trim()
+            const checkbox = row.getByRole('checkbox')
+            const label = await checkbox.getAttribute('aria-label')
+            expect(label).toBeTruthy()
+            await checkbox.check()
+            await page
+              .getByRole('dialog')
+              .getByRole('button', { name: 'Välj', exact: true })
+              .click()
+            const badge = page.getByRole('button', {
+              name: label ?? '',
+              exact: true,
+            })
+            await expect(choose).toBeFocused()
+            await page.keyboard.press('Tab')
+            await expect(badge).toBeFocused()
+            await expect(page.getByRole('tooltip')).toContainText(normName)
           })
-          await choose.click()
-          const dialog = page.getByRole('dialog')
-          await expect(dialog.getByRole('table')).toHaveAttribute(
-            'data-developer-mode-name',
-            'association table',
-          )
-          expect(
-            await page.evaluate(
-              () => document.documentElement.scrollWidth <= innerWidth,
-            ),
-          ).toBe(true)
-          const search = dialog.getByRole('searchbox')
-          await expect(search).toBeFocused()
-          const last = dialog.getByRole('button', { name: 'Välj', exact: true })
-          await last.focus()
-          await page.keyboard.press('Tab')
-          await expect(
-            dialog.getByRole('button', { name: 'Stäng', exact: true }),
-          ).toBeFocused()
-          await dialog.press('Escape')
-          await expect(choose).toBeFocused()
-          await choose.click()
-          const row = page
-            .getByRole('dialog')
-            .getByRole('row')
-            .filter({ has: page.getByRole('checkbox') })
-            .first()
-          const normName = (
-            await row.getByRole('cell').nth(2).innerText()
-          ).trim()
-          const checkbox = row.getByRole('checkbox')
-          const label = await checkbox.getAttribute('aria-label')
-          expect(label).toBeTruthy()
-          await checkbox.check()
-          await page
-            .getByRole('dialog')
-            .getByRole('button', { name: 'Välj', exact: true })
-            .click()
-          const badge = page.getByRole('button', {
-            name: label ?? '',
-            exact: true,
-          })
-          await expect(choose).toBeFocused()
-          await page.keyboard.press('Tab')
-          await expect(badge).toBeFocused()
-          await expect(page.getByRole('tooltip')).toContainText(normName)
-        })
+        }
       }
-    }
-  })
-}
+    })
+  }
+})

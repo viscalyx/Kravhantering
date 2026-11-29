@@ -39,53 +39,53 @@ Se [testkonton och roller](./forberedelser.md#konfigurerade-användare).
 Använd skilda webbläsarprofiler för författaren och granskaren. För
 medförfattarens behörighet, följ även [DEV-07](#dev-07).
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Utkastet sparas med administratörens
-motivering.
-[lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-”chromium > Deviation lifecycle — desktop (1440×1200) >
-DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a library requirement
-deviation after review is requested”.
+**Kräver mänsklig observation:** Öppna det sparade avsteget på nytt för både
+bibliotekskrav och lokalt krav. Kontrollera att statusen är Utkast och att
+motiveringen är oförändrad.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/deviations/lifecycle.spec.ts",
-    "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a library requirement deviation after review is requested",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Utkastet sparas med administratörens motivering."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Öppna det sparade avsteget på nytt för både bibliotekskrav och lokalt krav. Kontrollera att statusen är Utkast och att motiveringen är oförändrad."
   },
   "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren. För medförfattarens behörighet, följ även [DEV-07](#dev-07). Skapa avsteg för både ett bibliotekskrav och ett lokalt krav. Kontrollera att motiveringen finns i respektive utkast.",
   "outcomes": [
     "Avsteget har statusen **Utkast** och visar den motivering du sparade."
   ],
+  "gap": "Öppna det sparade avsteget på nytt för både bibliotekskrav och lokalt krav. Kontrollera att statusen är Utkast och att motiveringen är oförändrad.",
   "evidence": [
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-05/DEV-06/AUTHZ-09: can reject a library requirement deviation after review is requested",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Utkastet sparas med administratörens motivering."
+      "purpose": "Utkastet sparas med administratörens motivering.",
+      "caseId": "DEV-04"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a specification-local requirement deviation after review is requested",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Utkastet sparas med administratörens motivering."
+      "purpose": "Utkastet sparas med administratörens motivering.",
+      "caseId": "DEV-05"
+    },
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/deviations/lifecycle.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Utkastet sparas med administratörens motivering.",
+      "caseId": "DEV-50"
     }
   ]
 }
@@ -97,14 +97,16 @@ deviation after review is requested”.
 
 - Utveckling · användarflöde. Utkastet sparas med administratörens motivering.
   [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) >
-  DEV-01/DEV-02/DEV-05/DEV-06/AUTHZ-09: can reject a library requirement
-  deviation after review is requested”.
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-04: can approve
+  a library requirement deviation after review is requested”.
 - Utveckling · användarflöde. Utkastet sparas med administratörens motivering.
   [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) >
-  DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a specification-local
-  requirement deviation after review is requested”.
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-05: can reject a
+  library requirement deviation after review is requested”.
+- Utveckling · användarflöde. Utkastet sparas med administratörens motivering.
+  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-50: can approve
+  a specification-local requirement deviation after review is requested”.
 
 **Steg:**
 
@@ -132,53 +134,53 @@ kontrollerar granskarens åtgärder.
 Använd skilda webbläsarprofiler för författaren och granskaren. För
 medförfattarens behörighet, följ även [DEV-07](#dev-07).
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Begäran om granskning sparas.
-Administratören får ingen beslutsknapp.
-[lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-”chromium > Deviation lifecycle — desktop (1440×1200) >
-DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a library requirement
-deviation after review is requested”.
+**Kräver mänsklig observation:** Jämför åtgärderna i Adas och Ritas separata
+sessioner för samma avsteg. Kontrollera att Rita kan besluta och att Ada kan
+återta begäran.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/deviations/lifecycle.spec.ts",
-    "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a library requirement deviation after review is requested",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Begäran om granskning sparas. Administratören får ingen beslutsknapp."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Jämför åtgärderna i Adas och Ritas separata sessioner för samma avsteg. Kontrollera att Rita kan besluta och att Ada kan återta begäran."
   },
   "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren. För medförfattarens behörighet, följ även [DEV-07](#dev-07). Ada begär granskning. Rita kontrollerar vilka åtgärder granskaren därefter ser.",
   "outcomes": [
     "Granskning har begärts. Ada kan återta begäran. Rita kan registrera beslut. Ada saknar beslutsknappen."
   ],
+  "gap": "Jämför åtgärderna i Adas och Ritas separata sessioner för samma avsteg. Kontrollera att Rita kan besluta och att Ada kan återta begäran.",
   "evidence": [
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-05/DEV-06/AUTHZ-09: can reject a library requirement deviation after review is requested",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Begäran om granskning sparas. Administratören får ingen beslutsknapp."
+      "purpose": "Begäran om granskning sparas. Administratören får ingen beslutsknapp.",
+      "caseId": "DEV-04"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a specification-local requirement deviation after review is requested",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Begäran om granskning sparas. Administratören får ingen beslutsknapp."
+      "purpose": "Begäran om granskning sparas. Administratören får ingen beslutsknapp.",
+      "caseId": "DEV-05"
+    },
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/deviations/lifecycle.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Begäran om granskning sparas. Administratören får ingen beslutsknapp.",
+      "caseId": "DEV-50"
     }
   ]
 }
@@ -188,18 +190,21 @@ deviation after review is requested”.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Begäran om granskning sparas. Administratören får
-  ingen beslutsknapp.
+- Utveckling · användarflöde. Begäran om granskning sparas. Administratören
+  får ingen beslutsknapp.
   [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) >
-  DEV-01/DEV-02/DEV-05/DEV-06/AUTHZ-09: can reject a library requirement
-  deviation after review is requested”.
-- Utveckling · användarflöde. Begäran om granskning sparas. Administratören får
-  ingen beslutsknapp.
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-04: can approve
+  a library requirement deviation after review is requested”.
+- Utveckling · användarflöde. Begäran om granskning sparas. Administratören
+  får ingen beslutsknapp.
   [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) >
-  DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a specification-local
-  requirement deviation after review is requested”.
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-05: can reject a
+  library requirement deviation after review is requested”.
+- Utveckling · användarflöde. Begäran om granskning sparas. Administratören
+  får ingen beslutsknapp.
+  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-50: can approve
+  a specification-local requirement deviation after review is requested”.
 
 **Steg:**
 
@@ -227,8 +232,8 @@ medförfattarens behörighet, följ även [DEV-07](#dev-07).
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Efter avbruten återföring har avsteget
-fortfarande statusen Granskning begärd.
+Utveckling · användarflöde. Efter avbruten återföring har avsteget fortfarande
+statusen Granskning begärd.
 [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
 ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-03: cancels
 returning a deviation review to draft”.
@@ -267,24 +272,25 @@ returning a deviation review to draft”.
 
 <a id="dev-04"></a>
 
-### DEV-04: godkänn avsteg
+### DEV-04: godkänn ett avsteg för ett bibliotekskrav
 
-**Syfte:** Följ ett godkännande, dess villkor och giltighetstid.
+**Syfte:** Följ beslut, villkor och giltighetstid för ett bibliotekskrav som
+ingår i kravunderlaget.
 
-**Användare:** `rita.reviewer` (granskare). Förbered avsteget som
-`petra.specresp`.
+**Användare:** `ada.admin` för att begära avstegsgranskning och
+`rita.reviewer` (granskare) för beslutet.
 
-**Förutsättningar:** Förbered ett eget underlag enligt områdets anvisningar.
-Använd skilda webbläsarprofiler för författaren och granskaren.
+**Förutsättningar:** Förbered ett tillfälligt kravunderlag med ett
+bibliotekskrav. Inled med ett avsteg där granskning har begärts enligt DEV-02.
+Använd skilda webbläsarprofiler för Ada och Rita.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Granskarens godkännande sparas med
-motivering. Det registrerade klockslaget följer webbläsarens tidszon.
+Utveckling · användarflöde. Granskarens godkännande sparas med motivering. Det
+registrerade klockslaget följer webbläsarens tidszon.
 [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-”chromium > Deviation lifecycle — desktop (1440×1200) >
-DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a library requirement
-deviation after review is requested”.
+”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-04: can approve a
+library requirement deviation after review is requested”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -295,77 +301,63 @@ deviation after review is requested”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/deviations/lifecycle.spec.ts",
-    "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a library requirement deviation after review is requested",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Granskarens godkännande sparas med motivering. Det registrerade klockslaget följer webbläsarens tidszon."
+    "purpose": "Granskarens godkännande sparas med motivering. Det registrerade klockslaget följer webbläsarens tidszon.",
+    "caseId": "DEV-04"
   },
-  "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren. Prova godkännande för bibliotekskrav och lokalt krav efter begärd granskning.",
+  "reference": "Förbered ett tillfälligt kravunderlag med ett bibliotekskrav. Inled med ett avsteg där granskning har begärts enligt DEV-02. Använd skilda webbläsarprofiler för Ada och Rita.",
   "outcomes": [
-    "Beslut, villkor och inkluderande slutdatum bevaras. Slutdatum visas som exempelvis \"Gäller till och med 2026-09-30\". Datumet gäller hela den svenska dagen och är detsamma i alla tidszoner. Registrerade klockslag visas i webbläsarens tidszon. Tillåtelsen börjar vid beslutet."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a specification-local requirement deviation after review is requested",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Granskarens godkännande sparas med motivering. Det registrerade klockslaget följer webbläsarens tidszon."
-    }
+    "Beslutet sparas som **Godkänd**, med motivering och eventuella villkor. Datumet anges som ”Gäller till och med” och omfattar hela den svenska dagen. Datumet är detsamma efter tidszonsbytet. Registrerat klockslag visas i webbläsarens tidszon.",
+    "Ett beslut utan tidsbegränsning börjar gälla vid beslutet och har inget sista giltighetsdatum."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Granskarens godkännande sparas med motivering. Det
-  registrerade klockslaget följer webbläsarens tidszon.
-  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) >
-  DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a specification-local
-  requirement deviation after review is requested”.
-
 **Steg:**
 
-1. Som behörig kravgranskare, godkänn avsteg med kommentar, valfria villkor och
-   slutdatum.
-1. Begär förnyelse om kravet redan har ett godkännande.
-1. Prova även ingen tidsbegränsning.
-1. Öppna beslutets registrerande information med webbläsaren inställd på en
-   annan tidszon.
+1. Öppna bibliotekskravet som Rita. Välj **Registrera beslut** och sedan
+   **Godkänn**. Skriv en motivering och ange villkor och slutdatum. Välj
+   **Registrera beslut**.
+2. Öppna beslutet igen och läs villkoren och datumet. Byt webbläsarens
+   tidszon. Jämför datumet och det registrerade klockslaget.
+3. Upprepa med ett bibliotekskrav utan tidsbegränsning. Använd ett separat
+   tillfälligt avsteg.
 
 **Förväntat resultat:**
 
-- Beslut, villkor och inkluderande slutdatum bevaras.
-  Slutdatum visas som exempelvis "Gäller till och med 2026-09-30". Datumet
-  gäller hela den svenska dagen och är detsamma i alla tidszoner. Registrerade
-  klockslag visas i webbläsarens tidszon. Tillåtelsen börjar vid beslutet.
+- Beslutet sparas som **Godkänd**, med motivering och eventuella villkor.
+  Datumet anges som ”Gäller till och med” och omfattar hela den svenska dagen.
+  Datumet är detsamma efter tidszonsbytet. Registrerat klockslag visas i
+  webbläsarens tidszon.
+- Ett beslut utan tidsbegränsning börjar gälla vid beslutet och har inget
+  sista giltighetsdatum.
+
+För godkännande av ett lokalt krav, följ [DEV-50](#dev-50). För förnyelse av
+ett godkännande, följ [DEV-11](#dev-11).
 
 <a id="dev-05"></a>
 
-### DEV-05: avslå avsteg
+### DEV-05: avslå ett avsteg för ett bibliotekskrav
 
 **Syfte:** Kontrollera att ett avslag bevarar granskarens motivering.
 
-**Användare:** `rita.reviewer` (granskare). Förbered avsteget som
-`petra.specresp`.
+**Användare:** `ada.admin` för att begära avstegsgranskning och
+`rita.reviewer` (granskare) för beslutet.
 
-**Förutsättningar:** Förbered ett eget underlag enligt områdets anvisningar.
-Använd skilda webbläsarprofiler för författaren och granskaren.
+**Förutsättningar:** Förbered ett tillfälligt kravunderlag med ett
+bibliotekskrav med begärd avstegsgranskning enligt DEV-02. Använd en separat
+profil för Rita.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Granskarens avslag sparas och motiveringen
-visas på kravet.
+Utveckling · användarflöde. Granskarens avslag sparas och motiveringen visas
+på kravet.
 [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-”chromium > Deviation lifecycle — desktop (1440×1200) >
-DEV-01/DEV-02/DEV-05/DEV-06/AUTHZ-09: can reject a library requirement
-deviation after review is requested”.
+”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-05: can reject a
+library requirement deviation after review is requested”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -376,14 +368,14 @@ deviation after review is requested”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/deviations/lifecycle.spec.ts",
-    "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-05/DEV-06/AUTHZ-09: can reject a library requirement deviation after review is requested",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Granskarens avslag sparas och motiveringen visas på kravet."
+    "purpose": "Granskarens avslag sparas och motiveringen visas på kravet.",
+    "caseId": "DEV-05"
   },
-  "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren. Prova avslag för ett bibliotekskrav efter begärd granskning.",
+  "reference": "Förbered ett tillfälligt kravunderlag med ett bibliotekskrav med begärd avstegsgranskning enligt DEV-02. Använd en separat profil för Rita.",
   "outcomes": [
-    "Avsteget markeras som avslaget och låses."
+    "Statusen visar **Avslaget**. Motiveringen finns kvar och beslutet är låst."
   ]
 }
 ```
@@ -392,11 +384,16 @@ deviation after review is requested”.
 
 **Steg:**
 
-1. Som behörig kravgranskare, avslå avsteg med kommentar.
+1. Öppna bibliotekskravet som Rita och välj **Registrera beslut**.
+2. Välj **Avslå**, skriv en beslutsmotivering och välj **Registrera beslut**.
+   Öppna beslutet på nytt.
 
 **Förväntat resultat:**
 
-- Avsteget markeras som avslaget och låses.
+- Statusen visar **Avslaget**. Motiveringen finns kvar och beslutet är låst.
+
+För att granska spärren mot att ändra ett registrerat beslut, följ
+[DEV-06](#dev-06).
 
 <a id="dev-06"></a>
 
@@ -410,53 +407,53 @@ deviation after review is requested”.
 **Förutsättningar:** Förbered ett eget underlag enligt områdets anvisningar.
 Använd skilda webbläsarprofiler för författaren och granskaren.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Efter beslutet saknas åtgärder för att
-besluta igen, ändra eller ta bort avsteget.
-[lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-”chromium > Deviation lifecycle — desktop (1440×1200) >
-DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a library requirement
-deviation after review is requested”.
+**Kräver mänsklig observation:** Öppna det ursprungliga beslutet efter en
+förnyelse eller ett avslut. Jämför beslut och motivering med uppgifterna före
+ändringen.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/deviations/lifecycle.spec.ts",
-    "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a library requirement deviation after review is requested",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Efter beslutet saknas åtgärder för att besluta igen, ändra eller ta bort avsteget."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Öppna det ursprungliga beslutet efter en förnyelse eller ett avslut. Jämför beslut och motivering med uppgifterna före ändringen."
   },
   "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren.",
   "outcomes": [
     "Originalbeslutet kan inte ändras eller tas bort. Förnyelse skapar ett nytt länkat avsteg. Avslut bevaras separat."
   ],
+  "gap": "Öppna det ursprungliga beslutet efter en förnyelse eller ett avslut. Jämför beslut och motivering med uppgifterna före ändringen.",
   "evidence": [
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-05/DEV-06/AUTHZ-09: can reject a library requirement deviation after review is requested",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Efter beslutet saknas åtgärder för att besluta igen, ändra eller ta bort avsteget."
+      "purpose": "Efter beslutet saknas åtgärder för att besluta igen, ändra eller ta bort avsteget.",
+      "caseId": "DEV-04"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a specification-local requirement deviation after review is requested",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Efter beslutet saknas åtgärder för att besluta igen, ändra eller ta bort avsteget."
+      "purpose": "Efter beslutet saknas åtgärder för att besluta igen, ändra eller ta bort avsteget.",
+      "caseId": "DEV-05"
+    },
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/deviations/lifecycle.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Efter beslutet saknas åtgärder för att besluta igen, ändra eller ta bort avsteget.",
+      "caseId": "DEV-50"
     }
   ]
 }
@@ -469,15 +466,18 @@ deviation after review is requested”.
 - Utveckling · användarflöde. Efter beslutet saknas åtgärder för att besluta
   igen, ändra eller ta bort avsteget.
   [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) >
-  DEV-01/DEV-02/DEV-05/DEV-06/AUTHZ-09: can reject a library requirement
-  deviation after review is requested”.
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-04: can approve
+  a library requirement deviation after review is requested”.
 - Utveckling · användarflöde. Efter beslutet saknas åtgärder för att besluta
   igen, ändra eller ta bort avsteget.
   [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) >
-  DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a specification-local
-  requirement deviation after review is requested”.
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-05: can reject a
+  library requirement deviation after review is requested”.
+- Utveckling · användarflöde. Efter beslutet saknas åtgärder för att besluta
+  igen, ändra eller ta bort avsteget.
+  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-50: can approve
+  a specification-local requirement deviation after review is requested”.
 
 **Steg:**
 
@@ -505,12 +505,11 @@ Använd skilda webbläsarprofiler för författaren och granskaren.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Medförfattaren kan begära granskning.
-Beslut kräver en granskare.
+Utveckling · användarflöde. Medförfattaren kan begära granskning. Beslut
+kräver en granskare.
 [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-07/AUTHZ-09:
-specification coauthors can request review but only reviewers can decide
-deviations”.
+”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-07: specification
+coauthors can request review but only reviewers can decide deviations”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -521,10 +520,10 @@ deviations”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/deviations/lifecycle.spec.ts",
-    "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-07/AUTHZ-09: specification coauthors can request review but only reviewers can decide deviations",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Medförfattaren kan begära granskning. Beslut kräver en granskare."
+    "purpose": "Medförfattaren kan begära granskning. Beslut kräver en granskare.",
+    "caseId": "DEV-07"
   },
   "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren.",
   "outcomes": [
@@ -542,8 +541,10 @@ deviations”.
    krav.
 1. Redigera avsteget vid behov, begär granskning och kontrollera att
    återtagning till utkast är möjlig.
-1. Försök därefter besluta samma avsteg via UI och API.
-1. Upprepa API-försöket som `noah.noroles`.
+1. Begär granskning igen om du har återtagit avsteget. Öppna det som Signe
+   och kontrollera vilka åtgärder som syns.
+1. Läs resultatet för DEV-07 i integrationsrapporten. Kontrollera att både
+   Signes och Noahs beslutsförsök fick HTTP-status 403 (nekad åtkomst).
 1. Logga till sist in som `rita.reviewer`, öppna samma kravunderlag och besluta
    avsteget.
 
@@ -557,24 +558,24 @@ deviations”.
 
 <a id="dev-08"></a>
 
-### DEV-08: enhetlig avstegshantering och tydliga statusar
+### DEV-08: avsluta avsteg för ett kommande avtal i smal vy
 
-**Syfte:** Följ samma avsteg genom redigering och statusbyte i olika
-kravtyper.
+**Syfte:** Kontrollera att avstegsutkast går att hitta och avsluta även på en
+smal skärm när de hör till ett kommande avtal.
 
-**Användare:** `petra.specresp` (ansvarig), `signe.speccoauthor`
-(medförfattare) och `rita.reviewer` (granskare).
+**Användare:** `petra.specresp` (ansvarig).
 
-**Förutsättningar:** Förbered ett eget underlag enligt områdets anvisningar.
-Använd skilda webbläsarprofiler för författaren och granskaren.
+**Förutsättningar:** Använd ett eget kravunderlag med kommande avtal. Förbered
+ett bibliotekskrav och ett lokalt krav. Öppna arbetsytan vid en bredd omkring
+375 pixlar.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Efter konflikt går det att återhämta,
-redigera och begära granskning av avsteget.
+Utveckling · användarflöde. Ett avsteg för ett framtida avtal går att avsluta
+i smal vy. Både bibliotekskrav och kravunderlagslokala krav provas i den smala
+vyn.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-”chromium > DEV-08 DEV-09: library deviation conflict recovery, editing and
-review”.
+”chromium > DEV-08: ends future-agreement deviations in a narrow viewport”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -585,117 +586,39 @@ review”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/agreements.spec.ts",
-    "title": "chromium > DEV-08 DEV-09: library deviation conflict recovery, editing and review",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Efter konflikt går det att återhämta, redigera och begära granskning av avsteget."
+    "purpose": "Ett avsteg för ett framtida avtal går att avsluta i smal vy. Både bibliotekskrav och kravunderlagslokala krav provas i den smala vyn.",
+    "caseId": "DEV-08"
   },
-  "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren.",
+  "reference": "Använd ett eget kravunderlag med kommande avtal. Förbered ett bibliotekskrav och ett lokalt krav. Öppna arbetsytan vid en bredd omkring 375 pixlar.",
   "outcomes": [
-    "Båda kravtyperna har samma avstegsflöde. Utkast och Granskning begärd skiljs åt och sparas efter omladdning. Åtgärderna påverkar rätt avsteg. Historiska ärenden kan öppnas via Tidigare avsteg. Kravets borttagningsåtgärd ligger direkt under Begär ett avsteg i åtgärdskolumnen och följer gällande behörighet och avtalslåsning."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > DEV-08 DEV-10: library deviation returns to draft and ends without a decision",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Avsteget kan återföras till utkast och avslutas utan beslut."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > DEV-08 DEV-10: library future-agreement deviation ends in a narrow viewport",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Ett avsteg för ett framtida avtal går att avsluta i smal vy."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > DEV-08 DEV-09: local deviation conflict recovery, editing and review",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter konflikt går det att återhämta, redigera och begära granskning av avsteget."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > DEV-08 DEV-10: local deviation returns to draft and ends without a decision",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Avsteget kan återföras till utkast och avslutas utan beslut."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > DEV-08 DEV-10: local future-agreement deviation ends in a narrow viewport",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Ett avsteg för ett framtida avtal går att avsluta i smal vy."
-    }
+    "Båda avstegen går att hantera vid smal bredd. Rätt ärende visas som **Avbrutet** i historiken. Där borttagning är tillåten ligger åtgärden under **Begär ett avsteg**. Låsta avtal och behörigheter styr om åtgärden visas."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Avsteget kan återföras till utkast och avslutas
-  utan beslut.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > DEV-08 DEV-10: library deviation returns to draft and ends without
-  a decision”.
-- Utveckling · användarflöde. Ett avsteg för ett framtida avtal går att avsluta
-  i smal vy.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > DEV-08 DEV-10: library future-agreement deviation ends in a narrow
-  viewport”.
-- Utveckling · användarflöde. Efter konflikt går det att återhämta, redigera och
-  begära granskning av avsteget.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > DEV-08 DEV-09: local deviation conflict recovery, editing and
-  review”.
-- Utveckling · användarflöde. Avsteget kan återföras till utkast och avslutas
-  utan beslut.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > DEV-08 DEV-10: local deviation returns to draft and ends without a
-  decision”.
-- Utveckling · användarflöde. Ett avsteg för ett framtida avtal går att avsluta
-  i smal vy.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > DEV-08 DEV-10: local future-agreement deviation ends in a narrow
-  viewport”.
-
 **Steg:**
 
-1. Öppna ett bibliotekskrav och ett lokalt krav i ett kravunderlag utan avtal.
-1. Skapa ett avsteg för respektive krav.
-1. Redigera motiveringen, begär granskning och ladda om.
-1. Kontrollera ärendet som behörig kravgranskare.
-1. Återför till utkast med bekräftelse.
-1. Skapa och avsluta även ett avstegsutkast på ett kommande avtal.
-1. Använd tangentbord för granskning och en smal vy för avslut.
+1. Öppna det kommande avtalet. Begär ett avsteg för ett bibliotekskrav och ett
+   lokalt krav.
+2. Använd tangentbordet för att nå **Avsluta utan beslut**. Läs berörda
+   avtalsreferenser, ange en orsak och bekräfta. Upprepa för båda kravtyperna.
+3. Ladda om och öppna **Tidigare avsteg**. Kontrollera att rätt ärende
+   avslutades. Kontrollera placeringen av borttagningsåtgärden där den är
+   tillåten.
 
 **Förväntat resultat:**
 
-- Båda kravtyperna har samma avstegsflöde. Utkast och
-  Granskning begärd skiljs åt och sparas efter omladdning. Åtgärderna påverkar
-  rätt avsteg. Historiska ärenden kan öppnas via Tidigare avsteg. Kravets
-  borttagningsåtgärd ligger direkt under Begär ett avsteg i åtgärdskolumnen och
-  följer gällande behörighet och avtalslåsning.
+- Båda avstegen går att hantera vid smal bredd. Rätt ärende visas som
+  **Avbrutet** i historiken. Där borttagning är tillåten ligger åtgärden under
+  **Begär ett avsteg**. Låsta avtal och behörigheter styr om åtgärden visas.
+
+För redigering och begäran om granskning efter en konflikt, följ
+[DEV-09](#dev-09). För återföring till utkast och avslut, följ
+[DEV-10](#dev-10).
 
 <a id="dev-09"></a>
 
@@ -711,11 +634,12 @@ Använd skilda webbläsarprofiler för författaren och granskaren.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Konflikten visas i dialogen och ett nytt
-försök är möjligt efter inläsning.
+Utveckling · användarflöde. Konflikten visas i dialogen och ett nytt försök är
+möjligt efter inläsning. Testet provar konflikt både för bibliotekskrav och
+för kravunderlagslokalt krav.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-”chromium > DEV-08 DEV-09: library deviation conflict recovery, editing and
-review”.
+”chromium > DEV-09: recovers from deviation conflicts, edits the draft and
+requests review”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -726,39 +650,19 @@ review”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/agreements.spec.ts",
-    "title": "chromium > DEV-08 DEV-09: library deviation conflict recovery, editing and review",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Konflikten visas i dialogen och ett nytt försök är möjligt efter inläsning."
+    "purpose": "Konflikten visas i dialogen och ett nytt försök är möjligt efter inläsning. Testet provar konflikt både för bibliotekskrav och för kravunderlagslokalt krav.",
+    "caseId": "DEV-09"
   },
   "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren.",
   "outcomes": [
     "Konflikten visas i den öppna dialogen. Motiveringen bevaras och kan sparas när konflikten är löst. Högst ett aktivt avsteg finns för samma kravinnehåll, även vid samtidiga anrop."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > DEV-08 DEV-09: local deviation conflict recovery, editing and review",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Konflikten visas i dialogen och ett nytt försök är möjligt efter inläsning."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Konflikten visas i dialogen och ett nytt försök är
-  möjligt efter inläsning.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > DEV-08 DEV-09: local deviation conflict recovery, editing and
-  review”.
 
 **Steg:**
 
@@ -789,10 +693,11 @@ Använd skilda webbläsarprofiler för författaren och granskaren.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Avsteget kan avslutas utan beslut.
+Utveckling · användarflöde. Avsteget kan avslutas utan beslut. Testet provar
+både bibliotekskrav och kravunderlagslokalt krav.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-”chromium > DEV-08 DEV-10: library deviation returns to draft and ends without
-a decision”.
+”chromium > DEV-10: returns deviations to draft and ends them without
+decisions”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -803,82 +708,38 @@ a decision”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/agreements.spec.ts",
-    "title": "chromium > DEV-08 DEV-10: library deviation returns to draft and ends without a decision",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Avsteget kan avslutas utan beslut."
+    "purpose": "Avsteget kan avslutas utan beslut. Testet provar både bibliotekskrav och kravunderlagslokalt krav.",
+    "caseId": "DEV-10"
   },
   "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren.",
   "outcomes": [
-    "Ärendet visas som Avbrutet och finns kvar med orsak, aktör och tidpunkt. Det kan inte längre skickas till granskning och blockerar inte ett nytt avsteg. Ett delat ärende visar berörda avtalsreferenser före bekräftelsen. Fel visas vid åtgärden och dialogen behåller inmatningen."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > DEV-08 DEV-10: library future-agreement deviation ends in a narrow viewport",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Avsteget kan avslutas utan beslut."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > DEV-08 DEV-10: local deviation returns to draft and ends without a decision",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Avsteget kan avslutas utan beslut."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > DEV-08 DEV-10: local future-agreement deviation ends in a narrow viewport",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Avsteget kan avslutas utan beslut."
-    }
+    "Ärendet visas som **Avbrutet** med orsak, aktör och tidpunkt. Det går inte längre att begära granskning för samma avsteg. Ett nytt avsteg kan öppnas.",
+    "Fel visas vid den valda åtgärden och dialogen behåller inmatningen."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Avsteget kan avslutas utan beslut.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > DEV-08 DEV-10: library future-agreement deviation ends in a narrow
-  viewport”.
-- Utveckling · användarflöde. Avsteget kan avslutas utan beslut.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > DEV-08 DEV-10: local deviation returns to draft and ends without a
-  decision”.
-- Utveckling · användarflöde. Avsteget kan avslutas utan beslut.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > DEV-08 DEV-10: local future-agreement deviation ends in a narrow
-  viewport”.
-
 **Steg:**
 
-1. Skapa ett avstegsutkast.
-1. Välj Avsluta utan beslut i ärendet.
-1. Läs förklaringen och ange orsak.
-1. Bekräfta och ladda om.
-1. Kontrollera att ett nytt avsteg får begäras.
-1. Upprepa för båda kravtyperna och i ett kommande avtal.
+1. Öppna ett avsteg som väntar på granskning. Återför ärendet till **Utkast**
+   och bekräfta.
+2. Välj **Avsluta utan beslut**. Läs eventuella berörda avtalsreferenser, ange
+   en orsak och bekräfta.
+3. Ladda om. Läs ärendet i **Tidigare avsteg** och kontrollera att en ny
+   ansökan går att öppna för samma krav.
+4. Upprepa för båda kravtyperna.
 
 **Förväntat resultat:**
 
-- Ärendet visas som Avbrutet och finns kvar med orsak,
-  aktör och tidpunkt. Det kan inte längre skickas till granskning och blockerar
-  inte ett nytt avsteg. Ett delat ärende visar berörda avtalsreferenser före
-  bekräftelsen. Fel visas vid åtgärden och dialogen behåller inmatningen.
+- Ärendet visas som **Avbrutet** med orsak, aktör och tidpunkt. Det går inte
+  längre att begära granskning för samma avsteg. Ett nytt avsteg kan öppnas.
+- Fel visas vid den valda åtgärden och dialogen behåller inmatningen.
+
+För ett kommande avtal i smal vy, följ [DEV-08](#dev-08).
 
 <a id="dev-11"></a>
 
@@ -894,11 +755,11 @@ Använd skilda webbläsarprofiler för författaren och granskaren.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Förnyelse och ansvarigs avslut finns kvar
-när ett utkast tas bort.
+Utveckling · användarflöde. Förnyelse och ansvarigs avslut finns kvar när ett
+utkast tas bort.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-”chromium > DEV-11/DEV-12: shared renewal and responsible closure survive
-draft discard and use Verified for follow-up”.
+”chromium > DEV-11: shared renewal and responsible closure survive draft
+discard and use Verified for follow-up”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -909,10 +770,10 @@ draft discard and use Verified for follow-up”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/agreements.spec.ts",
-    "title": "chromium > DEV-11/DEV-12: shared renewal and responsible closure survive draft discard and use Verified for follow-up",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Förnyelse och ansvarigs avslut finns kvar när ett utkast tas bort."
+    "purpose": "Förnyelse och ansvarigs avslut finns kvar när ett utkast tas bort.",
+    "caseId": "DEV-11"
   },
   "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren.",
   "outcomes": [
@@ -964,36 +825,47 @@ upphört.
 **Förutsättningar:** Förbered ett eget underlag enligt områdets anvisningar.
 Använd skilda webbläsarprofiler för författaren och granskaren.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Uppföljningen av ett upphört godkännande
-använder kravets status Verifierat.
-[agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-”chromium > DEV-11/DEV-12: shared renewal and responsible closure survive
-draft discard and use Verified for follow-up”.
+**Kräver mänsklig observation:** Följ varningen i både lista och kravdetalj
+när tillåtelsen upphör och användningsstatus ändras från och tillbaka till
+Verifierad. Kontrollera att historiken finns kvar.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/specifications/agreements.spec.ts",
-    "title": "chromium > DEV-11/DEV-12: shared renewal and responsible closure survive draft discard and use Verified for follow-up",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Uppföljningen av ett upphört godkännande använder kravets status Verifierat."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Följ varningen i både lista och kravdetalj när tillåtelsen upphör och användningsstatus ändras från och tillbaka till Verifierad. Kontrollera att historiken finns kvar."
   },
   "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren.",
   "outcomes": [
     "Avviken behålls när tillåtelsen upphör. Åtgärdsflaggan visas i lista och detalj, släcks av Verifierad och återkommer efter ändring från Verifierad. Avviken kan inte väljas på nytt utan gällande tillåtelse. En obeslutad förnyelse förlänger inte tillåtelsen. Fryst historik behålls."
+  ],
+  "gap": "Följ varningen i både lista och kravdetalj när tillåtelsen upphör och användningsstatus ändras från och tillbaka till Verifierad. Kontrollera att historiken finns kvar.",
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/specifications/agreements.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Uppföljningen av ett upphört godkännande använder kravets status Verifierat.",
+      "caseId": "DEV-11"
+    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Utveckling · användarflöde. Uppföljningen av ett upphört godkännande
+  använder kravets status Verifierat.
+  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
+  ”chromium > DEV-11: shared renewal and responsible closure survive draft
+  discard and use Verified for follow-up”.
 
 **Steg:**
 
@@ -1011,3 +883,63 @@ draft discard and use Verified for follow-up”.
   visas i lista och detalj, släcks av Verifierad och återkommer efter ändring
   från Verifierad. Avviken kan inte väljas på nytt utan gällande tillåtelse.
   En obeslutad förnyelse förlänger inte tillåtelsen. Fryst historik behålls.
+
+<a id="dev-50"></a>
+
+### DEV-50: godkänn ett avsteg för ett lokalt krav i kravunderlaget
+
+**Syfte:** godkänn ett avsteg för ett lokalt krav i kravunderlaget.
+
+**Användare:** `ada.admin` för att förbereda avsteget och `rita.reviewer` för
+beslutet.
+
+**Förutsättningar:** Använd ett tillfälligt kravunderlag med ett lokalt krav
+och utan pågående avsteg.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Utkastet sparas med administratörens motivering.
+Begäran om granskning sparas. Administratören får ingen beslutsknapp.
+Granskarens godkännande sparas med motivering. Det registrerade klockslaget
+följer webbläsarens tidszon. Efter beslutet saknas åtgärder för att besluta
+igen, ändra eller ta bort avsteget.
+[lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
+”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-50: can approve a
+specification-local requirement deviation after review is requested”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/deviations/lifecycle.spec.ts",
+    "caseId": "DEV-50",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Utkastet sparas med administratörens motivering. Begäran om granskning sparas. Administratören får ingen beslutsknapp. Granskarens godkännande sparas med motivering. Det registrerade klockslaget följer webbläsarens tidszon. Efter beslutet saknas åtgärder för att besluta igen, ändra eller ta bort avsteget."
+  },
+  "reference": "Använd ett tillfälligt kravunderlag med ett lokalt krav och utan pågående avsteg.",
+  "outcomes": [
+    "Efter granskarens beslut visar det lokala kravet statusen **Godkänd** och beslutsmotiveringen. Beslutet går att läsa efter omladdning."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna det lokala kravet i kravunderlaget och skapa ett avsteg med en
+   motivering. Välj **Registrera avsteg** och därefter **Granskning ↗**.
+1. Byt till Rita i en separat session. Öppna samma lokala krav, välj
+   **Registrera beslut** och sedan **Godkänn**. Skriv en beslutsmotivering och
+   bekräfta.
+1. Ladda om och jämför status och beslutsmotivering med det du sparade.
+
+**Förväntat resultat:**
+
+- Efter granskarens beslut visar det lokala kravet statusen **Godkänd** och
+  beslutsmotiveringen. Beslutet går att läsa efter omladdning.

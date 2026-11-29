@@ -37,11 +37,12 @@ två underlag med olika namn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Vyerna behåller sökningen och listan går
-att läsa med vald fönsterbredd.
+Utveckling · användarflöde. Kravunderlag kan hittas med namnfiltret och listan
+återställs vid rensning.
 [list.spec.ts](../../tests/integration/specifications/list.spec.ts)
-”chromium > SPEC-01: list views preserve search and readable geometry at
-320px”.
+”chromium > Requirements specifications list filter — desktop (1440×1200) >
+SPEC-01: filters the table by specification name, clears the search, and opens
+create/edit forms”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -52,10 +53,10 @@ att läsa med vald fönsterbredd.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/list.spec.ts",
-    "title": "chromium > SPEC-01: list views preserve search and readable geometry at 320px",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Vyerna behåller sökningen och listan går att läsa med vald fönsterbredd."
+    "purpose": "Kravunderlag kan hittas med namnfiltret och listan återställs vid rensning.",
+    "caseId": "SPEC-01"
   },
   "reference": "Använd ett eget kravunderlag. För listproven behövs minst två underlag med olika namn.",
   "outcomes": [
@@ -67,50 +68,20 @@ att läsa med vald fönsterbredd.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/list.spec.ts",
-      "title": "chromium > SPEC-01: list views preserve search and readable geometry at 768px",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Vyerna behåller sökningen och listan går att läsa med vald fönsterbredd."
+      "purpose": "Vyerna behåller sökningen och listan går att läsa med vald fönsterbredd. Testet provar 320, 768, 1440 och 1920 pixlars bredd.",
+      "caseId": "SPEC-73"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/list.spec.ts",
-      "title": "chromium > SPEC-01: list views preserve search and readable geometry at 1440px",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Vyerna behåller sökningen och listan går att läsa med vald fönsterbredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/list.spec.ts",
-      "title": "chromium > SPEC-01: list views preserve search and readable geometry at 1920px",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Vyerna behåller sökningen och listan går att läsa med vald fönsterbredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/list.spec.ts",
-      "title": "chromium > SPEC-01: long identities scroll with the keyboard and long names and codes remain readable in each view",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "En lång identitet kan rullas med tangentbordet och namn och koder går att läsa i varje vy."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/list.spec.ts",
-      "title": "chromium > Requirements specifications list filter — desktop (1440×1200) > SPEC-01/SPEC-02: filters the table by specification name, clears the search, and opens create/edit forms",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Kravunderlag kan hittas med namnfiltret och listan återställs vid rensning."
+      "purpose": "En lång identitet kan rullas med tangentbordet och namn och koder går att läsa i varje vy.",
+      "caseId": "SPEC-77"
     }
   ]
 }
@@ -120,32 +91,17 @@ att läsa med vald fönsterbredd.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Vyerna behåller sökningen och listan går att läsa
-  med vald fönsterbredd.
+- Utveckling · användarflöde. Vyerna behåller sökningen och listan går att
+  läsa med vald fönsterbredd. Testet provar 320, 768, 1440 och 1920 pixlars
+  bredd.
   [list.spec.ts](../../tests/integration/specifications/list.spec.ts)
-  ”chromium > SPEC-01: list views preserve search and readable geometry at
-  768px”.
-- Utveckling · användarflöde. Vyerna behåller sökningen och listan går att läsa
-  med vald fönsterbredd.
+  ”chromium > SPEC-73: preserves search and readable geometry across list
+  views”.
+- Utveckling · användarflöde. En lång identitet kan rullas med tangentbordet
+  och namn och koder går att läsa i varje vy.
   [list.spec.ts](../../tests/integration/specifications/list.spec.ts)
-  ”chromium > SPEC-01: list views preserve search and readable geometry at
-  1440px”.
-- Utveckling · användarflöde. Vyerna behåller sökningen och listan går att läsa
-  med vald fönsterbredd.
-  [list.spec.ts](../../tests/integration/specifications/list.spec.ts)
-  ”chromium > SPEC-01: list views preserve search and readable geometry at
-  1920px”.
-- Utveckling · användarflöde. En lång identitet kan rullas med tangentbordet och
-  namn och koder går att läsa i varje vy.
-  [list.spec.ts](../../tests/integration/specifications/list.spec.ts)
-  ”chromium > SPEC-01: long identities scroll with the keyboard and long names
+  ”chromium > SPEC-77: long identities scroll with the keyboard and long names
   and codes remain readable in each view”.
-- Utveckling · användarflöde. Kravunderlag kan hittas med namnfiltret och listan
-  återställs vid rensning.
-  [list.spec.ts](../../tests/integration/specifications/list.spec.ts)
-  ”chromium > Requirements specifications list filter — desktop (1440×1200) >
-  SPEC-01/SPEC-02: filters the table by specification name, clears the search,
-  and opens create/edit forms”.
 
 **Steg:**
 
@@ -181,11 +137,12 @@ två underlag med olika namn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Skapa-formuläret visar fel vid ogiltig
-titel eller beskrivning.
+Utveckling · användarflöde. Skapa-formuläret visar fel vid ogiltig titel eller
+beskrivning. Fälten provas vid både skapande och redigering, på svenska och
+engelska.
 [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-”chromium > SPEC-02/SPEC-03: validates title and description when creating and
-editing in sv”.
+”chromium > SPEC-02: validates title and description when creating and
+editing”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -196,10 +153,10 @@ editing in sv”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/header-layout.spec.ts",
-    "title": "chromium > SPEC-02/SPEC-03: validates title and description when creating and editing in sv",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Skapa-formuläret visar fel vid ogiltig titel eller beskrivning."
+    "purpose": "Skapa-formuläret visar fel vid ogiltig titel eller beskrivning. Fälten provas vid både skapande och redigering, på svenska och engelska.",
+    "caseId": "SPEC-02"
   },
   "reference": "Använd ett eget kravunderlag. För listproven behövs minst två underlag med olika namn.",
   "outcomes": [
@@ -210,21 +167,11 @@ editing in sv”.
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-02/SPEC-03: validates title and description when creating and editing in en",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Skapa-formuläret visar fel vid ogiltig titel eller beskrivning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
       "spec": "tests/integration/specifications/list.spec.ts",
-      "title": "chromium > Requirements specifications list filter — desktop (1440×1200) > SPEC-01/SPEC-02: filters the table by specification name, clears the search, and opens create/edit forms",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Listans åtgärd öppnar formuläret för ett nytt kravunderlag."
+      "purpose": "Listans åtgärd öppnar formuläret för ett nytt kravunderlag.",
+      "caseId": "SPEC-01"
     }
   ]
 }
@@ -234,17 +181,12 @@ editing in sv”.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Skapa-formuläret visar fel vid ogiltig titel eller
-  beskrivning.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-02/SPEC-03: validates title and description when creating and
-  editing in en”.
 - Utveckling · användarflöde. Listans åtgärd öppnar formuläret för ett nytt
   kravunderlag.
   [list.spec.ts](../../tests/integration/specifications/list.spec.ts)
   ”chromium > Requirements specifications list filter — desktop (1440×1200) >
-  SPEC-01/SPEC-02: filters the table by specification name, clears the search,
-  and opens create/edit forms”.
+  SPEC-01: filters the table by specification name, clears the search, and
+  opens create/edit forms”.
 
 **Steg:**
 
@@ -276,8 +218,8 @@ två underlag med olika namn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Titelns åtgärd öppnar dialogen för att
-ändra kravunderlaget.
+Utveckling · användarflöde. Titelns åtgärd öppnar dialogen för att ändra
+kravunderlaget.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification detail edit action — desktop
 (1440×1200) > SPEC-03: opens the specification edit dialog from the title
@@ -307,220 +249,20 @@ action”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-02/SPEC-03: validates title and description when creating and editing in sv",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Redigeringen avvisar ogiltig titel eller beskrivning."
+      "purpose": "Redigeringen avvisar ogiltig titel eller beskrivning. Fälten provas vid både skapande och redigering, på svenska och engelska.",
+      "caseId": "SPEC-02"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 320, navigation false, light",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 320, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation false, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation true, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation true, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation false, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation true, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation true, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-02/SPEC-03: validates title and description when creating and editing in en",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Redigeringen avvisar ogiltig titel eller beskrivning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 320, navigation false, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 320, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation false, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation true, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation true, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation false, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation true, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation true, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud."
+      "purpose": "Sparad lång titel och beskrivning ryms i detaljens sidhuvud. Tre bredder, två teman och båda språken provas. Vid skrivbordsbredderna provas även båda navigationslägena.",
+      "caseId": "SPEC-52"
     }
   ]
 }
@@ -531,115 +273,17 @@ action”.
 **Ytterligare underlag:**
 
 - Utveckling · användarflöde. Redigeringen avvisar ogiltig titel eller
-  beskrivning.
+  beskrivning. Fälten provas vid både skapande och redigering, på svenska och
+  engelska.
   [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-02/SPEC-03: validates title and description when creating and
-  editing in sv”.
+  ”chromium > SPEC-02: validates title and description when creating and
+  editing”.
 - Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
+  detaljens sidhuvud. Tre bredder, två teman och båda språken provas. Vid
+  skrivbordsbredderna provas även båda navigationslägena.
   [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 320, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 320, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation true,
-  light”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation true,
-  dark”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation true,
-  light”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation true,
-  dark”.
-- Utveckling · användarflöde. Redigeringen avvisar ogiltig titel eller
-  beskrivning.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-02/SPEC-03: validates title and description when creating and
-  editing in en”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 320, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 320, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation true,
-  light”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation true,
-  dark”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation true,
-  light”.
-- Utveckling · teknisk kontroll. Sparad lång titel och beskrivning ryms i
-  detaljens sidhuvud.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation true,
-  dark”.
+  ”chromium > SPEC-52: reads maximum-length titles and descriptions in
+  expanded and collapsed headers”.
 
 **Steg:**
 
@@ -677,7 +321,7 @@ två underlag med olika namn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Avbryt behåller underlaget och bekräftad
+Utveckling · användarflöde. Avbryt behåller underlaget och bekräftad
 borttagning tar bort det från listan.
 [list.spec.ts](../../tests/integration/specifications/list.spec.ts)
 ”chromium > Requirements specifications destructive manual cases > SPEC-04:
@@ -732,8 +376,8 @@ två underlag med olika namn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Listorna rullar oberoende och titelraderna
-ligger kvar.
+Utveckling · användarflöde. Listorna rullar oberoende och titelraderna ligger
+kvar.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification detail edit action — desktop
 (1440×1200) > SPEC-05: lets the specification-detail lists scroll
@@ -763,300 +407,30 @@ independently while keeping the sticky title bars visible”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 320, navigation false, light",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 320, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation false, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation true, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation true, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation false, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation true, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation true, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 320, navigation false, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 320, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation false, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation true, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation true, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation false, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation false, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation true, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/header-layout.spec.ts",
-      "title": "chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation true, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter."
+      "purpose": "De båda panelerna har plats även under ett sidhuvud med maximala texter. Tre bredder, två teman och båda språken provas. Vid skrivbordsbredderna provas även båda navigationslägena.",
+      "caseId": "SPEC-52"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440, navigation collapsed, light",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "Listorna går att rulla oberoende med titelraderna kvar."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440, navigation collapsed, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Listorna går att rulla oberoende med titelraderna kvar."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440, navigation expanded, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Listorna går att rulla oberoende med titelraderna kvar."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440, navigation expanded, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Listorna går att rulla oberoende med titelraderna kvar."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920, navigation collapsed, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Listorna går att rulla oberoende med titelraderna kvar."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920, navigation collapsed, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Listorna går att rulla oberoende med titelraderna kvar."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920, navigation expanded, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Listorna går att rulla oberoende med titelraderna kvar."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920, navigation expanded, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Listorna går att rulla oberoende med titelraderna kvar."
+      "purpose": "Listorna går att rulla oberoende med titelraderna kvar. Båda navigationslägena och båda temana provas vid 1440 och 1920 pixlars bredd.",
+      "caseId": "SPEC-94"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-      "title": "chromium > SPEC-05: reads primary text and area information inside the real split workspace at 1440px",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Primärtext och områdesinformation ryms i den delade arbetsytan."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-      "title": "chromium > SPEC-05: reads primary text and area information inside the real split workspace at 1920px",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Primärtext och områdesinformation ryms i den delade arbetsytan."
+      "purpose": "Primärtext och områdesinformation ryms i den delade arbetsytan. Testet provar 1440 och 1920 pixlars bredd.",
+      "caseId": "SPEC-104"
     }
   ]
 }
@@ -1067,155 +441,21 @@ independently while keeping the sticky title bars visible”.
 **Ytterligare underlag:**
 
 - Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
+  sidhuvud med maximala texter. Tre bredder, två teman och båda språken
+  provas. Vid skrivbordsbredderna provas även båda navigationslägena.
   [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 320, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 320, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation true,
-  light”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1440, navigation true,
-  dark”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation true,
-  light”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text sv, 1920, navigation true,
-  dark”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 320, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 320, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation true,
-  light”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1440, navigation true,
-  dark”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation false,
-  light”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation false,
-  dark”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation true,
-  light”.
-- Utveckling · teknisk kontroll. De båda panelerna har plats även under ett
-  sidhuvud med maximala texter.
-  [header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
-  ”chromium > SPEC-03/SPEC-05: maximum header text en, 1920, navigation true,
-  dark”.
+  ”chromium > SPEC-52: reads maximum-length titles and descriptions in
+  expanded and collapsed headers”.
 - Utveckling · teknisk kontroll. Listorna går att rulla oberoende med
-  titelraderna kvar.
+  titelraderna kvar. Båda navigationslägena och båda temana provas vid 1440
+  och 1920 pixlars bredd.
   [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440,
-  navigation collapsed, light”.
-- Utveckling · teknisk kontroll. Listorna går att rulla oberoende med
-  titelraderna kvar.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440,
-  navigation collapsed, dark”.
-- Utveckling · teknisk kontroll. Listorna går att rulla oberoende med
-  titelraderna kvar.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440,
-  navigation expanded, light”.
-- Utveckling · teknisk kontroll. Listorna går att rulla oberoende med
-  titelraderna kvar.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440,
-  navigation expanded, dark”.
-- Utveckling · teknisk kontroll. Listorna går att rulla oberoende med
-  titelraderna kvar.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920,
-  navigation collapsed, light”.
-- Utveckling · teknisk kontroll. Listorna går att rulla oberoende med
-  titelraderna kvar.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920,
-  navigation collapsed, dark”.
-- Utveckling · teknisk kontroll. Listorna går att rulla oberoende med
-  titelraderna kvar.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920,
-  navigation expanded, light”.
-- Utveckling · teknisk kontroll. Listorna går att rulla oberoende med
-  titelraderna kvar.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920,
-  navigation expanded, dark”.
+  ”chromium > SPEC-94: keeps compact headers and independent lists readable”.
 - Utveckling · användarflöde. Primärtext och områdesinformation ryms i den
-  delade arbetsytan.
+  delade arbetsytan. Testet provar 1440 och 1920 pixlars bredd.
   [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-  ”chromium > SPEC-05: reads primary text and area information inside the real
-  split workspace at 1440px”.
-- Utveckling · användarflöde. Primärtext och områdesinformation ryms i den
-  delade arbetsytan.
-  [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-  ”chromium > SPEC-05: reads primary text and area information inside the real
-  split workspace at 1920px”.
+  ”chromium > SPEC-104: reads requirement text and area information in the
+  split workspace”.
 
 **Steg:**
 
@@ -1254,8 +494,8 @@ själva kravdetaljen hämtas normalt.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ett krav går att lägga till, välja och ta
-bort i kravunderlaget.
+Utveckling · användarflöde. Ett krav går att lägga till, välja och ta bort i
+kravunderlaget.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-06:
 adds, selects, and removes a requirement in the specification detail UI”.
@@ -1284,70 +524,20 @@ adds, selects, and removes a requirement in the specification detail UI”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-06 SPEC-30: keeps multiple package selections and toolbar actions usable at narrow widths",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Paketfiltret behåller flera val i smal vy."
+      "purpose": "Paketfiltret behåller flera val i smal vy.",
+      "caseId": "SPEC-80"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-06: package choosers match the library and span each panel at 320, light",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "Paketväljarnas bredd jämförs med panelerna och motsvarande väljare i kravbiblioteket."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-06: package choosers match the library and span each panel at 1440, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Paketväljarnas bredd jämförs med panelerna och motsvarande väljare i kravbiblioteket."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-06: package choosers match the library and span each panel at 1920, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Paketväljarnas bredd jämförs med panelerna och motsvarande väljare i kravbiblioteket."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-06: package choosers match the library and span each panel at 320, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Paketväljarnas bredd jämförs med panelerna och motsvarande väljare i kravbiblioteket."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-06: package choosers match the library and span each panel at 1440, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Paketväljarnas bredd jämförs med panelerna och motsvarande väljare i kravbiblioteket."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-06: package choosers match the library and span each panel at 1920, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Paketväljarnas bredd jämförs med panelerna och motsvarande väljare i kravbiblioteket."
+      "purpose": "Paketväljarnas bredd jämförs med panelerna och motsvarande väljare i kravbiblioteket. Väljarna provas vid 320, 1440 och 1920 pixlar, i ljust och mörkt tema.",
+      "caseId": "SPEC-81"
     }
   ]
 }
@@ -1359,38 +549,14 @@ adds, selects, and removes a requirement in the specification detail UI”.
 
 - Utveckling · användarflöde. Paketfiltret behåller flera val i smal vy.
   [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-06 SPEC-30: keeps multiple package selections and toolbar
-  actions usable at narrow widths”.
-- Utveckling · teknisk kontroll. Paketväljarnas bredd jämförs med panelerna och
-  motsvarande väljare i kravbiblioteket.
+  ”chromium > SPEC-80: keeps multiple package selections and toolbar actions
+  usable at narrow widths”.
+- Utveckling · teknisk kontroll. Paketväljarnas bredd jämförs med panelerna
+  och motsvarande väljare i kravbiblioteket. Väljarna provas vid 320, 1440 och
+  1920 pixlar, i ljust och mörkt tema.
   [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-06: package choosers match the library and span each panel at
-  320, light”.
-- Utveckling · teknisk kontroll. Paketväljarnas bredd jämförs med panelerna och
-  motsvarande väljare i kravbiblioteket.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-06: package choosers match the library and span each panel at
-  1440, light”.
-- Utveckling · teknisk kontroll. Paketväljarnas bredd jämförs med panelerna och
-  motsvarande väljare i kravbiblioteket.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-06: package choosers match the library and span each panel at
-  1920, light”.
-- Utveckling · teknisk kontroll. Paketväljarnas bredd jämförs med panelerna och
-  motsvarande väljare i kravbiblioteket.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-06: package choosers match the library and span each panel at
-  320, dark”.
-- Utveckling · teknisk kontroll. Paketväljarnas bredd jämförs med panelerna och
-  motsvarande väljare i kravbiblioteket.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-06: package choosers match the library and span each panel at
-  1440, dark”.
-- Utveckling · teknisk kontroll. Paketväljarnas bredd jämförs med panelerna och
-  motsvarande väljare i kravbiblioteket.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-06: package choosers match the library and span each panel at
-  1920, dark”.
+  ”chromium > SPEC-81: uses consistent package choosers in both panels and the
+  library”.
 
 **Steg:**
 
@@ -1473,7 +639,7 @@ bibliotekskrav och ett lokalt krav.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ett unikt krav ger en ny kopia i utkast i
+Utveckling · användarflöde. Ett unikt krav ger en ny kopia i utkast i
 kravbiblioteket.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-07:
@@ -1623,11 +789,12 @@ bibliotekskrav och ett lokalt krav.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Fältändringar med osäkert utfall kräver
-kontroll av sparat tillstånd före ett nytt försök.
+Utveckling · användarflöde. Statuskolumnen visar de konfigurerade
+användningsstatusarna.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-”chromium > SPEC-08/SPEC-09: inline needs-reference SQL failures preserve
-references until saved-state inspection”.
+”chromium > Requirements specification detail edit action — desktop
+(1440×1200) > SPEC-08: shows configured usage statuses in the editable status
+column”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1638,10 +805,10 @@ references until saved-state inspection”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-    "title": "chromium > SPEC-08/SPEC-09: inline needs-reference SQL failures preserve references until saved-state inspection",
+    "title": "chromium > Requirements specification detail edit action — desktop (1440×1200) > SPEC-08: shows configured usage statuses in the editable status column",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Fältändringar med osäkert utfall kräver kontroll av sparat tillstånd före ett nytt försök."
+    "purpose": "Statuskolumnen visar de konfigurerade användningsstatusarna."
   },
   "reference": "Öppna ett redigerbart underlag med både ett bibliotekskrav och ett lokalt krav.",
   "outcomes": [
@@ -1653,20 +820,10 @@ references until saved-state inspection”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-      "title": "chromium > SPEC-08/SPEC-09: inline status SQL failures preserve references until saved-state inspection",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Fältändringar med osäkert utfall kräver kontroll av sparat tillstånd före ett nytt försök."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-      "title": "chromium > Requirements specification detail edit action — desktop (1440×1200) > SPEC-08: shows configured usage statuses in the editable status column",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Statuskolumnen visar de konfigurerade användningsstatusarna."
+      "purpose": "Fältändringar med osäkert utfall kräver kontroll av sparat tillstånd före ett nytt försök. Testet provar både användningsstatus och behovsreferens.",
+      "caseId": "SPEC-102"
     }
   ]
 }
@@ -1677,16 +834,11 @@ references until saved-state inspection”.
 **Ytterligare underlag:**
 
 - Utveckling · användarflöde. Fältändringar med osäkert utfall kräver kontroll
-  av sparat tillstånd före ett nytt försök.
+  av sparat tillstånd före ett nytt försök. Testet provar både
+  användningsstatus och behovsreferens.
   [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-  ”chromium > SPEC-08/SPEC-09: inline status SQL failures preserve references
-  until saved-state inspection”.
-- Utveckling · användarflöde. Statuskolumnen visar de konfigurerade
-  användningsstatusarna.
-  [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-  ”chromium > Requirements specification detail edit action — desktop
-  (1440×1200) > SPEC-08: shows configured usage statuses in the editable status
-  column”.
+  ”chromium > SPEC-102: preserves inline SQL error references until
+  saved-state inspection”.
 
 **Steg:**
 
@@ -1719,11 +871,11 @@ bibliotekskrav och ett lokalt krav.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Vid fel visar raden referensen så att
-användaren kan läsa in sparade uppgifter.
+Utveckling · användarflöde. Behovsreferenser går att skapa, ändra och ta bort
+i detaljfliken.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-”chromium > SPEC-08/SPEC-09: inline needs-reference SQL failures preserve
-references until saved-state inspection”.
+”chromium > Requirements specification deterministic manual cases > SPEC-09:
+creates, edits, and deletes needs references from the detail tab”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1734,10 +886,10 @@ references until saved-state inspection”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-    "title": "chromium > SPEC-08/SPEC-09: inline needs-reference SQL failures preserve references until saved-state inspection",
+    "title": "chromium > Requirements specification deterministic manual cases > SPEC-09: creates, edits, and deletes needs references from the detail tab",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Vid fel visar raden referensen så att användaren kan läsa in sparade uppgifter."
+    "purpose": "Behovsreferenser går att skapa, ändra och ta bort i detaljfliken."
   },
   "reference": "Öppna ett redigerbart underlag med både ett bibliotekskrav och ett lokalt krav.",
   "outcomes": [
@@ -1749,20 +901,10 @@ references until saved-state inspection”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-      "title": "chromium > SPEC-08/SPEC-09: inline status SQL failures preserve references until saved-state inspection",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Vid fel visar raden referensen så att användaren kan läsa in sparade uppgifter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-      "title": "chromium > Requirements specification deterministic manual cases > SPEC-09: creates, edits, and deletes needs references from the detail tab",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Behovsreferenser går att skapa, ändra och ta bort i detaljfliken."
+      "purpose": "Vid fel visar raden referensen så att användaren kan läsa in sparade uppgifter. Testet provar både användningsstatus och behovsreferens.",
+      "caseId": "SPEC-102"
     }
   ]
 }
@@ -1773,15 +915,11 @@ references until saved-state inspection”.
 **Ytterligare underlag:**
 
 - Utveckling · användarflöde. Vid fel visar raden referensen så att användaren
-  kan läsa in sparade uppgifter.
+  kan läsa in sparade uppgifter. Testet provar både användningsstatus och
+  behovsreferens.
   [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-  ”chromium > SPEC-08/SPEC-09: inline status SQL failures preserve references
-  until saved-state inspection”.
-- Utveckling · användarflöde. Behovsreferenser går att skapa, ändra och ta bort
-  i detaljfliken.
-  [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-  ”chromium > Requirements specification deterministic manual cases > SPEC-09:
-  creates, edits, and deletes needs references from the detail tab”.
+  ”chromium > SPEC-102: preserves inline SQL error references until
+  saved-state inspection”.
 
 **Steg:**
 
@@ -1810,8 +948,8 @@ rapportuppgifter.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Rapporten och CSV-filerna går att generera
-för upphandlingsunderlaget.
+Utveckling · användarflöde. Rapporten och CSV-filerna går att generera för
+upphandlingsunderlaget.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-10:
 generates procurement report and CSV exports for a procurement specification”.
@@ -1974,8 +1112,8 @@ från införandet var för sig i den färdiga rapporten.
 
 **Ytterligare underlag:**
 
-- Enhetstest · teknisk kontroll. Förvaltningsprofilen skiljer kvarstående arbete
-  från avsteg.
+- Enhetstest · teknisk kontroll. Förvaltningsprofilen skiljer kvarstående
+  arbete från avsteg.
   [specification-report-profiles.test.ts](../../tests/unit/specification-report-profiles.test.ts)
   ”specification report profiles > adds management residual and deviation
   signals without free-text details”.
@@ -2001,36 +1139,45 @@ från införandet var för sig i den färdiga rapporten.
 
 **Förutsättningar:** Välj ett underlag som kontot saknar rätt att läsa.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Produktionslik miljö · API-kontroll. Tjänsten nekar rapporten när användaren
-saknar läsrätt till underlaget.
-[authorization-boundaries.spec.ts](../../tests/integration/00-report-pdf/authorization-boundaries.spec.ts)
-”chromium > REQ-10/LIFE-11/SPEC-10d/AUTH-10/AUTH-11: report PDFs enforce
-published and history boundaries”.
+**Kräver mänsklig observation:** Kontrollera som Noah att rapporten och
+CSV-exporten för det skyddade underlaget nekas. Det automatiska provet
+kontrollerar rapportens svar.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "prodlike",
-    "spec": "tests/integration/00-report-pdf/authorization-boundaries.spec.ts",
-    "title": "chromium > REQ-10/LIFE-11/SPEC-10d/AUTH-10/AUTH-11: report PDFs enforce published and history boundaries",
-    "kind": "api",
-    "coverage": "partial",
-    "purpose": "Tjänsten nekar rapporten när användaren saknar läsrätt till underlaget."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Kontrollera som Noah att rapporten och CSV-exporten för det skyddade underlaget nekas. Det automatiska provet kontrollerar rapportens svar."
   },
   "reference": "Välj ett underlag som kontot saknar rätt att läsa.",
   "outcomes": [
     "Åtkomsten nekas innan rapport- eller exportdata visas."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "prodlike",
+      "spec": "tests/integration/00-report-pdf/authorization-boundaries.spec.ts",
+      "kind": "api",
+      "coverage": "partial",
+      "purpose": "Tjänsten nekar rapporten när användaren saknar läsrätt till underlaget.",
+      "caseId": "SPEC-10d"
+    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Produktionslik miljö · API-kontroll. Tjänsten nekar rapporten när användaren
+  saknar läsrätt till underlaget.
+  [authorization-boundaries.spec.ts](../../tests/integration/00-report-pdf/authorization-boundaries.spec.ts)
+  ”chromium > SPEC-10d: report PDFs enforce published and history boundaries”.
 
 **Steg:**
 
@@ -2050,9 +1197,12 @@ sidor.
 
 **Användare:** `petra.specresp` (ansvarig för kravunderlaget).
 
-**Förutsättningar:** Förbered minst 201 kravtillämpningar som matchar samma
-filter. Ta med både bibliotekskrav och lokala krav. Lägg också till en rad som
-filtret ska utesluta.
+**Förutsättningar:** Använd ett tillfälligt underlag med minst 201
+kravtillämpningar som matchar samma filter. Ta med både bibliotekskrav och
+lokala krav. Lägg också till en rad som filtret ska utesluta. Anteckna de
+matchande kravens ID:n, sorteringsordningen och de antal du förväntar dig i
+rapportens sammanfattning. Följ
+[den gemensamma återställningen](./forberedelser.md#efter-provet) efteråt.
 
 **Kräver mänsklig observation:** Granska alla rader, deras ordning och varje
 antal i sammanfattningen för minst 201 matchande kravtillämpningar. De
@@ -2069,7 +1219,7 @@ tekniska proven kontrollerar filter och sidvis hämtning.
     "observation": "Granska alla rader, deras ordning och varje antal i sammanfattningen för minst 201 matchande kravtillämpningar. De tekniska proven kontrollerar filter och sidvis hämtning."
   },
   "gap": "Granska alla rader, deras ordning och varje antal i sammanfattningen för minst 201 matchande kravtillämpningar. De tekniska proven kontrollerar filter och sidvis hämtning.",
-  "reference": "Förbered minst 201 kravtillämpningar som matchar samma filter. Ta med både bibliotekskrav och lokala krav. Lägg också till en rad som filtret ska utesluta. Jämför rapportens alla sidor och summeringar med de förberedda raderna.",
+  "reference": "Förbered minst 201 matchande kravtillämpningar med både bibliotekskrav och lokala krav samt en rad som ska uteslutas. Jämför rapportens alla rader och summeringar med det förberedda urvalet.",
   "outcomes": [
     "Rapporten omfattar bara filtrerade kravtillämpningar. Sammanfattningen visar totalt antal kravtillämpningar, bibliotekskrav, kravunderlagslokala krav, användningsstatusfördelning, saknade behovsreferenser och avsteg per beslutsläge. Detaljraderna visar Krav-ID, ursprung, version, kravområde, behovsreferens, användningsstatus, statusändringsdatum, avsteg, prioritet som P-kod och lokaliserat namn, verifierbarhet/verifieringsmetod och anteckning. Rapporten omfattar hela det serverfiltrerade resultatet i samma databasstyrda ordning även när resultatet kräver flera serversidor. Webbläsaren skickar filter- och sorteringsläget, inte en lista med kravtillämpningsreferenser."
   ],
@@ -2109,8 +1259,8 @@ tekniska proven kontrollerar filter och sidvis hämtning.
 - Enhetstest · teknisk kontroll. Rapportanropet skickar de validerade filtren
   vidare.
   [requirement-pdf-routes.test.ts](../../tests/unit/requirement-pdf-routes.test.ts)
-  ”requirement PDF routes > returns a traceability PDF for the validated filter
-  query”.
+  ”requirement PDF routes > returns a traceability PDF for the validated
+  filter query”.
 - Enhetstest · teknisk kontroll. Rapportdata följer databasens sidordning.
   [specification-traceability-data.test.ts](../../tests/unit/specification-traceability-data.test.ts)
   ”collectSpecificationTraceabilityData > resolves the specification and
@@ -2123,12 +1273,18 @@ tekniska proven kontrollerar filter och sidvis hämtning.
 
 **Steg:**
 
-1. Öppna ett kravunderlag med minst ett bibliotekskrav och ett unikt krav.
-1. Filtrera listan `Krav i underlaget`, öppna rapportmenyn och välj
-   `Tillämpningsspårbarhet`.
-1. Upprepa kontrollen med ett filter där minst 201 kravtillämpningar återstår.
-1. Jämför första och sista raden på varje sida med rapporten och stäm av alla
-   mellanliggande rader.
+1. Öppna det förberedda kravunderlaget och välj fliken **Krav i underlaget**.
+   Ange filtret och sorteringen. Kontrollera att minst 201 krav matchar.
+2. Öppna webbläsarens nätverkspanel. Öppna sedan **Rapporter** och välj
+   **Tillämpningsspårbarhet**. Behåll filtret och sorteringen medan du
+   granskar PDF-rapporten.
+3. Jämför rapportens hela radlista med de matchande kravens ID:n i den valda
+   sorteringsordningen. Kontrollera särskilt radordningen över sidbrytningar
+   och att den rad som filtret utesluter saknas.
+4. Stäm av uppgifterna på detaljraderna och jämför sammanfattningens antal
+   med de antecknade värdena.
+5. Öppna begäran som slutar på `/reports/pdf/traceability` i nätverkspanelen.
+   Kontrollera vilka parametrar begäran använder för urvalet.
 
 **Förväntat resultat:**
 
@@ -2139,9 +1295,9 @@ tekniska proven kontrollerar filter och sidvis hämtning.
   ursprung, version, kravområde, behovsreferens, användningsstatus,
   statusändringsdatum, avsteg, prioritet som P-kod och lokaliserat namn,
   verifierbarhet/verifieringsmetod och anteckning. Rapporten omfattar hela det
-  serverfiltrerade resultatet i samma
-  databasstyrda ordning även när resultatet kräver flera serversidor. Webbläsaren
-  skickar filter- och sorteringsläget, inte en lista med kravtillämpningsreferenser.
+  filtrerade resultatet i den valda sorteringsordningen, även över flera sidor.
+- Begäran anger urvalet med filter- och sorteringsparametrar. Parametern
+  `refs` ska saknas.
 
 <a id="spec-11"></a>
 
@@ -2156,7 +1312,7 @@ två underlag med olika namn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Återställning ger kravlistorna deras
+Utveckling · användarflöde. Återställning ger kravlistorna deras
 standardkolumner.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification detail edit action — desktop
@@ -2213,8 +1369,8 @@ två underlag med olika namn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ett sparat svar på en kravurvalsfråga
-uppdaterar framstegen.
+Utveckling · användarflöde. Ett sparat svar på en kravurvalsfråga uppdaterar
+framstegen.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification detail edit action — desktop
 (1440×1200) > SPEC-12: answers requirement-selection questions and updates
@@ -2268,12 +1424,12 @@ kravområden som ingår.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Reglagen visar vilka krav som ingår i
+Utveckling · användarflöde. Reglagen visar vilka krav som ingår i
 RFI-omfånget.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification detail edit action — desktop
-(1440×1200) > SPEC-13/SPEC-14: shows RFI scope switches and the included-only
-view filter”.
+(1440×1200) > SPEC-13: shows RFI scope switches and the included-only view
+filter”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -2284,10 +1440,10 @@ view filter”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-    "title": "chromium > Requirements specification detail edit action — desktop (1440×1200) > SPEC-13/SPEC-14: shows RFI scope switches and the included-only view filter",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Reglagen visar vilka krav som ingår i RFI-omfånget."
+    "purpose": "Reglagen visar vilka krav som ingår i RFI-omfånget.",
+    "caseId": "SPEC-13"
   },
   "reference": "Förbered ett underlag med RFI-frågor och anteckna vilka kravområden som ingår.",
   "outcomes": [
@@ -2320,42 +1476,43 @@ view filter”.
 **Förutsättningar:** Förbered ett underlag med RFI-frågor och anteckna vilka
 kravområden som ingår.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Filtret visar enbart krav som ingår.
-[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-”chromium > Requirements specification detail edit action — desktop
-(1440×1200) > SPEC-13/SPEC-14: shows RFI scope switches and the included-only
-view filter”.
+**Kräver mänsklig observation:** Följ listan från låsning till
+relevansbedömning och öppna exporten. Kontrollera vilka reglage och exportval
+som finns kvar när listan filtreras.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-    "title": "chromium > Requirements specification detail edit action — desktop (1440×1200) > SPEC-13/SPEC-14: shows RFI scope switches and the included-only view filter",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Filtret visar enbart krav som ingår."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Följ listan från låsning till relevansbedömning och öppna exporten. Kontrollera vilka reglage och exportval som finns kvar när listan filtreras."
   },
   "reference": "Förbered ett underlag med RFI-frågor och anteckna vilka kravområden som ingår.",
   "outcomes": [
     "Scope-reglage och reglage för kravområde är tydligt klickbara när de är redigerbara och uppdaterar ikon, visning och tooltip korrekt. Filtret döljer frågor som inte ingår på sidan men exportlänkarna finns kvar för listan."
   ],
+  "gap": "Följ listan från låsning till relevansbedömning och öppna exporten. Kontrollera vilka reglage och exportval som finns kvar när listan filtreras.",
   "evidence": [
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-      "title": "chromium > Requirements specification deterministic manual cases > SPEC-14/SPEC-15: saves RFI evidence and confirms a changed version with preserved history",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "RFI-underlaget sparas för den valda versionen."
+      "purpose": "Filtret visar enbart krav som ingår.",
+      "caseId": "SPEC-13"
+    },
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "RFI-underlaget sparas för den valda versionen.",
+      "caseId": "SPEC-15"
     }
   ]
 }
@@ -2365,11 +1522,15 @@ view filter”.
 
 **Ytterligare underlag:**
 
+- Utveckling · användarflöde. Filtret visar enbart krav som ingår.
+  [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+  ”chromium > Requirements specification detail edit action — desktop
+  (1440×1200) > SPEC-13: shows RFI scope switches and the included-only view
+  filter”.
 - Utveckling · användarflöde. RFI-underlaget sparas för den valda versionen.
   [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-  ”chromium > Requirements specification deterministic manual cases >
-  SPEC-14/SPEC-15: saves RFI evidence and confirms a changed version with
-  preserved history”.
+  ”chromium > Requirements specification deterministic manual cases > SPEC-15:
+  saves RFI evidence and confirms a changed version with preserved history”.
 
 **Steg:**
 
@@ -2421,12 +1582,11 @@ sparas.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ändrad version kan bekräftas och tidigare
+Utveckling · användarflöde. Ändrad version kan bekräftas och tidigare
 uppgifter finns i historiken.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-”chromium > Requirements specification deterministic manual cases >
-SPEC-14/SPEC-15: saves RFI evidence and confirms a changed version with
-preserved history”.
+”chromium > Requirements specification deterministic manual cases > SPEC-15:
+saves RFI evidence and confirms a changed version with preserved history”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -2437,10 +1597,10 @@ preserved history”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-    "title": "chromium > Requirements specification deterministic manual cases > SPEC-14/SPEC-15: saves RFI evidence and confirms a changed version with preserved history",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Ändrad version kan bekräftas och tidigare uppgifter finns i historiken."
+    "purpose": "Ändrad version kan bekräftas och tidigare uppgifter finns i historiken.",
+    "caseId": "SPEC-15"
   },
   "reference": "RFI-listan är låst efter SPEC-14 och har sparade bedömningar. Vid separat körning, lås listan innan den första bedömningen sparas.",
   "outcomes": [
@@ -2487,8 +1647,8 @@ kravområden som ingår.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Förslag på RFI-frågor och kravområden kan
-skapas från RFI-listan.
+Utveckling · användarflöde. Förslag på RFI-frågor och kravområden kan skapas
+från RFI-listan.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-16:
 creates RFI question and area suggestions from the RFI list”.
@@ -2543,7 +1703,7 @@ kravområden som ingår.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ett förslag kan granskas och tas bort från
+Utveckling · användarflöde. Ett förslag kan granskas och tas bort från
 underlagets RFI-lista.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-16a:
@@ -2638,8 +1798,8 @@ sparades.
 
 **Ytterligare underlag:**
 
-- Enhetstest · teknisk kontroll. Behörighetspolicyn prövar båda tilldelningarna
-  vid registrering.
+- Enhetstest · teknisk kontroll. Behörighetspolicyn prövar båda
+  tilldelningarna vid registrering.
   [requirements-assignment-authorization.test.ts](../../tests/unit/requirements-assignment-authorization.test.ts)
   ”AssignmentBasedAuthorizationService > requires both specification and area
   authorship when creating an RFI question suggestion with both targets”.
@@ -2680,8 +1840,8 @@ kravområden som ingår.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ett RFI-förslag kan granskas och avslutas
-från förvaltningsvyn.
+Utveckling · användarflöde. Ett RFI-förslag kan granskas och avslutas från
+förvaltningsvyn.
 [navigation.spec.ts](../../tests/integration/stewardship/navigation.spec.ts)
 ”chromium > Stewardship navigation memory > SPEC-16c: processes RFI suggestion
 review and resolution from stewardship”.
@@ -2738,205 +1898,67 @@ review and resolution from stewardship”.
 
 ### SPEC-16d: läs och använd RFI-frågornas sammanfattningar
 
-**Syfte:** Läs en lång RFI-fråga och följ dess status med tangentbord och
-skärmläsare.
+**Syfte:** Läs RFI-frågornas sammanfattningar och hitta rätt fråga i
+skrivbordsvyn.
 
-**Användare:** `ada.admin` för förvaltningen av frågorna och `petra.specresp`
-för underlaget.
+**Användare:** `ada.admin`.
 
-**Förutsättningar:** Förbered ett underlag med RFI-frågor och anteckna vilka
-kravområden som ingår.
+**Förutsättningar:** Förbered aktiva och arkiverade RFI-frågor i
+Kravbiblioteksförvaltning. Anteckna deras frågekoder, kravområden och
+versioner. Prova ljust och mörkt tema med navigeringen både utfälld och
+infälld vid 1440 och 1920 pixlars bredd.
 
-**Kräver mänsklig observation:** Använd skärmläsaren. Lyssna efter RFI-frågans
-status när du arkiverar och återaktiverar den.
+För lång text i smala fönster, följ [SPEC-114](#spec-114). För uppläsning
+vid statusändring, följ [SPEC-115](#spec-115).
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Sammanfattningarna är läsbara och sökning,
+filtrering och tangentbord fungerar i båda skrivbordsvyerna.
+[rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
+”chromium > SPEC-16d: reads RFI summaries and metadata in both desktop
+layouts”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "screen-reader",
-    "observation": "Använd skärmläsaren. Lyssna efter RFI-frågans status när du arkiverar och återaktiverar den."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Sammanfattningarna är läsbara och sökning, filtrering och tangentbord fungerar i båda skrivbordsvyerna.",
+    "caseId": "SPEC-16d"
   },
-  "reference": "Förbered ett underlag med RFI-frågor och anteckna vilka kravområden som ingår.",
+  "reference": "Kravbiblioteksförvaltning med aktiva och arkiverade frågor. Prova ljust och mörkt tema med båda navigationslägena vid 1440 och 1920 pixlar.",
   "outcomes": [
-    "Hela texten och all metadata går att läsa. Aktiva frågor visar en grön `Aktiv`-bricka med checkikon. Arkiverade frågor visar `Arkiverad` med arkivikon och korrekt version. Tangentbordsfokus syns och detaljer kan öppnas med mus och tangentbord. Redigering fäller inte ut frågan. Sökning och statusfilter visar rätt frågor i befintlig visningsordning. Skärmläsaren meddelar den nya statusen efter arkivering och återaktivering utan att fokus behöver flyttas till statusbrickan."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
-      "title": "chromium > SPEC-16d: RFI summaries at 1440, light, navigation collapsed",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "RFI-sammanfattningens kolumner mäts vid vald bredd, tema och navigationsläge."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
-      "title": "chromium > SPEC-16d: RFI summaries at 1440, light, navigation expanded",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "RFI-sammanfattningens kolumner mäts vid vald bredd, tema och navigationsläge."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
-      "title": "chromium > SPEC-16d: RFI summaries at 1440, dark, navigation collapsed",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "RFI-sammanfattningens kolumner mäts vid vald bredd, tema och navigationsläge."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
-      "title": "chromium > SPEC-16d: RFI summaries at 1440, dark, navigation expanded",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "RFI-sammanfattningens kolumner mäts vid vald bredd, tema och navigationsläge."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
-      "title": "chromium > SPEC-16d: RFI summaries at 1920, light, navigation collapsed",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "RFI-sammanfattningens kolumner mäts vid vald bredd, tema och navigationsläge."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
-      "title": "chromium > SPEC-16d: RFI summaries at 1920, light, navigation expanded",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "RFI-sammanfattningens kolumner mäts vid vald bredd, tema och navigationsläge."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
-      "title": "chromium > SPEC-16d: RFI summaries at 1920, dark, navigation collapsed",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "RFI-sammanfattningens kolumner mäts vid vald bredd, tema och navigationsläge."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
-      "title": "chromium > SPEC-16d: RFI summaries at 1920, dark, navigation expanded",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "RFI-sammanfattningens kolumner mäts vid vald bredd, tema och navigationsläge."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
-      "title": "chromium > SPEC-16d: long RFI text wraps and metadata stacks on narrow screens",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Lång RFI-text radbryts och metadata visas under varandra i smal vy."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
-      "title": "chromium > SPEC-16d: keeps the RFI status live region mounted through archive and reactivation",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Området som annonserar RFI-status finns kvar vid arkivering och återaktivering."
-    }
+    "Hela texten och all metadata går att läsa. Aktiva frågor visar en grön Aktiv-bricka med checkikon. Arkiverade frågor visar Arkiverad med arkivikon och korrekt version. Tangentbordsfokus syns och detaljer kan öppnas med mus och tangentbord. Frågan förblir hopfälld när redigeringen öppnas. Sökning och statusfilter visar rätt frågor i befintlig visningsordning."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · teknisk kontroll. RFI-sammanfattningens kolumner mäts vid vald
-  bredd, tema och navigationsläge.
-  [rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
-  ”chromium > SPEC-16d: RFI summaries at 1440, light, navigation collapsed”.
-- Utveckling · teknisk kontroll. RFI-sammanfattningens kolumner mäts vid vald
-  bredd, tema och navigationsläge.
-  [rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
-  ”chromium > SPEC-16d: RFI summaries at 1440, light, navigation expanded”.
-- Utveckling · teknisk kontroll. RFI-sammanfattningens kolumner mäts vid vald
-  bredd, tema och navigationsläge.
-  [rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
-  ”chromium > SPEC-16d: RFI summaries at 1440, dark, navigation collapsed”.
-- Utveckling · teknisk kontroll. RFI-sammanfattningens kolumner mäts vid vald
-  bredd, tema och navigationsläge.
-  [rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
-  ”chromium > SPEC-16d: RFI summaries at 1440, dark, navigation expanded”.
-- Utveckling · teknisk kontroll. RFI-sammanfattningens kolumner mäts vid vald
-  bredd, tema och navigationsläge.
-  [rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
-  ”chromium > SPEC-16d: RFI summaries at 1920, light, navigation collapsed”.
-- Utveckling · teknisk kontroll. RFI-sammanfattningens kolumner mäts vid vald
-  bredd, tema och navigationsläge.
-  [rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
-  ”chromium > SPEC-16d: RFI summaries at 1920, light, navigation expanded”.
-- Utveckling · teknisk kontroll. RFI-sammanfattningens kolumner mäts vid vald
-  bredd, tema och navigationsläge.
-  [rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
-  ”chromium > SPEC-16d: RFI summaries at 1920, dark, navigation collapsed”.
-- Utveckling · teknisk kontroll. RFI-sammanfattningens kolumner mäts vid vald
-  bredd, tema och navigationsläge.
-  [rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
-  ”chromium > SPEC-16d: RFI summaries at 1920, dark, navigation expanded”.
-- Utveckling · användarflöde. Lång RFI-text radbryts och metadata visas under
-  varandra i smal vy.
-  [rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
-  ”chromium > SPEC-16d: long RFI text wraps and metadata stacks on narrow
-  screens”.
-- Utveckling · teknisk kontroll. Området som annonserar RFI-status finns kvar
-  vid arkivering och återaktivering.
-  [rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
-  ”chromium > SPEC-16d: keeps the RFI status live region mounted through archive
-  and reactivation”.
-
 **Steg:**
 
-1. Öppna `RFI-frågor` i förvaltningen.
-1. Läs frågetext, frågekod, kravområde, version och status för aktiva och
-   arkiverade frågor i båda teman med infälld och utfälld navigering.
-1. Upprepa med lång text och på smal skärm.
-1. Tabba till en fråga och öppna och stäng detaljerna med Enter.
-1. Öppna redigering på en hopfälld fråga och stäng dialogen.
-1. Sök på frågekod och växla mellan aktiva och arkiverade frågor med
-   statusfiltret i både bred och smal vy.
-1. Kontrollera att sökfältet och alla tre filter är åtkomliga.
-1. Välj sedan alla statusar och, med skärmläsare, arkivera och återaktivera en
-   fråga.
+1. Öppna **RFI-frågor** i förvaltningen. Läs frågetext, frågekod, kravområde,
+   version och status för aktiva och arkiverade frågor i de förberedda vyerna.
+2. Tabba till en fråga och öppna och stäng detaljerna med Enter.
+3. Öppna redigering på en hopfälld fråga och stäng dialogen.
+4. Sök på frågekod och växla mellan aktiva och arkiverade frågor med
+   statusfiltret. Kontrollera att sökfältet och alla tre filter är åtkomliga.
 
 **Förväntat resultat:**
 
-- Hela texten och all metadata går att läsa. Aktiva
-  frågor visar en grön `Aktiv`-bricka med checkikon. Arkiverade frågor visar
-  `Arkiverad` med arkivikon och korrekt version. Tangentbordsfokus syns och
-  detaljer kan öppnas med mus och tangentbord. Redigering fäller inte ut frågan.
-  Sökning och statusfilter visar rätt frågor i befintlig visningsordning.
-  Skärmläsaren meddelar den nya statusen efter arkivering och återaktivering
-  utan att fokus behöver flyttas till statusbrickan.
+- Hela texten och all metadata går att läsa. Aktiva frågor visar en grön
+  **Aktiv**-bricka med checkikon. Arkiverade frågor visar **Arkiverad** med
+  arkivikon och korrekt version.
+- Tangentbordsfokus syns och detaljerna går att öppna med mus och tangentbord.
+  Frågan förblir hopfälld när redigeringen öppnas.
+- Sökning och statusfilter visar rätt frågor i befintlig visningsordning.
 
 <a id="spec-17"></a>
 
@@ -2949,6 +1971,9 @@ status när du arkiverar och återaktiverar den.
 **Förutsättningar:** Förbered testmiljön för AI-assisterat författande. Använd
 testdata och den körprofil som åtgärden kräver. Anteckna profilen före
 ändringar.
+
+För att hämta och granska AI-anropsmallen och referensdatafilen, följ
+[SPEC-106](#spec-106).
 
 **Kräver mänsklig observation:** Använd skärmläsaren. Lyssna efter fel och
 statusändringar under importen av lokala krav.
@@ -2963,7 +1988,7 @@ statusändringar under importen av lokala krav.
   },
   "reference": "Förbered testmiljön för AI-assisterat författande. Använd testdata och den körprofil som åtgärden kräver. Anteckna profilen före ändringar.",
   "outcomes": [
-    "Importen kräver kravunderlagsbehörighet men inget kravområde. Rader skapas som kravunderlagslokala krav i aktuellt kravunderlag. Dialogrubriken visar `Importera lokala krav för {kravunderlag}`. Filnamnet står under varje knapp i steg 1 och är detsamma som den nedladdade filens namn: `kravimport-ai-anropsmall-kravunderlag.md` och `kravimport-referensdata-kravunderlag-{id}.json`, där `{id}` är kravunderlagets id. Mallen börjar och slutar med markörraderna, anger destinationstypen `requirements_specification` och innehåller Importinstruktionens regler för behovsreferenser men ingen referensdata. Referensdatafilen är minifierad JSON utan BOM. Dess `destination` har `kind` `requirements_specification`, kravunderlagets `id` och kravunderlagets namn, och `referenceData` innehåller `needsReferences`. Under stegen står att referensdatafilen speglar kravunderlaget just nu och att en ny fil behövs när normreferenser, kravpaket eller behovsreferenser har ändrats. Verifierbara lokala krav utan verifieringsmetod blockeras tills värdet anges. Krav, föreslagna normreferenser och föreslagna behovsreferenser visas i separata flikar. Oupplöst `needsReferenceKey` blockerar raden tills förslaget är skapat eller länkat och raden får ett konkret `needsReferenceId`. Kravpaket visas inte som val för kravunderlagslokala krav, och importerade `requirementPackageIds` eller `requirementPackageNames` visas som diskret information om att kravpaketen inte används. Execute-anropet skickar `specificationId`, löst behovsreferens-ID, normreferens-ID och verifieringsmetod. Skärmläsare meddelar dynamiska importfel som felmeddelanden och icke-brådskande varningar samt CSV-kvittot som status utan att användaren flyttar fokus; en senare förhandsgranskning eller import meddelar bara det senaste resultatet. Både direkt lokal import och överlämning från AI-assisterat författande öppnar importgranskningen vid behov för aktuellt kravunderlag. Mottagarnamn och `specificationId` ändras inte. Vanlig stängning återför fokus till den stabila kontrollen `Fler åtgärder`, medan AI-till-import-överlämning flyttar fokus direkt mellan dialogerna. Lyckad import uppdaterar aktuellt kravunderlag. Developer Mode-markörer är tillgängliga före, under och efter inläsning."
+    "Importen kräver kravunderlagsbehörighet men inget kravområde. Rader skapas som kravunderlagslokala krav i aktuellt kravunderlag. Dialogrubriken visar `Importera lokala krav för {kravunderlag}`. Verifierbara lokala krav utan verifieringsmetod blockeras tills värdet anges. Krav, föreslagna normreferenser och föreslagna behovsreferenser visas i separata flikar. Oupplöst `needsReferenceKey` blockerar raden tills förslaget är skapat eller länkat och raden får ett konkret `needsReferenceId`. Kravpaket visas inte som val för kravunderlagslokala krav, och importerade `requirementPackageIds` eller `requirementPackageNames` visas som diskret information om att kravpaketen inte används. Execute-anropet skickar `specificationId`, löst behovsreferens-ID, normreferens-ID och verifieringsmetod. Skärmläsare meddelar dynamiska importfel som felmeddelanden och icke-brådskande varningar samt CSV-kvittot som status utan att användaren flyttar fokus; en senare förhandsgranskning eller import meddelar bara det senaste resultatet. Både direkt lokal import och överlämning från AI-assisterat författande öppnar importgranskningen vid behov för aktuellt kravunderlag. Mottagarnamn och `specificationId` ändras inte. Vanlig stängning återför fokus till den stabila kontrollen `Fler åtgärder`, medan AI-till-import-överlämning flyttar fokus direkt mellan dialogerna. Lyckad import uppdaterar aktuellt kravunderlag. Developer Mode-markörer är tillgängliga före, under och efter inläsning."
   ],
   "evidence": [
     {
@@ -2971,10 +1996,10 @@ statusändringar under importen av lokala krav.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/ai-assisted-authoring-import-review.spec.ts",
-      "title": "chromium > SPEC-17: AI-assisted authoring hands kravunderlag candidates to local import review",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Förslagen förs över till granskning för import av lokala krav."
+      "purpose": "Förslagen förs över till granskning för import av lokala krav.",
+      "caseId": "SPEC-43"
     },
     {
       "runner": "playwright",
@@ -2985,16 +2010,6 @@ statusändringar under importen av lokala krav.
       "kind": "overlap",
       "coverage": "partial",
       "purpose": "Granskade JSON-rader går att importera som lokala krav."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-      "title": "chromium > Requirements specification deterministic manual cases > SPEC-17: downloads the AI request template and reference data file for the kravunderlag",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "AI-anropsmallen och referensdatafilen går att hämta för underlaget."
     }
   ]
 }
@@ -3004,29 +2019,21 @@ statusändringar under importen av lokala krav.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Förslagen förs över till granskning för import av
-  lokala krav.
+- Utveckling · användarflöde. Förslagen förs över till granskning för import
+  av lokala krav.
   [ai-assisted-authoring-import-review.spec.ts](../../tests/integration/requirements/ai-assisted-authoring-import-review.spec.ts)
-  ”chromium > SPEC-17: AI-assisted authoring hands kravunderlag candidates to
+  ”chromium > SPEC-43: AI-assisted authoring hands kravunderlag candidates to
   local import review”.
-- Utveckling · användarflöde. Granskade JSON-rader går att importera som lokala
-  krav.
+- Utveckling · användarflöde. Granskade JSON-rader går att importera som
+  lokala krav.
   [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
   ”chromium > Requirements specification deterministic manual cases > SPEC-17:
   imports reviewed JSON as specification-local requirements”.
-- Utveckling · användarflöde. AI-anropsmallen och referensdatafilen går att
-  hämta för underlaget.
-  [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-  ”chromium > Requirements specification deterministic manual cases > SPEC-17:
-  downloads the AI request template and reference data file for the
-  kravunderlag”.
 
 **Steg:**
 
 1. Logga in som `petra.specresp`, öppna ett kravunderlag där användaren är
    ansvarig, välj `Fler åtgärder` och sedan `Importera unika krav`.
-1. Välj `AI-anropsmall` och sedan `Referensdatafil` i steg 1 i stödytan
-   `Låt en extern AI ta fram krav` och öppna båda filerna.
 1. Klistra in giltig `requirement-import.v4` -JSON med kravtext, föreslagen
    normreferens, `proposedNeedsReferences` med radens `needsReferenceKey` och
    fält för kravpaket som ska ignoreras för kravunderlagslokala krav.
@@ -3042,24 +2049,16 @@ statusändringar under importen av lokala krav.
 1. Ladda ner valda kandidater innan import och kontrollera att filen innehåller
    aktuell verifieringsmetod, löst behovsreferens-ID och normreferensens
    verksamhets-ID.
-1. Nedladdningen behåller granskningen och filen följer det kanoniska schemat.
+1. Välj **Importera valda**. Lyssna efter resultatet och kontrollera att
+   raden har importerats när du återgår till kravunderlaget.
 
 **Förväntat resultat:**
 
 - Importen kräver kravunderlagsbehörighet men inget
   kravområde. Rader skapas som kravunderlagslokala krav i aktuellt kravunderlag.
   Dialogrubriken visar `Importera lokala krav för {kravunderlag}`.
-  Filnamnet står under varje knapp i steg 1 och är detsamma som den nedladdade
-  filens namn: `kravimport-ai-anropsmall-kravunderlag.md` och
-  `kravimport-referensdata-kravunderlag-{id}.json`, där `{id}` är
-  kravunderlagets id. Mallen börjar och slutar med markörraderna, anger
-  destinationstypen `requirements_specification` och innehåller
-  Importinstruktionens regler för behovsreferenser men ingen referensdata.
-  Referensdatafilen är minifierad JSON utan BOM. Dess `destination` har `kind`
-  `requirements_specification`, kravunderlagets `id` och kravunderlagets namn,
-  och `referenceData` innehåller `needsReferences`. Under stegen står att
-  referensdatafilen speglar kravunderlaget just nu och att en ny fil behövs när
-  normreferenser, kravpaket eller behovsreferenser har ändrats.
+  Nedladdningen av valda kandidater behåller granskningen och filen följer
+  importschemat.
   Verifierbara lokala krav utan verifieringsmetod blockeras tills värdet anges.
   Krav, föreslagna normreferenser och föreslagna behovsreferenser visas i
   separata flikar. Oupplöst `needsReferenceKey` blockerar raden tills förslaget
@@ -3092,8 +2091,8 @@ bibliotekskrav och ett lokalt krav.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Hela listan med kravtillämpningar sorteras
-i båda riktningarna.
+Utveckling · användarflöde. Hela listan med kravtillämpningar sorteras i båda
+riktningarna.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-18:
 sorts the complete specification item list in both directions”.
@@ -3145,8 +2144,8 @@ bibliotekskrav och ett lokalt krav.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Begränsade sidor kan hämtas och listan
-återhämtar sig efter fel.
+Utveckling · användarflöde. Begränsade sidor kan hämtas och listan återhämtar
+sig efter fel.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-19:
 pages and recovers the bounded specification item list”.
@@ -3210,7 +2209,7 @@ bibliotekskrav och ett lokalt krav.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Vid fler än 200 markerade krav begränsas
+Utveckling · användarflöde. Vid fler än 200 markerade krav begränsas
 gemensamma åtgärder.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-20:
@@ -3305,8 +2304,8 @@ direkt.
 
 **Ytterligare underlag:**
 
-- Utveckling · teknisk kontroll. Förhämtningen återanvänder ett enda huvudanrop
-  i båda kravlistorna.
+- Utveckling · teknisk kontroll. Förhämtningen återanvänder ett enda
+  huvudanrop i båda kravlistorna.
   [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
   ”chromium > Requirements specification deterministic manual cases > SPEC-21:
   intent prefetch reuses one main request in both requirement lists”.
@@ -3354,11 +2353,11 @@ aktuell version från historik.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Det valda avtalet styr innehållet i
-kravlistan.
+Utveckling · användarflöde. Avtalsväljaren går att använda med tangentbordet i
+smal vy. Svenska och engelska provas vid cirka 320 pixlars bredd.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-”chromium > SPEC-22/SPEC-23/SPEC-28/A11Y-02: edit the complete agreement in
-the requirement list and retain historical content and output”.
+”chromium > SPEC-22: keyboard agreement selection and localized duplicate
+validation at 320px”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -3369,10 +2368,10 @@ the requirement list and retain historical content and output”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/agreements.spec.ts",
-    "title": "chromium > SPEC-22/SPEC-23/SPEC-28/A11Y-02: edit the complete agreement in the requirement list and retain historical content and output",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Det valda avtalet styr innehållet i kravlistan."
+    "purpose": "Avtalsväljaren går att använda med tangentbordet i smal vy. Svenska och engelska provas vid cirka 320 pixlars bredd.",
+    "caseId": "SPEC-22"
   },
   "reference": "Använd ett eget underlag med ett bibliotekskrav och ett lokalt krav. Anteckna avtalens referenser och datum så att du kan skilja aktuell version från historik.",
   "outcomes": [
@@ -3384,30 +2383,20 @@ the requirement list and retain historical content and output”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-22/SPEC-25/SPEC-26: correct and cancel the first upcoming agreement, then resume independent working content",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Ett första kommande avtal går att välja före ikraftträdandet."
+      "purpose": "Det valda avtalet styr innehållet i kravlistan.",
+      "caseId": "SPEC-28"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-22/SPEC-25: keyboard agreement selection and localized duplicate validation at 320px (sv)",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Avtalsväljaren går att använda med tangentbordet i smal vy."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-22/SPEC-25: keyboard agreement selection and localized duplicate validation at 320px (en)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Avtalsväljaren går att använda med tangentbordet i smal vy."
+      "purpose": "Ett första kommande avtal går att välja före ikraftträdandet.",
+      "caseId": "SPEC-25"
     }
   ]
 }
@@ -3417,21 +2406,15 @@ the requirement list and retain historical content and output”.
 
 **Ytterligare underlag:**
 
+- Utveckling · användarflöde. Det valda avtalet styr innehållet i kravlistan.
+  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
+  ”chromium > SPEC-28: edit the complete agreement in the requirement list and
+  retain historical content and output”.
 - Utveckling · användarflöde. Ett första kommande avtal går att välja före
   ikraftträdandet.
   [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-22/SPEC-25/SPEC-26: correct and cancel the first upcoming
-  agreement, then resume independent working content”.
-- Utveckling · användarflöde. Avtalsväljaren går att använda med tangentbordet i
-  smal vy.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-22/SPEC-25: keyboard agreement selection and localized
-  duplicate validation at 320px (sv)”.
-- Utveckling · användarflöde. Avtalsväljaren går att använda med tangentbordet i
-  smal vy.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-22/SPEC-25: keyboard agreement selection and localized
-  duplicate validation at 320px (en)”.
+  ”chromium > SPEC-25: correct and cancel the first upcoming agreement, then
+  resume independent working content”.
 
 **Steg:**
 
@@ -3498,30 +2481,30 @@ inte höra uppläsningen.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-23/SPEC-24/SPEC-26: show compact future and cancelled changes while viewing an earlier agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Ändrat innehåll syns i jämförelsen med det äldre avtalet."
+      "purpose": "Ändrat innehåll syns i jämförelsen med det äldre avtalet.",
+      "caseId": "SPEC-26"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-23: center wrapped Swedish action labels and keep room for requirement content",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "De svenska åtgärdsnamnen ryms centrerade med plats kvar för kravet."
+      "purpose": "De svenska åtgärdsnamnen ryms centrerade med plats kvar för kravet.",
+      "caseId": "SPEC-44"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-22/SPEC-23/SPEC-28/A11Y-02: edit the complete agreement in the requirement list and retain historical content and output",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Ändringar i avtalsutkastet kan granskas före bekräftelse."
+      "purpose": "Ändringar i avtalsutkastet kan granskas före bekräftelse.",
+      "caseId": "SPEC-28"
     },
     {
       "runner": "playwright",
@@ -3544,18 +2527,18 @@ inte höra uppläsningen.
 - Utveckling · användarflöde. Ändrat innehåll syns i jämförelsen med det äldre
   avtalet.
   [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-23/SPEC-24/SPEC-26: show compact future and cancelled changes
-  while viewing an earlier agreement”.
+  ”chromium > SPEC-26: show compact future and cancelled changes while viewing
+  an earlier agreement”.
 - Utveckling · teknisk kontroll. De svenska åtgärdsnamnen ryms centrerade med
   plats kvar för kravet.
   [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-23: center wrapped Swedish action labels and keep room for
+  ”chromium > SPEC-44: center wrapped Swedish action labels and keep room for
   requirement content”.
 - Utveckling · användarflöde. Ändringar i avtalsutkastet kan granskas före
   bekräftelse.
   [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-22/SPEC-23/SPEC-28/A11Y-02: edit the complete agreement in
-  the requirement list and retain historical content and output”.
+  ”chromium > SPEC-28: edit the complete agreement in the requirement list and
+  retain historical content and output”.
 - Utveckling · användarflöde. En nyare biblioteksversion går att jämföra och
   välja före det första avtalet.
   [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
@@ -3626,11 +2609,11 @@ aktuell version från historik.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Testpersonen kan inte registrera det
-första avtalet.
+Utveckling · användarflöde. Medförfattaren kan förbereda avtalet och avbryta
+väntande ärenden. Den ansvarige bekräftar avtalet.
 [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: specificationCoauthor cannot register
-the first agreement”.
+”chromium > SPEC-24: co-authors prepare whole agreements and cancel pending
+cases while the assigned responsible person confirms”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -3641,10 +2624,10 @@ the first agreement”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-    "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: specificationCoauthor cannot register the first agreement",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Testpersonen kan inte registrera det första avtalet."
+    "purpose": "Medförfattaren kan förbereda avtalet och avbryta väntande ärenden. Den ansvarige bekräftar avtalet.",
+    "caseId": "SPEC-24"
   },
   "reference": "Använd ett eget underlag med ett bibliotekskrav och ett lokalt krav. Anteckna avtalens referenser och datum så att du kan skilja aktuell version från historik.",
   "outcomes": [
@@ -3656,60 +2639,60 @@ the first agreement”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: reviewer cannot register the first agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Testpersonen kan inte registrera det första avtalet."
+      "purpose": "Testpersonen kan inte registrera det första avtalet.",
+      "caseId": "AUTHZ-15"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: adminOnly cannot register the first agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Testpersonen kan inte registrera det första avtalet."
+      "purpose": "Testpersonen kan inte registrera det första avtalet.",
+      "caseId": "AUTHZ-16"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: noRoles cannot register the first agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Testpersonen kan inte registrera det första avtalet."
+      "purpose": "Testpersonen kan inte registrera det första avtalet.",
+      "caseId": "AUTHZ-17"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: co-authors prepare whole agreements and cancel pending cases while the assigned responsible person confirms",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Medförfattaren kan förbereda avtalet och avbryta väntande ärenden. Den ansvarige bekräftar avtalet."
+      "purpose": "Testpersonen kan inte registrera det första avtalet.",
+      "caseId": "AUTHZ-18"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-23/SPEC-24/SPEC-26: show compact future and cancelled changes while viewing an earlier agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Äldre avtalsinnehåll kan inspekteras samtidigt som senare ändringar visas."
+      "purpose": "Äldre avtalsinnehåll kan inspekteras samtidigt som senare ändringar visas.",
+      "caseId": "SPEC-26"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-24: future ending still requires consent to remove approved content",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Även ett planerat framtida avslut kräver medgivande för att ta bort godkänt innehåll."
+      "purpose": "Även ett planerat framtida avslut kräver medgivande för att ta bort godkänt innehåll.",
+      "caseId": "SPEC-48"
     }
   ]
 }
@@ -3722,32 +2705,29 @@ the first agreement”.
 - Utveckling · användarflöde. Testpersonen kan inte registrera det första
   avtalet.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: reviewer cannot register the first
+  ”chromium > AUTHZ-15: specificationCoauthor cannot register the first
   agreement”.
 - Utveckling · användarflöde. Testpersonen kan inte registrera det första
   avtalet.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: adminOnly cannot register the first
-  agreement”.
+  ”chromium > AUTHZ-16: reviewer cannot register the first agreement”.
 - Utveckling · användarflöde. Testpersonen kan inte registrera det första
   avtalet.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: noRoles cannot register the first
-  agreement”.
-- Utveckling · användarflöde. Medförfattaren kan förbereda avtalet och avbryta
-  väntande ärenden. Den ansvarige bekräftar avtalet.
+  ”chromium > AUTHZ-17: adminOnly cannot register the first agreement”.
+- Utveckling · användarflöde. Testpersonen kan inte registrera det första
+  avtalet.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: co-authors prepare whole agreements and
-  cancel pending cases while the assigned responsible person confirms”.
-- Utveckling · användarflöde. Äldre avtalsinnehåll kan inspekteras samtidigt som
-  senare ändringar visas.
+  ”chromium > AUTHZ-18: noRoles cannot register the first agreement”.
+- Utveckling · användarflöde. Äldre avtalsinnehåll kan inspekteras samtidigt
+  som senare ändringar visas.
   [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-23/SPEC-24/SPEC-26: show compact future and cancelled changes
-  while viewing an earlier agreement”.
+  ”chromium > SPEC-26: show compact future and cancelled changes while viewing
+  an earlier agreement”.
 - Utveckling · användarflöde. Även ett planerat framtida avslut kräver
   medgivande för att ta bort godkänt innehåll.
   [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-24: future ending still requires consent to remove approved
+  ”chromium > SPEC-48: future ending still requires consent to remove approved
   content”.
 
 **Steg:**
@@ -3803,11 +2783,11 @@ aktuell version från historik.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Uppgifterna för det kommande avtalet går
-att rätta.
+Utveckling · användarflöde. Uppgifterna för det kommande avtalet går att
+rätta.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-”chromium > SPEC-22/SPEC-25/SPEC-26: correct and cancel the first upcoming
-agreement, then resume independent working content”.
+”chromium > SPEC-25: correct and cancel the first upcoming agreement, then
+resume independent working content”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -3818,10 +2798,10 @@ agreement, then resume independent working content”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/agreements.spec.ts",
-    "title": "chromium > SPEC-22/SPEC-25/SPEC-26: correct and cancel the first upcoming agreement, then resume independent working content",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Uppgifterna för det kommande avtalet går att rätta."
+    "purpose": "Uppgifterna för det kommande avtalet går att rätta.",
+    "caseId": "SPEC-25"
   },
   "reference": "Använd ett eget underlag med ett bibliotekskrav och ett lokalt krav. Anteckna avtalens referenser och datum så att du kan skilja aktuell version från historik.",
   "outcomes": [
@@ -3833,20 +2813,10 @@ agreement, then resume independent working content”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-22/SPEC-25: keyboard agreement selection and localized duplicate validation at 320px (sv)",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Dubbletter avvisas med meddelande på valt språk."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-22/SPEC-25: keyboard agreement selection and localized duplicate validation at 320px (en)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Dubbletter avvisas med meddelande på valt språk."
+      "purpose": "Dubbletter avvisas med meddelande på valt språk. Svenska och engelska provas vid cirka 320 pixlars bredd.",
+      "caseId": "SPEC-22"
     }
   ]
 }
@@ -3857,13 +2827,10 @@ agreement, then resume independent working content”.
 **Ytterligare underlag:**
 
 - Utveckling · användarflöde. Dubbletter avvisas med meddelande på valt språk.
+  Svenska och engelska provas vid cirka 320 pixlars bredd.
   [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-22/SPEC-25: keyboard agreement selection and localized
-  duplicate validation at 320px (sv)”.
-- Utveckling · användarflöde. Dubbletter avvisas med meddelande på valt språk.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-22/SPEC-25: keyboard agreement selection and localized
-  duplicate validation at 320px (en)”.
+  ”chromium > SPEC-22: keyboard agreement selection and localized duplicate
+  validation at 320px”.
 
 **Steg:**
 
@@ -3897,11 +2864,10 @@ aktuell version från historik.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Avbrutna kommande avtal finns kvar i
-historiken.
+Utveckling · användarflöde. Avbrutna kommande avtal finns kvar i historiken.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-”chromium > SPEC-23/SPEC-24/SPEC-26: show compact future and cancelled changes
-while viewing an earlier agreement”.
+”chromium > SPEC-26: show compact future and cancelled changes while viewing
+an earlier agreement”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -3912,10 +2878,10 @@ while viewing an earlier agreement”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/agreements.spec.ts",
-    "title": "chromium > SPEC-23/SPEC-24/SPEC-26: show compact future and cancelled changes while viewing an earlier agreement",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Avbrutna kommande avtal finns kvar i historiken."
+    "purpose": "Avbrutna kommande avtal finns kvar i historiken.",
+    "caseId": "SPEC-26"
   },
   "reference": "Använd ett eget underlag med ett bibliotekskrav och ett lokalt krav. Anteckna avtalens referenser och datum så att du kan skilja aktuell version från historik.",
   "outcomes": [
@@ -3927,20 +2893,20 @@ while viewing an earlier agreement”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-22/SPEC-25/SPEC-26: correct and cancel the first upcoming agreement, then resume independent working content",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Efter avbrutet kommande avtal kan användaren fortsätta med fristående arbetsinnehåll."
+      "purpose": "Efter avbrutet kommande avtal kan användaren fortsätta med fristående arbetsinnehåll.",
+      "caseId": "SPEC-25"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-26/SPEC-27: discard a pending draft, record agreement end and prepare an extension in the same specification",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Ett väntande utkast kan tas bort."
+      "purpose": "Ett väntande utkast kan tas bort.",
+      "caseId": "SPEC-27"
     }
   ]
 }
@@ -3953,11 +2919,11 @@ while viewing an earlier agreement”.
 - Utveckling · användarflöde. Efter avbrutet kommande avtal kan användaren
   fortsätta med fristående arbetsinnehåll.
   [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-22/SPEC-25/SPEC-26: correct and cancel the first upcoming
-  agreement, then resume independent working content”.
+  ”chromium > SPEC-25: correct and cancel the first upcoming agreement, then
+  resume independent working content”.
 - Utveckling · användarflöde. Ett väntande utkast kan tas bort.
   [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-26/SPEC-27: discard a pending draft, record agreement end and
+  ”chromium > SPEC-27: discard a pending draft, record agreement end and
   prepare an extension in the same specification”.
 
 **Steg:**
@@ -3996,11 +2962,11 @@ aktuell version från historik.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Avtalets upphörande registreras och en
-förlängning förbereds i samma underlag.
+Utveckling · användarflöde. Avtalets upphörande registreras och en förlängning
+förbereds i samma underlag.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-”chromium > SPEC-26/SPEC-27: discard a pending draft, record agreement end and
-prepare an extension in the same specification”.
+”chromium > SPEC-27: discard a pending draft, record agreement end and prepare
+an extension in the same specification”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -4011,10 +2977,10 @@ prepare an extension in the same specification”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/agreements.spec.ts",
-    "title": "chromium > SPEC-26/SPEC-27: discard a pending draft, record agreement end and prepare an extension in the same specification",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Avtalets upphörande registreras och en förlängning förbereds i samma underlag."
+    "purpose": "Avtalets upphörande registreras och en förlängning förbereds i samma underlag.",
+    "caseId": "SPEC-27"
   },
   "reference": "Använd ett eget underlag med ett bibliotekskrav och ett lokalt krav. Anteckna avtalens referenser och datum så att du kan skilja aktuell version från historik.",
   "outcomes": [
@@ -4058,11 +3024,11 @@ aktuell version från historik.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Historiska rapporter och exporter avser
-valt avtal.
+Utveckling · användarflöde. Historiska rapporter och exporter avser valt
+avtal.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-”chromium > SPEC-22/SPEC-23/SPEC-28/A11Y-02: edit the complete agreement in
-the requirement list and retain historical content and output”.
+”chromium > SPEC-28: edit the complete agreement in the requirement list and
+retain historical content and output”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -4073,10 +3039,10 @@ the requirement list and retain historical content and output”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/agreements.spec.ts",
-    "title": "chromium > SPEC-22/SPEC-23/SPEC-28/A11Y-02: edit the complete agreement in the requirement list and retain historical content and output",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Historiska rapporter och exporter avser valt avtal."
+    "purpose": "Historiska rapporter och exporter avser valt avtal.",
+    "caseId": "SPEC-28"
   },
   "reference": "Använd ett eget underlag med ett bibliotekskrav och ett lokalt krav. Anteckna avtalens referenser och datum så att du kan skilja aktuell version från historik.",
   "outcomes": [
@@ -4119,11 +3085,12 @@ aktuell version från historik.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Bara krav med rätt användningsstatus kan
-tas bort. Vid blandat urval förklaras begränsningen.
+Utveckling · användarflöde. Bara krav med rätt användningsstatus kan tas bort.
+Vid blandat urval förklaras begränsningen. Svenska och engelska provas före
+det första avtalet och i avtalsutkast.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-”chromium > SPEC-29: Included-only removal, mixed selection and accessible
-explanations (en, draft: false)”.
+”chromium > SPEC-29: restricts removal to included items and explains mixed
+selections”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -4134,69 +3101,19 @@ explanations (en, draft: false)”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/agreements.spec.ts",
-    "title": "chromium > SPEC-29: Included-only removal, mixed selection and accessible explanations (en, draft: false)",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Bara krav med rätt användningsstatus kan tas bort. Vid blandat urval förklaras begränsningen."
+    "purpose": "Bara krav med rätt användningsstatus kan tas bort. Vid blandat urval förklaras begränsningen. Svenska och engelska provas före det första avtalet och i avtalsutkast.",
+    "caseId": "SPEC-29"
   },
   "reference": "Använd ett eget underlag med ett bibliotekskrav och ett lokalt krav. Anteckna avtalens referenser och datum så att du kan skilja aktuell version från historik.",
   "outcomes": [
     "Endast Inkluderad tillåter borttagning för båda typerna. Ett blandat urval spärrar hela åtgärden; inget krav hoppas tyst över. Förklaringen anger det faktiska hindret, visas vid fokus och hovring och kan läsas utan klick. Knappens titel för markerade krav anger samma hinder; när borttagning tillåts visar titeln åtgärden och antalet markerade krav på valt språk. Enter på spärrad åtgärd gör ingen ändring. Servern kontrollerar aktuellt tillstånd; ett avvisat anrop ändrar varken innehåll, medlemskap eller avstegshistorik. Behörighet, avtalslåsning och avstegsbeslut gäller även med Inkluderad. Borttagningen kvarstår efter omladdning; bibliotekskravet finns kvar i kravbiblioteket. Ett borttaget utkastkrav markeras som Borttaget."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-29: Included-only removal, mixed selection and accessible explanations (en, draft: true)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Bara krav med rätt användningsstatus kan tas bort. Vid blandat urval förklaras begränsningen."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-29: Included-only removal, mixed selection and accessible explanations (sv, draft: false)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Bara krav med rätt användningsstatus kan tas bort. Vid blandat urval förklaras begränsningen."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-29: Included-only removal, mixed selection and accessible explanations (sv, draft: true)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Bara krav med rätt användningsstatus kan tas bort. Vid blandat urval förklaras begränsningen."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Bara krav med rätt användningsstatus kan tas bort.
-  Vid blandat urval förklaras begränsningen.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-29: Included-only removal, mixed selection and accessible
-  explanations (en, draft: true)”.
-- Utveckling · användarflöde. Bara krav med rätt användningsstatus kan tas bort.
-  Vid blandat urval förklaras begränsningen.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-29: Included-only removal, mixed selection and accessible
-  explanations (sv, draft: false)”.
-- Utveckling · användarflöde. Bara krav med rätt användningsstatus kan tas bort.
-  Vid blandat urval förklaras begränsningen.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-29: Included-only removal, mixed selection and accessible
-  explanations (sv, draft: true)”.
 
 **Steg:**
 
@@ -4239,11 +3156,11 @@ Anteckna panelernas ursprungliga läge och bredd.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Texten om låst RFI-läge och åtgärderna
-ryms i smal panel.
+Utveckling · användarflöde. Tangentbordet växlar panelläge och knapparna anger
+åtgärden på valt språk. Tangentbordet provas på svenska och engelska.
 [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-”chromium > SPEC-30: reads the locked RFI mode without overlapping actions in
-a narrow panel”.
+”chromium > SPEC-30: uses keyboard controls to switch panels at different
+widths”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -4254,10 +3171,10 @@ a narrow panel”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/panel-layout.spec.ts",
-    "title": "chromium > SPEC-30: reads the locked RFI mode without overlapping actions in a narrow panel",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Texten om låst RFI-läge och åtgärderna ryms i smal panel."
+    "purpose": "Tangentbordet växlar panelläge och knapparna anger åtgärden på valt språk. Tangentbordet provas på svenska och engelska.",
+    "caseId": "SPEC-30"
   },
   "reference": "Öppna ett kravunderlag där båda panelerna har innehåll. Anteckna panelernas ursprungliga läge och bredd.",
   "outcomes": [
@@ -4269,120 +3186,40 @@ a narrow panel”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-30: reads the full RFI mode explanation with the keyboard",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Förklaringen till RFI-läget går att läsa med tangentbordet."
+      "purpose": "Texten om låst RFI-läge och åtgärderna ryms i smal panel.",
+      "caseId": "SPEC-78"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-06 SPEC-30: keeps multiple package selections and toolbar actions usable at narrow widths",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Verktygsradens åtgärder är åtkomliga i smal panel."
+      "purpose": "Förklaringen till RFI-läget går att läsa med tangentbordet.",
+      "caseId": "SPEC-79"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-30: keyboard transitions, names and responsive workspace in sv",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Tangentbordet växlar panelläge och knapparna anger åtgärden på valt språk."
+      "purpose": "Verktygsradens åtgärder är åtkomliga i smal panel.",
+      "caseId": "SPEC-80"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-30: keyboard transitions, names and responsive workspace in en",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Tangentbordet växlar panelläge och knapparna anger åtgärden på valt språk."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440, navigation collapsed, light",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "Panelernas kontroller ryms i det valda navigationsläget."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440, navigation collapsed, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Panelernas kontroller ryms i det valda navigationsläget."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440, navigation expanded, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Panelernas kontroller ryms i det valda navigationsläget."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440, navigation expanded, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Panelernas kontroller ryms i det valda navigationsläget."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920, navigation collapsed, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Panelernas kontroller ryms i det valda navigationsläget."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920, navigation collapsed, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Panelernas kontroller ryms i det valda navigationsläget."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920, navigation expanded, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Panelernas kontroller ryms i det valda navigationsläget."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920, navigation expanded, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Panelernas kontroller ryms i det valda navigationsläget."
+      "purpose": "Panelernas kontroller ryms i det valda navigationsläget. Båda navigationslägena och båda temana provas vid 1440 och 1920 pixlars bredd.",
+      "caseId": "SPEC-94"
     }
   ]
 }
@@ -4392,64 +3229,25 @@ a narrow panel”.
 
 **Ytterligare underlag:**
 
+- Utveckling · användarflöde. Texten om låst RFI-läge och åtgärderna ryms i
+  smal panel.
+  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
+  ”chromium > SPEC-78: reads the locked RFI mode without overlapping actions
+  in a narrow panel”.
 - Utveckling · användarflöde. Förklaringen till RFI-läget går att läsa med
   tangentbordet.
   [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-30: reads the full RFI mode explanation with the keyboard”.
-- Utveckling · användarflöde. Verktygsradens åtgärder är åtkomliga i smal panel.
+  ”chromium > SPEC-79: reads the full RFI mode explanation with the keyboard”.
+- Utveckling · användarflöde. Verktygsradens åtgärder är åtkomliga i smal
+  panel.
   [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-06 SPEC-30: keeps multiple package selections and toolbar
-  actions usable at narrow widths”.
-- Utveckling · användarflöde. Tangentbordet växlar panelläge och knapparna anger
-  åtgärden på valt språk.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-30: keyboard transitions, names and responsive workspace in
-  sv”.
-- Utveckling · användarflöde. Tangentbordet växlar panelläge och knapparna anger
-  åtgärden på valt språk.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-30: keyboard transitions, names and responsive workspace in
-  en”.
+  ”chromium > SPEC-80: keeps multiple package selections and toolbar actions
+  usable at narrow widths”.
 - Utveckling · teknisk kontroll. Panelernas kontroller ryms i det valda
-  navigationsläget.
+  navigationsläget. Båda navigationslägena och båda temana provas vid 1440 och
+  1920 pixlars bredd.
   [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440,
-  navigation collapsed, light”.
-- Utveckling · teknisk kontroll. Panelernas kontroller ryms i det valda
-  navigationsläget.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440,
-  navigation collapsed, dark”.
-- Utveckling · teknisk kontroll. Panelernas kontroller ryms i det valda
-  navigationsläget.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440,
-  navigation expanded, light”.
-- Utveckling · teknisk kontroll. Panelernas kontroller ryms i det valda
-  navigationsläget.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1440,
-  navigation expanded, dark”.
-- Utveckling · teknisk kontroll. Panelernas kontroller ryms i det valda
-  navigationsläget.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920,
-  navigation collapsed, light”.
-- Utveckling · teknisk kontroll. Panelernas kontroller ryms i det valda
-  navigationsläget.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920,
-  navigation collapsed, dark”.
-- Utveckling · teknisk kontroll. Panelernas kontroller ryms i det valda
-  navigationsläget.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920,
-  navigation expanded, light”.
-- Utveckling · teknisk kontroll. Panelernas kontroller ryms i det valda
-  navigationsläget.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-05 SPEC-30: compact headers and independent lists at 1920,
-  navigation expanded, dark”.
+  ”chromium > SPEC-94: keeps compact headers and independent lists readable”.
 
 **Steg:**
 
@@ -4499,8 +3297,8 @@ Anteckna panelernas ursprungliga läge och bredd.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Senaste panelläget finns kvar efter
-omladdning och besök på annan sida.
+Utveckling · användarflöde. Senaste panelläget finns kvar efter omladdning och
+besök på annan sida.
 [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
 ”chromium > SPEC-31: keeps only the latest specification layout across reloads
 and other pages”.
@@ -4529,20 +3327,20 @@ and other pages”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-31: unavailable browser storage still permits panel transitions",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Panelläget går att ändra när webbläsarlagringen är otillgänglig."
+      "purpose": "Panelläget går att ändra när webbläsarlagringen är otillgänglig.",
+      "caseId": "SPEC-91"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-31: invalid saved layout falls back to the content default",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "En ogiltig sparad inställning ger standardläget för innehållet."
+      "purpose": "En ogiltig sparad inställning ger standardläget för innehållet.",
+      "caseId": "SPEC-92"
     }
   ]
 }
@@ -4552,15 +3350,16 @@ and other pages”.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Panelläget går att ändra när webbläsarlagringen är
-  otillgänglig.
+- Utveckling · användarflöde. Panelläget går att ändra när webbläsarlagringen
+  är otillgänglig.
   [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-31: unavailable browser storage still permits panel
+  ”chromium > SPEC-91: unavailable browser storage still permits panel
   transitions”.
 - Utveckling · användarflöde. En ogiltig sparad inställning ger standardläget
   för innehållet.
   [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-31: invalid saved layout falls back to the content default”.
+  ”chromium > SPEC-92: invalid saved layout falls back to the content
+  default”.
 
 **Steg:**
 
@@ -4596,8 +3395,8 @@ Anteckna panelernas ursprungliga läge och bredd.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Markering, osparat filter och
-rullningsläge finns kvar när paneler döljs och ändrar bredd.
+Utveckling · användarflöde. Markering, osparat filter och rullningsläge finns
+kvar när paneler döljs och ändrar bredd.
 [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
 ”chromium > SPEC-32: preserves selection, unsaved filters and scroll while
 hiding and resizing panels”.
@@ -4626,10 +3425,10 @@ hiding and resizing panels”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-32: keeps an expanded requirement and component-owned question input",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Utfällt krav och inmatad frågetext finns kvar i arbetsytan."
+      "purpose": "Utfällt krav och inmatad frågetext finns kvar i arbetsytan.",
+      "caseId": "SPEC-93"
     }
   ]
 }
@@ -4642,7 +3441,7 @@ hiding and resizing panels”.
 - Utveckling · användarflöde. Utfällt krav och inmatad frågetext finns kvar i
   arbetsytan.
   [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-32: keeps an expanded requirement and component-owned
+  ”chromium > SPEC-93: keeps an expanded requirement and component-owned
   question input”.
 
 **Steg:**
@@ -4673,8 +3472,8 @@ Anteckna panelernas ursprungliga läge och bredd.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Båda panelerna följer dragningen med
-bibehållet mellanrum och oförändrade tabellkolumner.
+Utveckling · användarflöde. Båda panelerna följer dragningen med bibehållet
+mellanrum och oförändrade tabellkolumner.
 [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
 ”chromium > SPEC-33: resizes both panels live without changing their gap or
 table columns”.
@@ -4727,8 +3526,8 @@ Anteckna panelernas ursprungliga läge och bredd.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Panelbredden kan styras med tangentbordet
-och består efter omladdning och flikbyte.
+Utveckling · användarflöde. Panelbredden kan styras med tangentbordet och
+består efter omladdning och flikbyte.
 [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
 ”chromium > SPEC-34: keyboard resizing survives reloads, tabs, collapse and
 responsive widths”.
@@ -4783,11 +3582,12 @@ Anteckna panelernas ursprungliga läge och bredd.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Dragning visar vilken panel som ska
-stängas och kan avbrytas eller fullföljas.
+Utveckling · användarflöde. Dragning visar vilken panel som ska stängas och
+kan avbrytas eller fullföljas. Samma dragprov upprepas för vänster och höger
+panel.
 [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-”chromium > SPEC-35: previews, cancels and commits dragging the left panel
-closed”.
+”chromium > SPEC-35: previews, cancels and completes drag-to-collapse for both
+panels”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -4798,39 +3598,19 @@ closed”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/specifications/panel-layout.spec.ts",
-    "title": "chromium > SPEC-35: previews, cancels and commits dragging the left panel closed",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Dragning visar vilken panel som ska stängas och kan avbrytas eller fullföljas."
+    "purpose": "Dragning visar vilken panel som ska stängas och kan avbrytas eller fullföljas. Samma dragprov upprepas för vänster och höger panel.",
+    "caseId": "SPEC-35"
   },
   "reference": "Öppna ett kravunderlag där båda panelerna har innehåll. Anteckna panelernas ursprungliga läge och bredd.",
   "outcomes": [
     "Panelen förblir öppen tills pekaren släpps i läget för hopfällning. Texten förklarar vad fortsatt dragning eller släpp gör. Återdragning avbryter förhandsvisningen och Escape återställer bredderna från dragningens start. Efter hopfällning har öppningsknappen fokus. När panelen öppnas återkommer bredderna från före dragningen."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-35: previews, cancels and commits dragging the right panel closed",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Dragning visar vilken panel som ska stängas och kan avbrytas eller fullföljas."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Dragning visar vilken panel som ska stängas och
-  kan avbrytas eller fullföljas.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-35: previews, cancels and commits dragging the right panel
-  closed”.
 
 **Steg:**
 
@@ -4893,20 +3673,10 @@ De automatiska testerna skickar pekhändelser.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-36: supports touch resizing and cancels lost gestures",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Dragning med pekskärm eller penna ändrar bredden. Avbruten pekhändelse återställer läget."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > SPEC-36: supports pen resizing and cancels lost gestures",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Dragning med pekskärm eller penna ändrar bredden. Avbruten pekhändelse återställer läget."
+      "purpose": "Dragning med pekskärm eller penna ändrar bredden. Avbruten pekhändelse återställer läget.",
+      "caseId": "SPEC-87"
     }
   ]
 }
@@ -4916,19 +3686,16 @@ De automatiska testerna skickar pekhändelser.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Fördelningen begränsas i smal vy men det tidigare
-  valet finns kvar. Avbruten dragning återställs.
+- Utveckling · användarflöde. Fördelningen begränsas i smal vy men det
+  tidigare valet finns kvar. Avbruten dragning återställs.
   [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
   ”chromium > SPEC-36: clamps narrow workspaces without losing the preferred
   ratio and cancels interrupted drags”.
-- Utveckling · användarflöde. Dragning med pekskärm eller penna ändrar bredden.
-  Avbruten pekhändelse återställer läget.
+- Utveckling · användarflöde. Dragning med pekskärm eller penna ändrar
+  bredden. Avbruten pekhändelse återställer läget.
   [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-36: supports touch resizing and cancels lost gestures”.
-- Utveckling · användarflöde. Dragning med pekskärm eller penna ändrar bredden.
-  Avbruten pekhändelse återställer läget.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > SPEC-36: supports pen resizing and cancels lost gestures”.
+  ”chromium > SPEC-87: resizes panels with touch or pen and cancels lost
+  gestures”.
 
 **Steg:**
 
@@ -4960,8 +3727,8 @@ utan avsteg och två behovsreferenser. Markera alla tre i första sessionen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. En konflikt om behovsreferensen kräver en
-ny granskning.
+Utveckling · användarflöde. En konflikt om behovsreferensen kräver en ny
+granskning.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-37:
 rejects needs-reference conflicts until renewed review”.
@@ -5020,8 +3787,8 @@ fel.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Blandade utfall för avstegen finns kvar
-även om uppdateringen misslyckas.
+Utveckling · användarflöde. Blandade utfall för avstegen finns kvar även om
+uppdateringen misslyckas.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-38:
 retains mixed deviation results when refresh fails”.
@@ -5083,8 +3850,8 @@ läsning efter att avstegsbegärandena har lyckats, enligt SPEC-38.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Alla lyckade avsteg visas även om
-uppdateringen efteråt misslyckas.
+Utveckling · användarflöde. Alla lyckade avsteg visas även om uppdateringen
+efteråt misslyckas.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-39:
 retains all successful deviation results when refresh fails”.
@@ -5138,8 +3905,8 @@ retains all successful deviation results when refresh fails”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Nekad massborttagning lämnar hela urvalet
-kvar utan delvis lyckat resultat.
+Utveckling · användarflöde. Nekad massborttagning lämnar hela urvalet kvar
+utan delvis lyckat resultat.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-40:
 reports atomic removal rejection without partial success”.
@@ -5182,19 +3949,29 @@ reports atomic removal rejection without partial success”.
 
 <a id="spec-41"></a>
 
-### SPEC-41: kontrollera sparat avsteg efter förlorat svar
+### SPEC-41: kontrollera sparad behovsreferens efter förlorat svar
 
-**Syfte:** Uppdatera öppna detaljer före upprepning av en osäker åtgärd.
+**Syfte:** Kontrollera om ett lokalt krav fick sin behovsreferens när
+webbläsaren inte fick svar på sparandet.
 
 **Användare:** `petra.specresp` med ett eget redigerbart kravunderlag.
 
-**Förutsättningar:** Ett bibliotekskrav och ett lokalt krav utan aktiva
-avsteg. Använd en testproxy som släpper igenom sparandet men tappar svaret.
+**Förutsättningar:** Använd ett lokalt krav och skapa en behovsreferens som
+kravet ännu inte har. Anteckna vilket avtal eller vilket arbetsinnehåll som
+visas i avtalsväljaren.
+
+**Separat förberedelse:** Lägg en regel i den lokala testproxyn för nästa
+`PATCH /api/requirements-specifications/{specificationId}/items`. Låt
+begäran nå servern. När proxyn får ett lyckat svar, bryt förbindelsen till
+webbläsaren utan att leverera svaret. Släpp igenom nya läsanrop. Ta bort
+regeln efter provet.
+
+För samma felläge när du registrerar ett avsteg, följ [SPEC-46](#spec-46).
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Efter tappat svar visar ny inläsning den
-sparade behovsreferensen på det lokala kravet.
+Utveckling · användarflöde. Efter tappat svar visar ny inläsning den sparade
+behovsreferensen på det lokala kravet.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
 ”chromium > SPEC-41: inspect committed local needs reference after lost bulk
 response”.
@@ -5213,70 +3990,36 @@ response”.
     "coverage": "partial",
     "purpose": "Efter tappat svar visar ny inläsning den sparade behovsreferensen på det lokala kravet."
   },
-  "reference": "Ett bibliotekskrav och ett lokalt krav utan aktiva avsteg. Använd en testproxy som släpper igenom sparandet men tappar svaret.",
+  "reference": "Tilldela en behovsreferens till ett lokalt krav. Testproxyn bryter svaret efter att servern har bekräftat sparandet.",
   "outcomes": [
-    "Inläsningen behåller valt avtal och uppdaterar dess avstegsuppgifter.",
-    "Den gamla detaljen stängs så att nästa öppning läser aktuella uppgifter.",
-    "Motiveringen och den sparade behovsreferensen visas efter respektive inläsning. Ingen ny ändring skickas av inläsningen.",
+    "Resultatet av sparandet anger Okänt resultat för det markerade kravet.",
+    "Inläsningen behåller valet i avtalsväljaren och stänger den öppna detaljen. När detaljen öppnas igen visas den sparade behovsreferensen. Ingen ny ändring skickas av inläsningen.",
     "Om inläsningen misslyckas krävs fortfarande kontroll av sparat tillstånd."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-41: inspect committed library deviation after lost bulk response",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter tappat svar visar ny inläsning den sparade avstegsmotiveringen."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-41: inspect committed local deviation after lost bulk response",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter tappat svar visar ny inläsning den sparade avstegsmotiveringen."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Efter tappat svar visar ny inläsning den sparade
-  avstegsmotiveringen.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-41: inspect committed library deviation after lost bulk
-  response”.
-- Utveckling · användarflöde. Efter tappat svar visar ny inläsning den sparade
-  avstegsmotiveringen.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-41: inspect committed local deviation after lost bulk
-  response”.
-
 **Steg:**
 
-1. Öppna kravets detalj och markera kravet.
-2. Begär avsteg för det markerade kravet. Tappa svaret efter sparandet.
-3. Kontrollera att resultatet är okänt och välj **Läs in sparat tillstånd**.
-4. Öppna detaljen igen och kontrollera den sparade motiveringen.
-5. Upprepa med den andra kravtypen.
-6. Gör samma kontroll vid tilldelning av en behovsreferens till ett lokalt
-   krav: tappa svaret, läs in och öppna detaljen igen.
+1. Öppna detaljen för det lokala kravet och markera kravet i listan.
+2. Välj **Tilldela behovsreferens**, välj den förberedda referensen och
+   bekräfta.
+3. Läs **Resultat av sparandet** och välj **Läs in sparat tillstånd**.
+   Kontrollera att detaljen stängs. Öppna den igen och läs behovsreferensen.
+4. Upprepa med en annan behovsreferens. Låt proxyn stoppa den första
+   inläsningen av kravlistan efter att du valt **Läs in sparat tillstånd**.
+   Kontrollera resultatet och släpp sedan igenom nästa inläsning.
 
 **Förväntat resultat:**
 
-- Inläsningen behåller valt avtal och uppdaterar dess avstegsuppgifter.
-- Den gamla detaljen stängs så att nästa öppning läser aktuella uppgifter.
-- Motiveringen och den sparade behovsreferensen visas efter respektive
-  inläsning. Ingen ny ändring skickas av inläsningen.
-- Om inläsningen misslyckas krävs fortfarande kontroll av sparat tillstånd.
+- **Resultat av sparandet** visar **Okänt resultat** för det markerade kravet.
+- Efter lyckad inläsning finns valet i avtalsväljaren kvar. Den öppna detaljen
+  stängs, och när du öppnar den igen visas den sparade behovsreferensen.
+  Nätverksloggen visar ett sparanrop för tilldelningen.
+- Efter misslyckad inläsning finns uppmaningen att kontrollera det sparade
+  tillståndet kvar. Nästa lyckade inläsning visar den sparade referensen.
 
 <a id="spec-42"></a>
 
@@ -5292,9 +4035,9 @@ INT0001 och underlaget med ID 920007.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · hela användarflödet. Båda flikarna byter till engelska och
-tillbaka till svenska. Öppet krav, vald flik, områdesfilter och adressernas
-parametrar och fragment finns kvar.
+Utveckling · användarflöde. Båda flikarna byter till engelska och tillbaka
+till svenska. Öppet krav, vald flik, områdesfilter och adressernas parametrar
+och fragment finns kvar.
 [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
 ”chromium > Requirements specification deterministic manual cases > SPEC-42:
 language changes preserve each tab’s workspace”.
@@ -5327,15 +4070,1278 @@ language changes preserve each tab’s workspace”.
 1. Öppna `/sv/requirements?selected=INT0001&tab=library#detail` i första
    fliken. Vänta tills kravet visas utfällt och `selected` försvinner.
 2. Öppna `/sv/specifications/920007?areaId=920001&leftTab=needs-references#workspace`
-   i den andra fliken. Byt till engelska där och kontrollera båda flikarna.
-3. Byt tillbaka till svenska i kravunderlaget och upprepa kontrollerna.
+   i den andra fliken. Öppna webbläsarens nätverkspanel där, slå på
+   bevarad logg och ladda om fliken.
+3. Välj **Byt språk** i kravunderlaget. Kontrollera språk, adresser och
+   öppet innehåll i båda flikarna. Leta upp anropet till
+   `/api/requirements-specifications/920007/items` i loggen och läs
+   parametrarna `locale` och `areaIds`.
+4. Välj **Switch language** i kravunderlaget och upprepa kontrollerna.
    Öppna sedan **Krav i underlaget** och läs det aktiva områdesfiltret.
 
 **Förväntat resultat:**
 
-- Båda flikarna följer språkvalet. I kravbiblioteket
-  är `INT0001` utfällt och `?tab=library#detail` finns kvar. Kravunderlaget
-  visar fliken för behovsreferenser med samma områdesparameter och fragment.
-  I webbläsarens nätverkspanel innehåller anropet för underlagets krav
-  (`items`) filtret `areaIds=920001` på båda språken. Under **Krav i underlaget**
-  visas områdesfiltret `PWT-MANUAL Playwright manual cases`.
+- Båda flikarna byter till engelska och därefter till svenska. I
+  kravbiblioteket förblir `INT0001` utfällt och `?tab=library#detail` finns
+  kvar. Kravunderlaget behåller områdesparametern och `#workspace`, och
+  **Needs references** respektive **Behovsreferenser** förblir vald flik.
+- Anropet för underlagets krav innehåller `areaIds=920001` på båda språken.
+  `locale` byter till `en` och sedan tillbaka till `sv`. Under
+  **Krav i underlaget** visas områdesfiltret `PWT-MANUAL Playwright manual cases`.
+
+<a id="spec-44"></a>
+
+### SPEC-44: Läs avtalsåtgärder även när knapptexterna radbryts
+
+**Syfte:** Läs avtalsåtgärder även när knapptexterna radbryts.
+
+**Användare:** `petra.specresp`.
+
+**Förutsättningar:** Skapa ett tillfälligt underlag där Petra är ansvarig.
+Lägg till ett lokalt krav, registrera ett första avtal och skapa ett nytt
+avtalsutkast med kravet kvar. Använd svenska i applikationen.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Jämförelseknappen öppnar det tidigare innehållet.
+Testet mäter också radbrytning och plats för åtgärderna.
+[agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
+”chromium > SPEC-44: center wrapped Swedish action labels and keep room for
+requirement content”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/agreements.spec.ts",
+    "caseId": "SPEC-44",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Jämförelseknappen öppnar det tidigare innehållet. Testet mäter också radbrytning och plats för åtgärderna."
+  },
+  "reference": "Skapa ett tillfälligt underlag där Petra är ansvarig. Lägg till ett lokalt krav, registrera ett första avtal och skapa ett nytt avtalsutkast med kravet kvar. Använd svenska i applikationen.",
+  "outcomes": [
+    "Hela knapptexterna och deras symboler går att läsa i båda bredderna utan att knapparna täcker kravets innehåll. Jämförelsen visar kravet som det såg ut i det föregående avtalet."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna underlaget, välj Fäll ut sidhuvud och välj avtalsutkastet med Välj
+   avtal.
+1. Fäll ut kravet och läs knapptexterna under Åtgärder för kravet i en vanlig
+   skrivbordsvy och i ett cirka 375 pixlar brett fönster.
+1. Välj Jämför med föregående avtal. Läs det tidigare kravets innehåll och
+   stäng dialogen med Stäng.
+
+**Förväntat resultat:**
+
+- Hela knapptexterna och deras symboler går att läsa i båda bredderna utan att
+  knapparna täcker kravets innehåll. Jämförelsen visar kravet som det såg ut i
+  det föregående avtalet.
+
+<a id="spec-46"></a>
+
+### SPEC-46: Kontrollera avsteg när svaret kommer bort efter sparandet
+
+**Syfte:** Kontrollera om ett avsteg redan finns när webbläsaren inte fick
+svar på registreringen.
+
+**Användare:** `petra.specresp`.
+
+**Förutsättningar:** Använd ett tillfälligt underlag där Petra är ansvarig.
+Lägg till ett bibliotekskrav och ett lokalt krav utan pågående avsteg.
+Anteckna vilket avtal eller vilket arbetsinnehåll som visas i avtalsväljaren.
+
+**Separat förberedelse:** Lägg en regel i den lokala testproxyn för nästa
+`POST /api/specification-item-deviations/{itemRef}`. Låt begäran nå servern.
+När proxyn får ett lyckat svar, bryt förbindelsen till webbläsaren utan att
+leverera svaret. Släpp igenom nya läsanrop. Ta bort regeln efter varje variant.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Efter tappat svar visar ny inläsning den sparade
+avstegsmotiveringen. Både bibliotekskrav och kravunderlagslokala krav provas.
+[agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
+”chromium > SPEC-46: inspects committed deviations after lost bulk responses”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/agreements.spec.ts",
+    "caseId": "SPEC-46",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Efter tappat svar visar ny inläsning den sparade avstegsmotiveringen. Både bibliotekskrav och kravunderlagslokala krav provas."
+  },
+  "reference": "Prova med ett bibliotekskrav och ett lokalt krav. Testproxyn bryter svaret efter att servern har bekräftat registreringen.",
+  "outcomes": [
+    "Det avbrutna svaret ger ett okänt resultat. Inläsningen behåller valet i avtalsväljaren och stänger den öppna detaljen. När detaljen öppnas igen visas exakt ett avsteg med den angivna motiveringen. Ingen extra registrering sker när det sparade tillståndet läses."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna bibliotekskravets detalj och markera kravet i listan. Välj
+   **Begär avsteg för valda (1)**, ange en unik motivering och välj
+   **Registrera avsteg**.
+2. Läs **Resultat av sparandet** och välj **Läs in sparat tillstånd**.
+   Kontrollera att detaljen stängs. Öppna den igen och leta efter
+   motiveringen i avstegslistan.
+3. Upprepa med det lokala kravet och en annan motivering. Ta bort proxyregeln
+   och följ den [gemensamma återställningen](./forberedelser.md#efter-provet).
+
+**Förväntat resultat:**
+
+- **Resultat av sparandet** visar **Okänt resultat** för det markerade kravet.
+- Efter inläsningen finns valet i avtalsväljaren kvar. Den öppna detaljen
+  stängs. När du öppnar den igen visas exakt ett avsteg med den angivna
+  motiveringen. Nätverksloggen visar ett anrop för att registrera avsteget.
+
+<a id="spec-48"></a>
+
+### SPEC-48: Begär bekräftelse när borttagning påverkar ett gällande avsteg
+
+**Syfte:** Begär bekräftelse när borttagning påverkar ett gällande avsteg.
+
+**Användare:** `petra.specresp`.
+
+**Förutsättningar:** Skapa ett lokalt krav i ett tillfälligt underlag där
+Petra är ansvarig. Låt Rita godkänna ett avsteg för kravet. Registrera ett
+avtal och skapa ett kommande avtalsutkast. Förbered ett redan registrerat men
+ännu inte inträtt avslut för avsteget, exempelvis med kontrollerad testdata.
+Prova i engelsk vy.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Även ett planerat framtida avslut kräver
+medgivande för att ta bort godkänt innehåll.
+[agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
+”chromium > SPEC-48: future ending still requires consent to remove approved
+content”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/agreements.spec.ts",
+    "caseId": "SPEC-48",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Även ett planerat framtida avslut kräver medgivande för att ta bort godkänt innehåll."
+  },
+  "reference": "Skapa ett lokalt krav i ett tillfälligt underlag där Petra är ansvarig. Låt Rita godkänna ett avsteg för kravet. Registrera ett avtal och skapa ett kommande avtalsutkast. Förbered ett redan registrerat men ännu inte inträtt avslut för avsteget, exempelvis med kontrollerad testdata. Prova i engelsk vy.",
+  "outcomes": [
+    "Även med ett planerat avslut måste ansvarig bekräfta borttagningen. Bekräftelsen identifierar rätt krav och erbjuder Save and plan ending. Cancel stänger bekräftelsen och lämnar kravet kvar."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna det kommande avtalsutkastet och fäll ut det lokala kravet.
+1. Välj Remove requirement och läs bekräftelsen för just kravet.
+1. Kontrollera att Save and plan ending går att välja. Välj sedan Cancel och
+   kontrollera att kravet ligger kvar.
+
+**Förväntat resultat:**
+
+- Även med ett planerat avslut måste ansvarig bekräfta borttagningen.
+  Bekräftelsen identifierar rätt krav och erbjuder Save and plan ending.
+  Cancel stänger bekräftelsen och lämnar kravet kvar.
+
+<a id="spec-52"></a>
+
+### SPEC-52: Läs maximal titel och beskrivning i kravunderlagets sidhuvud
+
+**Syfte:** Läs maximal titel och beskrivning i kravunderlagets sidhuvud.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Skapa tillfälligt ett kravunderlag med 150 tecken i
+namnet och 300 tecken i beskrivningen. Kopiera texten till en anteckning som
+du kan jämföra med. Upprepa på svenska och engelska i ljust och mörkt tema,
+vid cirka 320, 1440 och 1920 pixlars bredd. Prova även med navigationen öppen
+vid skrivbordsbredderna.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Användaren kan växla sidhuvudets läge och läsa den
+sparade titeln och beskrivningen. Testet kontrollerar även att texterna ryms.
+Tre bredder, två teman och båda språken provas. Vid skrivbordsbredderna provas
+även båda navigationslägena.
+[header-layout.spec.ts](../../tests/integration/specifications/header-layout.spec.ts)
+”chromium > SPEC-52: reads maximum-length titles and descriptions in expanded
+and collapsed headers”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/header-layout.spec.ts",
+    "caseId": "SPEC-52",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Användaren kan växla sidhuvudets läge och läsa den sparade titeln och beskrivningen. Testet kontrollerar även att texterna ryms. Tre bredder, två teman och båda språken provas. Vid skrivbordsbredderna provas även båda navigationslägena."
+  },
+  "reference": "Skapa tillfälligt ett kravunderlag med 150 tecken i namnet och 300 tecken i beskrivningen. Kopiera texten till en anteckning som du kan jämföra med. Upprepa på svenska och engelska i ljust och mörkt tema, vid cirka 320, 1440 och 1920 pixlars bredd. Prova även med navigationen öppen vid skrivbordsbredderna.",
+  "outcomes": [
+    "Titeln och statusen går att läsa i det hopfällda sidhuvudet. Efter uppfällning visas hela namnet och beskrivningen utan överlappning eller avklippt text."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna underlaget. Läs namn och livscykelstatus med sidhuvudet hopfällt.
+1. Välj Fäll ut sidhuvud och jämför den synliga titeln och beskrivningen med
+   anteckningen.
+1. Fäll ihop sidhuvudet och kontrollera att du kan fortsätta använda
+   kravlistorna. Upprepa i nästa variant och ta bort testunderlaget när provet
+   är klart.
+
+**Förväntat resultat:**
+
+- Titeln och statusen går att läsa i det hopfällda sidhuvudet. Efter
+  uppfällning visas hela namnet och beskrivningen utan överlappning eller
+  avklippt text.
+
+<a id="spec-73"></a>
+
+### SPEC-73: Behåll sökningen när listans vy och bredd ändras
+
+**Syfte:** Behåll sökningen när listans vy och bredd ändras.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Öppna den seedade kravunderlagslistan. Välj en sökterm
+som ger minst ett känt kravunderlag. Prova ljust och mörkt tema vid cirka 320,
+768, 1440 och 1920 pixlars bredd. Prova även expanderad navigation vid
+skrivbordsbredderna.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Vyerna behåller sökningen och listan går att läsa
+med vald fönsterbredd. Testet provar 320, 768, 1440 och 1920 pixlars bredd.
+[list.spec.ts](../../tests/integration/specifications/list.spec.ts)
+”chromium > SPEC-73: preserves search and readable geometry across list
+views”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/list.spec.ts",
+    "caseId": "SPEC-73",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Vyerna behåller sökningen och listan går att läsa med vald fönsterbredd. Testet provar 320, 768, 1440 och 1920 pixlars bredd."
+  },
+  "reference": "Öppna den seedade kravunderlagslistan. Välj en sökterm som ger minst ett känt kravunderlag. Prova ljust och mörkt tema vid cirka 320, 768, 1440 och 1920 pixlars bredd. Prova även expanderad navigation vid skrivbordsbredderna.",
+  "outcomes": [
+    "Söktermen och träffarna finns kvar vid vybyte. Namn, kod och status går att läsa i varje vy och kontrollerna förblir åtkomliga."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Sök på kravunderlagets namn och anteckna vilka träffar som visas.
+1. Växla mellan Tabellvy, Tvåradersvy och Kortvy. Leta efter namnet, koden och
+   statusen i varje vy.
+1. Ändra fönsterbredden och upprepa bytet mellan vyer med samma sökterm.
+   Återställ till slut tidigare vy, tema och bredd.
+
+**Förväntat resultat:**
+
+- Söktermen och träffarna finns kvar vid vybyte. Namn, kod och status går att
+  läsa i varje vy och kontrollerna förblir åtkomliga.
+
+<a id="spec-77"></a>
+
+### SPEC-77: Läs långa kravunderlagsnamn, koder och HSA-id
+
+**Syfte:** Läs långa kravunderlagsnamn, koder och HSA-id.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Skapa ett tillfälligt underlag med ett långt namn och en
+lång kod och tilldela en testperson med ett långt HSA-id som ansvarig. Ha även
+ett befintligt underlag med kort namn och kod att jämföra med.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. En lång identitet kan rullas med tangentbordet och
+namn och koder går att läsa i varje vy.
+[list.spec.ts](../../tests/integration/specifications/list.spec.ts)
+”chromium > SPEC-77: long identities scroll with the keyboard and long names
+and codes remain readable in each view”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/list.spec.ts",
+    "caseId": "SPEC-77",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "En lång identitet kan rullas med tangentbordet och namn och koder går att läsa i varje vy."
+  },
+  "reference": "Skapa ett tillfälligt underlag med ett långt namn och en lång kod och tilldela en testperson med ett långt HSA-id som ansvarig. Ha även ett befintligt underlag med kort namn och kod att jämföra med.",
+  "outcomes": [
+    "Hela det långa namnet och hela koden går att läsa. Fokus når HSA-id, och högerpilen gör att hela värdet går att läsa. Korta namn och koder visas tillsammans på samma rad där de ryms."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravunderlagslistan i ett cirka 320 pixlar brett fönster. Sök efter
+   testunderlagets namn. Välj Tabellvy och navigera med Tab från underlagets
+   namn till den ansvariges HSA-id.
+1. Använd högerpilen tills slutet av HSA-id syns. Kontrollera också
+   underlagets namn och kod. Upprepa i Tvåradersvy och Kortvy.
+1. Bredda fönstret och kontrollera hur korta namn och koder visas i respektive
+   vy. Ta bort det tillfälliga underlaget när provet är klart.
+
+**Förväntat resultat:**
+
+- Hela det långa namnet och hela koden går att läsa. Fokus når HSA-id, och
+  högerpilen gör att hela värdet går att läsa. Korta namn och koder visas
+  tillsammans på samma rad där de ryms.
+
+<a id="spec-78"></a>
+
+### SPEC-78: Läs låst RFI-läge i en smal panel
+
+**Syfte:** Läs låst RFI-läge i en smal panel.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett testunderlag med en låst RFI-frågelista där
+tidpunkten för låsningen är känd. Öppna kravunderlag och kravbibliotek sida
+vid sida i engelsk vy.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Texten om låst RFI-läge och åtgärderna ryms i smal
+panel.
+[panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
+”chromium > SPEC-78: reads the locked RFI mode without overlapping actions in
+a narrow panel”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/panel-layout.spec.ts",
+    "caseId": "SPEC-78",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Texten om låst RFI-läge och åtgärderna ryms i smal panel."
+  },
+  "reference": "Använd ett testunderlag med en låst RFI-frågelista där tidpunkten för låsningen är känd. Öppna kravunderlag och kravbibliotek sida vid sida i engelsk vy.",
+  "outcomes": [
+    "Åtgärden och förklaringsknappen täcker inte varandra. Förklaringen visar att listan är låst för export och relevansbedömning samt när den låstes."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Använd Resize specification panels för att göra kravunderlagets panel
+   smalare. Öppna RFI question list.
+1. Kontrollera att Show only RFI questions included in RFI går att nå och
+   ligger bredvid markeringen för låst läge.
+1. Tryck Tab från fliken till förklaringsknappen och läs texten som visas.
+   Återställ panelbredden.
+
+**Förväntat resultat:**
+
+- Åtgärden och förklaringsknappen täcker inte varandra. Förklaringen visar att
+  listan är låst för export och relevansbedömning samt när den låstes.
+
+<a id="spec-79"></a>
+
+### SPEC-79: Läs hela förklaringen till RFI-läget med tangentbord
+
+**Syfte:** Läs hela förklaringen till RFI-läget med tangentbord.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett testunderlag där RFI-frågelistan inte är låst.
+Ställ vid behov in tillfälligt långsam anslutning så att laddningen går att
+observera.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Förklaringen till RFI-läget går att läsa med
+tangentbordet.
+[panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
+”chromium > SPEC-79: reads the full RFI mode explanation with the keyboard”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/panel-layout.spec.ts",
+    "caseId": "SPEC-79",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Förklaringen till RFI-läget går att läsa med tangentbordet."
+  },
+  "reference": "Använd ett testunderlag där RFI-frågelistan inte är låst. Ställ vid behov in tillfälligt långsam anslutning så att laddningen går att observera.",
+  "outcomes": [
+    "Fokus ligger kvar på fliken under laddningen. Förklaringen visar att listan följer aktiva frågor tills den låses. Escape stänger förklaringen med fokus kvar på knappen. Nästa Tab går till Visa endast de som ingår i RFI."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna RFI-frågelista med tangentbordet och håll fokus på fliken tills
+   listan har laddats.
+1. Tryck Tab och läs förklaringen till Förbered. Stäng förklaringen med Escape
+   och tryck Tab igen.
+1. Flytta pekaren över förklaringsknappen och därefter över den förklaring som
+   visas. Tryck Escape och återställ nätverket.
+
+**Förväntat resultat:**
+
+- Fokus ligger kvar på fliken under laddningen. Förklaringen visar att listan
+  följer aktiva frågor tills den låses. Escape stänger förklaringen med fokus
+  kvar på knappen. Nästa Tab går till Visa endast de som ingår i RFI.
+
+<a id="spec-80"></a>
+
+### SPEC-80: Använd flera kravpaketsfilter även i smal vy
+
+**Syfte:** Använd flera kravpaketsfilter även i smal vy.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett underlag som visar tillgängliga krav från
+minst tre kravpaket och har en åtkomlig RFI-frågelista.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Paketfiltret behåller flera val i smal vy.
+Verktygsradens åtgärder är åtkomliga i smal panel.
+[panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
+”chromium > SPEC-80: keeps multiple package selections and toolbar actions
+usable at narrow widths”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/panel-layout.spec.ts",
+    "caseId": "SPEC-80",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Paketfiltret behåller flera val i smal vy. Verktygsradens åtgärder är åtkomliga i smal panel."
+  },
+  "reference": "Använd ett underlag som visar tillgängliga krav från minst tre kravpaket och har en åtkomlig RFI-frågelista.",
+  "outcomes": [
+    "Alla tre filter går att läsa och använda utan att täcka rubriken. Efter rensning visas Inget kravpaketsfilter aktivt. Båda exportlänkarna går att nå i den smala vyn."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna Kravbibliotek i kravunderlaget. Öppna Filtrera kravpaket, välj tre
+   paket och stäng väljaren med Escape.
+1. Kontrollera att filtren och tabellrubriken går att använda vid cirka 1440,
+   375 och 320 pixlars bredd. Välj Rensa alla kravpaket.
+1. Öppna RFI-frågelista i den smala vyn och hitta CSV och PDF.
+
+**Förväntat resultat:**
+
+- Alla tre filter går att läsa och använda utan att täcka rubriken. Efter
+  rensning visas Inget kravpaketsfilter aktivt. Båda exportlänkarna går att nå
+  i den smala vyn.
+
+<a id="spec-81"></a>
+
+### SPEC-81: Välj kravpaket i båda panelerna och i kravbiblioteket
+
+**Syfte:** Välj kravpaket i båda panelerna och i kravbiblioteket.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett tillfälligt kravunderlag med bibliotekskrav
+från mer än ett kravpaket. Prova i båda teman vid cirka 320, 1440 och 1920
+pixlars bredd.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Väljaren öppnas i båda panelerna och går att
+stänga med Escape. Fokus återgår till filterknappen. Testet jämför också
+väljarnas utseende och bredd. Väljarna provas vid 320, 1440 och 1920 pixlar, i
+ljust och mörkt tema.
+[panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
+”chromium > SPEC-81: uses consistent package choosers in both panels and the
+library”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/panel-layout.spec.ts",
+    "caseId": "SPEC-81",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Väljaren öppnas i båda panelerna och går att stänga med Escape. Fokus återgår till filterknappen. Testet jämför också väljarnas utseende och bredd. Väljarna provas vid 320, 1440 och 1920 pixlar, i ljust och mörkt tema."
+  },
+  "reference": "Använd ett tillfälligt kravunderlag med bibliotekskrav från mer än ett kravpaket. Prova i båda teman vid cirka 320, 1440 och 1920 pixlars bredd.",
+  "outcomes": [
+    "Väljaren är läsbar och användbar i båda panelerna och på kravbibliotekets sida. Panelerna kan filtreras var för sig och alternativens namn och kontroller ryms i väljaren."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna Filtrera kravpaket i Krav i underlaget och välj ett paket.
+   Kontrollera att resultatet hör till paketet.
+1. Upprepa i Kravbibliotekets panel. Jämför hur alternativen visas och går att
+   välja med motsvarande väljare på kravbibliotekets egen sida.
+1. Stäng väljaren med Escape och öppna den igen. Kontrollera att den
+   fortfarande går att använda i den smalaste vyn. Rensa de tillfälliga
+   filtren.
+
+**Förväntat resultat:**
+
+- Väljaren är läsbar och användbar i båda panelerna och på kravbibliotekets
+  sida. Panelerna kan filtreras var för sig och alternativens namn och
+  kontroller ryms i väljaren.
+
+<a id="spec-87"></a>
+
+### SPEC-87: Ändra panelbredd med pekskärm och penna
+
+**Syfte:** Ändra panelbredd med pekskärm och penna.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett testunderlag där båda panelerna är öppna och
+en enhet som kan provas separat med pekskärm och penna.
+
+**Kräver mänsklig observation:** Dra med en riktig pekskärm och en penna.
+Avbryt vardera gesten och kontrollera vad som händer. Det automatiska
+scenariot simulerar inmatningen.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "physical-input",
+    "observation": "Dra med en riktig pekskärm och en penna. Avbryt vardera gesten och kontrollera vad som händer. Det automatiska scenariot simulerar inmatningen."
+  },
+  "reference": "Använd ett testunderlag där båda panelerna är öppna och en enhet som kan provas separat med pekskärm och penna.",
+  "outcomes": [
+    "Ett avslutat drag ändrar bredden. En avbruten gest återställer bredden från före draget. Kontrollerna går att använda efter båda typerna av drag."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/specifications/panel-layout.spec.ts",
+      "caseId": "SPEC-87",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Dragning med pekskärm eller penna ändrar bredden. Avbruten pekhändelse återställer läget."
+    }
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Utveckling · användarflöde. Dragning med pekskärm eller penna ändrar
+  bredden. Avbruten pekhändelse återställer läget.
+  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
+  ”chromium > SPEC-87: resizes panels with touch or pen and cancels lost
+  gestures”.
+
+**Steg:**
+
+1. Dra handtaget mellan panelerna med ett finger och kontrollera att panelerna
+   följer rörelsen. Avbryt pekgesten innan du släpper handtaget.
+1. Dra handtaget igen och släpp det i det nya läget. Jämför bredden med den du
+   såg före draget.
+1. Upprepa med penna. Återställ sedan panelbredderna till tidigare värden.
+
+**Förväntat resultat:**
+
+- Ett avslutat drag ändrar bredden. En avbruten gest återställer bredden från
+  före draget. Kontrollerna går att använda efter båda typerna av drag.
+
+<a id="spec-91"></a>
+
+### SPEC-91: Ändra paneler när webbläsarlagringen är otillgänglig
+
+**Syfte:** Ändra paneler när webbläsarlagringen är otillgänglig.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Logga in i en tillfällig webbläsarprofil. Blockera
+webbplatsens lokala lagring med webbläsaren eller ett testverktyg utan att ta
+bort inloggningscookien. Använd ett underlag där kravbiblioteket är hopfällt
+från början.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Panelläget går att ändra när webbläsarlagringen är
+otillgänglig.
+[panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
+”chromium > SPEC-91: unavailable browser storage still permits panel
+transitions”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/panel-layout.spec.ts",
+    "caseId": "SPEC-91",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Panelläget går att ändra när webbläsarlagringen är otillgänglig."
+  },
+  "reference": "Logga in i en tillfällig webbläsarprofil. Blockera webbplatsens lokala lagring med webbläsaren eller ett testverktyg utan att ta bort inloggningscookien. Använd ett underlag där kravbiblioteket är hopfällt från början.",
+  "outcomes": [
+    "Applikationen öppnar de båda panelerna trots att lokal lagring inte går att läsa. Bredden går att ändra med tangentbordet under besöket."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravunderlaget. Aktivera Öppna Kravbibliotek och kontrollera att båda
+   panelerna går att fälla ihop.
+1. Flytta fokus till Ändra panelbredder och tryck Skift+högerpil.
+1. Slå på den lokala lagringen igen eller stäng den tillfälliga profilen.
+
+**Förväntat resultat:**
+
+- Applikationen öppnar de båda panelerna trots att lokal lagring inte går att
+  läsa. Bredden går att ändra med tangentbordet under besöket.
+
+<a id="spec-92"></a>
+
+### SPEC-92: Öppna kravunderlag efter en skadad sparad layout
+
+**Syfte:** Öppna kravunderlag efter en skadad sparad layout.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd en tillfällig profil. Spara först en ändrad
+panellayout. Öppna sidans lokala lagring i webbläsarens utvecklarverktyg och
+ändra värdet för nyckeln specification-panel-layout-v1 till den ofullständiga
+texten {invalid. Stäng den tillfälliga profilen efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. En ogiltig sparad inställning ger standardläget
+för innehållet.
+[panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
+”chromium > SPEC-92: invalid saved layout falls back to the content default”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/panel-layout.spec.ts",
+    "caseId": "SPEC-92",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "En ogiltig sparad inställning ger standardläget för innehållet."
+  },
+  "reference": "Använd en tillfällig profil. Spara först en ändrad panellayout. Öppna sidans lokala lagring i webbläsarens utvecklarverktyg och ändra värdet för nyckeln specification-panel-layout-v1 till den ofullständiga texten {invalid. Stäng den tillfälliga profilen efter provet.",
+  "outcomes": [
+    "Kravunderlaget öppnas med standardlayouten trots den felaktiga sparningen. Det går fortfarande att öppna och fälla ihop panelerna."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Ladda om kravunderlaget och kontrollera vilka paneler som visas från
+   början.
+1. Välj Öppna Kravbibliotek. Fäll ihop och öppna en panel igen.
+
+**Förväntat resultat:**
+
+- Kravunderlaget öppnas med standardlayouten trots den felaktiga sparningen.
+  Det går fortfarande att öppna och fälla ihop panelerna.
+
+<a id="spec-93"></a>
+
+### SPEC-93: Behåll en öppen kravrad och osparad frågesökning
+
+**Syfte:** Behåll en öppen kravrad och osparad frågesökning.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett kravunderlag med ett tillämpat krav och minst
+en kravurvalsfråga som går att hitta med en sökterm.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Utfällt krav och inmatad frågetext finns kvar i
+arbetsytan.
+[panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
+”chromium > SPEC-93: keeps an expanded requirement and component-owned
+question input”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/panel-layout.spec.ts",
+    "caseId": "SPEC-93",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Utfällt krav och inmatad frågetext finns kvar i arbetsytan."
+  },
+  "reference": "Använd ett kravunderlag med ett tillämpat krav och minst en kravurvalsfråga som går att hitta med en sökterm.",
+  "outcomes": [
+    "Kravraden är fortfarande öppen när vänster panel åter visas. Den osparade söktermen finns kvar när frågepanelen öppnas igen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Fäll ut en kravrad i Krav i underlaget och läs rubriken Kravtext. Fäll ihop
+   panelen och öppna den igen.
+1. Öppna Kravurvalsfrågor i panelen Kravbibliotek. Skriv en sökterm i Sök
+   fråga eller svar utan att lämna fliken.
+1. Fäll ihop panelen Kravbibliotek – Kravurvalsfrågor och öppna den igen.
+   Kontrollera sökfältet och rensa det efter provet.
+
+**Förväntat resultat:**
+
+- Kravraden är fortfarande öppen när vänster panel åter visas. Den osparade
+  söktermen finns kvar när frågepanelen öppnas igen.
+
+<a id="spec-94"></a>
+
+### SPEC-94: Läs och rulla kraven i två öppna paneler
+
+**Syfte:** Läs och rulla kraven i två öppna paneler.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett kravunderlag med tillräckligt många rader för
+att båda panelerna ska gå att rulla. Prova ljust och mörkt tema, hopfälld och
+expanderad navigation samt cirka 1440 och 1920 pixlars bredd.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Listorna går att rulla oberoende med titelraderna
+kvar. Panelernas kontroller ryms i det valda navigationsläget. Båda
+navigationslägena och båda temana provas vid 1440 och 1920 pixlars bredd.
+[panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
+”chromium > SPEC-94: keeps compact headers and independent lists readable”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/panel-layout.spec.ts",
+    "caseId": "SPEC-94",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Listorna går att rulla oberoende med titelraderna kvar. Panelernas kontroller ryms i det valda navigationsläget. Båda navigationslägena och båda temana provas vid 1440 och 1920 pixlars bredd."
+  },
+  "reference": "Använd ett kravunderlag med tillräckligt många rader för att båda panelerna ska gå att rulla. Prova ljust och mörkt tema, hopfälld och expanderad navigation samt cirka 1440 och 1920 pixlars bredd.",
+  "outcomes": [
+    "Båda listorna är läsbara utan att sidans innehåll spiller ut i sidled. Vybyte och rullning i en panel flyttar inte den andra. Flikar, filter och tabellhuvud ligger kvar nära listan."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna båda panelerna. Läs rubriker, flikar och de första raderna i vardera
+   panelen.
+1. Byt listvy i ena panelen och kontrollera att den andra panelens flikar
+   ligger kvar.
+1. Rulla vardera listan separat och kontrollera att dess flikar, filter och
+   tabellrubrik fortfarande går att nå. Återställ vy och navigation.
+
+**Förväntat resultat:**
+
+- Båda listorna är läsbara utan att sidans innehåll spiller ut i sidled.
+  Vybyte och rullning i en panel flyttar inte den andra. Flikar, filter och
+  tabellhuvud ligger kvar nära listan.
+
+<a id="spec-102"></a>
+
+### SPEC-102: Behåll felreferensen vid ett osäkert sparresultat på kravraden
+
+**Syfte:** Behåll felreferensen vid ett osäkert sparresultat på kravraden.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett tillfälligt underlag med ett bibliotekskrav
+och valbara användningsstatusar och behovsreferenser. Förbered ett testverktyg
+som svarar med ett SQL-fel, en känd felreferens och en tidpunkt vid skrivning
+av kravet. Låt läsanrop gå fram.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Fältändringar med osäkert utfall kräver kontroll
+av sparat tillstånd före ett nytt försök. Vid fel visar raden referensen så
+att användaren kan läsa in sparade uppgifter. Testet provar både
+användningsstatus och behovsreferens.
+[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+”chromium > SPEC-102: preserves inline SQL error references until saved-state
+inspection”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+    "caseId": "SPEC-102",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Fältändringar med osäkert utfall kräver kontroll av sparat tillstånd före ett nytt försök. Vid fel visar raden referensen så att användaren kan läsa in sparade uppgifter. Testet provar både användningsstatus och behovsreferens."
+  },
+  "reference": "Använd ett tillfälligt underlag med ett bibliotekskrav och valbara användningsstatusar och behovsreferenser. Förbered ett testverktyg som svarar med ett SQL-fel, en känd felreferens och en tidpunkt vid skrivning av kravet. Låt läsanrop gå fram.",
+  "outcomes": [
+    "Båda fälten visar ett okänt sparresultat med felkod, referens och tidpunkt. Samma val gör inget nytt skrivförsök innan testaren har fått möjlighet att läsa in sparat tillstånd."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Visa kolumnen Användningsstatus. Välj en annan status på kravraden och läs
+   Resultat av sparandet.
+1. Välj samma status igen innan du läser in sparat tillstånd. Kontrollera
+   antalet skrivförsök i nätverkspanelen och att Läs in sparat tillstånd går
+   att välja.
+1. Upprepa i kolumnen Behovsreferens. Ta bort felregeln och återställ
+   testkravet.
+
+**Förväntat resultat:**
+
+- Båda fälten visar ett okänt sparresultat med felkod, referens och tidpunkt.
+  Samma val gör inget nytt skrivförsök innan testaren har fått möjlighet att
+  läsa in sparat tillstånd.
+
+<a id="spec-104"></a>
+
+### SPEC-104: Läs kravtext och information om kravområdet i vyn med två paneler
+
+**Syfte:** Läs kravtext och information om kravområdet i vyn med två paneler.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett kravunderlag där bibliotekskravet ANV0002 är
+tillgängligt, eller välj ett annat krav med text, acceptanskriterium,
+verifieringsmetod och kravområdesägare. Prova vid cirka 1440 och 1920 pixlars
+bredd.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Primärtext och områdesinformation ryms i den
+delade arbetsytan. Testet provar 1440 och 1920 pixlars bredd.
+[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+”chromium > SPEC-104: reads requirement text and area information in the split
+workspace”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+    "caseId": "SPEC-104",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Primärtext och områdesinformation ryms i den delade arbetsytan. Testet provar 1440 och 1920 pixlars bredd."
+  },
+  "reference": "Använd ett kravunderlag där bibliotekskravet ANV0002 är tillgängligt, eller välj ett annat krav med text, acceptanskriterium, verifieringsmetod och kravområdesägare. Prova vid cirka 1440 och 1920 pixlars bredd.",
+  "outcomes": [
+    "Kravtext, Acceptanskriterium och Verifieringsmetod står i den ordningen och går att läsa i panelen. Informationen visar kravområdesägaren. Escape lägger tillbaka fokus på informationsknappen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravunderlaget och fäll ut kravet från Kravbibliotekets panel. Läs de
+   första rubrikerna och kontrollera att all text går att läsa.
+1. Gå till Information om kravområdet med tangentbordet och tryck mellanslag.
+1. Läs uppgifterna i området som öppnas. Tryck Escape och kontrollera var
+   fokus hamnar.
+
+**Förväntat resultat:**
+
+- Kravtext, Acceptanskriterium och Verifieringsmetod står i den ordningen och
+  går att läsa i panelen. Informationen visar kravområdesägaren. Escape lägger
+  tillbaka fokus på informationsknappen.
+
+<a id="spec-106"></a>
+
+### SPEC-106: Hämta AI-anropsmall och referensdata för unika krav
+
+**Syfte:** Hämta rätt mall och aktuella referensdata för det öppna
+kravunderlaget.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett kravunderlag där det går att importera unika
+krav. Anteckna underlagets namn och ID.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. AI-anropsmallen och referensdatafilen går att
+hämta för underlaget.
+[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+”chromium > Requirements specification deterministic manual cases > SPEC-106:
+downloads the AI request template and reference data file for the
+kravunderlag”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+    "caseId": "SPEC-106",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "AI-anropsmallen och referensdatafilen går att hämta för underlaget."
+  },
+  "reference": "Använd ett kravunderlag där det går att importera unika krav. Anteckna underlagets namn och ID.",
+  "outcomes": [
+    "Filnamnen under knapparna motsvarar de hämtade filerna. Mallen har markörraderna, schema och importinstruktioner för behovsreferenser. Referensdatafilen anger kravunderlagets namn och ID samt dess behovsreferenser."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Fler åtgärder** och välj **Importera unika krav**. Fäll ut
+   **Låt en extern AI ta fram krav**.
+2. Hämta **AI-anropsmall** och **Referensdatafil**. Jämför filnamnen med dem
+   som visas under knapparna. Öppna båda filerna i en textredigerare.
+3. Läs mallens första och sista rad samt avsnittet om behovsreferenser.
+   Jämför referensdatafilens `destination` med uppgifterna från
+   kravunderlaget. Sök efter underlagets behovsreferenser i `referenceData`.
+4. Läs förklaringen om när du behöver hämta en ny referensdatafil. Ta bort
+   de hämtade testfilerna efter provet.
+
+**Förväntat resultat:**
+
+- Filnamnen under knapparna och i hämtningarna är
+  `kravimport-ai-anropsmall-kravunderlag.md` och
+  `kravimport-referensdata-kravunderlag-{id}.json`. Filnamnet för
+  referensdata innehåller det aktuella kravunderlagets ID.
+- Mallen börjar och slutar med markörraderna. Den anger
+  `requirements_specification` som destinationstyp och beskriver hur
+  behovsreferenser används. Referensdata finns i den separata filen.
+- Referensdatafilen består av minifierad JSON. Den innehåller
+  `destination.kind` med värdet `requirements_specification`,
+  kravunderlagets namn och ID samt `referenceData.needsReferences`.
+  Playwright kontrollerar även att filen saknar BOM.
+- Instruktionen säger att filen speglar kravunderlaget just nu och att en ny
+  fil behövs när normreferenser, kravpaket eller behovsreferenser har ändrats.
+
+<a id="spec-114"></a>
+
+### SPEC-114: Läs en lång RFI-fråga i smala fönster
+
+**Syfte:** Läs en lång RFI-fråga i smala fönster.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd RFI-förvaltningen med en fråga vars text är
+tillräckligt lång för att radbrytas i ett smalt fönster. Anteckna dess
+frågekod och status.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Lång RFI-text radbryts och metadata visas under
+varandra i smal vy.
+[rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
+”chromium > SPEC-114: long RFI text wraps and metadata stacks on narrow
+screens”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
+    "caseId": "SPEC-114",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Lång RFI-text radbryts och metadata visas under varandra i smal vy."
+  },
+  "reference": "Använd RFI-förvaltningen med en fråga vars text är tillräckligt lång för att radbrytas i ett smalt fönster.",
+  "outcomes": [
+    "Hela frågetexten radbryts utan att klippas. Koden och statusen går att läsa och placeras under frågan när utrymmet kräver det. Frågan går att fälla ut och ihop i alla bredder. I smal vy ger sökning och statusfilter rätt resultat."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna frågans lista i Kravbiblioteksförvaltning. Leta upp den långa frågan
+   och läs text, frågekod och status.
+2. Ändra fönsterbredden till cirka 768 och sedan 320 pixlar. Fäll ut frågan i
+   varje vy och läs allt innehåll.
+3. Sök på frågekoden. Kontrollera att frågan visas när statusfiltret matchar
+   dess status. Kontrollera att du kommer åt de övriga filtren.
+4. Återställ fönsterbredden och fäll ihop frågan.
+
+**Förväntat resultat:**
+
+- Hela frågetexten radbryts utan att klippas. Koden och statusen går att läsa
+  och placeras under frågan när utrymmet kräver det. Frågan går att fälla ut
+  och ihop i alla bredder.
+- Sökfältet och filtren är tillgängliga även i smal vy. Frågan visas när
+  sökningen och statusfiltret matchar.
+
+<a id="spec-115"></a>
+
+### SPEC-115: Följ status när en RFI-fråga arkiveras och återaktiveras
+
+**Syfte:** Följ status när en RFI-fråga arkiveras och återaktiveras.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd en tillfällig aktiv RFI-fråga i
+Kravbiblioteksförvaltning. Låt listan visa både aktiva och arkiverade frågor.
+Slå på en skärmläsare.
+
+**Kräver mänsklig observation:** Använd en skärmläsare och lyssna när den
+hopfällda frågan arkiveras och återaktiveras. Anteckna om Arkiverad respektive
+Aktiv läses upp utan att du flyttar fokus.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "screen-reader",
+    "observation": "Använd en skärmläsare och lyssna när den hopfällda frågan arkiveras och återaktiveras. Anteckna om Arkiverad respektive Aktiv läses upp utan att du flyttar fokus."
+  },
+  "reference": "Använd en tillfällig aktiv RFI-fråga i Kravbiblioteksförvaltning. Låt listan visa både aktiva och arkiverade frågor. Slå på en skärmläsare.",
+  "outcomes": [
+    "Samma rad ändrar status från Aktiv till Arkiverad och sedan tillbaka till Aktiv. Raden förblir hopfälld och samma statusyta uppdateras efter varje åtgärd."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/stewardship/rfi-layout.spec.ts",
+      "caseId": "SPEC-115",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Arkivering och återaktivering uppdaterar den tillgängliga statustexten utan att frågeraden fälls ut."
+    }
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Utveckling · användarflöde. Arkivering och återaktivering uppdaterar den
+  tillgängliga statustexten utan att frågeraden fälls ut.
+  [rfi-layout.spec.ts](../../tests/integration/stewardship/rfi-layout.spec.ts)
+  ”chromium > SPEC-115: keeps the RFI status live region mounted through
+  archive and reactivation”.
+
+**Steg:**
+
+1. Läs frågans status i den hopfällda raden. Välj Arkivera på raden och
+   bekräfta.
+1. Kontrollera statusen i samma rad utan att öppna den. Välj Återaktivera och
+   kontrollera statusen igen.
+1. Anteckna vilken status skärmläsaren läste upp. Återställ eller ta bort den
+   tillfälliga frågan.
+
+**Förväntat resultat:**
+
+- Samma rad ändrar status från Aktiv till Arkiverad och sedan tillbaka till
+  Aktiv. Raden förblir hopfälld och samma statusyta uppdateras efter varje
+  åtgärd.
+
+<a id="spec-43"></a>
+
+### SPEC-43: Förhandsgranska AI-kandidater som lokala krav
+
+**Syfte:** Förhandsgranska AI-kandidater som lokala krav.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett lokalt testunderlag och en tillgänglig
+AI-testprofil med ett kontrollerat kandidatsvar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Förslagen förs över till granskning för import av
+lokala krav.
+[ai-assisted-authoring-import-review.spec.ts](../../tests/integration/requirements/ai-assisted-authoring-import-review.spec.ts)
+”chromium > SPEC-43: AI-assisted authoring hands kravunderlag candidates to
+local import review”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/ai-assisted-authoring-import-review.spec.ts",
+    "caseId": "SPEC-43",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Förslagen förs över till granskning för import av lokala krav."
+  },
+  "reference": "Använd ett lokalt testunderlag och en tillgänglig AI-testprofil med ett kontrollerat kandidatsvar.",
+  "outcomes": [
+    "Importdialogen för samma underlag öppnas och får fokus. Kandidatens text är redan inläst och behöver inte klistras in som JSON."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna ett redigerbart kravunderlag och välj **Fler åtgärder**, sedan
+   **AI-assisterat författande**.
+1. Beskriv ett testbehov och välj **Skapa kravkandidater**. Vänta tills en
+   kandidat visas.
+1. Välj **Förhandsgranska krav i import** och läs kandidaten i dialogen för
+   lokala krav.
+
+**Förväntat resultat:**
+
+- Importdialogen för samma underlag öppnas och får fokus. Kandidatens text är
+  redan inläst och behöver inte klistras in som JSON.

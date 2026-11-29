@@ -26,10 +26,10 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
   fixture = await createAuthorizationFixture(testInfo)
 })
 
-test('AUTHZ-07/AUTH-10/AUTH-11: requirement package co-authors are exported but cannot manage packages', async ({
+test('AUTHZ-07: requirement package co-authors are exported but cannot manage packages', async ({
   page,
 }, testInfo) => {
-  referenceManualCases(testInfo, 'AUTHZ-07', 'AUTH-10', 'AUTH-11')
+  referenceManualCases(testInfo, 'AUTHZ-07')
   const packageCoauthor = await newRoleContext(testInfo, 'packageCoauthor')
 
   try {

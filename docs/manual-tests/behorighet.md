@@ -38,11 +38,11 @@ lokala inloggningstjänsten enligt områdets förberedelser.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Produktionslik miljö · del av användarflödet. Inloggningen sätter
-sessionskakan som gäller för den produktionslika miljön.
+Produktionslik miljö · användarflöde. Inloggningen sätter sessionskakan som
+gäller för den produktionslika miljön.
 [login.spec.ts](../../tests/integration/authentication/login.spec.ts)
-”chromium > login flow > AUTH-01/AUTH-02: signs in with the effective cookies
-and clears the session on logout”.
+”chromium > login flow > AUTH-01: signs in with the effective cookies and
+clears the session on logout”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -53,54 +53,19 @@ and clears the session on logout”.
     "suite": "integration",
     "environment": "prodlike",
     "spec": "tests/integration/authentication/login.spec.ts",
-    "title": "chromium > login flow > AUTH-01/AUTH-02: signs in with the effective cookies and clears the session on logout",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Inloggningen sätter sessionskakan som gäller för den produktionslika miljön."
+    "purpose": "Inloggningen sätter sessionskakan som gäller för den produktionslika miljön.",
+    "caseId": "AUTH-01"
   },
   "reference": "Ha en utloggad webbläsarprofil tillgänglig. Starta den lokala inloggningstjänsten enligt områdets förberedelser.",
   "outcomes": [
     "Kravbiblioteket visas och användarmenyn visar Admin-behörighet. I HTTP-utveckling används `kravhantering_session` eller ett giltigt eget namn. I säkra byggen används `__Host-` för både sessionen och inloggningsläget; inloggningsläget förbrukas när inloggningen slutförs. Kontrollera även ett eget konfigurerat namn."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/navigation/mobile-smoke.spec.ts",
-      "title": "chromium > AUTH-01/NAV-01/REQ-01: mobile sign-in, navigation, and requirements-library access",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Inloggningen med Keycloak ger tillgång till kravbiblioteket på mobilen."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "prodlike",
-      "spec": "tests/integration/authentication/login.spec.ts",
-      "title": "chromium > login flow > AUTH-01/AUTH-09: secure cookie cutover requires fresh login and retries interrupted login",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter byte av sessionskaka kan användaren logga in på nytt."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Inloggningen med Keycloak ger tillgång till
-  kravbiblioteket på mobilen.
-  [mobile-smoke.spec.ts](../../tests/integration/navigation/mobile-smoke.spec.ts)
-  ”chromium > AUTH-01/NAV-01/REQ-01: mobile sign-in, navigation, and
-  requirements-library access”.
-- Produktionslik miljö · användarflöde. Efter byte av sessionskaka kan
-  användaren logga in på nytt.
-  [login.spec.ts](../../tests/integration/authentication/login.spec.ts)
-  ”chromium > login flow > AUTH-01/AUTH-09: secure cookie cutover requires fresh
-  login and retries interrupted login”.
 
 **Steg:**
 
@@ -117,10 +82,8 @@ and clears the session on logout”.
   och inloggningsläget; inloggningsläget förbrukas när inloggningen slutförs.
   Kontrollera även ett eget konfigurerat namn.
 
-Vid byte av effektivt cookienamn: öppna applikationen med enbart den äldre
-sessionscookien och bekräfta att ny inloggning krävs. Slutför inloggningen
-och kontrollera att åtkomsten återställs. Äldre cookies behåller sin
-ursprungliga livslängd och löper ut naturligt.
+För namnbyte i en pågående eller tidigare session, följ [AUTH-19](#auth-19).
+För inloggning från mobilmenyn, följ [AUTH-18](#auth-18).
 
 <a id="auth-02"></a>
 
@@ -130,13 +93,13 @@ ursprungliga livslängd och löper ut naturligt.
 
 **Användare:** `ada.admin`.
 
-**Förutsättningar:** Ha en utloggad webbläsarprofil tillgänglig. Starta den
-lokala inloggningstjänsten enligt områdets förberedelser.
+**Förutsättningar:** Ha en inloggad administratörssession och öppna det
+svenska Admincenter.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Produktionslik miljö · del av användarflödet. Efter utloggning från
-Admincenter kräver skyddade sidor ny inloggning.
+Produktionslik miljö · användarflöde. Efter utloggning från Admincenter kräver
+skyddade sidor ny inloggning.
 [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
 ”chromium > signed-in auth boundary > AUTH-02: logout from Admincenter removes
 access before reopening protected pages”.
@@ -155,9 +118,9 @@ access before reopening protected pages”.
     "coverage": "partial",
     "purpose": "Efter utloggning från Admincenter kräver skyddade sidor ny inloggning."
   },
-  "reference": "Ha en utloggad webbläsarprofil tillgänglig. Starta den lokala inloggningstjänsten enligt områdets förberedelser.",
+  "reference": "Ha en inloggad administratörssession och öppna det svenska Admincenter.",
   "outcomes": [
-    "Popupen förblir öppen när pekaren förs från navigeringslisten över mellanrummet till popupen. Sessionen är borttagen och både vanliga skyddade arbetsytor och skyddade dynamiska sökvägar med punkter skickar användaren till inloggning innan ny åtkomst ges. Den effektiva sessionscookien tas bort vid utloggning även i säkra byggen och med eget namn."
+    "Popupen förblir öppen medan pekaren förs till den. Logga ut tar bort sessionen och kravbiblioteket kräver ny inloggning."
   ],
   "evidence": [
     {
@@ -165,40 +128,10 @@ access before reopening protected pages”.
       "suite": "integration",
       "environment": "prodlike",
       "spec": "tests/integration/authentication/login.spec.ts",
-      "title": "chromium > login flow > AUTH-01/AUTH-02: signs in with the effective cookies and clears the session on logout",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Utloggningen tar bort den giltiga sessionen."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "prodlike",
-      "spec": "tests/integration/authentication/security.spec.ts",
-      "title": "chromium > signed-out auth boundary > AUTH-02: browser navigation to /sv/requirements reaches the login flow",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Den skyddade sidan leder en anonym besökare till inloggning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "prodlike",
-      "spec": "tests/integration/authentication/security.spec.ts",
-      "title": "chromium > signed-out auth boundary > AUTH-02: browser navigation to /sv/requirements/policy.v2 reaches the login flow",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Den skyddade sidan leder en anonym besökare till inloggning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "prodlike",
-      "spec": "tests/integration/authentication/security.spec.ts",
-      "title": "chromium > signed-in auth boundary > AUTH-02: authenticated dotted page paths receive proxy security processing",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Även en sidadress med punkt passerar säkerhetskontrollerna för den inloggade användaren."
+      "purpose": "Utloggningen tar bort den giltiga sessionen.",
+      "caseId": "AUTH-01"
     }
   ]
 }
@@ -211,79 +144,50 @@ access before reopening protected pages”.
 - Produktionslik miljö · användarflöde. Utloggningen tar bort den giltiga
   sessionen.
   [login.spec.ts](../../tests/integration/authentication/login.spec.ts)
-  ”chromium > login flow > AUTH-01/AUTH-02: signs in with the effective cookies
-  and clears the session on logout”.
-- Produktionslik miljö · användarflöde. Den skyddade sidan leder en anonym
-  besökare till inloggning.
-  [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
-  ”chromium > signed-out auth boundary > AUTH-02: browser navigation to
-  /sv/requirements reaches the login flow”.
-- Produktionslik miljö · användarflöde. Den skyddade sidan leder en anonym
-  besökare till inloggning.
-  [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
-  ”chromium > signed-out auth boundary > AUTH-02: browser navigation to
-  /sv/requirements/policy.v2 reaches the login flow”.
-- Produktionslik miljö · teknisk kontroll. Även en sidadress med punkt passerar
-  säkerhetskontrollerna för den inloggade användaren.
-  [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
-  ”chromium > signed-in auth boundary > AUTH-02: authenticated dotted page paths
-  receive proxy security processing”.
-
+  ”chromium > login flow > AUTH-01: signs in with the effective cookies and
+  clears the session on logout”.
 **Steg:**
 
-1. Logga in och öppna `/sv/admin`.
-1. För pekaren över användarmenyn i navigeringslisten så att popupen
-   **Kontouppgifter** öppnas.
-1. För pekaren till popupen och klicka på **Logga ut**.
-1. Öppna en skyddad arbetsyta, till exempel `/sv/requirements`.
-1. Öppna en skyddad dynamisk sökväg som innehåller en punkt, till exempel
-   `/sv/requirements/policy.v2`.
+1. För pekaren över användarmenyn tills **Kontouppgifter** öppnas. För sedan
+   pekaren över mellanrummet till popupen och välj **Logga ut**.
+2. Öppna kravbiblioteket på nytt i samma webbläsarprofil. Kontrollera om
+   innehållet går att läsa.
 
 **Förväntat resultat:**
 
-- Popupen förblir öppen när pekaren förs från
-  navigeringslisten över mellanrummet till popupen. Sessionen är borttagen och
-  både vanliga skyddade arbetsytor och skyddade dynamiska sökvägar med punkter
-  skickar användaren till inloggning innan ny åtkomst ges. Den effektiva
-  sessionscookien tas bort vid utloggning även i säkra byggen och med eget namn.
+- Popupen förblir öppen medan pekaren förs till den. Logga ut tar bort
+  sessionen och kravbiblioteket kräver ny inloggning.
+
+För direktöppning av vanliga adresser och adresser med punkt som utloggad,
+följ [AUTH-20](#auth-20). För den säkra sessionskakans livscykel, följ
+[AUTH-01](#auth-01).
 
 <a id="auth-03"></a>
 
 ### AUTH-03: anonym API-begäran ger JSON 401
 
-**Syfte:** Bekräfta att skyddade API:er returnerar maskinläsbart 401-svar
-samtidigt som granskade publika resurser förblir tillgängliga.
+**Syfte:** Kontrollera hur en skyddad tjänst och sessionskontrollen svarar för
+en anonym besökare.
 
 **Användare:** Ingen inloggad användare.
 
 **Förutsättningar:** Ha en utloggad webbläsarprofil tillgänglig. Starta den
 lokala inloggningstjänsten enligt områdets förberedelser.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Produktionslik miljö · API-kontroll. Skyddade anrop ger 401 i JSON.
-Sessionskontrollen lämnar bara uppgift om anonym status.
-[security.spec.ts](../../tests/integration/authentication/security.spec.ts)
-”chromium > signed-out auth boundary > AUTH-03: protected API requests return
-401 JSON while auth/me stays a safe anonymous probe”.
+**Kräver mänsklig observation:** Jämför HTTP-status och innehåll för en
+skyddad resurs och sessionskontrollen när du är utloggad.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "prodlike",
-    "spec": "tests/integration/authentication/security.spec.ts",
-    "title": "chromium > signed-out auth boundary > AUTH-03: protected API requests return 401 JSON while auth/me stays a safe anonymous probe",
-    "kind": "api",
-    "coverage": "partial",
-    "purpose": "Skyddade anrop ger 401 i JSON. Sessionskontrollen lämnar bara uppgift om anonym status."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Jämför HTTP-status och innehåll för en skyddad resurs och sessionskontrollen när du är utloggad."
   },
   "reference": "Ha en utloggad webbläsarprofil tillgänglig. Starta den lokala inloggningstjänsten enligt områdets förberedelser.",
   "outcomes": [
-    "`/api/auth/me` svarar HTTP 200 med `{ \"authenticated\": false }`. Skyddade API:er svarar HTTP 401 med JSON-body. Ingen HTML-login returneras från API-anropet. De granskade publika resurserna returnerar sina avsedda JSON-, bild-, text-, XML- och HTML-innehåll utan inloggningsomdirigering. Swagger-sidan visar en läsbar och navigerbar specifikation. Auth-felsidan renderas med sina Next.js-resurser."
+    "`/api/auth/me` svarar HTTP 200 med `{\"authenticated\":false}`. Det skyddade anropet svarar HTTP 401 i JSON."
   ],
   "evidence": [
     {
@@ -291,10 +195,10 @@ Sessionskontrollen lämnar bara uppgift om anonym status.
       "suite": "integration",
       "environment": "prodlike",
       "spec": "tests/integration/authentication/security.spec.ts",
-      "title": "chromium > signed-out auth boundary > AUTH-03: reviewed public assets and Next.js framework resources stay anonymous",
+      "title": "chromium > signed-out auth boundary > AUTH-03: protected API requests return 401 JSON while auth/me stays a safe anonymous probe",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "De särskilt granskade publika resurserna kan hämtas anonymt."
+      "purpose": "Skyddade anrop ger 401 i JSON. Sessionskontrollen lämnar bara uppgift om anonym status."
     }
   ]
 }
@@ -304,36 +208,25 @@ Sessionskontrollen lämnar bara uppgift om anonym status.
 
 **Ytterligare underlag:**
 
-- Produktionslik miljö · API-kontroll. De särskilt granskade publika resurserna
-  kan hämtas anonymt.
+- Produktionslik miljö · API-kontroll. Skyddade anrop ger 401 i JSON.
+  Sessionskontrollen lämnar bara uppgift om anonym status.
   [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
-  ”chromium > signed-out auth boundary > AUTH-03: reviewed public assets and
-  Next.js framework resources stay anonymous”.
-
+  ”chromium > signed-out auth boundary > AUTH-03: protected API requests
+  return 401 JSON while auth/me stays a safe anonymous probe”.
 **Steg:**
 
 1. Logga ut ur applikationen.
-1. Kör `scripts/dev-curl.sh /api/auth/me -i -H 'Cookie:'` och bekräfta att
-   sessionskontrollen är maskinläsbar utan HTML-redirect.
-1. Kör `scripts/dev-curl.sh /api/requirements -i -H 'Cookie:'`.
-1. Hämta `/build.json`, `/logo-small.png`, `/robots.txt`, `/sitemap.xml` och
-   `/api-docs/hsa-person-lookup/` utan sessionscookie. Bekräfta att
-   Swagger-sökvägen omdirigerar till
-   `/api-docs/hsa-person-lookup/index.html`.
-1. Öppna Swagger-sidan och bekräfta att rubriken
-   **Kravhantering HSA Person Lookup Facade** visas och att specifikationen går
-   att läsa och navigera utan inloggning.
-1. Öppna `/auth/error?locale=sv&code=invalid_callback_request` i den utloggade
-   webbläsarsessionen.
+2. Kör `scripts/dev-curl.sh /api/auth/me -i -H 'Cookie:'`. Läs statuskoden och
+   innehållet.
+3. Kör `scripts/dev-curl.sh /api/requirements -i -H 'Cookie:'`. Läs
+   statuskoden och innehållet.
 
 **Förväntat resultat:**
 
-- `/api/auth/me` svarar HTTP 200 med
-  `{ "authenticated": false }`. Skyddade API:er svarar HTTP 401 med JSON-body.
-  Ingen HTML-login returneras från API-anropet. De granskade publika resurserna
-  returnerar sina avsedda JSON-, bild-, text-, XML- och HTML-innehåll utan
-  inloggningsomdirigering. Swagger-sidan visar en läsbar och navigerbar
-  specifikation. Auth-felsidan renderas med sina Next.js-resurser.
+- `/api/auth/me` svarar HTTP 200 med `{"authenticated":false}`. Det skyddade
+  anropet svarar HTTP 401 i JSON.
+
+För resurser som besökaren kan nå före inloggning, följ [AUTH-22](#auth-22).
 
 <a id="auth-04"></a>
 
@@ -346,36 +239,45 @@ Sessionskontrollen lämnar bara uppgift om anonym status.
 **Förutsättningar:** Använd testkontonas förberedda tilldelningar. Kontrollera
 kontot i varje session före rollbytet.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Produktionslik miljö · API-kontroll. Sessionssvaret innehåller bara de
-uppgifter som får lämnas ut.
-[security.spec.ts](../../tests/integration/authentication/security.spec.ts)
-”chromium > signed-in auth boundary > AUTH-04: auth/me returns only the safe
-session projection”.
+**Kräver mänsklig observation:** Granska sessionssvaret i nätverkspanelen och
+jämför vilka fält som visas med testets förväntade uppgifter.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "prodlike",
-    "spec": "tests/integration/authentication/security.spec.ts",
-    "title": "chromium > signed-in auth boundary > AUTH-04: auth/me returns only the safe session projection",
-    "kind": "api",
-    "coverage": "partial",
-    "purpose": "Sessionssvaret innehåller bara de uppgifter som får lämnas ut."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Granska sessionssvaret i nätverkspanelen och jämför vilka fält som visas med testets förväntade uppgifter."
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
     "Svaret visar autentisering, HSA-id och roller men inte råa access-, refresh- eller id-tokenvärden."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "prodlike",
+      "spec": "tests/integration/authentication/security.spec.ts",
+      "title": "chromium > signed-in auth boundary > AUTH-04: auth/me returns only the safe session projection",
+      "kind": "api",
+      "coverage": "partial",
+      "purpose": "Sessionssvaret innehåller bara de uppgifter som får lämnas ut."
+    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Produktionslik miljö · API-kontroll. Sessionssvaret innehåller bara de
+  uppgifter som får lämnas ut.
+  [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
+  ”chromium > signed-in auth boundary > AUTH-04: auth/me returns only the safe
+  session projection”.
 
 **Steg:**
 
@@ -390,9 +292,10 @@ session projection”.
 
 <a id="auth-05"></a>
 
-### AUTH-05: Admin kommer åt Admincenter
+### AUTH-05: öppna Admincenter från navigationen på dator och mobil
 
-**Syfte:** Bekräfta positiv behörighet för global roll `Admin`.
+**Syfte:** Kontrollera att administratören kan öppna Taxonomi och Statusar och
+arbetsflöden från navigationen i både dator- och mobilvy.
 
 **Användare:** `ada.admin`.
 
@@ -401,10 +304,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Administratören ser sidrubriken på det
-valda språket.
+Utveckling · användarflöde. Inställningslänken i navigationen öppnar svenska
+Admincenter. Navigeringen provas på dator och i mobilvy.
 [entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
-”chromium > AUTH-05: admin page loads for sv”.
+”chromium > AUTH-05: opens the Swedish Admin Center from desktop and mobile
+navigation”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -415,79 +319,36 @@ valda språket.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/admin/entrypoint.spec.ts",
-    "title": "chromium > AUTH-05: admin page loads for sv",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Administratören ser sidrubriken på det valda språket."
+    "purpose": "Inställningslänken i navigationen öppnar svenska Admincenter. Navigeringen provas på dator och i mobilvy.",
+    "caseId": "AUTH-05"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
-    "Admincenter laddar och Admin-flikar är användbara."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/entrypoint.spec.ts",
-      "title": "chromium > AUTH-05: admin page loads for en",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Administratören ser sidrubriken på det valda språket."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/entrypoint.spec.ts",
-      "title": "chromium > admin entrypoint (desktop) > AUTH-05: side navigation settings link opens the Swedish admin center",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Inställningslänken i navigationen öppnar svenska Admincenter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/entrypoint.spec.ts",
-      "title": "chromium > admin entrypoint (mobile) > AUTH-05: side navigation settings link opens the Swedish admin center",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Inställningslänken i navigationen öppnar svenska Admincenter."
-    }
+    "Inställningslänken öppnar det svenska Admincenter. **Taxonomi** visar kravområden och **Statusar och arbetsflöden** visar kravversionsstatusar."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Administratören ser sidrubriken på det valda
-  språket.
-  [entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
-  ”chromium > AUTH-05: admin page loads for en”.
-- Utveckling · användarflöde. Inställningslänken i navigationen öppnar svenska
-  Admincenter.
-  [entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
-  ”chromium > admin entrypoint (desktop) > AUTH-05: side navigation settings
-  link opens the Swedish admin center”.
-- Utveckling · användarflöde. Inställningslänken i navigationen öppnar svenska
-  Admincenter.
-  [entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
-  ”chromium > admin entrypoint (mobile) > AUTH-05: side navigation settings link
-  opens the Swedish admin center”.
-
 **Steg:**
 
-1. Logga in som `ada.admin`.
-1. Öppna `/sv/admin`.
-1. Välj fliken `Taxonomi`.
-1. Gör en ofarlig kontroll, till exempel att statusar och taxonomier listas.
+1. Öppna kravbiblioteket på svenska i en bred webbläsare. Välj
+   **Inställningar** i navigationen.
+2. Välj **Taxonomi** och därefter **Statusar och arbetsflöden**. Läs vad
+   respektive flik innehåller.
+3. Gör om från kravbiblioteket vid en bredd kring 375 pixlar. Välj först
+   **Öppna meny**.
 
 **Förväntat resultat:**
 
-- Admincenter laddar och Admin-flikar är användbara.
+- Inställningslänken öppnar det svenska Admincenter. **Taxonomi** visar
+  kravområden och **Statusar och arbetsflöden** visar kravversionsstatusar.
+
+För direktöppning av Admincenter på svenska och engelska, följ
+[AUTH-14](#auth-14).
 
 <a id="auth-06"></a>
 
@@ -502,11 +363,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Administratören når
-administrationsflikarna. Dataskyddsflikarna är dolda för kontot.
-[entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
-”chromium > admin entrypoint (desktop) > admin-only permissions > AUTH-06:
-keeps Swedish Admin tabs reachable while privacy tabs are hidden”.
+Utveckling · användarflöde. Administrationsflikarna visas för kontot med
+enbart Admin. Dataskyddsflikarna är dolda.
+[08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
+”chromium > Admin Center tab permissions for Admin-only users > AUTH-06: shows
+Admin tabs while PrivacyOfficer-only tabs stay hidden”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -516,15 +377,15 @@ keeps Swedish Admin tabs reachable while privacy tabs are hidden”.
     "runner": "playwright",
     "suite": "integration",
     "environment": "dev",
-    "spec": "tests/integration/admin/entrypoint.spec.ts",
-    "title": "chromium > admin entrypoint (desktop) > admin-only permissions > AUTH-06: keeps Swedish Admin tabs reachable while privacy tabs are hidden",
+    "spec": "tests/integration/authorization/08-admin.spec.ts",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Administratören når administrationsflikarna. Dataskyddsflikarna är dolda för kontot."
+    "purpose": "Administrationsflikarna visas för kontot med enbart Admin. Dataskyddsflikarna är dolda.",
+    "caseId": "AUTH-06"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
-    "Admin-ytor fungerar. Flikarna `Arkivering` och `Dataskydd` visas inte."
+    "En direktlänk till Dataskydd öppnar **Kolumner** och sidan förklarar att behörighet till den begärda fliken saknas. **Arkivering** och **Dataskydd** är dolda. Identitet, Behörighetsöversyn och Åtgärdslogg kan öppnas."
   ],
   "evidence": [
     {
@@ -532,20 +393,10 @@ keeps Swedish Admin tabs reachable while privacy tabs are hidden”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "title": "chromium > AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin powers without PrivacyOfficer or Reviewer powers",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "Kontot med enbart Admin kan administrera men saknar dataskyddshandläggarens och granskarens befogenheter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "title": "chromium > AUTHZ-08/AUTH-06/AUTH-11: Admin Center tab permissions for Admin-only users > AUTHZ-08/AUTH-06/AUTH-11: shows Admin tabs while PrivacyOfficer-only tabs stay hidden",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Administrationsflikarna visas för kontot med enbart Admin. Dataskyddsflikarna är dolda."
+      "purpose": "Kontot med enbart Admin kan administrera men saknar dataskyddshandläggarens och granskarens befogenheter.",
+      "caseId": "AUTHZ-08"
     }
   ]
 }
@@ -555,30 +406,26 @@ keeps Swedish Admin tabs reachable while privacy tabs are hidden”.
 
 **Ytterligare underlag:**
 
-- Utveckling · API-kontroll. Kontot med enbart Admin kan administrera men saknar
-  dataskyddshandläggarens och granskarens befogenheter.
+- Utveckling · API-kontroll. Kontot med enbart Admin kan administrera men
+  saknar dataskyddshandläggarens och granskarens befogenheter.
   [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin
-  powers without PrivacyOfficer or Reviewer powers”.
-- Utveckling · användarflöde. Administrationsflikarna visas för kontot med
-  enbart Admin. Dataskyddsflikarna är dolda.
-  [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > AUTHZ-08/AUTH-06/AUTH-11: Admin Center tab permissions for
-  Admin-only users > AUTHZ-08/AUTH-06/AUTH-11: shows Admin tabs while
-  PrivacyOfficer-only tabs stay hidden”.
+  ”chromium > AUTHZ-08: Admin keeps admin powers without PrivacyOfficer or
+  Reviewer powers”.
 
 **Steg:**
 
-1. Logga in som `only.admin`.
-1. Öppna `/sv/admin`.
-1. Kontrollera att vanliga Admin-flikar visas.
-1. Försök öppna dataskydds- eller gallringsytor som kräver
-   `PrivacyOfficer`.
+1. Öppna `/sv/admin?tab=privacy` som Only. Notera vilken flik som visas och
+   läs meddelandet.
+2. Kontrollera vilka flikar som finns. Välj **Identitet**,
+   **Behörighetsöversyn** och **Åtgärdslogg** i tur och ordning.
 
 **Förväntat resultat:**
 
-- Admin-ytor fungerar. Flikarna `Arkivering` och
-  `Dataskydd` visas inte.
+- En direktlänk till Dataskydd öppnar **Kolumner** och sidan förklarar att
+  behörighet till den begärda fliken saknas. **Arkivering** och **Dataskydd**
+  är dolda. Identitet, Behörighetsöversyn och Åtgärdslogg kan öppnas.
+
+För den synliga flikradens utformning, följ [AUTH-16](#auth-16).
 
 <a id="auth-07"></a>
 
@@ -593,12 +440,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Dataskyddshandläggaren kan förhandsgranska
-och exportera en annan persons uppgifter.
+Utveckling · användarflöde. Dataskyddsflikarna visas för handläggaren. Flikar
+som kräver Admin är dolda.
 [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-”chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can run the
-cross-user privacy flow > AUTHZ-10/AUTH-07/AUTH-11: previews and exports
-another person from Admin Center privacy”.
+”chromium > Admin Center tab permissions for PrivacyOfficer users > AUTH-07:
+shows privacy tabs while Admin-only tabs stay hidden”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -609,14 +455,14 @@ another person from Admin Center privacy”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-    "title": "chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can run the cross-user privacy flow > AUTHZ-10/AUTH-07/AUTH-11: previews and exports another person from Admin Center privacy",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Dataskyddshandläggaren kan förhandsgranska och exportera en annan persons uppgifter."
+    "purpose": "Dataskyddsflikarna visas för handläggaren. Flikar som kräver Admin är dolda.",
+    "caseId": "AUTH-07"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
-    "`Behörighetsöversyn` är startflik. `Arkivering` och `Dataskydd` visas och fungerar. Admin-only-flikar visas inte. En direktlänk till en Admin-only-flik ersätts med startfliken och visar att behörighet saknas."
+    "En direktlänk till Åtgärdslogg öppnar **Behörighetsöversyn** och sidan förklarar att behörighet till den begärda fliken saknas. Arkivering och Dataskydd visas. Flikar som kräver Admin är dolda."
   ],
   "evidence": [
     {
@@ -624,20 +470,10 @@ another person from Admin Center privacy”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-      "title": "chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can use privacy and access review without action log",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "Dataskyddshandläggaren når dataskydd och åtkomstöversyn. Åtgärdsloggen är skyddad."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-      "title": "chromium > AUTHZ-10/AUTH-07/AUTH-11: Admin Center tab permissions for PrivacyOfficer users > AUTHZ-10/AUTH-07/AUTH-11: shows privacy tabs while Admin-only tabs stay hidden",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Dataskyddsflikarna visas för handläggaren. Flikar som kräver Admin är dolda."
+      "purpose": "Dataskyddshandläggaren når dataskydd och åtkomstöversyn. Åtgärdsloggen är skyddad.",
+      "caseId": "AUTHZ-10"
     }
   ]
 }
@@ -650,29 +486,24 @@ another person from Admin Center privacy”.
 - Utveckling · API-kontroll. Dataskyddshandläggaren når dataskydd och
   åtkomstöversyn. Åtgärdsloggen är skyddad.
   [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-  ”chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can use privacy and
-  access review without action log”.
-- Utveckling · användarflöde. Dataskyddsflikarna visas för handläggaren. Flikar
-  som kräver Admin är dolda.
-  [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-  ”chromium > AUTHZ-10/AUTH-07/AUTH-11: Admin Center tab permissions for
-  PrivacyOfficer users > AUTHZ-10/AUTH-07/AUTH-11: shows privacy tabs while
-  Admin-only tabs stay hidden”.
+  ”chromium > AUTHZ-10: PrivacyOfficer users can use privacy and access review
+  without action log”.
 
 **Steg:**
 
-1. Logga in som `disa.privacy`.
-1. Öppna `/sv/admin` och kontrollera vilken flik som väljs först.
-1. Öppna `/sv/admin?tab=privacy`.
-1. Kör en förhandsgranskning av personuppgifter för ett känt HSA-id.
-1. Försök öppna Admincenter-flikar som `Åtgärdslogg` eller `Taxonomi`.
+1. Öppna `/sv/admin?tab=actionAuditLog` som Disa. Notera vilken flik som visas
+   och läs meddelandet.
+2. Kontrollera att **Arkivering** och **Dataskydd** visas. Leta efter
+   **Kolumner**, **Identitet** och **Åtgärdslogg**.
 
 **Förväntat resultat:**
 
-- `Behörighetsöversyn` är startflik. `Arkivering` och
-  `Dataskydd` visas och fungerar. Admin-only-flikar visas inte. En direktlänk
-  till en Admin-only-flik ersätts med startfliken och visar att behörighet
-  saknas.
+- En direktlänk till Åtgärdslogg öppnar **Behörighetsöversyn** och sidan
+  förklarar att behörighet till den begärda fliken saknas. Arkivering och
+  Dataskydd visas. Flikar som kräver Admin är dolda.
+
+För själva förhandsgranskningen och exporten av personuppgifter, följ
+[AUTHZ-14](#authz-14).
 
 <a id="auth-08"></a>
 
@@ -688,12 +519,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. En användare utan global roll nekas
-tillträde till Admincenter.
+Utveckling · användarflöde. En användare utan global roll nekas tillträde till
+Admincenter.
 [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-”chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification
-surface > AUTHZ-01/AUTH-08/AUTH-10/AUTH-11: denies Admin Center to users
-without global roles”.
+”chromium > forbidden requirement specification surface > AUTH-08: denies
+Admin Center to users without global roles”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -704,10 +534,10 @@ without global roles”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-    "title": "chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification surface > AUTHZ-01/AUTH-08/AUTH-10/AUTH-11: denies Admin Center to users without global roles",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "En användare utan global roll nekas tillträde till Admincenter."
+    "purpose": "En användare utan global roll nekas tillträde till Admincenter.",
+    "caseId": "AUTH-08"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
@@ -745,11 +575,11 @@ lokala inloggningstjänsten enligt områdets förberedelser.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Produktionslik miljö · del av användarflödet. Den avbrutna inloggningen går
-att försöka igen.
-[login.spec.ts](../../tests/integration/authentication/login.spec.ts)
-”chromium > login flow > AUTH-01/AUTH-09: secure cookie cutover requires fresh
-login and retries interrupted login”.
+Produktionslik miljö · användarflöde. Felaktigt inloggningssvar ger ett fel
+och de skyddade sidorna förblir stängda.
+[security.spec.ts](../../tests/integration/authentication/security.spec.ts)
+”chromium > signed-out auth boundary > AUTH-09: invalid auth callback shows an
+error and leaves protected routes signed out”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -759,40 +589,20 @@ login and retries interrupted login”.
     "runner": "playwright",
     "suite": "integration",
     "environment": "prodlike",
-    "spec": "tests/integration/authentication/login.spec.ts",
-    "title": "chromium > login flow > AUTH-01/AUTH-09: secure cookie cutover requires fresh login and retries interrupted login",
+    "spec": "tests/integration/authentication/security.spec.ts",
+    "title": "chromium > signed-out auth boundary > AUTH-09: invalid auth callback shows an error and leaves protected routes signed out",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Den avbrutna inloggningen går att försöka igen."
+    "purpose": "Felaktigt inloggningssvar ger ett fel och de skyddade sidorna förblir stängda."
   },
   "reference": "Ha en utloggad webbläsarprofil tillgänglig. Starta den lokala inloggningstjänsten enligt områdets förberedelser.",
   "outcomes": [
     "Callback-sidan visar ett tydligt fel och användaren måste logga in på nytt."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "prodlike",
-      "spec": "tests/integration/authentication/security.spec.ts",
-      "title": "chromium > signed-out auth boundary > AUTH-09: invalid auth callback shows an error and leaves protected routes signed out",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Felaktigt inloggningssvar ger ett fel och de skyddade sidorna förblir stängda."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Produktionslik miljö · användarflöde. Felaktigt inloggningssvar ger ett fel
-  och de skyddade sidorna förblir stängda.
-  [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
-  ”chromium > signed-out auth boundary > AUTH-09: invalid auth callback shows an
-  error and leaves protected routes signed out”.
 
 **Steg:**
 
@@ -805,10 +615,8 @@ login and retries interrupted login”.
 - Callback-sidan visar ett tydligt fel och användaren måste
   logga in på nytt.
 
-Vid byte av cookienamn under pågående inloggning: slutför en inloggning
-som startats med det äldre inloggningslägets cookie. Bekräfta felet
-`login_state_cookie_missing` och använd **Försök logga in igen**. Ny
-inloggning ska lyckas utan att den äldre cookiens livslängd förlängs.
+För en inloggning som avbrutits vid byte av kakans namn, följ
+[AUTH-19](#auth-19).
 
 <a id="auth-10"></a>
 
@@ -823,162 +631,163 @@ positiva och negativa gränser.
 **Förutsättningar:** Använd testkontonas förberedda tilldelningar. Kontrollera
 kontot i varje session före rollbytet.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Granskaren ser sidan för nekad åtkomst
-till Admincenter.
-[permissions.spec.ts](../../tests/integration/admin/permissions.spec.ts)
-”chromium > admin center permissions > AUTHZ-09/AUTH-10/AUTH-11: reviewer-only
-users get the Admin Center access-denied surface”.
+**Kräver mänsklig observation:** Jämför vad varje testkonto kan läsa och ändra
+med det egna uppdraget. Prova tillåtna och nekade åtgärder i både gränssnitt
+och API där båda vägarna finns.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/admin/permissions.spec.ts",
-    "title": "chromium > admin center permissions > AUTHZ-09/AUTH-10/AUTH-11: reviewer-only users get the Admin Center access-denied surface",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Granskaren ser sidan för nekad åtkomst till Admincenter."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Jämför vad varje testkonto kan läsa och ändra med det egna uppdraget. Prova tillåtna och nekade åtgärder i både gränssnitt och API där båda vägarna finns."
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
     "Varje fas visar att användaren bara får göra det som rollen eller ansvarstilldelningen uttryckligen medger. Otillåtna åtgärder på kravets detaljsida saknas eller är inaktiva redan i UI:t, och API:t nekar samma åtgärd där API-kontroll finns."
   ],
+  "gap": "Jämför vad varje testkonto kan läsa och ändra med det egna uppdraget. Prova tillåtna och nekade åtgärder i både gränssnitt och API där båda vägarna finns.",
   "evidence": [
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
-      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification surface > AUTHZ-01/AUTH-10/AUTH-11: shows responsible contact without content on desktop",
+      "spec": "tests/integration/admin/permissions.spec.ts",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "En användare utan tilldelning ser ansvarig kontaktperson utan att få tillgång till innehållet."
+      "purpose": "Granskaren ser sidan för nekad åtkomst till Admincenter.",
+      "caseId": "AUTHZ-19"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification surface > AUTHZ-01/AUTH-10/AUTH-11: shows published requirement detail as read-only without lifecycle controls",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Den publicerade versionen går att läsa utan åtgärder för att ändra dess status."
+      "purpose": "En användare utan tilldelning ser ansvarig kontaktperson utan att få tillgång till innehållet.",
+      "caseId": "AUTHZ-01"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification surface > AUTHZ-01/AUTH-08/AUTH-10/AUTH-11: denies Admin Center to users without global roles",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "En användare utan global roll nekas tillträde till Admincenter."
+      "purpose": "Den publicerade versionen går att läsa utan åtgärder för att ändra dess status.",
+      "caseId": "AUTHZ-20"
+    },
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "En användare utan global roll nekas tillträde till Admincenter.",
+      "caseId": "AUTH-08"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/02-requirement-area-owner.spec.ts",
-      "title": "chromium > AUTHZ-02/AUTH-10/AUTH-11/ADMIN-13: requirement area owners can manage their area and co-authors",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Kravområdesägaren kan hantera sitt område och dess medförfattare."
+      "purpose": "Kravområdesägaren kan hantera sitt område och dess medförfattare.",
+      "caseId": "AUTHZ-02"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
-      "title": "chromium > AUTHZ-03/AUTH-10/AUTH-11: requirement area co-authors can create requirements in assigned areas",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Medförfattaren kan skapa krav i det tilldelade området."
+      "purpose": "Medförfattaren kan skapa krav i det tilldelade området.",
+      "caseId": "AUTHZ-03"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
-      "title": "chromium > AUTHZ-03/AUTH-10/AUTH-11/ADMIN-13: requirement area co-authors cannot delegate area access",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Kravområdesmedförfattaren får inte delegera åtkomst till området."
+      "purpose": "Kravområdesmedförfattaren får inte delegera åtkomst till området.",
+      "caseId": "AUTHZ-12"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/04-specification-responsible.spec.ts",
-      "title": "chromium > NAV-02/AUTHZ-04/AUTH-10/AUTH-11: specification responsible users can manage assignments",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Den ansvarige kan ändra tilldelningen och fliktiteln följer åtkomsten."
+      "purpose": "Den ansvarige kan ändra tilldelningen och fliktiteln följer åtkomsten.",
+      "caseId": "AUTHZ-04"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/05-specification-coauthor.spec.ts",
-      "title": "chromium > AUTHZ-05/AUTH-10/AUTH-11: specification co-authors can edit content but not delegate access",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Medförfattaren kan ändra innehållet men saknar rätt att delegera åtkomst."
+      "purpose": "Medförfattaren kan ändra innehållet men saknar rätt att delegera åtkomst.",
+      "caseId": "AUTHZ-05"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/06-requirement-package-lead.spec.ts",
-      "title": "chromium > AUTHZ-06/AUTH-10/AUTH-11: requirement package leads can update packages but not archive them",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Kravpaketsansvarig får ändra paketet. Arkivering nekas."
+      "purpose": "Kravpaketsansvarig får ändra paketet. Arkivering nekas.",
+      "caseId": "AUTHZ-06"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/07-requirement-package-coauthor.spec.ts",
-      "title": "chromium > AUTHZ-07/AUTH-10/AUTH-11: requirement package co-authors are exported but cannot manage packages",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Medförfattaren finns med i exporten och saknar rätt att administrera paketet."
+      "purpose": "Medförfattaren finns med i exporten och saknar rätt att administrera paketet.",
+      "caseId": "AUTHZ-07"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "title": "chromium > AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin powers without PrivacyOfficer or Reviewer powers",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "Kontot med enbart Admin kan administrera men saknar dataskyddshandläggarens och granskarens befogenheter."
+      "purpose": "Kontot med enbart Admin kan administrera men saknar dataskyddshandläggarens och granskarens befogenheter.",
+      "caseId": "AUTHZ-08"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/09-reviewer.spec.ts",
-      "title": "chromium > AUTHZ-09/AUTH-10/AUTH-11: Reviewers can read broadly without privileged admin tabs",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Granskaren kan läsa innehållet och saknar åtkomst till privilegierade administrationsflikar."
+      "purpose": "Granskaren kan läsa innehållet och saknar åtkomst till privilegierade administrationsflikar.",
+      "caseId": "AUTHZ-09"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "prodlike",
       "spec": "tests/integration/00-report-pdf/authorization-boundaries.spec.ts",
-      "title": "chromium > REQ-10/LIFE-11/SPEC-10d/AUTH-10/AUTH-11: report PDFs enforce published and history boundaries",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "PDF-tjänsten tillämpar åtkomstgränser för publicerade versioner och historik."
+      "purpose": "PDF-tjänsten tillämpar åtkomstgränser för publicerade versioner och historik.",
+      "caseId": "SPEC-10d"
     }
   ]
 }
@@ -988,74 +797,75 @@ users get the Admin Center access-denied surface”.
 
 **Ytterligare underlag:**
 
+- Utveckling · användarflöde. Granskaren ser sidan för nekad åtkomst till
+  Admincenter.
+  [permissions.spec.ts](../../tests/integration/admin/permissions.spec.ts)
+  ”chromium > admin center permissions > AUTHZ-19: reviewer-only users get the
+  Admin Center access-denied surface”.
 - Utveckling · användarflöde. En användare utan tilldelning ser ansvarig
   kontaktperson utan att få tillgång till innehållet.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification
-  surface > AUTHZ-01/AUTH-10/AUTH-11: shows responsible contact without content
-  on desktop”.
+  ”chromium > forbidden requirement specification surface > AUTHZ-01: shows
+  responsible contact without content on desktop”.
 - Utveckling · användarflöde. Den publicerade versionen går att läsa utan
   åtgärder för att ändra dess status.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification
-  surface > AUTHZ-01/AUTH-10/AUTH-11: shows published requirement detail as
-  read-only without lifecycle controls”.
-- Utveckling · användarflöde. En användare utan global roll nekas tillträde till
-  Admincenter.
+  ”chromium > forbidden requirement specification surface > AUTHZ-20: shows
+  published requirement detail as read-only without lifecycle controls”.
+- Utveckling · användarflöde. En användare utan global roll nekas tillträde
+  till Admincenter.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification
-  surface > AUTHZ-01/AUTH-08/AUTH-10/AUTH-11: denies Admin Center to users
-  without global roles”.
-- Utveckling · användarflöde. Kravområdesägaren kan hantera sitt område och dess
-  medförfattare.
+  ”chromium > forbidden requirement specification surface > AUTH-08: denies
+  Admin Center to users without global roles”.
+- Utveckling · användarflöde. Kravområdesägaren kan hantera sitt område och
+  dess medförfattare.
   [02-requirement-area-owner.spec.ts](../../tests/integration/authorization/02-requirement-area-owner.spec.ts)
-  ”chromium > AUTHZ-02/AUTH-10/AUTH-11/ADMIN-13: requirement area owners can
-  manage their area and co-authors”.
+  ”chromium > AUTHZ-02: requirement area owners can manage their area and
+  co-authors”.
 - Utveckling · användarflöde. Medförfattaren kan skapa krav i det tilldelade
   området.
   [03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
-  ”chromium > AUTHZ-03/AUTH-10/AUTH-11: requirement area co-authors can create
-  requirements in assigned areas”.
+  ”chromium > AUTHZ-03: requirement area co-authors can create requirements in
+  assigned areas”.
 - Utveckling · användarflöde. Kravområdesmedförfattaren får inte delegera
   åtkomst till området.
   [03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
-  ”chromium > AUTHZ-03/AUTH-10/AUTH-11/ADMIN-13: requirement area co-authors
-  cannot delegate area access”.
+  ”chromium > AUTHZ-12: requirement area co-authors cannot delegate area
+  access”.
 - Utveckling · användarflöde. Den ansvarige kan ändra tilldelningen och
   fliktiteln följer åtkomsten.
   [04-specification-responsible.spec.ts](../../tests/integration/authorization/04-specification-responsible.spec.ts)
-  ”chromium > NAV-02/AUTHZ-04/AUTH-10/AUTH-11: specification responsible users
-  can manage assignments”.
+  ”chromium > AUTHZ-04: specification responsible users can manage
+  assignments”.
 - Utveckling · användarflöde. Medförfattaren kan ändra innehållet men saknar
   rätt att delegera åtkomst.
   [05-specification-coauthor.spec.ts](../../tests/integration/authorization/05-specification-coauthor.spec.ts)
-  ”chromium > AUTHZ-05/AUTH-10/AUTH-11: specification co-authors can edit
-  content but not delegate access”.
+  ”chromium > AUTHZ-05: specification co-authors can edit content but not
+  delegate access”.
 - Utveckling · användarflöde. Kravpaketsansvarig får ändra paketet. Arkivering
   nekas.
   [06-requirement-package-lead.spec.ts](../../tests/integration/authorization/06-requirement-package-lead.spec.ts)
-  ”chromium > AUTHZ-06/AUTH-10/AUTH-11: requirement package leads can update
-  packages but not archive them”.
+  ”chromium > AUTHZ-06: requirement package leads can update packages but not
+  archive them”.
 - Utveckling · användarflöde. Medförfattaren finns med i exporten och saknar
   rätt att administrera paketet.
   [07-requirement-package-coauthor.spec.ts](../../tests/integration/authorization/07-requirement-package-coauthor.spec.ts)
-  ”chromium > AUTHZ-07/AUTH-10/AUTH-11: requirement package co-authors are
-  exported but cannot manage packages”.
-- Utveckling · API-kontroll. Kontot med enbart Admin kan administrera men saknar
-  dataskyddshandläggarens och granskarens befogenheter.
+  ”chromium > AUTHZ-07: requirement package co-authors are exported but cannot
+  manage packages”.
+- Utveckling · API-kontroll. Kontot med enbart Admin kan administrera men
+  saknar dataskyddshandläggarens och granskarens befogenheter.
   [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin
-  powers without PrivacyOfficer or Reviewer powers”.
-- Utveckling · användarflöde. Granskaren kan läsa innehållet och saknar åtkomst
-  till privilegierade administrationsflikar.
+  ”chromium > AUTHZ-08: Admin keeps admin powers without PrivacyOfficer or
+  Reviewer powers”.
+- Utveckling · användarflöde. Granskaren kan läsa innehållet och saknar
+  åtkomst till privilegierade administrationsflikar.
   [09-reviewer.spec.ts](../../tests/integration/authorization/09-reviewer.spec.ts)
-  ”chromium > AUTHZ-09/AUTH-10/AUTH-11: Reviewers can read broadly without
-  privileged admin tabs”.
-- Produktionslik miljö · API-kontroll. PDF-tjänsten tillämpar åtkomstgränser för
-  publicerade versioner och historik.
+  ”chromium > AUTHZ-09: Reviewers can read broadly without privileged admin
+  tabs”.
+- Produktionslik miljö · API-kontroll. PDF-tjänsten tillämpar åtkomstgränser
+  för publicerade versioner och historik.
   [authorization-boundaries.spec.ts](../../tests/integration/00-report-pdf/authorization-boundaries.spec.ts)
-  ”chromium > REQ-10/LIFE-11/SPEC-10d/AUTH-10/AUTH-11: report PDFs enforce
-  published and history boundaries”.
+  ”chromium > SPEC-10d: report PDFs enforce published and history boundaries”.
 
 **Steg:**
 
@@ -1088,222 +898,223 @@ users get the Admin Center access-denied surface”.
 **Förutsättningar:** Använd testkontonas förberedda tilldelningar. Kontrollera
 kontot i varje session före rollbytet.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Granskaren ser sidan för nekad åtkomst
-till Admincenter.
-[permissions.spec.ts](../../tests/integration/admin/permissions.spec.ts)
-”chromium > admin center permissions > AUTHZ-09/AUTH-10/AUTH-11: reviewer-only
-users get the Admin Center access-denied surface”.
+**Kräver mänsklig observation:** Stäm av hela följden av prov av behörighet
+mot manualen och den aktuella behörighetsmatrisen. Läs resultatet för varje
+roll och tilldelning för sig.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/admin/permissions.spec.ts",
-    "title": "chromium > admin center permissions > AUTHZ-09/AUTH-10/AUTH-11: reviewer-only users get the Admin Center access-denied surface",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Granskaren ser sidan för nekad åtkomst till Admincenter."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Stäm av hela följden av prov av behörighet mot manualen och den aktuella behörighetsmatrisen. Läs resultatet för varje roll och tilldelning för sig."
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
     "Manual, fasdokument och spec-filer beskriver samma behörighetsrisker även när flera manuella påståenden täcks av en riktad Playwright-scenarios titel."
   ],
+  "gap": "Stäm av hela följden av prov av behörighet mot manualen och den aktuella behörighetsmatrisen. Läs resultatet för varje roll och tilldelning för sig.",
   "evidence": [
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
-      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > AUTHZ-00/AUTH-11: authorization fixture seed > AUTHZ-00/AUTH-11: seeded AUTHZ objects and identities are visible",
+      "spec": "tests/integration/admin/permissions.spec.ts",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Förberedda testpersoner och objekt för behörighetsproven finns i testmiljön."
+      "purpose": "Granskaren ser sidan för nekad åtkomst till Admincenter.",
+      "caseId": "AUTHZ-19"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification surface > AUTHZ-01/AUTH-10/AUTH-11: shows responsible contact without content on desktop",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "En användare utan tilldelning ser ansvarig kontaktperson utan att få tillgång till innehållet."
+      "purpose": "Förberedda testpersoner och objekt för behörighetsproven finns i testmiljön.",
+      "caseId": "AUTHZ-00"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification surface > AUTHZ-01/AUTH-10/AUTH-11: shows published requirement detail as read-only without lifecycle controls",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Den publicerade versionen går att läsa utan åtgärder för att ändra dess status."
+      "purpose": "En användare utan tilldelning ser ansvarig kontaktperson utan att få tillgång till innehållet.",
+      "caseId": "AUTHZ-01"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification surface > AUTHZ-01/AUTH-08/AUTH-10/AUTH-11: denies Admin Center to users without global roles",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "En användare utan global roll nekas tillträde till Admincenter."
+      "purpose": "Den publicerade versionen går att läsa utan åtgärder för att ändra dess status.",
+      "caseId": "AUTHZ-20"
+    },
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "En användare utan global roll nekas tillträde till Admincenter.",
+      "caseId": "AUTH-08"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/02-requirement-area-owner.spec.ts",
-      "title": "chromium > AUTHZ-02/AUTH-10/AUTH-11/ADMIN-13: requirement area owners can manage their area and co-authors",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Kravområdesägaren kan hantera sitt område och dess medförfattare."
+      "purpose": "Kravområdesägaren kan hantera sitt område och dess medförfattare.",
+      "caseId": "AUTHZ-02"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
-      "title": "chromium > AUTHZ-03/AUTH-10/AUTH-11: requirement area co-authors can create requirements in assigned areas",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Medförfattaren kan skapa krav i det tilldelade området."
+      "purpose": "Medförfattaren kan skapa krav i det tilldelade området.",
+      "caseId": "AUTHZ-03"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
-      "title": "chromium > AUTHZ-03/AUTH-10/AUTH-11/ADMIN-13: requirement area co-authors cannot delegate area access",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Kravområdesmedförfattaren får inte delegera åtkomst till området."
+      "purpose": "Kravområdesmedförfattaren får inte delegera åtkomst till området.",
+      "caseId": "AUTHZ-12"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/04-specification-responsible.spec.ts",
-      "title": "chromium > NAV-02/AUTHZ-04/AUTH-10/AUTH-11: specification responsible users can manage assignments",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Den ansvarige kan ändra tilldelningen och fliktiteln följer åtkomsten."
+      "purpose": "Den ansvarige kan ändra tilldelningen och fliktiteln följer åtkomsten.",
+      "caseId": "AUTHZ-04"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/05-specification-coauthor.spec.ts",
-      "title": "chromium > AUTHZ-05/AUTH-10/AUTH-11: specification co-authors can edit content but not delegate access",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Medförfattaren kan ändra innehållet men saknar rätt att delegera åtkomst."
+      "purpose": "Medförfattaren kan ändra innehållet men saknar rätt att delegera åtkomst.",
+      "caseId": "AUTHZ-05"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/06-requirement-package-lead.spec.ts",
-      "title": "chromium > AUTHZ-06/AUTH-10/AUTH-11: requirement package leads can update packages but not archive them",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Kravpaketsansvarig får ändra paketet. Arkivering nekas."
+      "purpose": "Kravpaketsansvarig får ändra paketet. Arkivering nekas.",
+      "caseId": "AUTHZ-06"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/07-requirement-package-coauthor.spec.ts",
-      "title": "chromium > AUTHZ-07/AUTH-10/AUTH-11: requirement package co-authors are exported but cannot manage packages",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Medförfattaren finns med i exporten och saknar rätt att administrera paketet."
+      "purpose": "Medförfattaren finns med i exporten och saknar rätt att administrera paketet.",
+      "caseId": "AUTHZ-07"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "title": "chromium > AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin powers without PrivacyOfficer or Reviewer powers",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "Kontot med enbart Admin kan administrera men saknar dataskyddshandläggarens och granskarens befogenheter."
+      "purpose": "Kontot med enbart Admin kan administrera men saknar dataskyddshandläggarens och granskarens befogenheter.",
+      "caseId": "AUTHZ-08"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "title": "chromium > AUTHZ-08/AUTH-11: Admin users with PrivacyOfficer can reach both Admin and privacy surfaces > AUTHZ-08/AUTH-11: Ada can use Admin tabs and PrivacyOfficer-only tabs",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Ada har tillgång till både administrationsflikar och dataskyddsflikar."
+      "purpose": "Ada har tillgång till både administrationsflikar och dataskyddsflikar.",
+      "caseId": "AUTHZ-13"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "title": "chromium > AUTHZ-08/AUTH-06/AUTH-11: Admin Center tab permissions for Admin-only users > AUTHZ-08/AUTH-06/AUTH-11: shows Admin tabs while PrivacyOfficer-only tabs stay hidden",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Administrationsflikarna visas för kontot med enbart Admin. Dataskyddsflikarna är dolda."
+      "purpose": "Administrationsflikarna visas för kontot med enbart Admin. Dataskyddsflikarna är dolda.",
+      "caseId": "AUTH-06"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/09-reviewer.spec.ts",
-      "title": "chromium > AUTHZ-09/AUTH-10/AUTH-11: Reviewers can read broadly without privileged admin tabs",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Granskaren kan läsa innehållet och saknar åtkomst till privilegierade administrationsflikar."
+      "purpose": "Granskaren kan läsa innehållet och saknar åtkomst till privilegierade administrationsflikar.",
+      "caseId": "AUTHZ-09"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-      "title": "chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can use privacy and access review without action log",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "Dataskyddshandläggaren når dataskydd och åtkomstöversyn. Åtgärdsloggen är skyddad."
+      "purpose": "Dataskyddshandläggaren når dataskydd och åtkomstöversyn. Åtgärdsloggen är skyddad.",
+      "caseId": "AUTHZ-10"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-      "title": "chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can run the cross-user privacy flow > AUTHZ-10/AUTH-07/AUTH-11: previews and exports another person from Admin Center privacy",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Dataskyddshandläggaren kan förhandsgranska och exportera en annan persons uppgifter."
+      "purpose": "Dataskyddshandläggaren kan förhandsgranska och exportera en annan persons uppgifter.",
+      "caseId": "AUTHZ-14"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-      "title": "chromium > AUTHZ-10/AUTH-07/AUTH-11: Admin Center tab permissions for PrivacyOfficer users > AUTHZ-10/AUTH-07/AUTH-11: shows privacy tabs while Admin-only tabs stay hidden",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Dataskyddsflikarna visas för handläggaren. Flikar som kräver Admin är dolda."
+      "purpose": "Dataskyddsflikarna visas för handläggaren. Flikar som kräver Admin är dolda.",
+      "caseId": "AUTH-07"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "prodlike",
       "spec": "tests/integration/00-report-pdf/authorization-boundaries.spec.ts",
-      "title": "chromium > REQ-10/LIFE-11/SPEC-10d/AUTH-10/AUTH-11: report PDFs enforce published and history boundaries",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "PDF-tjänsten tillämpar åtkomstgränser för publicerade versioner och historik."
+      "purpose": "PDF-tjänsten tillämpar åtkomstgränser för publicerade versioner och historik.",
+      "caseId": "SPEC-10d"
     }
   ]
 }
@@ -1313,108 +1124,105 @@ users get the Admin Center access-denied surface”.
 
 **Ytterligare underlag:**
 
+- Utveckling · användarflöde. Granskaren ser sidan för nekad åtkomst till
+  Admincenter.
+  [permissions.spec.ts](../../tests/integration/admin/permissions.spec.ts)
+  ”chromium > admin center permissions > AUTHZ-19: reviewer-only users get the
+  Admin Center access-denied surface”.
 - Utveckling · användarflöde. Förberedda testpersoner och objekt för
   behörighetsproven finns i testmiljön.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > AUTHZ-00/AUTH-11: authorization fixture seed > AUTHZ-00/AUTH-11:
-  seeded AUTHZ objects and identities are visible”.
+  ”chromium > authorization fixture seed > AUTHZ-00: seeded AUTHZ objects and
+  identities are visible”.
 - Utveckling · användarflöde. En användare utan tilldelning ser ansvarig
   kontaktperson utan att få tillgång till innehållet.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification
-  surface > AUTHZ-01/AUTH-10/AUTH-11: shows responsible contact without content
-  on desktop”.
+  ”chromium > forbidden requirement specification surface > AUTHZ-01: shows
+  responsible contact without content on desktop”.
 - Utveckling · användarflöde. Den publicerade versionen går att läsa utan
   åtgärder för att ändra dess status.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification
-  surface > AUTHZ-01/AUTH-10/AUTH-11: shows published requirement detail as
-  read-only without lifecycle controls”.
-- Utveckling · användarflöde. En användare utan global roll nekas tillträde till
-  Admincenter.
+  ”chromium > forbidden requirement specification surface > AUTHZ-20: shows
+  published requirement detail as read-only without lifecycle controls”.
+- Utveckling · användarflöde. En användare utan global roll nekas tillträde
+  till Admincenter.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification
-  surface > AUTHZ-01/AUTH-08/AUTH-10/AUTH-11: denies Admin Center to users
-  without global roles”.
-- Utveckling · användarflöde. Kravområdesägaren kan hantera sitt område och dess
-  medförfattare.
+  ”chromium > forbidden requirement specification surface > AUTH-08: denies
+  Admin Center to users without global roles”.
+- Utveckling · användarflöde. Kravområdesägaren kan hantera sitt område och
+  dess medförfattare.
   [02-requirement-area-owner.spec.ts](../../tests/integration/authorization/02-requirement-area-owner.spec.ts)
-  ”chromium > AUTHZ-02/AUTH-10/AUTH-11/ADMIN-13: requirement area owners can
-  manage their area and co-authors”.
+  ”chromium > AUTHZ-02: requirement area owners can manage their area and
+  co-authors”.
 - Utveckling · användarflöde. Medförfattaren kan skapa krav i det tilldelade
   området.
   [03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
-  ”chromium > AUTHZ-03/AUTH-10/AUTH-11: requirement area co-authors can create
-  requirements in assigned areas”.
+  ”chromium > AUTHZ-03: requirement area co-authors can create requirements in
+  assigned areas”.
 - Utveckling · användarflöde. Kravområdesmedförfattaren får inte delegera
   åtkomst till området.
   [03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
-  ”chromium > AUTHZ-03/AUTH-10/AUTH-11/ADMIN-13: requirement area co-authors
-  cannot delegate area access”.
+  ”chromium > AUTHZ-12: requirement area co-authors cannot delegate area
+  access”.
 - Utveckling · användarflöde. Den ansvarige kan ändra tilldelningen och
   fliktiteln följer åtkomsten.
   [04-specification-responsible.spec.ts](../../tests/integration/authorization/04-specification-responsible.spec.ts)
-  ”chromium > NAV-02/AUTHZ-04/AUTH-10/AUTH-11: specification responsible users
-  can manage assignments”.
+  ”chromium > AUTHZ-04: specification responsible users can manage
+  assignments”.
 - Utveckling · användarflöde. Medförfattaren kan ändra innehållet men saknar
   rätt att delegera åtkomst.
   [05-specification-coauthor.spec.ts](../../tests/integration/authorization/05-specification-coauthor.spec.ts)
-  ”chromium > AUTHZ-05/AUTH-10/AUTH-11: specification co-authors can edit
-  content but not delegate access”.
+  ”chromium > AUTHZ-05: specification co-authors can edit content but not
+  delegate access”.
 - Utveckling · användarflöde. Kravpaketsansvarig får ändra paketet. Arkivering
   nekas.
   [06-requirement-package-lead.spec.ts](../../tests/integration/authorization/06-requirement-package-lead.spec.ts)
-  ”chromium > AUTHZ-06/AUTH-10/AUTH-11: requirement package leads can update
-  packages but not archive them”.
+  ”chromium > AUTHZ-06: requirement package leads can update packages but not
+  archive them”.
 - Utveckling · användarflöde. Medförfattaren finns med i exporten och saknar
   rätt att administrera paketet.
   [07-requirement-package-coauthor.spec.ts](../../tests/integration/authorization/07-requirement-package-coauthor.spec.ts)
-  ”chromium > AUTHZ-07/AUTH-10/AUTH-11: requirement package co-authors are
-  exported but cannot manage packages”.
-- Utveckling · API-kontroll. Kontot med enbart Admin kan administrera men saknar
-  dataskyddshandläggarens och granskarens befogenheter.
+  ”chromium > AUTHZ-07: requirement package co-authors are exported but cannot
+  manage packages”.
+- Utveckling · API-kontroll. Kontot med enbart Admin kan administrera men
+  saknar dataskyddshandläggarens och granskarens befogenheter.
   [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin
-  powers without PrivacyOfficer or Reviewer powers”.
+  ”chromium > AUTHZ-08: Admin keeps admin powers without PrivacyOfficer or
+  Reviewer powers”.
 - Utveckling · användarflöde. Ada har tillgång till både administrationsflikar
   och dataskyddsflikar.
   [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > AUTHZ-08/AUTH-11: Admin users with PrivacyOfficer can reach both
-  Admin and privacy surfaces > AUTHZ-08/AUTH-11: Ada can use Admin tabs and
-  PrivacyOfficer-only tabs”.
+  ”chromium > Admin users with PrivacyOfficer can reach both Admin and privacy
+  surfaces > AUTHZ-13: Ada can use Admin tabs and PrivacyOfficer-only tabs”.
 - Utveckling · användarflöde. Administrationsflikarna visas för kontot med
   enbart Admin. Dataskyddsflikarna är dolda.
   [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > AUTHZ-08/AUTH-06/AUTH-11: Admin Center tab permissions for
-  Admin-only users > AUTHZ-08/AUTH-06/AUTH-11: shows Admin tabs while
-  PrivacyOfficer-only tabs stay hidden”.
-- Utveckling · användarflöde. Granskaren kan läsa innehållet och saknar åtkomst
-  till privilegierade administrationsflikar.
+  ”chromium > Admin Center tab permissions for Admin-only users > AUTH-06:
+  shows Admin tabs while PrivacyOfficer-only tabs stay hidden”.
+- Utveckling · användarflöde. Granskaren kan läsa innehållet och saknar
+  åtkomst till privilegierade administrationsflikar.
   [09-reviewer.spec.ts](../../tests/integration/authorization/09-reviewer.spec.ts)
-  ”chromium > AUTHZ-09/AUTH-10/AUTH-11: Reviewers can read broadly without
-  privileged admin tabs”.
+  ”chromium > AUTHZ-09: Reviewers can read broadly without privileged admin
+  tabs”.
 - Utveckling · API-kontroll. Dataskyddshandläggaren når dataskydd och
   åtkomstöversyn. Åtgärdsloggen är skyddad.
   [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-  ”chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can use privacy and
-  access review without action log”.
+  ”chromium > AUTHZ-10: PrivacyOfficer users can use privacy and access review
+  without action log”.
 - Utveckling · användarflöde. Dataskyddshandläggaren kan förhandsgranska och
   exportera en annan persons uppgifter.
   [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-  ”chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can run the
-  cross-user privacy flow > AUTHZ-10/AUTH-07/AUTH-11: previews and exports
-  another person from Admin Center privacy”.
-- Utveckling · användarflöde. Dataskyddsflikarna visas för handläggaren. Flikar
-  som kräver Admin är dolda.
+  ”chromium > PrivacyOfficer users can run the cross-user privacy flow >
+  AUTHZ-14: previews and exports another person from Admin Center privacy”.
+- Utveckling · användarflöde. Dataskyddsflikarna visas för handläggaren.
+  Flikar som kräver Admin är dolda.
   [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-  ”chromium > AUTHZ-10/AUTH-07/AUTH-11: Admin Center tab permissions for
-  PrivacyOfficer users > AUTHZ-10/AUTH-07/AUTH-11: shows privacy tabs while
-  Admin-only tabs stay hidden”.
-- Produktionslik miljö · API-kontroll. PDF-tjänsten tillämpar åtkomstgränser för
-  publicerade versioner och historik.
+  ”chromium > Admin Center tab permissions for PrivacyOfficer users > AUTH-07:
+  shows privacy tabs while Admin-only tabs stay hidden”.
+- Produktionslik miljö · API-kontroll. PDF-tjänsten tillämpar åtkomstgränser
+  för publicerade versioner och historik.
   [authorization-boundaries.spec.ts](../../tests/integration/00-report-pdf/authorization-boundaries.spec.ts)
-  ”chromium > REQ-10/LIFE-11/SPEC-10d/AUTH-10/AUTH-11: report PDFs enforce
-  published and history boundaries”.
+  ”chromium > SPEC-10d: report PDFs enforce published and history boundaries”.
 
 **Steg:**
 
@@ -1441,27 +1249,17 @@ users get the Admin Center access-denied surface”.
 **Förutsättningar:** Använd testkontonas förberedda tilldelningar. Kontrollera
 kontot i varje session före rollbytet.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Produktionslik miljö · API-kontroll. Tjänsten avvisar ändringen när begäran
-saknar rätt avsändaruppgifter.
-[security.spec.ts](../../tests/integration/authentication/security.spec.ts)
-”chromium > signed-in auth boundary > AUTH-12: mutating REST requests without
-X-Requested-With are rejected”.
+**Kräver mänsklig observation:** Kontrollera utfallet efter både nekad och
+tillåten ändring i den förberedda testmiljön och läs det sparade värdet på
+nytt.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "prodlike",
-    "spec": "tests/integration/authentication/security.spec.ts",
-    "title": "chromium > signed-in auth boundary > AUTH-12: mutating REST requests without X-Requested-With are rejected",
-    "kind": "api",
-    "coverage": "partial",
-    "purpose": "Tjänsten avvisar ändringen när begäran saknar rätt avsändaruppgifter."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Kontrollera utfallet efter både nekad och tillåten ändring i den förberedda testmiljön och läs det sparade värdet på nytt."
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
@@ -1473,10 +1271,20 @@ X-Requested-With are rejected”.
       "suite": "integration",
       "environment": "prodlike",
       "spec": "tests/integration/authentication/security.spec.ts",
-      "title": "chromium > signed-in auth boundary > AUTH-12: cross-origin mutating REST requests are rejected",
+      "title": "chromium > signed-in auth boundary > AUTH-12: mutating REST requests without X-Requested-With are rejected",
       "kind": "api",
       "coverage": "partial",
       "purpose": "Tjänsten avvisar ändringen när begäran saknar rätt avsändaruppgifter."
+    },
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "prodlike",
+      "spec": "tests/integration/authentication/security.spec.ts",
+      "kind": "api",
+      "coverage": "partial",
+      "purpose": "Tjänsten avvisar ändringen när begäran saknar rätt avsändaruppgifter.",
+      "caseId": "AUTH-24"
     }
   ]
 }
@@ -1489,7 +1297,12 @@ X-Requested-With are rejected”.
 - Produktionslik miljö · API-kontroll. Tjänsten avvisar ändringen när begäran
   saknar rätt avsändaruppgifter.
   [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
-  ”chromium > signed-in auth boundary > AUTH-12: cross-origin mutating REST
+  ”chromium > signed-in auth boundary > AUTH-12: mutating REST requests
+  without X-Requested-With are rejected”.
+- Produktionslik miljö · API-kontroll. Tjänsten avvisar ändringen när begäran
+  saknar rätt avsändaruppgifter.
+  [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
+  ”chromium > signed-in auth boundary > AUTH-24: cross-origin mutating REST
   requests are rejected”.
 
 **Steg:**
@@ -1522,11 +1335,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Förberedda testpersoner och objekt för
+Utveckling · användarflöde. Förberedda testpersoner och objekt för
 behörighetsproven finns i testmiljön.
 [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-”chromium > AUTHZ-00/AUTH-11: authorization fixture seed > AUTHZ-00/AUTH-11:
-seeded AUTHZ objects and identities are visible”.
+”chromium > authorization fixture seed > AUTHZ-00: seeded AUTHZ objects and
+identities are visible”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1537,10 +1350,10 @@ seeded AUTHZ objects and identities are visible”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-    "title": "chromium > AUTHZ-00/AUTH-11: authorization fixture seed > AUTHZ-00/AUTH-11: seeded AUTHZ objects and identities are visible",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Förberedda testpersoner och objekt för behörighetsproven finns i testmiljön."
+    "purpose": "Förberedda testpersoner och objekt för behörighetsproven finns i testmiljön.",
+    "caseId": "AUTHZ-00"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
@@ -1579,10 +1392,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Versionsvalet skyddar den opublicerade
-versionen under utkast och granskning.
+Utveckling · användarflöde. En användare utan tilldelning ser ansvarig
+kontaktperson utan att få tillgång till innehållet.
 [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-”chromium > NAV-02/AUTHZ-01: version controls enforce access during draft”.
+”chromium > forbidden requirement specification surface > AUTHZ-01: shows
+responsible contact without content on desktop”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1593,10 +1407,10 @@ versionen under utkast och granskning.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-    "title": "chromium > NAV-02/AUTHZ-01: version controls enforce access during draft",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Versionsvalet skyddar den opublicerade versionen under utkast och granskning."
+    "purpose": "En användare utan tilldelning ser ansvarig kontaktperson utan att få tillgång till innehållet.",
+    "caseId": "AUTHZ-01"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
@@ -1608,70 +1422,60 @@ versionen under utkast och granskning.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > NAV-02/AUTHZ-01: version controls enforce access during review",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Versionsvalet skyddar den opublicerade versionen under utkast och granskning."
+      "purpose": "Versionsvalet skyddar den opublicerade versionen under utkast och granskning.",
+      "caseId": "NAV-03"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > NAV-02/AUTHZ-01: version controls follow the published successor and draft deletion",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Versionsval och fliktitel följer den publicerade efterföljaren och ändras när ett utkast tas bort."
+      "purpose": "Versionsvalet skyddar den opublicerade versionen under utkast och granskning.",
+      "caseId": "NAV-04"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification surface > AUTHZ-01/AUTH-10/AUTH-11: shows responsible contact without content on desktop",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "En användare utan tilldelning ser ansvarig kontaktperson utan att få tillgång till innehållet."
+      "purpose": "Versionsval och fliktitel följer den publicerade efterföljaren och ändras när ett utkast tas bort.",
+      "caseId": "NAV-05"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification surface > AUTHZ-01/AUTH-10/AUTH-11: shows published requirement detail as read-only without lifecycle controls",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Den publicerade versionen går att läsa utan åtgärder för att ändra dess status."
+      "purpose": "Den publicerade versionen går att läsa utan åtgärder för att ändra dess status.",
+      "caseId": "AUTHZ-20"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification surface > AUTHZ-01/AUTH-08/AUTH-10/AUTH-11: denies Admin Center to users without global roles",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "En användare utan global roll nekas tillträde till Admincenter."
+      "purpose": "En användare utan global roll nekas tillträde till Admincenter.",
+      "caseId": "AUTH-08"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > Browser title access in sv > NAV-02/AUTHZ-01: unavailable records have generic tab titles",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Otillgängliga poster ger en allmän fliktitel som skyddar postens identitet."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "title": "chromium > Browser title access in en > NAV-02/AUTHZ-01: unavailable records have generic tab titles",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Otillgängliga poster ger en allmän fliktitel som skyddar postens identitet."
+      "purpose": "Otillgängliga poster ger en allmän fliktitel som skyddar postens identitet. Testet provar fliktitlar på svenska och engelska.",
+      "caseId": "NAV-06"
     }
   ]
 }
@@ -1684,40 +1488,31 @@ versionen under utkast och granskning.
 - Utveckling · användarflöde. Versionsvalet skyddar den opublicerade versionen
   under utkast och granskning.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > NAV-02/AUTHZ-01: version controls enforce access during review”.
+  ”chromium > NAV-03: version controls enforce access during draft”.
+- Utveckling · användarflöde. Versionsvalet skyddar den opublicerade versionen
+  under utkast och granskning.
+  [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
+  ”chromium > NAV-04: version controls enforce access during review”.
 - Utveckling · användarflöde. Versionsval och fliktitel följer den publicerade
   efterföljaren och ändras när ett utkast tas bort.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > NAV-02/AUTHZ-01: version controls follow the published successor
-  and draft deletion”.
-- Utveckling · användarflöde. En användare utan tilldelning ser ansvarig
-  kontaktperson utan att få tillgång till innehållet.
-  [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification
-  surface > AUTHZ-01/AUTH-10/AUTH-11: shows responsible contact without content
-  on desktop”.
+  ”chromium > NAV-05: version controls follow the published successor and
+  draft deletion”.
 - Utveckling · användarflöde. Den publicerade versionen går att läsa utan
   åtgärder för att ändra dess status.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification
-  surface > AUTHZ-01/AUTH-10/AUTH-11: shows published requirement detail as
-  read-only without lifecycle controls”.
-- Utveckling · användarflöde. En användare utan global roll nekas tillträde till
-  Admincenter.
+  ”chromium > forbidden requirement specification surface > AUTHZ-20: shows
+  published requirement detail as read-only without lifecycle controls”.
+- Utveckling · användarflöde. En användare utan global roll nekas tillträde
+  till Admincenter.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification
-  surface > AUTHZ-01/AUTH-08/AUTH-10/AUTH-11: denies Admin Center to users
-  without global roles”.
+  ”chromium > forbidden requirement specification surface > AUTH-08: denies
+  Admin Center to users without global roles”.
 - Utveckling · användarflöde. Otillgängliga poster ger en allmän fliktitel som
-  skyddar postens identitet.
+  skyddar postens identitet. Testet provar fliktitlar på svenska och engelska.
   [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > Browser title access in sv > NAV-02/AUTHZ-01: unavailable records
-  have generic tab titles”.
-- Utveckling · användarflöde. Otillgängliga poster ger en allmän fliktitel som
-  skyddar postens identitet.
-  [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > Browser title access in en > NAV-02/AUTHZ-01: unavailable records
-  have generic tab titles”.
+  ”chromium > NAV-06: unavailable records have generic tab titles in both
+  languages”.
 
 **Steg:**
 
@@ -1782,11 +1577,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Kravområdesägaren kan hantera sitt område
-och dess medförfattare.
+Utveckling · användarflöde. Kravområdesägaren kan hantera sitt område och dess
+medförfattare.
 [02-requirement-area-owner.spec.ts](../../tests/integration/authorization/02-requirement-area-owner.spec.ts)
-”chromium > AUTHZ-02/AUTH-10/AUTH-11/ADMIN-13: requirement area owners can
-manage their area and co-authors”.
+”chromium > AUTHZ-02: requirement area owners can manage their area and
+co-authors”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1797,10 +1592,10 @@ manage their area and co-authors”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/authorization/02-requirement-area-owner.spec.ts",
-    "title": "chromium > AUTHZ-02/AUTH-10/AUTH-11/ADMIN-13: requirement area owners can manage their area and co-authors",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Kravområdesägaren kan hantera sitt område och dess medförfattare."
+    "purpose": "Kravområdesägaren kan hantera sitt område och dess medförfattare.",
+    "caseId": "AUTHZ-02"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
@@ -1849,11 +1644,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Medförfattaren kan skapa krav i det
-tilldelade området.
+Utveckling · användarflöde. Medförfattaren kan skapa krav i det tilldelade
+området.
 [03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
-”chromium > AUTHZ-03/AUTH-10/AUTH-11: requirement area co-authors can create
-requirements in assigned areas”.
+”chromium > AUTHZ-03: requirement area co-authors can create requirements in
+assigned areas”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1864,10 +1659,10 @@ requirements in assigned areas”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
-    "title": "chromium > AUTHZ-03/AUTH-10/AUTH-11: requirement area co-authors can create requirements in assigned areas",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Medförfattaren kan skapa krav i det tilldelade området."
+    "purpose": "Medförfattaren kan skapa krav i det tilldelade området.",
+    "caseId": "AUTHZ-03"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
@@ -1879,10 +1674,10 @@ requirements in assigned areas”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
-      "title": "chromium > AUTHZ-03/AUTH-10/AUTH-11/ADMIN-13: requirement area co-authors cannot delegate area access",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Kravområdesmedförfattaren får inte delegera åtkomst till området."
+      "purpose": "Kravområdesmedförfattaren får inte delegera åtkomst till området.",
+      "caseId": "AUTHZ-12"
     }
   ]
 }
@@ -1895,8 +1690,8 @@ requirements in assigned areas”.
 - Utveckling · användarflöde. Kravområdesmedförfattaren får inte delegera
   åtkomst till området.
   [03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
-  ”chromium > AUTHZ-03/AUTH-10/AUTH-11/ADMIN-13: requirement area co-authors
-  cannot delegate area access”.
+  ”chromium > AUTHZ-12: requirement area co-authors cannot delegate area
+  access”.
 
 **Steg:**
 
@@ -1931,11 +1726,10 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Den ansvarige kan ändra tilldelningen och
+Utveckling · användarflöde. Den ansvarige kan ändra tilldelningen och
 fliktiteln följer åtkomsten.
 [04-specification-responsible.spec.ts](../../tests/integration/authorization/04-specification-responsible.spec.ts)
-”chromium > NAV-02/AUTHZ-04/AUTH-10/AUTH-11: specification responsible users
-can manage assignments”.
+”chromium > AUTHZ-04: specification responsible users can manage assignments”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1946,10 +1740,10 @@ can manage assignments”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/authorization/04-specification-responsible.spec.ts",
-    "title": "chromium > NAV-02/AUTHZ-04/AUTH-10/AUTH-11: specification responsible users can manage assignments",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Den ansvarige kan ändra tilldelningen och fliktiteln följer åtkomsten."
+    "purpose": "Den ansvarige kan ändra tilldelningen och fliktiteln följer åtkomsten.",
+    "caseId": "AUTHZ-04"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
@@ -1961,50 +1755,50 @@ can manage assignments”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: specificationCoauthor cannot register the first agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas."
+      "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas.",
+      "caseId": "AUTHZ-15"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: reviewer cannot register the first agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas."
+      "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas.",
+      "caseId": "AUTHZ-16"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: adminOnly cannot register the first agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas."
+      "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas.",
+      "caseId": "AUTHZ-17"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: noRoles cannot register the first agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas."
+      "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas.",
+      "caseId": "AUTHZ-18"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: co-authors prepare whole agreements and cancel pending cases while the assigned responsible person confirms",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Den tilldelade ansvarige kan bekräfta det förberedda avtalet."
+      "purpose": "Den tilldelade ansvarige kan bekräfta det förberedda avtalet.",
+      "caseId": "SPEC-24"
     }
   ]
 }
@@ -2017,28 +1811,25 @@ can manage assignments”.
 - Utveckling · användarflöde. Beslutet om ett första avtal är förbehållet den
   tilldelade ansvarige. Den andra testpersonen nekas.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: specificationCoauthor cannot register
-  the first agreement”.
-- Utveckling · användarflöde. Beslutet om ett första avtal är förbehållet den
-  tilldelade ansvarige. Den andra testpersonen nekas.
-  [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: reviewer cannot register the first
+  ”chromium > AUTHZ-15: specificationCoauthor cannot register the first
   agreement”.
 - Utveckling · användarflöde. Beslutet om ett första avtal är förbehållet den
   tilldelade ansvarige. Den andra testpersonen nekas.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: adminOnly cannot register the first
-  agreement”.
+  ”chromium > AUTHZ-16: reviewer cannot register the first agreement”.
 - Utveckling · användarflöde. Beslutet om ett första avtal är förbehållet den
   tilldelade ansvarige. Den andra testpersonen nekas.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: noRoles cannot register the first
-  agreement”.
+  ”chromium > AUTHZ-17: adminOnly cannot register the first agreement”.
+- Utveckling · användarflöde. Beslutet om ett första avtal är förbehållet den
+  tilldelade ansvarige. Den andra testpersonen nekas.
+  [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
+  ”chromium > AUTHZ-18: noRoles cannot register the first agreement”.
 - Utveckling · användarflöde. Den tilldelade ansvarige kan bekräfta det
   förberedda avtalet.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: co-authors prepare whole agreements and
-  cancel pending cases while the assigned responsible person confirms”.
+  ”chromium > SPEC-24: co-authors prepare whole agreements and cancel pending
+  cases while the assigned responsible person confirms”.
 
 **Steg:**
 
@@ -2079,11 +1870,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Medförfattaren kan ändra innehållet men
-saknar rätt att delegera åtkomst.
+Utveckling · användarflöde. Medförfattaren kan ändra innehållet men saknar
+rätt att delegera åtkomst.
 [05-specification-coauthor.spec.ts](../../tests/integration/authorization/05-specification-coauthor.spec.ts)
-”chromium > AUTHZ-05/AUTH-10/AUTH-11: specification co-authors can edit
-content but not delegate access”.
+”chromium > AUTHZ-05: specification co-authors can edit content but not
+delegate access”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -2094,10 +1885,10 @@ content but not delegate access”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/authorization/05-specification-coauthor.spec.ts",
-    "title": "chromium > AUTHZ-05/AUTH-10/AUTH-11: specification co-authors can edit content but not delegate access",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Medförfattaren kan ändra innehållet men saknar rätt att delegera åtkomst."
+    "purpose": "Medförfattaren kan ändra innehållet men saknar rätt att delegera åtkomst.",
+    "caseId": "AUTHZ-05"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
@@ -2109,50 +1900,50 @@ content but not delegate access”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: specificationCoauthor cannot register the first agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Testpersonen kan inte registrera det första avtalet."
+      "purpose": "Testpersonen kan inte registrera det första avtalet.",
+      "caseId": "AUTHZ-15"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: reviewer cannot register the first agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Testpersonen kan inte registrera det första avtalet."
+      "purpose": "Testpersonen kan inte registrera det första avtalet.",
+      "caseId": "AUTHZ-16"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: adminOnly cannot register the first agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Testpersonen kan inte registrera det första avtalet."
+      "purpose": "Testpersonen kan inte registrera det första avtalet.",
+      "caseId": "AUTHZ-17"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: noRoles cannot register the first agreement",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Testpersonen kan inte registrera det första avtalet."
+      "purpose": "Testpersonen kan inte registrera det första avtalet.",
+      "caseId": "AUTHZ-18"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
-      "title": "chromium > AUTHZ-04/AUTHZ-05/SPEC-24: co-authors prepare whole agreements and cancel pending cases while the assigned responsible person confirms",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Medförfattaren kan förbereda hela avtalet och avbryta ett väntande ärende."
+      "purpose": "Medförfattaren kan förbereda hela avtalet och avbryta ett väntande ärende.",
+      "caseId": "SPEC-24"
     }
   ]
 }
@@ -2165,28 +1956,25 @@ content but not delegate access”.
 - Utveckling · användarflöde. Testpersonen kan inte registrera det första
   avtalet.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: specificationCoauthor cannot register
-  the first agreement”.
-- Utveckling · användarflöde. Testpersonen kan inte registrera det första
-  avtalet.
-  [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: reviewer cannot register the first
+  ”chromium > AUTHZ-15: specificationCoauthor cannot register the first
   agreement”.
 - Utveckling · användarflöde. Testpersonen kan inte registrera det första
   avtalet.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: adminOnly cannot register the first
-  agreement”.
+  ”chromium > AUTHZ-16: reviewer cannot register the first agreement”.
 - Utveckling · användarflöde. Testpersonen kan inte registrera det första
   avtalet.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: noRoles cannot register the first
-  agreement”.
+  ”chromium > AUTHZ-17: adminOnly cannot register the first agreement”.
+- Utveckling · användarflöde. Testpersonen kan inte registrera det första
+  avtalet.
+  [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
+  ”chromium > AUTHZ-18: noRoles cannot register the first agreement”.
 - Utveckling · användarflöde. Medförfattaren kan förbereda hela avtalet och
   avbryta ett väntande ärende.
   [12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
-  ”chromium > AUTHZ-04/AUTHZ-05/SPEC-24: co-authors prepare whole agreements and
-  cancel pending cases while the assigned responsible person confirms”.
+  ”chromium > SPEC-24: co-authors prepare whole agreements and cancel pending
+  cases while the assigned responsible person confirms”.
 
 **Steg:**
 
@@ -2217,11 +2005,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Kravpaketsansvarig får ändra paketet.
-Arkivering nekas.
+Utveckling · användarflöde. Kravpaketsansvarig får ändra paketet. Arkivering
+nekas.
 [06-requirement-package-lead.spec.ts](../../tests/integration/authorization/06-requirement-package-lead.spec.ts)
-”chromium > AUTHZ-06/AUTH-10/AUTH-11: requirement package leads can update
-packages but not archive them”.
+”chromium > AUTHZ-06: requirement package leads can update packages but not
+archive them”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -2232,10 +2020,10 @@ packages but not archive them”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/authorization/06-requirement-package-lead.spec.ts",
-    "title": "chromium > AUTHZ-06/AUTH-10/AUTH-11: requirement package leads can update packages but not archive them",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Kravpaketsansvarig får ändra paketet. Arkivering nekas."
+    "purpose": "Kravpaketsansvarig får ändra paketet. Arkivering nekas.",
+    "caseId": "AUTHZ-06"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
@@ -2283,11 +2071,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Medförfattaren finns med i exporten och
-saknar rätt att administrera paketet.
+Utveckling · användarflöde. Medförfattaren finns med i exporten och saknar
+rätt att administrera paketet.
 [07-requirement-package-coauthor.spec.ts](../../tests/integration/authorization/07-requirement-package-coauthor.spec.ts)
-”chromium > AUTHZ-07/AUTH-10/AUTH-11: requirement package co-authors are
-exported but cannot manage packages”.
+”chromium > AUTHZ-07: requirement package co-authors are exported but cannot
+manage packages”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -2298,10 +2086,10 @@ exported but cannot manage packages”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/authorization/07-requirement-package-coauthor.spec.ts",
-    "title": "chromium > AUTHZ-07/AUTH-10/AUTH-11: requirement package co-authors are exported but cannot manage packages",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Medförfattaren finns med i exporten och saknar rätt att administrera paketet."
+    "purpose": "Medförfattaren finns med i exporten och saknar rätt att administrera paketet.",
+    "caseId": "AUTHZ-07"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
@@ -2341,32 +2129,21 @@ rollen saknas.
 **Förutsättningar:** Använd testkontonas förberedda tilldelningar. Kontrollera
 kontot i varje session före rollbytet.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Ada har tillgång till både
-administrationsflikar och dataskyddsflikar.
-[08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-”chromium > AUTHZ-08/AUTH-11: Admin users with PrivacyOfficer can reach both
-Admin and privacy surfaces > AUTHZ-08/AUTH-11: Ada can use Admin tabs and
-PrivacyOfficer-only tabs”.
+**Kräver mänsklig observation:** Kontrollera vad administratören kan göra i
+Admincenter och vilka dataskydds- och granskningsåtgärder som är spärrade för
+samma konto.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/authorization/08-admin.spec.ts",
-    "title": "chromium > AUTHZ-08/AUTH-11: Admin users with PrivacyOfficer can reach both Admin and privacy surfaces > AUTHZ-08/AUTH-11: Ada can use Admin tabs and PrivacyOfficer-only tabs",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Ada har tillgång till både administrationsflikar och dataskyddsflikar."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Kontrollera vad administratören kan göra i Admincenter och vilka dataskydds- och granskningsåtgärder som är spärrade för samma konto."
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
-    "Ada har både Admin och dataskydd. Only har Admin men nekas dataskydd. Only kan läsa underresurser efter att föräldern har slagits upp, men fel föräldrakombination ger 403 även för `Admin`."
+    "Kontot kan läsa åtgärdslogg och kravunderlag, men rollen Admin ger varken behörighet för dataskyddsåtgärder eller granskarbeslut. Underresursen kan läsas med rätt förälder. Fel föräldrakombination ger 403."
   ],
   "evidence": [
     {
@@ -2374,20 +2151,10 @@ PrivacyOfficer-only tabs”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "title": "chromium > AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin powers without PrivacyOfficer or Reviewer powers",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "Kontot med enbart Admin kan administrera men saknar dataskyddshandläggarens och granskarens befogenheter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "title": "chromium > AUTHZ-08/AUTH-06/AUTH-11: Admin Center tab permissions for Admin-only users > AUTHZ-08/AUTH-06/AUTH-11: shows Admin tabs while PrivacyOfficer-only tabs stay hidden",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Administrationsflikarna visas för kontot med enbart Admin. Dataskyddsflikarna är dolda."
+      "purpose": "Kontot med enbart Admin kan administrera men saknar dataskyddshandläggarens och granskarens befogenheter.",
+      "caseId": "AUTHZ-08"
     }
   ]
 }
@@ -2397,33 +2164,29 @@ PrivacyOfficer-only tabs”.
 
 **Ytterligare underlag:**
 
-- Utveckling · API-kontroll. Kontot med enbart Admin kan administrera men saknar
-  dataskyddshandläggarens och granskarens befogenheter.
+- Utveckling · API-kontroll. Kontot med enbart Admin kan administrera men
+  saknar dataskyddshandläggarens och granskarens befogenheter.
   [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin
-  powers without PrivacyOfficer or Reviewer powers”.
-- Utveckling · användarflöde. Administrationsflikarna visas för kontot med
-  enbart Admin. Dataskyddsflikarna är dolda.
-  [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > AUTHZ-08/AUTH-06/AUTH-11: Admin Center tab permissions for
-  Admin-only users > AUTHZ-08/AUTH-06/AUTH-11: shows Admin tabs while
-  PrivacyOfficer-only tabs stay hidden”.
-
+  ”chromium > AUTHZ-08: Admin keeps admin powers without PrivacyOfficer or
+  Reviewer powers”.
 **Steg:**
 
-1. Logga in som `ada.admin` och öppna `/sv/admin`.
-1. Kontrollera Admin-flikar, åtgärdslogg och åtkomstöversyn.
-1. Kontrollera att Ada även kan använda dataskyddsytor.
-1. Logga ut och logga in som `only.admin`.
-1. Upprepa Admin-kontrollen, försök använda dataskyddsflikar, läs ett enskilt
-   kravunderlagsavsteg via dess direkta API-identifierare och försök kombinera
-   ett lokalt krav med fel befintligt kravunderlag.
+1. Logga in som Only i testmiljön. Läs åtgärdsloggen och kravunderlagslistan
+   med kontots tjänsteanrop.
+2. Försök förhandsgranska en testpersons uppgifter och fatta ett beslut som
+   kräver rollen Reviewer.
+3. Läs ett enskilt kravunderlagsavsteg via dess identifierare. Kör den
+   förberedda kontrollen med underlagets verkliga förälder och därefter med
+   ett annat befintligt kravunderlag.
 
 **Förväntat resultat:**
 
-- Ada har både Admin och dataskydd. Only har Admin men
-  nekas dataskydd. Only kan läsa underresurser efter att föräldern har slagits
-  upp, men fel föräldrakombination ger 403 även för `Admin`.
+- Kontot kan läsa åtgärdslogg och kravunderlag, men rollen Admin ger varken
+  behörighet för dataskyddsåtgärder eller granskarbeslut. Underresursen kan
+  läsas med rätt förälder. Fel föräldrakombination ger 403.
+
+Prova flikarna för Only genom [AUTH-06](#auth-06) och flikarna för Ada med
+båda rollerna genom [AUTHZ-13](#authz-13).
 
 <a id="authz-09"></a>
 
@@ -2438,11 +2201,11 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Granskaren ser sidan för nekad åtkomst
-till Admincenter.
-[permissions.spec.ts](../../tests/integration/admin/permissions.spec.ts)
-”chromium > admin center permissions > AUTHZ-09/AUTH-10/AUTH-11: reviewer-only
-users get the Admin Center access-denied surface”.
+Utveckling · användarflöde. Granskaren kan läsa innehållet och saknar åtkomst
+till privilegierade administrationsflikar.
+[09-reviewer.spec.ts](../../tests/integration/authorization/09-reviewer.spec.ts)
+”chromium > AUTHZ-09: Reviewers can read broadly without privileged admin
+tabs”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -2452,11 +2215,11 @@ users get the Admin Center access-denied surface”.
     "runner": "playwright",
     "suite": "integration",
     "environment": "dev",
-    "spec": "tests/integration/admin/permissions.spec.ts",
-    "title": "chromium > admin center permissions > AUTHZ-09/AUTH-10/AUTH-11: reviewer-only users get the Admin Center access-denied surface",
+    "spec": "tests/integration/authorization/09-reviewer.spec.ts",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Granskaren ser sidan för nekad åtkomst till Admincenter."
+    "purpose": "Granskaren kan läsa innehållet och saknar åtkomst till privilegierade administrationsflikar.",
+    "caseId": "AUTHZ-09"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
@@ -2467,71 +2230,71 @@ users get the Admin Center access-denied surface”.
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
-      "spec": "tests/integration/authorization/09-reviewer.spec.ts",
-      "title": "chromium > AUTHZ-09/AUTH-10/AUTH-11: Reviewers can read broadly without privileged admin tabs",
+      "spec": "tests/integration/admin/permissions.spec.ts",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Granskaren kan läsa innehållet och saknar åtkomst till privilegierade administrationsflikar."
+      "purpose": "Granskaren ser sidan för nekad åtkomst till Admincenter.",
+      "caseId": "AUTHZ-19"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a library requirement deviation after review is requested",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Granskaren kan registrera beslut men saknar författarens åtgärd för att återföra till utkast."
+      "purpose": "Granskaren kan registrera beslut men saknar författarens åtgärd för att återföra till utkast.",
+      "caseId": "DEV-04"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-05/DEV-06/AUTHZ-09: can reject a library requirement deviation after review is requested",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Granskaren kan registrera beslut men saknar författarens åtgärd för att återföra till utkast."
+      "purpose": "Granskaren kan registrera beslut men saknar författarens åtgärd för att återföra till utkast.",
+      "caseId": "DEV-05"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a specification-local requirement deviation after review is requested",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Granskaren kan registrera beslut men saknar författarens åtgärd för att återföra till utkast."
+      "purpose": "Granskaren kan registrera beslut men saknar författarens åtgärd för att återföra till utkast.",
+      "caseId": "DEV-50"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "title": "chromium > Deviation lifecycle — desktop (1440×1200) > DEV-07/AUTHZ-09: specification coauthors can request review but only reviewers can decide deviations",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Beslut nekas för medförfattaren och användaren utan roll. Granskaren får besluta."
+      "purpose": "Beslut nekas för medförfattaren och användaren utan roll. Granskaren får besluta.",
+      "caseId": "DEV-07"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/lifecycle.spec.ts",
-      "title": "chromium > Requirement lifecycle manual cases > LIFE-04/AUTHZ-09: requirement in review can be returned to draft from the UI by a Reviewer",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Granskaren kan återföra en kravversion till utkast."
+      "purpose": "Granskaren kan återföra en kravversion till utkast.",
+      "caseId": "LIFE-04"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/lifecycle.spec.ts",
-      "title": "chromium > Requirement lifecycle manual cases > LIFE-05/AUTHZ-09: requirement in review can be published from the UI by a Reviewer",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Granskaren kan publicera en kravversion som väntar på granskning."
+      "purpose": "Granskaren kan publicera en kravversion som väntar på granskning.",
+      "caseId": "LIFE-21"
     }
   ]
 }
@@ -2541,45 +2304,42 @@ users get the Admin Center access-denied surface”.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Granskaren kan läsa innehållet och saknar åtkomst
-  till privilegierade administrationsflikar.
-  [09-reviewer.spec.ts](../../tests/integration/authorization/09-reviewer.spec.ts)
-  ”chromium > AUTHZ-09/AUTH-10/AUTH-11: Reviewers can read broadly without
-  privileged admin tabs”.
+- Utveckling · användarflöde. Granskaren ser sidan för nekad åtkomst till
+  Admincenter.
+  [permissions.spec.ts](../../tests/integration/admin/permissions.spec.ts)
+  ”chromium > admin center permissions > AUTHZ-19: reviewer-only users get the
+  Admin Center access-denied surface”.
 - Utveckling · användarflöde. Granskaren kan registrera beslut men saknar
   författarens åtgärd för att återföra till utkast.
   [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) >
-  DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a library requirement
-  deviation after review is requested”.
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-04: can approve
+  a library requirement deviation after review is requested”.
 - Utveckling · användarflöde. Granskaren kan registrera beslut men saknar
   författarens åtgärd för att återföra till utkast.
   [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) >
-  DEV-01/DEV-02/DEV-05/DEV-06/AUTHZ-09: can reject a library requirement
-  deviation after review is requested”.
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-05: can reject a
+  library requirement deviation after review is requested”.
 - Utveckling · användarflöde. Granskaren kan registrera beslut men saknar
   författarens åtgärd för att återföra till utkast.
   [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) >
-  DEV-01/DEV-02/DEV-04/DEV-06/AUTHZ-09: can approve a specification-local
-  requirement deviation after review is requested”.
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-50: can approve
+  a specification-local requirement deviation after review is requested”.
 - Utveckling · användarflöde. Beslut nekas för medförfattaren och användaren
   utan roll. Granskaren får besluta.
   [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-07/AUTHZ-09:
+  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-07:
   specification coauthors can request review but only reviewers can decide
   deviations”.
 - Utveckling · användarflöde. Granskaren kan återföra en kravversion till
   utkast.
   [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
-  ”chromium > Requirement lifecycle manual cases > LIFE-04/AUTHZ-09: requirement
-  in review can be returned to draft from the UI by a Reviewer”.
-- Utveckling · användarflöde. Granskaren kan publicera en kravversion som väntar
-  på granskning.
+  ”chromium > Requirement lifecycle manual cases > LIFE-04: requirement in
+  review can be returned to draft from the UI by a Reviewer”.
+- Utveckling · användarflöde. Granskaren kan publicera en kravversion som
+  väntar på granskning.
   [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
-  ”chromium > Requirement lifecycle manual cases > LIFE-05/AUTHZ-09: requirement
-  in review can be published from the UI by a Reviewer”.
+  ”chromium > Requirement lifecycle manual cases > LIFE-21: requirement in
+  review can be published from the UI by a Reviewer”.
 
 **Steg:**
 
@@ -2611,32 +2371,21 @@ inte administrera taxonomi eller krav.
 **Förutsättningar:** Använd testkontonas förberedda tilldelningar. Kontrollera
 kontot i varje session före rollbytet.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Dataskyddshandläggaren kan förhandsgranska
-och exportera en annan persons uppgifter.
-[10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-”chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can run the
-cross-user privacy flow > AUTHZ-10/AUTH-07/AUTH-11: previews and exports
-another person from Admin Center privacy”.
+**Kräver mänsklig observation:** Kontrollera att dataskyddshandläggaren kan
+öppna dataskyddsflödet och åtkomstöversynen samtidigt som åtgärdsloggen
+förblir skyddad.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-    "title": "chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can run the cross-user privacy flow > AUTHZ-10/AUTH-07/AUTH-11: previews and exports another person from Admin Center privacy",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Dataskyddshandläggaren kan förhandsgranska och exportera en annan persons uppgifter."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Kontrollera att dataskyddshandläggaren kan öppna dataskyddsflödet och åtkomstöversynen samtidigt som åtgärdsloggen förblir skyddad."
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
-    "Disa kan köra dataskyddsflöden men nekas Admin och produktansvar som hon inte har."
+    "Disa får läsa behörighetsöversynen och använda dataskyddsflödet. Åtgärdsloggen och ändringar av produktansvar kräver andra behörigheter."
   ],
   "evidence": [
     {
@@ -2644,20 +2393,10 @@ another person from Admin Center privacy”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-      "title": "chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can use privacy and access review without action log",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "Dataskyddshandläggaren når dataskydd och åtkomstöversyn. Åtgärdsloggen är skyddad."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-      "title": "chromium > AUTHZ-10/AUTH-07/AUTH-11: Admin Center tab permissions for PrivacyOfficer users > AUTHZ-10/AUTH-07/AUTH-11: shows privacy tabs while Admin-only tabs stay hidden",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Dataskyddsflikarna visas för handläggaren. Flikar som kräver Admin är dolda."
+      "purpose": "Dataskyddshandläggaren når dataskydd och åtkomstöversyn. Åtgärdsloggen är skyddad.",
+      "caseId": "AUTHZ-10"
     }
   ]
 }
@@ -2670,27 +2409,23 @@ another person from Admin Center privacy”.
 - Utveckling · API-kontroll. Dataskyddshandläggaren når dataskydd och
   åtkomstöversyn. Åtgärdsloggen är skyddad.
   [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-  ”chromium > AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can use privacy and
-  access review without action log”.
-- Utveckling · användarflöde. Dataskyddsflikarna visas för handläggaren. Flikar
-  som kräver Admin är dolda.
-  [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-  ”chromium > AUTHZ-10/AUTH-07/AUTH-11: Admin Center tab permissions for
-  PrivacyOfficer users > AUTHZ-10/AUTH-07/AUTH-11: shows privacy tabs while
-  Admin-only tabs stay hidden”.
-
+  ”chromium > AUTHZ-10: PrivacyOfficer users can use privacy and access review
+  without action log”.
 **Steg:**
 
-1. Logga in som `disa.privacy`.
-1. Öppna `/sv/admin?tab=privacy`.
-1. Förhandsgranska personuppgifter för `SE5560000001-linneab`.
-1. Exportera eller granska resultatet enligt dataskyddsflödet.
-1. Försök öppna Admincenter och ändra krav-/paketansvar.
+1. Logga in som Disa och läs listan i **Behörighetsöversyn**.
+2. Kontrollera att Disa kan förhandsgranska uppgifter med den förberedda
+   testpersonen enligt det länkade fallet.
+3. Kontrollera att samma konto nekas att läsa åtgärdsloggen och ändra ansvar
+   för kravområdet eller kravpaketet.
 
 **Förväntat resultat:**
 
-- Disa kan köra dataskyddsflöden men nekas Admin och
-  produktansvar som hon inte har.
+- Disa får läsa behörighetsöversynen och använda dataskyddsflödet.
+  Åtgärdsloggen och ändringar av produktansvar kräver andra behörigheter.
+
+För förhandsgranskningen och exporten, följ [AUTHZ-14](#authz-14). För
+Admincenters synliga flikar, följ [AUTH-07](#auth-07).
 
 <a id="authz-11"></a>
 
@@ -2750,12 +2485,13 @@ för varje kombination i rollprovet.
 
 **Ytterligare underlag:**
 
-- Enhetstest · teknisk kontroll. En nekad fältändring stoppas före skrivningen.
+- Enhetstest · teknisk kontroll. En nekad fältändring stoppas före
+  skrivningen.
   [requirements-specification-items-route.test.ts](../../tests/unit/requirements-specification-items-route.test.ts)
   ”requirements-specifications/[id]/items route > denies a bulk field update
   before the route workflow starts”.
-- Enhetstest · teknisk kontroll. Policyn nekar ändringen när kravet hör till ett
-  annat underlag.
+- Enhetstest · teknisk kontroll. Policyn nekar ändringen när kravet hör till
+  ett annat underlag.
   [requirements-assignment-authorization.test.ts](../../tests/unit/requirements-assignment-authorization.test.ts)
   ”AssignmentBasedAuthorizationService > rejects a claimed parent mismatch
   before checking specification authorship”.
@@ -2785,3 +2521,957 @@ för varje kombination i rollprovet.
   omladdning. Varje anrop från Noah, Olle och Rita ger 403. Även Signes
   anrop med fel underlag ger 403. Den senaste tillåtna anteckningen, svaret
   och den tillämpade kravraden finns kvar.
+
+<a id="auth-14"></a>
+
+### AUTH-14: öppna Admincenter direkt på engelska och svenska
+
+**Syfte:** öppna Admincenter direkt på engelska och svenska.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Administratören ser sidrubriken på det valda
+språket. Admincenter öppnas på både svenska och engelska.
+[entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
+”chromium > AUTH-14: opens the localized Admin Center directly”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/entrypoint.spec.ts",
+    "caseId": "AUTH-14",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Administratören ser sidrubriken på det valda språket. Admincenter öppnas på både svenska och engelska."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Direktadressen öppnar Admincenter som inloggad administratör. Sidan visar rubriken ”Administrationscenter” på svenska och ”Admin center” på engelska."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna `/sv/admin` och läs huvudrubriken.
+1. Öppna `/en/admin` i samma session och läs huvudrubriken igen.
+
+**Förväntat resultat:**
+
+- Direktadressen öppnar Admincenter som inloggad administratör. Sidan visar
+  rubriken ”Administrationscenter” på svenska och ”Admin center” på engelska.
+
+<a id="auth-16"></a>
+
+### AUTH-16: håll Admincenters flikar inom den synliga flikraden
+
+**Syfte:** håll Admincenters flikar inom den synliga flikraden.
+
+**Användare:** `only.admin` (Admin utan dataskyddsroll).
+
+**Förutsättningar:** Använd skrivbordsvyn vid cirka 1440 pixlars bredd.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Administratören når administrationsflikarna.
+Dataskyddsflikarna är dolda för kontot.
+[entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
+”chromium > admin entrypoint (desktop) > admin-only permissions > AUTH-16:
+keeps the Admin Center tabs within their desktop container for an Admin-only
+account”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/entrypoint.spec.ts",
+    "caseId": "AUTH-16",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Administratören når administrationsflikarna. Dataskyddsflikarna är dolda för kontot."
+  },
+  "reference": "Använd skrivbordsvyn vid cirka 1440 pixlars bredd.",
+  "outcomes": [
+    "Behörighetsöversyn och Åtgärdslogg ryms i flikraden utan sidledsrullning. Dataskydd och Arkivering visas inte för kontot."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Logga in på svenska med kontot som har enbart rollen Admin. Öppna
+   Admincenter i ett brett webbläsarfönster.
+1. Gå till **Behörighetsöversyn** och **Åtgärdslogg** med Tab. Kontrollera att
+   hela fliken syns.
+1. Sök bland de synliga flikarna efter **Arkivering** och **Dataskydd**.
+
+**Förväntat resultat:**
+
+- Behörighetsöversyn och Åtgärdslogg ryms i flikraden utan sidledsrullning.
+  Dataskydd och Arkivering visas inte för kontot.
+
+<a id="authz-19"></a>
+
+### AUTHZ-19: neka Admincenter för kontot med enbart granskarroll
+
+**Syfte:** neka Admincenter för kontot med enbart granskarroll.
+
+**Användare:** `rita.reviewer` (Reviewer).
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Granskaren ser sidan för nekad åtkomst till
+Admincenter.
+[permissions.spec.ts](../../tests/integration/admin/permissions.spec.ts)
+”chromium > admin center permissions > AUTHZ-19: reviewer-only users get the
+Admin Center access-denied surface”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/permissions.spec.ts",
+    "caseId": "AUTHZ-19",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Granskaren ser sidan för nekad åtkomst till Admincenter."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Sidan visar ”Du saknar behörighet till Administrationscenter”. Inga administrationsflikar visas."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Logga in som granskare.
+1. Öppna `/sv/admin?tab=accessReview` och läs huvudrubriken. Kontrollera om
+   någon flik går att öppna.
+
+**Förväntat resultat:**
+
+- Sidan visar ”Du saknar behörighet till Administrationscenter”. Inga
+  administrationsflikar visas.
+
+<a id="authz-20"></a>
+
+### AUTHZ-20: visa publicerat krav i skrivskyddat läge för konto utan uppdrag
+
+**Syfte:** visa publicerat krav i skrivskyddat läge för konto utan uppdrag.
+
+**Användare:** `noah.noroles`.
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Den publicerade versionen går att läsa utan
+åtgärder för att ändra dess status.
+[01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
+”chromium > forbidden requirement specification surface > AUTHZ-20: shows
+published requirement detail as read-only without lifecycle controls”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
+    "caseId": "AUTHZ-20",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Den publicerade versionen går att läsa utan åtgärder för att ändra dess status."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Kravtexten och **Dela** visas. Sidan förklarar att innehållet och livscykeln inte kan ändras. **Redigera krav** och **Arkivera** saknas."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Logga in som Noah, öppna kravbiblioteket och välj ett publicerat krav utan
+   egen tilldelning.
+1. Öppna kravets helsida. Läs meddelandet om åtkomst och kontrollera vilka
+   åtgärder som visas.
+
+**Förväntat resultat:**
+
+- Kravtexten och **Dela** visas. Sidan förklarar att innehållet och livscykeln
+  inte kan ändras. **Redigera krav** och **Arkivera** saknas.
+
+<a id="authz-12"></a>
+
+### AUTHZ-12: hindra kravområdesmedförfattaren från att delegera åtkomst
+
+**Syfte:** hindra kravområdesmedförfattaren från att delegera åtkomst.
+
+**Användare:** `cora.coauthor` (kravområdesmedförfattare).
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Kravområdesmedförfattaren får inte delegera
+åtkomst till området.
+[03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
+”chromium > AUTHZ-12: requirement area co-authors cannot delegate area
+access”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
+    "caseId": "AUTHZ-12",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Kravområdesmedförfattaren får inte delegera åtkomst till området."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Kravområdets översikt och tillåtna uppgifter går att läsa. Medförfattaren får ingen åtgärd för att ändra tilldelningar."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Logga in som Cora och öppna **Kravområden**. Sök fram området där Cora är
+   medförfattare.
+1. Kontrollera om **Hantera medförfattare** visas. Välj **Redigera** vid
+   området och läs vem som är kravområdesägare. Kontrollera om knappen
+   **Hämta** visas där. Välj **Avbryt**.
+
+**Förväntat resultat:**
+
+- Kravområdets översikt och tillåtna uppgifter går att läsa. Medförfattaren
+  får ingen åtgärd för att ändra tilldelningar.
+
+<a id="authz-13"></a>
+
+### AUTHZ-13: öppna både administrations- och dataskyddsflikar med kombinerad roll
+
+**Syfte:** öppna både administrations- och dataskyddsflikar med kombinerad
+roll.
+
+**Användare:** `ada.admin` (Admin och dataskyddshandläggare).
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Ada har tillgång till både administrationsflikar
+och dataskyddsflikar.
+[08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
+”chromium > Admin users with PrivacyOfficer can reach both Admin and privacy
+surfaces > AUTHZ-13: Ada can use Admin tabs and PrivacyOfficer-only tabs”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/authorization/08-admin.spec.ts",
+    "caseId": "AUTHZ-13",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Ada har tillgång till både administrationsflikar och dataskyddsflikar."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Kontot kan öppna bland annat **Identitet**, **Inställningar**, **Behörighetsöversyn**, **Arkivering**, **Dataskydd** och **Åtgärdslogg**."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Logga in som Ada och öppna Admincenter på svenska.
+1. Välj i tur och ordning **Identitet**, **Inställningar**,
+   **Behörighetsöversyn**, **Arkivering**, **Dataskydd** och **Åtgärdslogg**.
+   Läs rubriken när varje flik öppnas.
+
+**Förväntat resultat:**
+
+- Kontot kan öppna bland annat **Identitet**, **Inställningar**,
+  **Behörighetsöversyn**, **Arkivering**, **Dataskydd** och **Åtgärdslogg**.
+
+<a id="authz-14"></a>
+
+### AUTHZ-14: förhandsgranska och exportera en annan persons uppgifter som dataskyddshandläggare
+
+**Syfte:** förhandsgranska och exportera en annan persons uppgifter som
+dataskyddshandläggare.
+
+**Användare:** `disa.privacy` (dataskyddshandläggare).
+
+**Förutsättningar:** Använd enbart testpersonens syntetiska uppgifter.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Dataskyddshandläggaren kan förhandsgranska och
+exportera en annan persons uppgifter.
+[10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
+”chromium > PrivacyOfficer users can run the cross-user privacy flow >
+AUTHZ-14: previews and exports another person from Admin Center privacy”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
+    "caseId": "AUTHZ-14",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Dataskyddshandläggaren kan förhandsgranska och exportera en annan persons uppgifter."
+  },
+  "reference": "Använd enbart testpersonens syntetiska uppgifter.",
+  "outcomes": [
+    "Förhandsgranskningen gäller den valda testpersonen. JSON-exporten avser samma person och kan öppnas från dataskyddsfliken."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Dataskydd** i Admincenter. Sök på Linnéas test-HSA-id
+   `SE5560000001-linneab`.
+1. Välj **Förhandsgranska** och kontrollera vilket HSA-id resultatet avser.
+   Hämta JSON-exporten och jämför målidentiteten med förhandsgranskningen.
+
+**Förväntat resultat:**
+
+- Förhandsgranskningen gäller den valda testpersonen. JSON-exporten avser
+  samma person och kan öppnas från dataskyddsfliken.
+
+<a id="authz-15"></a>
+
+### AUTHZ-15: hindra medförfattare från att registrera det första avtalet
+
+**Syfte:** hindra medförfattare från att registrera det första avtalet.
+
+**Användare:** `signe.speccoauthor`.
+
+**Förutsättningar:** Låt Petra skapa ett tillfälligt kravunderlag utan avtal.
+Tilldela Signe som medförfattare och anteckna underlagets adress. Ta bort
+underlaget efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Beslutet om ett första avtal är förbehållet den
+tilldelade ansvarige. Den andra testpersonen nekas. Testpersonen kan inte
+registrera det första avtalet.
+[12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
+”chromium > AUTHZ-15: specificationCoauthor cannot register the first
+agreement”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
+    "caseId": "AUTHZ-15",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas. Testpersonen kan inte registrera det första avtalet."
+  },
+  "reference": "Låt Petra skapa ett tillfälligt kravunderlag utan avtal. Tilldela Signe som medförfattare och anteckna underlagets adress. Ta bort underlaget efter provet.",
+  "outcomes": [
+    "Kontot kan läsa kravunderlaget. Avtalsväljaren visar **None** och åtgärden **Register agreement** saknas."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Byt till engelska och öppna det tillfälliga kravunderlaget.
+1. Om du kan läsa sidhuvudet, välj **Expand header** och läs avtalsväljaren.
+   Kontrollera om åtgärden **Register agreement** finns.
+
+**Förväntat resultat:**
+
+- Kontot kan läsa kravunderlaget. Avtalsväljaren visar **None** och åtgärden
+  **Register agreement** saknas.
+
+<a id="authz-16"></a>
+
+### AUTHZ-16: hindra granskare från att registrera det första avtalet
+
+**Syfte:** hindra granskare från att registrera det första avtalet.
+
+**Användare:** `rita.reviewer`.
+
+**Förutsättningar:** Låt Petra skapa ett tillfälligt kravunderlag utan avtal.
+Tilldela Signe som medförfattare och anteckna underlagets adress. Ta bort
+underlaget efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Beslutet om ett första avtal är förbehållet den
+tilldelade ansvarige. Den andra testpersonen nekas. Testpersonen kan inte
+registrera det första avtalet.
+[12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
+”chromium > AUTHZ-16: reviewer cannot register the first agreement”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
+    "caseId": "AUTHZ-16",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas. Testpersonen kan inte registrera det första avtalet."
+  },
+  "reference": "Låt Petra skapa ett tillfälligt kravunderlag utan avtal. Tilldela Signe som medförfattare och anteckna underlagets adress. Ta bort underlaget efter provet.",
+  "outcomes": [
+    "Kontot kan läsa kravunderlaget. Avtalsväljaren visar **None** och åtgärden **Register agreement** saknas."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Byt till engelska och öppna det tillfälliga kravunderlaget.
+1. Om du kan läsa sidhuvudet, välj **Expand header** och läs avtalsväljaren.
+   Kontrollera om åtgärden **Register agreement** finns.
+
+**Förväntat resultat:**
+
+- Kontot kan läsa kravunderlaget. Avtalsväljaren visar **None** och åtgärden
+  **Register agreement** saknas.
+
+<a id="authz-17"></a>
+
+### AUTHZ-17: Neka administratör utan tilldelning att registrera avtal
+
+**Syfte:** Neka administratör utan tilldelning att registrera avtal.
+
+**Användare:** `only.admin`.
+
+**Förutsättningar:** Låt Petra skapa ett tillfälligt kravunderlag utan avtal.
+Tilldela Signe som medförfattare och anteckna underlagets adress. Ta bort
+underlaget efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Beslutet om ett första avtal är förbehållet den
+tilldelade ansvarige. Den andra testpersonen nekas. Testpersonen kan inte
+registrera det första avtalet.
+[12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
+”chromium > AUTHZ-17: adminOnly cannot register the first agreement”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
+    "caseId": "AUTHZ-17",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas. Testpersonen kan inte registrera det första avtalet."
+  },
+  "reference": "Låt Petra skapa ett tillfälligt kravunderlag utan avtal. Tilldela Signe som medförfattare och anteckna underlagets adress. Ta bort underlaget efter provet.",
+  "outcomes": [
+    "Kontot kan läsa kravunderlaget. Avtalsväljaren visar **None** och åtgärden **Register agreement** saknas."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Byt till engelska och öppna det tillfälliga kravunderlaget.
+1. Om du kan läsa sidhuvudet, välj **Expand header** och läs avtalsväljaren.
+   Kontrollera om åtgärden **Register agreement** finns.
+
+**Förväntat resultat:**
+
+- Kontot kan läsa kravunderlaget. Avtalsväljaren visar **None** och åtgärden
+  **Register agreement** saknas.
+
+<a id="authz-18"></a>
+
+### AUTHZ-18: hindra användare utan roll från att registrera det första avtalet
+
+**Syfte:** hindra användare utan roll från att registrera det första avtalet.
+
+**Användare:** `noah.noroles`.
+
+**Förutsättningar:** Låt Petra skapa ett tillfälligt kravunderlag utan avtal.
+Tilldela Signe som medförfattare och anteckna underlagets adress. Ta bort
+underlaget efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Beslutet om ett första avtal är förbehållet den
+tilldelade ansvarige. Den andra testpersonen nekas. Testpersonen kan inte
+registrera det första avtalet.
+[12-specification-agreements.spec.ts](../../tests/integration/authorization/12-specification-agreements.spec.ts)
+”chromium > AUTHZ-18: noRoles cannot register the first agreement”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/authorization/12-specification-agreements.spec.ts",
+    "caseId": "AUTHZ-18",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Beslutet om ett första avtal är förbehållet den tilldelade ansvarige. Den andra testpersonen nekas. Testpersonen kan inte registrera det första avtalet."
+  },
+  "reference": "Låt Petra skapa ett tillfälligt kravunderlag utan avtal. Tilldela Signe som medförfattare och anteckna underlagets adress. Ta bort underlaget efter provet.",
+  "outcomes": [
+    "Sidan visar ”You do not have access to this requirements specification”. Åtgärden **Register agreement** saknas."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna det tillfälliga kravunderlaget via den engelska adressen. Läs
+   huvudrubriken och kontrollera vilka avtalsåtgärder som visas.
+
+**Förväntat resultat:**
+
+- Sidan visar ”You do not have access to this requirements specification”.
+  Åtgärden **Register agreement** saknas.
+
+<a id="auth-20"></a>
+
+### AUTH-20: Led en utloggad besökare till inloggningen
+
+**Syfte:** Led en utloggad besökare till inloggningen.
+
+**Användare:** Utloggad besökare.
+
+**Förutsättningar:** Använd ett privat fönster i den produktionslika
+testmiljön.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Produktionslik miljö · användarflöde. Den skyddade sidan leder en anonym
+besökare till inloggning.
+[security.spec.ts](../../tests/integration/authentication/security.spec.ts)
+”chromium > signed-out auth boundary > AUTH-20: protected page paths redirect
+signed-out browsers to login”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "prodlike",
+    "spec": "tests/integration/authentication/security.spec.ts",
+    "caseId": "AUTH-20",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Den skyddade sidan leder en anonym besökare till inloggning."
+  },
+  "reference": "Använd ett privat fönster i den produktionslika testmiljön.",
+  "outcomes": [
+    "Båda adresserna leder till inloggning."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna `/sv/requirements` och kontrollera vilken sida som visas.
+1. Öppna `/sv/requirements/policy.v2` i ett nytt privat fönster. Kontrollera
+   sidan igen.
+
+**Förväntat resultat:**
+
+- Båda adresserna leder till inloggning.
+
+<a id="auth-18"></a>
+
+### AUTH-18: Logga in på mobil och öppna kravbiblioteket från menyn
+
+**Syfte:** Logga in på mobil och öppna kravbiblioteket från menyn.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett utloggat webbläsarfönster i mobilbredd, cirka
+375 pixlar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Inloggningen med Keycloak ger tillgång till
+kravbiblioteket på mobilen.
+[mobile-smoke.spec.ts](../../tests/integration/navigation/mobile-smoke.spec.ts)
+”chromium > AUTH-18: mobile sign-in, navigation, and requirements-library
+access”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/navigation/mobile-smoke.spec.ts",
+    "caseId": "AUTH-18",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Inloggningen med Keycloak ger tillgång till kravbiblioteket på mobilen."
+  },
+  "reference": "Använd ett utloggat webbläsarfönster i mobilbredd, cirka 375 pixlar.",
+  "outcomes": [
+    "Efter inloggning visas listan över krav. Länken i mobilmenyn öppnar samma kravbibliotek och listan är tillgänglig."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna `/sv/requirements` och logga in. Vänta tills listan över krav syns.
+1. Välj **Öppna meny** och sedan **Kravbibliotek**. Kontrollera listan igen.
+
+**Förväntat resultat:**
+
+- Efter inloggning visas listan över krav. Länken i mobilmenyn öppnar samma
+  kravbibliotek och listan är tillgänglig.
+
+<a id="auth-19"></a>
+
+### AUTH-19: Återuppta inloggningen när sessionskakans namn ändras
+
+**Syfte:** Återuppta inloggningen när sessionskakans namn ändras.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd den produktionslika HTTPS-miljön med testprofiler
+för en påbörjad inloggning och en tidigare session från före namnbytet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Produktionslik miljö · användarflöde. Efter byte av sessionskaka kan
+användaren logga in på nytt. Den avbrutna inloggningen går att försöka igen.
+[login.spec.ts](../../tests/integration/authentication/login.spec.ts)
+”chromium > login flow > AUTH-19: secure cookie cutover requires fresh login
+and retries interrupted login”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "prodlike",
+    "spec": "tests/integration/authentication/login.spec.ts",
+    "caseId": "AUTH-19",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Efter byte av sessionskaka kan användaren logga in på nytt. Den avbrutna inloggningen går att försöka igen."
+  },
+  "reference": "Använd den produktionslika HTTPS-miljön med testprofiler för en påbörjad inloggning och en tidigare session från före namnbytet.",
+  "outcomes": [
+    "Det avbrutna försöket visar en väg till ny inloggning. Den tidigare sessionskakan ger ingen åtkomst. Ny inloggning återställer åtkomsten, och den äldre kakan löper ut vid sin ursprungliga tidpunkt."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Fortsätt inloggningen som startades före namnbytet. Läs felkoden
+   `login_state_cookie_missing` på felsidan. Välj **Försök logga in igen** och
+   slutför inloggningen.
+2. Öppna kravbiblioteket med profilen som bara har den gamla sessionskakan.
+   Följ den nya inloggningen och kontrollera att kravbiblioteket öppnas.
+3. Kontrollera i webbläsarens lagringspanel att inloggningen använde det nya
+   namnet och att den äldre kakans giltighetstid är densamma som före
+   namnbytet.
+
+**Förväntat resultat:**
+
+- Det avbrutna försöket visar en väg till ny inloggning. Den tidigare
+  sessionskakan ger ingen åtkomst. Ny inloggning återställer åtkomsten, och
+  den äldre kakan löper ut vid sin ursprungliga tidpunkt.
+
+<a id="auth-22"></a>
+
+### AUTH-22: Öppna offentliga filer och API-dokumentation före inloggning
+
+**Syfte:** Öppna offentliga filer och API-dokumentation före inloggning.
+
+**Användare:** Utloggad besökare.
+
+**Förutsättningar:** Använd ett privat fönster i den produktionslika miljön.
+Öppna nätverksfliken i webbläsarens utvecklarverktyg.
+
+**Kräver mänsklig observation:** Öppna de offentliga resurserna i ett privat
+fönster och kontrollera vilket innehåll webbläsaren visar före inloggning.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Öppna de offentliga resurserna i ett privat fönster och kontrollera vilket innehåll webbläsaren visar före inloggning."
+  },
+  "reference": "Använd ett privat fönster i den produktionslika miljön. Öppna nätverksfliken i webbläsarens utvecklarverktyg.",
+  "outcomes": [
+    "De offentliga adresserna visar avsett innehåll före inloggning. Dokumentationen går att läsa och felsidan visas med sina tillhörande resurser."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "prodlike",
+      "spec": "tests/integration/authentication/security.spec.ts",
+      "caseId": "AUTH-22",
+      "kind": "api",
+      "coverage": "partial",
+      "purpose": "De särskilt granskade publika resurserna kan hämtas anonymt."
+    }
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Produktionslik miljö · API-kontroll. De särskilt granskade publika
+  resurserna kan hämtas anonymt.
+  [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
+  ”chromium > signed-out auth boundary > AUTH-22: reviewed public assets and
+  Next.js framework resources stay anonymous”.
+
+**Steg:**
+
+1. Öppna `/build.json`, `/logo-small.png`, `/robots.txt` och `/sitemap.xml` i
+   ett privat fönster. Läs byggversionen och kontrollera innehållet i varje
+   fil.
+2. Öppna `/api-docs/hsa-person-lookup/` och se att adressen leder vidare till
+   `/api-docs/hsa-person-lookup/index.html`. Läs rubriken **Kravhantering HSA
+   Person Lookup Facade** och öppna en del av specifikationen.
+3. Läs i nätverkspanelen att skript och stilfiler laddades. Öppna också
+   `/auth/error?locale=sv&code=invalid_callback_request` och kontrollera att
+   webbläsaren visar felsidan.
+
+**Förväntat resultat:**
+
+- De offentliga adresserna visar avsett innehåll före inloggning.
+  Dokumentationen går att läsa och felsidan visas med sina tillhörande
+  resurser.
+
+<a id="auth-23"></a>
+
+### AUTH-23: Kontrollera sidans säkerhetspolicy för en adress med punkt
+
+**Syfte:** Kontrollera sidans säkerhetspolicy för en adress med punkt.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Logga in i den produktionslika miljön och öppna
+nätverksfliken i webbläsarens utvecklarverktyg.
+
+**Kräver mänsklig observation:** Kontrollera i nätverkspanelen att svaret för
+den öppna sidan har samma säkerhetspolicy som granskades i den produktionslika
+körningen.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Kontrollera i nätverkspanelen att svaret för den öppna sidan har samma säkerhetspolicy som granskades i den produktionslika körningen."
+  },
+  "reference": "Logga in i den produktionslika miljön och öppna nätverksfliken i webbläsarens utvecklarverktyg.",
+  "outcomes": [
+    "Adressen behåller `policy.v2`. Dokumentets svar innehåller en skriptregel med ett engångsvärde och en regel som hindrar andra sidor från att bädda in dokumentet."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "prodlike",
+      "spec": "tests/integration/authentication/security.spec.ts",
+      "caseId": "AUTH-23",
+      "kind": "technical",
+      "coverage": "partial",
+      "purpose": "Även en sidadress med punkt passerar säkerhetskontrollerna för den inloggade användaren."
+    }
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Produktionslik miljö · teknisk kontroll. Även en sidadress med punkt
+  passerar säkerhetskontrollerna för den inloggade användaren.
+  [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
+  ”chromium > signed-in auth boundary > AUTH-23: authenticated dotted page
+  paths receive proxy security processing”.
+
+**Steg:**
+
+1. Öppna `/sv/requirements/policy.v2`. Kontrollera adressen efter att sidan
+   har laddats.
+1. Välj dokumentets svar i nätverksfliken och läs `Content-Security-Policy`.
+   Kontrollera reglerna `script-src` och `frame-ancestors`.
+
+**Förväntat resultat:**
+
+- Adressen behåller `policy.v2`. Dokumentets svar innehåller en skriptregel
+  med ett engångsvärde och en regel som hindrar andra sidor från att bädda in
+  dokumentet.
+
+<a id="auth-24"></a>
+
+### AUTH-24: Kontrollera att en ändring från en annan webbplats nekas
+
+**Syfte:** Kontrollera att en ändring från en annan webbplats nekas.
+
+**Användare:** Granskare med åtkomst till testresultaten.
+
+**Förutsättningar:** Öppna den senaste testrapporten från den produktionslika
+miljön för versionen som granskas.
+
+**Kräver mänsklig observation:** Läs kontrollens utfall i den färdiga
+testrapporten. Bekräfta att tjänsten avvisade ändringen på grund av att den
+kom från en annan webbplats.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Läs kontrollens utfall i den färdiga testrapporten. Bekräfta att tjänsten avvisade ändringen på grund av att den kom från en annan webbplats."
+  },
+  "reference": "Öppna den senaste testrapporten från den produktionslika miljön för versionen som granskas.",
+  "outcomes": [
+    "Den produktionslika kontrollen godkänns när tjänsten svarar 403 och uttryckligen anger att begäran från den andra webbplatsen nekades."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "prodlike",
+      "spec": "tests/integration/authentication/security.spec.ts",
+      "caseId": "AUTH-24",
+      "kind": "api",
+      "coverage": "partial",
+      "purpose": "Tjänsten avvisar ändringen när begäran saknar rätt avsändaruppgifter."
+    }
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Produktionslik miljö · API-kontroll. Tjänsten avvisar ändringen när begäran
+  saknar rätt avsändaruppgifter.
+  [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
+  ”chromium > signed-in auth boundary > AUTH-24: cross-origin mutating REST
+  requests are rejected”.
+
+**Steg:**
+
+1. Sök efter AUTH-24 i rapporten.
+1. Läs utfallet för försöket att ändra en post från en annan webbplats.
+   Anteckna rapportens version och om scenariot godkändes, misslyckades eller
+   saknas.
+
+**Förväntat resultat:**
+
+- Den produktionslika kontrollen godkänns när tjänsten svarar 403 och
+  uttryckligen anger att begäran från den andra webbplatsen nekades.

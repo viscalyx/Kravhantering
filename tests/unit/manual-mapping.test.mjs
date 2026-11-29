@@ -19,7 +19,8 @@ import {
 
 const repo = process.cwd()
 const file = 'docs/manual-tests/prov.md'
-const title = 'EX-01a/EX-02 sparar'
+const title = 'EX-01a: sparar'
+const englishTitle = 'EX-02: läser det engelska svaret'
 const register = '## Områden\n\n- [Prov](./prov.md)\n'
 function reference(environment, title, purpose = 'Anteckningen sparas.') {
   return {
@@ -34,10 +35,10 @@ function reference(environment, title, purpose = 'Anteckningen sparas.') {
   }
 }
 const swedish = reference('dev', `sv > ${title}`)
-const english = reference('dev', `en > ${title}`)
-const read = reference('prodlike', 'EX-01a läser', 'Anteckningen går att läsa.')
+const english = reference('dev', `en > ${englishTitle}`)
+const read = reference('prodlike', 'EX-04: läser', 'Anteckningen går att läsa.')
 const api = {
-  ...reference('mcp', 'EX-02 hämtar', 'Tjänsten visar rätt rad.'),
+  ...reference('mcp', 'EX-05: hämtar', 'Tjänsten visar rätt rad.'),
   kind: 'api',
 }
 const human = { kind: 'screen-reader', observation: 'Lyssna på radens namn.' }
@@ -69,9 +70,19 @@ ${JSON.stringify({ reference: 'Testkonto', outcomes: ['Utfallet syns på raden.'
 const first = { counterpart: swedish, evidence: [english, read] }
 const second = { counterpart: english, evidence: [swedish, api] }
 const area = (one = first, two = second, three = { humanObservation: human }) =>
-  [section('EX-01a', one), section('EX-02', two), section('EX-03', three)].join(
-    '\n\n',
-  )
+  [
+    section('EX-01a', one),
+    section('EX-02', two),
+    section('EX-03', three),
+    section('EX-04', { counterpart: read }),
+    section('EX-05', {
+      humanObservation: {
+        kind: 'manual-check',
+        observation: 'Jämför raden i klienten med den sparade anteckningen.',
+      },
+      evidence: [api],
+    }),
+  ].join('\n\n')
 
 function listing(environment, groups) {
   const spec = name => ({
@@ -95,16 +106,16 @@ function listing(environment, groups) {
 const scenarios = [
   ...listing('dev', [
     ['sv', title],
-    ['en', title],
+    ['en', englishTitle],
   ]),
-  ...listing('prodlike', [['', 'EX-01a läser']]),
-  ...listing('mcp', [['', 'EX-02 hämtar']]),
+  ...listing('prodlike', [['', 'EX-04: läser']]),
+  ...listing('mcp', [['', 'EX-05: hämtar']]),
 ]
 function check(content, options = {}) {
   const cases = readManualCases([[file, content]])
   return validateManualMapping({ cases, register, ...options }, scenarios)
 }
-it('resolves generated variants, many-to-many links and a manual exception', () => {
+it('resolves unique scenario IDs, supporting evidence and a manual observation', () => {
   expect(check(area())).toEqual([])
 })
 it('scopes case evidence to named areas and rejects missing or unknown arguments', () => {
@@ -150,19 +161,14 @@ it('ignores hidden headings and rejects anchors that lead to another case', () =
 })
 it.each([
   [
-    'ambiguous short title',
-    area({ ...first, counterpart: { ...swedish, title } }),
-    /EX-01a: .*matchar 2/,
-  ],
-  [
     'stale reference',
     area({ ...first, counterpart: { ...swedish, title: 'fr' } }),
     /EX-01a: .*matchar 0/,
   ],
   [
     'missing reverse link',
-    area({ ...first, evidence: [read] }),
-    /EX-01a: saknar hänvisning.*en >/,
+    area({ humanObservation: human, evidence: [read] }),
+    /EX-01a: saknar hänvisning/,
   ],
   [
     'foreign case',
@@ -181,6 +187,11 @@ it.each([
       evidence: [swedish, { ...api, kind: 'technical', coverage: 'full' }],
     }),
     /EX-02: tekniskt underlag/,
+  ],
+  [
+    'an API check as the primary functional scenario',
+    area({ ...first, counterpart: { ...swedish, kind: 'api' } }),
+    /EX-01a: ange ett användarflöde som motsvarande test/,
   ],
   [
     'both selectors',
@@ -250,17 +261,50 @@ it('identifies invalid or repeated case declarations and missing metadata', () =
     /EX-01a: ogiltig metadata/,
   )
 })
+it('rejects the same active manual ID in two area files', () => {
+  const anotherArea = 'docs/manual-tests/annat.md'
+  const observation = section('EX-03', { humanObservation: human })
+  expect(() =>
+    readManualCases([
+      [file, observation],
+      [anotherArea, observation],
+    ]),
+  ).toThrow(`EX-03: dubbelt manuellt ID i ${anotherArea} och ${file}`)
+})
 it('flags missing and unknown title IDs on discovered Playwright scenarios', () => {
   const cases = readManualCases([[file, area()]])
   const errors = validateManualMapping({ cases, register }, [
     ...scenarios,
     ...listing('dev', [
       ['', 'ingen koppling'],
-      ['', 'EX-99 okänt fall'],
+      ['', 'EX-01a: ett annat flöde'],
+      ['', 'EX-01a/EX-02: flera ID'],
+      ['', 'EX-99: okänt fall'],
     ]),
   ])
   expect(errors.join('\n')).toMatch(/ingen koppling: saknar fall-ID/)
   expect(errors.join('\n')).toMatch(/okänt fall-ID EX-99/)
+  expect(errors.join('\n')).toMatch(/EX-01a: flera integrationsscenarier/)
+  expect(errors.join('\n')).toMatch(/EX-01a\/EX-02: flera ID: ogiltigt fall-ID/)
+})
+it('rejects duplicate Playwright IDs across environments outside the selected area', () => {
+  const otherArea = 'docs/manual-tests/annat.md'
+  const observation = section('EX-03', { humanObservation: human })
+  const cases = readManualCases([
+    [file, observation],
+    [otherArea, area().replace(observation, '')],
+  ])
+  const errors = validateManualMapping(
+    {
+      cases,
+      register: `${register}- [Annat](./annat.md)\n`,
+      selectedAreas: new Set([file]),
+    },
+    [...scenarios, ...listing('prodlike', [['', 'EX-01a: annan handling']])],
+  )
+  expect(errors).toEqual([
+    'EX-01a: flera integrationsscenarier: dev/tests/dev/flow.spec.cjs: sv > EX-01a: sparar och prodlike/tests/prodlike/flow.spec.cjs: EX-01a: annan handling',
+  ])
 })
 it('accepts named Vitest evidence as partial support and a unique case selector', () => {
   const focused = {
@@ -271,7 +315,7 @@ it('accepts named Vitest evidence as partial support and a unique case selector'
     title: 'Form > retains input',
     purpose: 'Texten finns kvar.',
   }
-  const byId = { ...read, caseId: 'EX-01a' }
+  const byId = { ...read, caseId: 'EX-04' }
   delete byId.title
   const cases = readManualCases([
     [file, area({ ...first, evidence: [english, byId, focused] })],
@@ -287,6 +331,43 @@ it('accepts named Vitest evidence as partial support and a unique case selector'
       },
     ]),
   ).toEqual([])
+})
+it('requires the group name when two Vitest tests in the same file share a short title', () => {
+  const spec = 'tests/unit/component.test.ts'
+  const discovered = [
+    ...scenarios,
+    ...vitestScenarios('unit', [
+      { file: path.resolve(spec), name: 'Create form > retains input' },
+      { file: path.resolve(spec), name: 'Edit form > retains input' },
+    ]),
+  ]
+  const checkEvidence = title => {
+    const focused = {
+      runner: 'vitest',
+      suite: 'unit',
+      kind: 'technical',
+      spec,
+      title,
+      purpose: 'Texten finns kvar när formuläret öppnas igen.',
+    }
+    const cases = readManualCases([
+      [file, area({ ...first, evidence: [...first.evidence, focused] })],
+    ])
+    return validateManualMapping({ cases, register }, discovered)
+  }
+  expect(checkEvidence('retains input')).toEqual([
+    `EX-01a: unit/${spec}: retains input matchar 2 scenarier`,
+  ])
+  expect(checkEvidence('Edit form > retains input')).toEqual([])
+})
+
+it('detects a stale quoted title even when metadata selects the stable ID', () => {
+  const byId = { ...swedish, caseId: 'EX-01a' }
+  delete byId.title
+  const current = area({ ...first, counterpart: byId })
+  expect(check(current)).toEqual([])
+  const outdated = current.replace('”EX-01a”', '”sv > EX-01a: gammalt namn”')
+  expect(check(outdated).join('\n')).toMatch(/EX-01a: föråldrat scenarionamn/)
 })
 
 let root
@@ -314,10 +395,10 @@ beforeAll(() => {
     [
       'dev',
       '',
-      'for (const language of ["sv","en"]) test.describe(language, () => test("EX-01a/EX-02 sparar", () => {throw Error("must only list")}))',
+      'for (const language of ["sv","en"]) test.describe(language, () => test(language === "sv" ? "EX-01a: sparar" : "EX-02: läser det engelska svaret", () => {throw Error("must only list")}))',
     ],
-    ['prodlike', '.prodlike', 'test("EX-01a läser", () => {})'],
-    ['mcp', '.security-mcp', 'test("EX-02 hämtar", () => {})'],
+    ['prodlike', '.prodlike', 'test("EX-04: läser", () => {})'],
+    ['mcp', '.security-mcp', 'test("EX-05: hämtar", () => {})'],
   ]) {
     write(
       `playwright${suffix}.config.ts`,
@@ -330,16 +411,21 @@ beforeAll(() => {
   }
 })
 afterAll(() => rmSync(root, { recursive: true, force: true }))
-it('lists three real configurations without running steps and exits nonzero for an ambiguous link', () => {
+it('lists three real configurations without running steps and exits nonzero for a duplicate scenario ID', () => {
   const ok = run(area())
   expect(ok.stderr).toBe('')
   expect(ok.status).toBe(0)
   expect(ok.stdout).toMatch(
-    /dev: 2\nprodlike: 1\nmcp: 1\n3 fall, 4 Playwright-scenarier/,
+    /dev: 2\nprodlike: 1\nmcp: 1\n5 fall, 4 Playwright-scenarier/,
   )
-  const bad = run(area({ ...first, counterpart: { ...swedish, title } }))
+  write(
+    'tests/dev/duplicate.spec.cjs',
+    `const {test}=require('@playwright/test'); test('EX-01a: annan handling', () => {})`,
+  )
+  const bad = run(area())
+  rmSync(path.join(root, 'tests/dev/duplicate.spec.cjs'))
   expect(bad.status).toBe(1)
-  expect(bad.stderr).toMatch(/EX-01a: .*matchar 2 scenarier/)
+  expect(bad.stderr).toMatch(/EX-01a: flera integrationsscenarier/)
 }, 30000)
 it('returns the environment and original discovery failure', () => {
   write('tests/mcp/broken.spec.cjs', 'throw Error("fel vid listning")')

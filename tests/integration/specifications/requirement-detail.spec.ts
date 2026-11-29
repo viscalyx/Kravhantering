@@ -8,7 +8,6 @@ import {
   type Response,
   type Route,
   type TestInfo,
-  test,
 } from '@playwright/test'
 import { extractText } from 'unpdf'
 import type { SpecificationAgreementView } from '@/components/SpecificationAgreementBox'
@@ -22,6 +21,7 @@ import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
 import { newRoleContext } from '@/tests/support/authorization-test-helpers'
 import { deferRoute } from '@/tests/support/deferred-route'
 import { countDetailRequests } from '@/tests/support/detail-request-counter'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
 const specificationId = 8
@@ -1187,7 +1187,7 @@ for (const viewport of viewports) {
         await expect(rightPanel).toContainText('Besvarad')
       })
 
-      test('SPEC-13/SPEC-14: shows RFI scope switches and the included-only view filter', async ({
+      test('SPEC-13: shows RFI scope switches and the included-only view filter', async ({
         page,
       }) => {
         await mockRfiList(page)
@@ -1325,106 +1325,110 @@ for (const viewport of viewports) {
   })
 }
 
-for (const field of ['needs-reference', 'status'] as const) {
-  test(`SPEC-08/SPEC-09: inline ${field} SQL failures preserve references until saved-state inspection`, async ({
-    page,
-  }) => {
-    const item = {
-      id: 910001,
-      requirementId: 910001,
-      itemRef: 'lib:910001',
-      kind: 'library',
-      uniqueId: 'PWT-INLINE',
-      needsReferenceId: null,
-      needsReference: null,
-      specificationItemStatusId: 1,
-      version: {
-        description: 'Inline save requirement',
-        status: 3,
-        statusNameSv: 'Publicerad',
-        statusNameEn: 'Published',
-        versionNumber: 1,
-      },
-    }
-    await page.route(
-      `**/api/requirements-specifications/${specificationId}/items?*`,
-      route =>
-        route.fulfill({
-          json: {
-            items: [item],
-            pagination: {
-              count: 1,
-              hasMore: false,
-              limit: 50,
-              nextCursor: null,
+test('SPEC-102: preserves inline SQL error references until saved-state inspection', async ({
+  browser,
+}) => {
+  for (const field of ['needs-reference', 'status'] as const) {
+    await withVariantPage(browser, field, {}, async page => {
+      const item = {
+        id: 910001,
+        requirementId: 910001,
+        itemRef: 'lib:910001',
+        kind: 'library',
+        uniqueId: 'PWT-INLINE',
+        needsReferenceId: null,
+        needsReference: null,
+        specificationItemStatusId: 1,
+        version: {
+          description: 'Inline save requirement',
+          status: 3,
+          statusNameSv: 'Publicerad',
+          statusNameEn: 'Published',
+          versionNumber: 1,
+        },
+      }
+      await page.route(
+        `**/api/requirements-specifications/${specificationId}/items?*`,
+        route =>
+          route.fulfill({
+            json: {
+              items: [item],
+              pagination: {
+                count: 1,
+                hasMore: false,
+                limit: 50,
+                nextCursor: null,
+              },
             },
-          },
-        }),
-    )
-    await page.route(
-      `**/api/requirements-specifications/${specificationId}/needs-references`,
-      route =>
-        route.fulfill({
-          json: { needsReferences: [{ id: 81, text: 'Inline reference' }] },
-        }),
-    )
-    let attempts = 0
-    await page.route(
-      `**/api/requirements-specifications/${specificationId}/items/*`,
-      route => {
-        attempts++
-        return route.fulfill({
-          status: 500,
-          json: {
-            code: 'sql_failure',
-            correlationId: 'inline-browser-reference',
-            timestamp: '2026-11-17T12:00:00.000Z',
-          },
+          }),
+      )
+      await page.route(
+        `**/api/requirements-specifications/${specificationId}/needs-references`,
+        route =>
+          route.fulfill({
+            json: { needsReferences: [{ id: 81, text: 'Inline reference' }] },
+          }),
+      )
+      let attempts = 0
+      await page.route(
+        `**/api/requirements-specifications/${specificationId}/items/*`,
+        route => {
+          attempts++
+          return route.fulfill({
+            status: 500,
+            json: {
+              code: 'sql_failure',
+              correlationId: 'inline-browser-reference',
+              timestamp: '2026-11-17T12:00:00.000Z',
+            },
+          })
+        },
+      )
+      await page.route(
+        `**/api/specification-item-resolutions/${specificationId}?*`,
+        route => route.fulfill({ json: { items: [item] } }),
+      )
+      await gotoSpecificationDetail(page)
+      const panel = page.locator(
+        '[data-specification-detail-list-panel="items"]',
+      )
+      const column =
+        field === 'status' ? 'specificationItemStatus' : 'needsReference'
+      const popover = await openColumnPicker(page, panel)
+      const columnChoice = popover.locator(
+        `[data-column-picker-option="${column}"] input[type="checkbox"]`,
+      )
+      if (!(await columnChoice.isChecked())) await columnChoice.check()
+      await page.keyboard.press('Escape')
+      const control = panel
+        .getByRole('row')
+        .filter({ hasText: 'PWT-INLINE' })
+        .getByRole('combobox', {
+          name: field === 'status' ? 'Användningsstatus' : 'Behovsreferens',
+          exact: true,
         })
-      },
-    )
-    await page.route(
-      `**/api/specification-item-resolutions/${specificationId}?*`,
-      route => route.fulfill({ json: { items: [item] } }),
-    )
-    await gotoSpecificationDetail(page)
-    const panel = page.locator('[data-specification-detail-list-panel="items"]')
-    const column =
-      field === 'status' ? 'specificationItemStatus' : 'needsReference'
-    const popover = await openColumnPicker(page, panel)
-    const columnChoice = popover.locator(
-      `[data-column-picker-option="${column}"] input[type="checkbox"]`,
-    )
-    if (!(await columnChoice.isChecked())) await columnChoice.check()
-    await page.keyboard.press('Escape')
-    const control = panel
-      .getByRole('row')
-      .filter({ hasText: 'PWT-INLINE' })
-      .getByRole('combobox', {
-        name: field === 'status' ? 'Användningsstatus' : 'Behovsreferens',
-        exact: true,
-      })
-    await control.selectOption(field === 'status' ? '2' : '81')
-    const results = page
-      .getByRole('status')
-      .filter({ hasText: 'Resultat av sparandet' })
-    await expect(results).toContainText('inline-browser-reference')
-    await expect(results).toContainText('sql_failure')
-    await expect(results).toContainText('2026-11-17T12:00:00.000Z')
-    await expect(results).toContainText('Okänt resultat: PWT-INLINE.')
-    await control.selectOption(field === 'status' ? '2' : '81')
-    expect(attempts).toBe(1)
-    await expect(
-      results.getByRole('button', { name: 'Läs in sparat tillstånd' }),
-    ).toBeEnabled()
-  })
-}
+      await control.selectOption(field === 'status' ? '2' : '81')
+      const results = page
+        .getByRole('status')
+        .filter({ hasText: 'Resultat av sparandet' })
+      await expect(results).toContainText('inline-browser-reference')
+      await expect(results).toContainText('sql_failure')
+      await expect(results).toContainText('2026-11-17T12:00:00.000Z')
+      await expect(results).toContainText('Okänt resultat: PWT-INLINE.')
+      await control.selectOption(field === 'status' ? '2' : '81')
+      expect(attempts).toBe(1)
+      await expect(
+        results.getByRole('button', { name: 'Läs in sparat tillstånd' }),
+      ).toBeEnabled()
+    })
+  }
+})
 
 test.describe('Requirements specification deterministic manual cases', () => {
   test.setTimeout(180_000)
   test.use({ viewport: DESKTOP_VIEWPORT })
 
-  test('REQ-03: keyboard opening focuses a filter option in the specification table', async ({
+  test('REQ-105: keyboard opening focuses a filter option in the specification table', async ({
     page,
   }) => {
     await gotoSpecificationDetail(page)
@@ -4262,7 +4266,7 @@ test.describe('Requirements specification deterministic manual cases', () => {
     await expect(moreActionsTrigger).toBeFocused()
   })
 
-  test('SPEC-17: downloads the AI request template and reference data file for the kravunderlag', async ({
+  test('SPEC-106: downloads the AI request template and reference data file for the kravunderlag', async ({
     page,
   }) => {
     const templateFileName = 'kravimport-ai-anropsmall-kravunderlag.md'
@@ -4359,7 +4363,7 @@ test.describe('Requirements specification deterministic manual cases', () => {
   })
 
   // cSpell:ignore relocks
-  test('SPEC-14/SPEC-15: saves RFI evidence and confirms a changed version with preserved history', async ({
+  test('SPEC-15: saves RFI evidence and confirms a changed version with preserved history', async ({
     page,
     request,
   }, testInfo) => {
@@ -5007,41 +5011,44 @@ test.describe('Requirements specification deterministic manual cases', () => {
   })
 })
 
-for (const width of [1440, 1920]) {
-  test(`SPEC-05: reads primary text and area information inside the real split workspace at ${width}px`, async ({
-    page,
-  }, testInfo) => {
-    await page.setViewportSize({ width, height: width === 1440 ? 900 : 1080 })
-    await gotoSpecificationDetail(page)
-    const available = page.locator(
-      '[data-specification-detail-list-panel="available"]',
-    )
-    await available
-      .getByRole('button', { name: 'ANV0002', exact: true })
-      .click()
-    const heading = available.getByRole('heading', {
-      name: 'Kravtext',
-      exact: true,
+test('SPEC-104: reads requirement text and area information in the split workspace', async ({
+  browser,
+}, testInfo) => {
+  for (const width of [1440, 1920]) {
+    const variant = `${width}px`
+    await withVariantPage(browser, variant, {}, async page => {
+      await page.setViewportSize({ width, height: width === 1440 ? 900 : 1080 })
+      await gotoSpecificationDetail(page)
+      const available = page.locator(
+        '[data-specification-detail-list-panel="available"]',
+      )
+      await available
+        .getByRole('button', { name: 'ANV0002', exact: true })
+        .click()
+      const heading = available.getByRole('heading', {
+        name: 'Kravtext',
+        exact: true,
+      })
+      await expect(heading).toHaveCount(1)
+      const card = heading.locator('../../..')
+      expect(
+        (await card.getByRole('heading').allTextContents()).slice(0, 3),
+      ).toEqual(['Kravtext', 'Acceptanskriterium', 'Verifieringsmetod'])
+      await expect
+        .poll(() => card.evaluate(el => el.scrollWidth <= el.clientWidth))
+        .toBe(true)
+      const info = card.getByRole('button', { name: /^Information om /u })
+      await info.focus()
+      await page.keyboard.press('Space')
+      await expect(
+        page.getByRole('region', { name: /^Information om /u }),
+      ).toContainText('Kravområdesägare')
+      await page.keyboard.press('Escape')
+      await expect(info).toBeFocused()
+      await testInfo.attach(`split-detail-${width}`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      })
     })
-    await expect(heading).toHaveCount(1)
-    const card = heading.locator('../../..')
-    expect(
-      (await card.getByRole('heading').allTextContents()).slice(0, 3),
-    ).toEqual(['Kravtext', 'Acceptanskriterium', 'Verifieringsmetod'])
-    await expect
-      .poll(() => card.evaluate(el => el.scrollWidth <= el.clientWidth))
-      .toBe(true)
-    const info = card.getByRole('button', { name: /^Information om /u })
-    await info.focus()
-    await page.keyboard.press('Space')
-    await expect(
-      page.getByRole('region', { name: /^Information om /u }),
-    ).toContainText('Kravområdesägare')
-    await page.keyboard.press('Escape')
-    await expect(info).toBeFocused()
-    await testInfo.attach('split-detail', {
-      body: await page.screenshot(),
-      contentType: 'image/png',
-    })
-  })
-}
+  }
+})

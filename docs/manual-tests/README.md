@@ -44,11 +44,14 @@ jämför med det förväntade resultatet. Vid **Kräver mänsklig observation**
 står vad du behöver göra eller observera själv och vilken utrustning du
 behöver. En **känd lucka** anger vad som återstår att prova.
 
-Under **Automatiskt motsvarande test** och **Ytterligare underlag** finns
-testfilen, scenarionamnet och det resultat som scenariot kontrollerar för
-just detta fall. Namnen före scenariot anger testprojekt och grupp, till
-exempel språk eller tema. Läs resultatet vid varje hänvisning när samma
-scenario används av flera fall.
+Varje integrationstest har ett eget fall-ID. Sök efter ID:t i testrapporten
+för att hitta scenariot. Samma scenario kan innehålla steg för flera språk,
+teman eller skärmstorlekar. Tester som kontrollerar olika resultat har egna
+ID:n.
+
+Under **Automatiskt motsvarande test** ser du vilket scenario som hör till
+fallet. Under **Ytterligare underlag** kan du också hitta ett test från ett
+annat fall. Vid varje länk står vilket resultat just det testet kontrollerar.
 
 - Ett **användarflöde** följer handlingar i gränssnittet. En
   **API-kontroll** provar tjänstens svar. En **teknisk kontroll** kan

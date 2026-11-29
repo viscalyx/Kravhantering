@@ -73,8 +73,8 @@ höra uppläsningen.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Radåtgärdens tillgängliga namn identifierar posten
-  på båda språken.
+- Utveckling · användarflöde. Radåtgärdens tillgängliga namn identifierar
+  posten på båda språken.
   [taxonomy-row-actions.spec.ts](../../tests/integration/admin/taxonomy-row-actions.spec.ts)
   ”chromium > ADMIN-35: taxonomy action names identify the displayed item in
   both languages”.
@@ -107,8 +107,8 @@ teststatusar efter testet, även om en kontroll misslyckas.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. De inbyggda statusarna är skyddade. Namnen
-kan ändras på båda språken och egna statusar kan hanteras.
+Utveckling · användarflöde. De inbyggda statusarna är skyddade. Namnen kan
+ändras på båda språken och egna statusar kan hanteras.
 [lifecycle-statuses.spec.ts](../../tests/integration/admin/lifecycle-statuses.spec.ts)
 ”chromium > ADMIN-33: protects built-in lifecycle statuses while allowing
 bilingual renaming and custom CRUD”.
@@ -178,8 +178,8 @@ inställningar och använd tillfälliga poster när du sparar ändringar.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ändrade kolumner och kolumnordning finns
-kvar efter omladdning.
+Utveckling · användarflöde. Ändrade kolumner och kolumnordning finns kvar
+efter omladdning.
 [entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
 ”chromium > admin entrypoint (desktop) > ADMIN-01: persists column changes
 through library reloads (desktop)”.
@@ -228,10 +228,9 @@ upprepad obligatorisk avstämning utan att sparade inställningar ändras.
 
 <a id="admin-02"></a>
 
-### ADMIN-02: taxonomi- och statussidor sparar ändringar
+### ADMIN-02: förhandsgranska giltiga färger i båda statuskatalogerna
 
-**Syfte:** Prova hur formulären skyddar osparade ändringar och visar
-statusfärger.
+**Syfte:** Förhandsgranska giltiga färger i båda statuskatalogerna.
 
 **Användare:** `ada.admin` (Admin).
 
@@ -240,8 +239,8 @@ inställningar och använd tillfälliga poster när du sparar ändringar.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Båda statuskatalogerna visar färgerna i
-ljust och mörkt tema.
+Utveckling · användarflöde. Båda statuskatalogerna visar färgerna i ljust och
+mörkt tema.
 [statuses.spec.ts](../../tests/integration/admin/statuses.spec.ts)
 ”chromium > Admin statuses and workflows > ADMIN-02: both status catalogs
 preview every canonical color in both themes”.
@@ -262,88 +261,32 @@ preview every canonical color in both themes”.
   },
   "reference": "Använd lokala testdata. Skriv upp ursprungliga inställningar och använd tillfälliga poster när du sparar ändringar.",
   "outcomes": [
-    "Spara aktiveras först efter ändringen. Formulär med osparade ändringar kräver bekräftelse innan det stängs. Ändringen visas efter omladdning. Varje hjälpknapp visar rätt fältspecifik och lokaliserad vägledning. Kontrollera även redigeringsknapparnas namn på svenska och engelska. Varje knapp har namnet Redigera eller Edit följt av kravversionsstatusens namn på valt språk. Varje kanonisk statusfärg visar det lokaliserade namnet i det gemensamma märket och minst kontrast 4,5:1 med resultatet `Uppfyller AA` i båda temana. För en ogiltig lagrad färg visas en varning och inga accentstilar används innan värdet har korrigerats. `Spara` är inaktiverad så länge färgformatet är ogiltigt och aktiveras när värdet har korrigerats."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/statuses.spec.ts",
-      "title": "chromium > Admin statuses and workflows > ADMIN-02: both status catalogs expose invalid stored colors without accent styling",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "En ogiltig sparad färg visas utan accentfärg."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/statuses.spec.ts",
-      "title": "chromium > Admin statuses and workflows > ADMIN-02: usage status form saves changes after cancelled discard",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter avbruten kassering går det att spara ändringen i formuläret."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/statuses.spec.ts",
-      "title": "chromium > Admin statuses and workflows > ADMIN-02: taxonomy form saves changes after cancelled discard",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter avbruten kassering går det att spara ändringen i formuläret."
-    }
+    "Varje kanonisk färg visar den lokaliserade statusen och minst kontrast 4,5:1. Förhandsgranskningarna visar **Uppfyller AA** på båda temana.",
+    "Redigeringsknappen har namnet Redigera eller Edit följt av kravversionsstatusens namn på valt språk."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. En ogiltig sparad färg visas utan accentfärg.
-  [statuses.spec.ts](../../tests/integration/admin/statuses.spec.ts)
-  ”chromium > Admin statuses and workflows > ADMIN-02: both status catalogs
-  expose invalid stored colors without accent styling”.
-- Utveckling · användarflöde. Efter avbruten kassering går det att spara
-  ändringen i formuläret.
-  [statuses.spec.ts](../../tests/integration/admin/statuses.spec.ts)
-  ”chromium > Admin statuses and workflows > ADMIN-02: usage status form saves
-  changes after cancelled discard”.
-- Utveckling · användarflöde. Efter avbruten kassering går det att spara
-  ändringen i formuläret.
-  [statuses.spec.ts](../../tests/integration/admin/statuses.spec.ts)
-  ”chromium > Admin statuses and workflows > ADMIN-02: taxonomy form saves
-  changes after cancelled discard”.
-
 **Steg:**
 
-1. Öppna ett testbart taxonomi- eller statusformulär, kontrollera att Spara är
-   inaktiverad innan ändring, gör en liten ändring, klicka Avbryt och avbryt
-   förkastandet.
-1. Öppna en prioritet och öppna hjälpen för `Sorteringsordning`, `Färg` och
-   `Ikon`.
-1. Öppna därefter varje systemstyrd kravversionsstatus och användningsstatus.
-1. Kontrollera den exakta färgkoden, de märkta förhandsvisningarna för ljust
-   och mörkt tema samt kontrastresultaten.
-1. Upprepa flödet med en testpost som har en ogiltig lagrad färg.
-1. Korrigera värdet och spara därefter ändringen.
+1. Öppna administrationen för kravversionsstatusar. Öppna varje systemstyrd
+   status och läs tillhörande färgkod.
+2. Jämför färgen och kontrastbedömningen i förhandsgranskningarna för ljust
+   och mörkt tema. Stäng formuläret och upprepa för användningsstatusar.
+3. Kontrollera redigeringsknappens namn först på svenska och sedan på engelska
+   för varje kravversionsstatus.
 
 **Förväntat resultat:**
 
-- Spara aktiveras först efter ändringen. Formulär med
-  osparade ändringar kräver bekräftelse innan det stängs. Ändringen visas efter
-  omladdning. Varje hjälpknapp visar rätt fältspecifik och lokaliserad
-  vägledning. Kontrollera även redigeringsknapparnas namn på svenska och
-  engelska. Varje knapp har namnet Redigera eller Edit följt av
-  kravversionsstatusens namn på valt språk. Varje kanonisk statusfärg visar det
-  lokaliserade namnet i det
-  gemensamma märket och minst kontrast 4,5:1 med resultatet `Uppfyller AA` i
-  båda temana. För en ogiltig lagrad färg visas en varning och inga accentstilar
-  används innan värdet har korrigerats. `Spara` är inaktiverad så länge
-  färgformatet är ogiltigt och aktiveras när värdet har korrigerats.
+- Varje kanonisk färg visar den lokaliserade statusen och minst kontrast
+  4,5:1. Förhandsgranskningarna visar **Uppfyller AA** på båda temana.
+- Redigeringsknappen har namnet Redigera eller Edit följt av
+  kravversionsstatusens namn på valt språk.
+
+Prova ogiltig färg enligt [ADMIN-51](#admin-51), spara användningsstatus
+enligt [ADMIN-52](#admin-52) och spara prioritet enligt [ADMIN-53](#admin-53).
 
 <a id="admin-03"></a>
 
@@ -392,8 +335,8 @@ knapplista på engelska. Testet av gränssnittet kan inte höra uppläsningen.
 
 - Utveckling · användarflöde. Bakåt i webbläsaren öppnar taxonomifliken igen.
   [entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
-  ”chromium > admin entrypoint (desktop) > ADMIN-03: browser back returns to the
-  taxonomy tab after opening a taxonomy page”.
+  ”chromium > admin entrypoint (desktop) > ADMIN-03: browser back returns to
+  the taxonomy tab after opening a taxonomy page”.
 
 **Steg:**
 
@@ -492,8 +435,7 @@ inställningar och använd tillfälliga poster när du sparar ändringar.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Normbibliotekets flik öppnas i
-förvaltningsvyn.
+Utveckling · användarflöde. Normbibliotekets flik öppnas i förvaltningsvyn.
 [navigation.spec.ts](../../tests/integration/stewardship/navigation.spec.ts)
 ”chromium > Stewardship navigation memory > ADMIN-05: opens the norm library
 stewardship tab”.
@@ -545,7 +487,7 @@ inställningar och använd tillfälliga poster när du sparar ändringar.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ett upptaget referens-ID ger ett fel och
+Utveckling · användarflöde. Ett upptaget referens-ID ger ett fel och
 formuläret står kvar.
 [norm-reference-create-layout.spec.ts](../../tests/integration/admin/norm-reference-create-layout.spec.ts)
 ”chromium > Norm reference creation > ADMIN-06: keeps the form open when a
@@ -587,142 +529,77 @@ norm reference ID already exists”.
 
 <a id="admin-06b"></a>
 
-### ADMIN-06B: normbibliotekets uppgifter och radåtgärder
+### ADMIN-06B: läs normreferensens uppgifter och nå åtgärderna på smal skärm
 
-**Syfte:** Läs en normreferens och hantera den från listan på dator och mobil.
+**Syfte:** Läs normreferensens uppgifter och nå åtgärderna på smal skärm.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Använd lokala testdata. Skriv upp ursprungliga
-inställningar och använd tillfälliga poster när du sparar ändringar.
+**Förutsättningar:** Använd aktiva och arkiverade normer med 0, 1, 14 och 209
+kopplade krav.
 
-**Kräver mänsklig observation:** Skriv i formuläret på en fysisk mobil.
-Kontrollera att fält och åtgärder går att nå även när telefonens
-skärmtangentbord täcker en del av skärmen.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Normens uppgifter går att läsa på bred och smal
+skärm. Innehåll och kontroller provas på svenska och engelska.
+[norm-reference-list.spec.ts](../../tests/integration/admin/norm-reference-list.spec.ts)
+”chromium > ADMIN-06B: reads full norm metadata and reaches actions at
+narrow widths”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "physical-input",
-    "observation": "Skriv i formuläret på en fysisk mobil. Kontrollera att fält och åtgärder går att nå även när telefonens skärmtangentbord täcker en del av skärmen."
-  },
-  "reference": "Använd lokala testdata. Skriv upp ursprungliga inställningar och använd tillfälliga poster när du sparar ändringar.",
+  "reference": "Använd aktiva och arkiverade normer med 0, 1, 14 och 209 kopplade krav.",
   "outcomes": [
-    "Benämning och utfärdare är kompletta. Identifiering visar Normreferens-ID, referens, version och typ som separat märkta uppgifter. Saknad version visas som `-`. Status har text och ikon och följs av kravantal. Extern länk hör till rätt benämning, öppnas i ny flik och visar tangentbordsfokus. Redigera, arkivera/återaktivera och radera kan nås med mus och tangentbord. Bekräftelser och ändringar gäller rätt norm. Filtrering och tomt sökresultat fungerar. Innehåll och åtgärder går att nå genom tabellens rullning i smala fönster. Skapaåtgärden är åtkomlig. De tre identifierarna behåller stora och små bokstäver och skiljetecken vid inmatning, inklistring och när posten öppnas igen. Versionen kan innehålla utgåvetext. Webbläsare och tangentbord som följer fältens inställningar använder ingen korrigering eller automatisk stor bokstav för identifierarna. Textstödet i övriga fält följer enhetens vanliga inställningar."
+    "Tabellen visar fullständiga uppgifter och rätt status. Filtreringen kan rensas. Länk och radåtgärder går att nå med tangentbord och redigeringen kan stängas med Escape."
   ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/norm-reference-list.spec.ts",
-      "title": "chromium > ADMIN-06B: complete norm information, desktop layout and narrow-screen access (sv)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Normens uppgifter går att läsa på bred och smal skärm."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/norm-reference-list.spec.ts",
-      "title": "chromium > ADMIN-06B: complete norm information, desktop layout and narrow-screen access (en)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Normens uppgifter går att läsa på bred och smal skärm."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/norm-reference-list.spec.ts",
-      "title": "chromium > ADMIN-06B: create, edit, archive, reactivate and delete the selected norm",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Den valda normen går att skapa, ändra, arkivera, återaktivera och ta bort."
-    }
-  ]
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/norm-reference-list.spec.ts",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Normens uppgifter går att läsa på bred och smal skärm. Innehåll och kontroller provas på svenska och engelska.",
+    "caseId": "ADMIN-06B"
+  }
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Normens uppgifter går att läsa på bred och smal
-  skärm.
-  [norm-reference-list.spec.ts](../../tests/integration/admin/norm-reference-list.spec.ts)
-  ”chromium > ADMIN-06B: complete norm information, desktop layout and
-  narrow-screen access (sv)”.
-- Utveckling · användarflöde. Normens uppgifter går att läsa på bred och smal
-  skärm.
-  [norm-reference-list.spec.ts](../../tests/integration/admin/norm-reference-list.spec.ts)
-  ”chromium > ADMIN-06B: complete norm information, desktop layout and
-  narrow-screen access (en)”.
-- Utveckling · användarflöde. Den valda normen går att skapa, ändra, arkivera,
-  återaktivera och ta bort.
-  [norm-reference-list.spec.ts](../../tests/integration/admin/norm-reference-list.spec.ts)
-  ”chromium > ADMIN-06B: create, edit, archive, reactivate and delete the
-  selected norm”.
-
 **Steg:**
 
-1. Öppna Normbibliotek på svenska och engelska.
-1. Läs en normreferens med långt namn och lång utfärdare, en med lång obruten
-   referens och en utan version eller klickbar URI.
-1. Kontrollera både aktiva och arkiverade normer samt 0, 1, 14 och 209 kopplade
-   krav.
-1. Filtrera till en norm och till ett värde utan träffar, och rensa filtret.
-1. Använd Tab för att nå extern länk och radåtgärder.
-1. Öppna redigering även i ett smalt fönster och stäng med Escape.
-1. Skapa en tillfällig norm.
-1. Skriv `nOrM-42_a.B` i Normreferens-ID och `v2.1-RC.a` i Version.
-1. Klistra in `ISO/IEC 27001:2022` i Referens.
-1. Spara och öppna redigeringen.
-1. Jämför alla tre värden med det du angav.
-1. Ändra benämningen, lägg till `-b.C` i ID:t, byt referens till
-   `ISO/IEC 27001:2022/Amd 1:2024` och ange `3rd edition` som version.
-1. Spara och öppna redigeringen igen för att kontrollera alla tre
-   identifierarna.
-1. Stäng redigeringen, avbryt först arkivering och bekräfta sedan.
-1. Återaktivera och radera normen med bekräftelse.
-
-**Kontroll med skärmtangentbord:** Upprepa inmatningen på en fysisk mobil med
-varje webbläsare och tangentbord som ingår i testet. Aktivera automatisk stor
-bokstav, autokorrigering och stavningskontroll där inställningarna finns. Skriv
-och klistra in vart och ett av de tre värdena i både skapande och redigering.
-Jämför med hur tangentbordet hjälper till när du skriver löptext i Benämning
-och Utfärdare. Anteckna operativsystem och version, webbläsare och version,
-tangentbord, språk, inställningar och observerat resultat för varje fält.
+1. Öppna **Normbibliotek** på svenska och engelska. Läs en lång benämning, en
+   lång obruten referens och en norm utan version.
+2. Jämför etiketter, status och antalet kopplade krav i bred vy med både ljust
+   och mörkt tema. Fäll in och ut navigationen.
+3. Filtrera på en norm och sedan på ett värde utan träffar. Rensa filtret.
+   Använd Tab för att nå extern länk och radåtgärder.
+4. Minska bredden till 375 och 320 pixlar. Rulla tabellen i sidled, öppna
+   redigeringen och tryck på Escape.
 
 **Förväntat resultat:**
 
-- Benämning och utfärdare är kompletta. Identifiering
-  visar Normreferens-ID, referens, version och typ som separat märkta uppgifter.
-  Saknad version visas som `-`. Status har text och ikon och följs av kravantal.
-  Extern länk hör till rätt benämning, öppnas i ny flik och visar tangentbordsfokus.
-  Redigera, arkivera/återaktivera och radera kan nås med mus och tangentbord.
-  Bekräftelser och ändringar gäller rätt norm. Filtrering och tomt sökresultat
-  fungerar. Innehåll och åtgärder går att nå genom tabellens rullning i smala
-  fönster. Skapaåtgärden är åtkomlig. De tre identifierarna behåller stora och
-  små bokstäver och skiljetecken vid inmatning, inklistring och när posten
-  öppnas igen. Versionen kan innehålla utgåvetext. Webbläsare och tangentbord som
-  följer fältens inställningar använder ingen korrigering eller automatisk stor
-  bokstav för identifierarna. Textstödet i övriga fält följer enhetens vanliga
-  inställningar.
+- Tabellen visar fullständiga uppgifter och rätt status. Filtreringen kan
+  rensas. Länk och radåtgärder går att nå med tangentbord och redigeringen kan
+  stängas med Escape.
+
+För att skapa eller ändra en normreferens och prova inmatning på fysisk mobil,
+följ [ADMIN-50](#admin-50).
 
 <a id="admin-07"></a>
 
-### ADMIN-07: åtgärdslogg filtrerar och exporterar CSV
+### ADMIN-07: filtrera åtgärdsloggen och exportera samma urval som CSV
 
-**Syfte:** Hitta samma logghändelser i den filtrerade listan och CSV-filen.
+**Syfte:** Filtrera åtgärdsloggen och exportera samma urval som CSV.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Ha en testhändelse med känd tidpunkt och aktör
-tillgänglig i loggen.
+**Förutsättningar:** Använd demohändelserna i åtgärdsloggen. Ställ vid behov
+tillfälligt ned CSV-radgränsen i den lokala testmiljön och återställ den efter
+provet.
 
 **Kräver mänsklig observation:** Lyssna efter tidsfältens UTC-förklaring med
 skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
@@ -735,9 +612,10 @@ skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
     "kind": "screen-reader",
     "observation": "Lyssna efter tidsfältens UTC-förklaring med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen."
   },
-  "reference": "Ha en testhändelse med känd tidpunkt och aktör tillgänglig i loggen.",
+  "reference": "Använd demohändelserna i åtgärdsloggen. Ställ vid behov tillfälligt ned CSV-radgränsen i den lokala testmiljön och återställ den efter provet.",
   "outcomes": [
-    "Listan filtreras och CSV innehåller alla matchande rader för hela filterkombinationen i stabil ordning, även utanför den synliga sidan. Båda gränserna ingår. Händelser utanför intervallet saknas i listan och filen. Sidan lämnas inte, dubbel export blockeras och förberedelse samt nedladdning meddelas tillgängligt. Ett för stort urval visar ett lokaliserat fel utan nedladdning eller partiell fil, och fokus återgår till exportknappen."
+    "Listan och CSV-filen visar samma filterurval. Appen meddelar att filen förbereds och börjar bara en export åt gången. Fokus återgår till exportknappen efter hämtningen.",
+    "Ett för stort urval ger ett meddelande på valt språk och ingen ytterligare eller ofullständig fil. Fokus återgår till exportknappen efter stängning."
   ],
   "evidence": [
     {
@@ -749,46 +627,6 @@ skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
       "kind": "overlap",
       "coverage": "partial",
       "purpose": "Listan och CSV-exporten följer de valda loggfiltren."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/audit-log.spec.ts",
-      "title": "chromium > ADMIN-07: admin can use the action log inline from admin center",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Åtgärdsloggen går att filtrera och exportera inne i Admincenter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/audit-log.spec.ts",
-      "title": "chromium > ADMIN-07: UTC bounds include both endpoints across list pages and CSV",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Båda tidsgränserna ingår även över en sidgräns och i CSV-filen."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/audit-log.spec.ts",
-      "title": "chromium > Stockholm browser > ADMIN-07: find the 10:00 Stockholm event seed-audit-winter in the list and CSV",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "En händelse klockan 10 i Stockholm går att hitta i både listan och CSV-filen med rätt UTC-filter."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/audit-log.spec.ts",
-      "title": "chromium > Stockholm browser > ADMIN-07: find the 10:00 Stockholm event seed-audit-summer in the list and CSV",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "En händelse klockan 10 i Stockholm går att hitta i både listan och CSV-filen med rätt UTC-filter."
     }
   ]
 }
@@ -802,69 +640,46 @@ skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
   loggfiltren.
   [audit-log.spec.ts](../../tests/integration/admin/audit-log.spec.ts)
   ”chromium > ADMIN-07: admin can filter action-log events and export CSV”.
-- Utveckling · användarflöde. Åtgärdsloggen går att filtrera och exportera inne
-  i Admincenter.
-  [audit-log.spec.ts](../../tests/integration/admin/audit-log.spec.ts)
-  ”chromium > ADMIN-07: admin can use the action log inline from admin center”.
-- Utveckling · användarflöde. Båda tidsgränserna ingår även över en sidgräns och
-  i CSV-filen.
-  [audit-log.spec.ts](../../tests/integration/admin/audit-log.spec.ts)
-  ”chromium > ADMIN-07: UTC bounds include both endpoints across list pages and
-  CSV”.
-- Utveckling · användarflöde. En händelse klockan 10 i Stockholm går att hitta i
-  både listan och CSV-filen med rätt UTC-filter.
-  [audit-log.spec.ts](../../tests/integration/admin/audit-log.spec.ts)
-  ”chromium > Stockholm browser > ADMIN-07: find the 10:00 Stockholm event
-  seed-audit-winter in the list and CSV”.
-- Utveckling · användarflöde. En händelse klockan 10 i Stockholm går att hitta i
-  både listan och CSV-filen med rätt UTC-filter.
-  [audit-log.spec.ts](../../tests/integration/admin/audit-log.spec.ts)
-  ”chromium > Stockholm browser > ADMIN-07: find the 10:00 Stockholm event
-  seed-audit-summer in the list and CSV”.
-
 **Steg:**
 
-1. Öppna åtgärdsloggen på svenska direkt och på engelska via Admincenter.
-   Kontrollera att båda tidsfälten anger UTC och att skärmläsaren läser upp
-   hjälpen om listan och CSV-exporten vid respektive fält.
-2. Öppna hjälpen vid tidsfältet. Sök efter demohändelsen kl. 10.00 i Stockholm
-   den 15 januari 2026 genom att ange 09.00 UTC i båda fälten. Filtrera och
-   exportera. Kontrollera att tiderna står kvar och att endast
-   `seed-audit-winter` visas i både listan och filen. Upprepa för den 15 juli
-   kl. 10.00 i Stockholm med 08.00 UTC och `seed-audit-summer`.
-   Prova även att kombinera tidsintervallet med aktör, händelse, måltyp och
-   mål-ID.
-3. Öppna `/en/admin?tab=actionAuditLog&pageSize=1` med demodata. Ange
-   23 april 2026 kl. 09.12–09.13 UTC och filtrera. Bläddra till nästa sida
-   och exportera. Jämför händelserna vid båda gränserna med CSV-filen.
-4. Starta exporten igen medan den första förbereds och prova även ett urval
-   som överskrider den konfigurerade CSV-radgränsen.
+1. Öppna åtgärdsloggen på svenska. Lyssna med skärmläsaren efter hjälpen för
+   **Från (UTC)** och **Till (UTC)**. Kontrollera att hjälpen förklarar att
+   samma tider gäller för listan och CSV-exporten.
+2. Filtrera på Linnéas HSA-id, `requirement.create`, måltyp `Requirement`,
+   mål-ID 1 och klient-IP `203.0.113.10`. Ange 23 april 2026 kl. 09.00 till
+   10.00 UTC.
+3. Välj **Exportera CSV** och lyssna efter förloppsmeddelandet. Försök starta
+   exporten en gång till medan filen förbereds. Jämför den hämtade filens
+   rader med urvalet.
+4. Upprepa med ett urval som överskrider CSV-radgränsen och läs meddelandet.
 
 **Förväntat resultat:**
 
-- Listan filtreras och CSV innehåller alla matchande
-  rader för hela filterkombinationen i stabil ordning, även utanför den synliga
-  sidan. Båda gränserna ingår. Händelser utanför intervallet saknas i listan
-  och filen. Sidan lämnas inte, dubbel export blockeras och förberedelse samt
-  nedladdning meddelas tillgängligt. Ett för stort urval visar ett lokaliserat
-  fel utan nedladdning eller partiell fil, och fokus återgår till exportknappen.
+- Listan och CSV-filen visar samma filterurval. Appen meddelar att filen
+  förbereds och börjar bara en export åt gången. Fokus återgår till
+  exportknappen efter hämtningen.
+- Ett för stort urval ger ett meddelande på valt språk och ingen ytterligare
+  eller ofullständig fil. Fokus återgår till exportknappen efter stängning.
+
+För loggen inne i Admincenter, följ [ADMIN-45](#admin-45). Prova båda
+intervallets gränser i [ADMIN-46](#admin-46) och omräkning av Stockholmstid i
+[ADMIN-47](#admin-47).
 
 <a id="admin-08"></a>
 
-### ADMIN-08: åtkomstöversyn, beslut och export
+### ADMIN-08: fatta beslut i åtkomstöversynen och exportera resultatet
 
-**Syfte:** Följ ett beslut från åtkomstöversyn till export och prova
-återhämtning vid fel.
+**Syfte:** Fatta beslut i åtkomstöversynen och exportera resultatet.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Öppna en åtkomstöversyn med minst en rad som väntar på
-beslut.
+**Förutsättningar:** Skapa en tillfällig åtkomstöversyn med en väntande rad.
+Ta bort testdata enligt områdets återställning efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Beslut och kommentar syns på raden.
-Exporten begärs i JSON och PDF.
+Utveckling · användarflöde. Beslut och kommentar syns på raden. Exporten
+begärs i JSON och PDF.
 [access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
 ”chromium > ADMIN-08: admin can decide and export an access review run”.
 
@@ -882,114 +697,30 @@ Exporten begärs i JSON och PDF.
     "coverage": "partial",
     "purpose": "Beslut och kommentar syns på raden. Exporten begärs i JSON och PDF."
   },
-  "reference": "Öppna en åtkomstöversyn med minst en rad som väntar på beslut.",
+  "reference": "Skapa en tillfällig åtkomstöversyn med en väntande rad. Ta bort testdata enligt områdets återställning efter provet.",
   "outcomes": [
-    "Beslut sparas och exporten innehåller beslutet. Vid inläsningsfel visas meddelandet en gång och `Försök igen` läser in listan. Beslutet ligger kvar som ej sparat efter beslutsfel och exportfel bryter inte sidan."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/access-review.spec.ts",
-      "title": "chromium > ADMIN-08: retries the access review run list after a load failure",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Ett nytt försök hämtar listan efter läsfelet."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/access-review.spec.ts",
-      "title": "chromium > ADMIN-08: surfaces decision failure 500 without saving the row",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter det nekade beslutet visas felet och raden går fortfarande att redigera."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/access-review.spec.ts",
-      "title": "chromium > ADMIN-08: surfaces decision failure 403 without saving the row",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter det nekade beslutet visas felet och raden går fortfarande att redigera."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/access-review.spec.ts",
-      "title": "chromium > ADMIN-08: surfaces export failure 500",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Exportfelet visas när tjänsten avvisar hämtningen."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/access-review.spec.ts",
-      "title": "chromium > ADMIN-08: surfaces export failure 403",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Exportfelet visas när tjänsten avvisar hämtningen."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/access-review.spec.ts",
-      "title": "chromium > ADMIN-08: surfaces export failure 409",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Exportfelet visas när tjänsten avvisar hämtningen."
-    }
+    "Raden visar **Godkänd** och den sparade kommentaren. JSON- och PDF-exporten gäller samma översyn."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Ett nytt försök hämtar listan efter läsfelet.
-  [access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
-  ”chromium > ADMIN-08: retries the access review run list after a load
-  failure”.
-- Utveckling · användarflöde. Efter det nekade beslutet visas felet och raden
-  går fortfarande att redigera.
-  [access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
-  ”chromium > ADMIN-08: surfaces decision failure 500 without saving the row”.
-- Utveckling · användarflöde. Efter det nekade beslutet visas felet och raden
-  går fortfarande att redigera.
-  [access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
-  ”chromium > ADMIN-08: surfaces decision failure 403 without saving the row”.
-- Utveckling · användarflöde. Exportfelet visas när tjänsten avvisar hämtningen.
-  [access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
-  ”chromium > ADMIN-08: surfaces export failure 500”.
-- Utveckling · användarflöde. Exportfelet visas när tjänsten avvisar hämtningen.
-  [access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
-  ”chromium > ADMIN-08: surfaces export failure 403”.
-- Utveckling · användarflöde. Exportfelet visas när tjänsten avvisar hämtningen.
-  [access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
-  ”chromium > ADMIN-08: surfaces export failure 409”.
-
 **Steg:**
 
-1. Öppna åtkomstöversyn, fatta ett testbeslut och exportera underlag.
-1. Upprepa med simulerat serverfel eller behörighetsfel vid inläsning, beslut
-   och export.
-1. Välj `Försök igen` efter inläsningsfelet.
+1. Öppna den tillfälliga översynen och välj en väntande rad.
+2. Skriv kommentaren `Fortsatt uppdrag` och välj **Rad behöver granskas**.
+3. Exportera översynen som JSON respektive PDF. Jämför mål och
+   granskningsuppgifter med översynen.
 
 **Förväntat resultat:**
 
-- Beslut sparas och exporten innehåller beslutet. Vid
-  inläsningsfel visas meddelandet en gång och `Försök igen` läser in listan.
-  Beslutet ligger kvar som ej sparat efter beslutsfel och exportfel bryter inte
-  sidan.
+- Raden visar **Godkänd** och den sparade kommentaren. JSON- och PDF-exporten
+  gäller samma översyn.
+
+För fel vid inläsning, följ [ADMIN-36](#admin-36). För beslutsfel, följ
+[ADMIN-37](#admin-37) och [ADMIN-38](#admin-38). För exportfel, följ
+[ADMIN-39](#admin-39), [ADMIN-40](#admin-40) och [ADMIN-41](#admin-41).
 
 <a id="admin-09"></a>
 
@@ -1004,8 +735,8 @@ beslut.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. En för lång kommentar ger ett meddelande
-innan något beslut skickas.
+Utveckling · användarflöde. En för lång kommentar ger ett meddelande innan
+något beslut skickas.
 [access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
 ”chromium > ADMIN-09: validates long decision comments before sending a
 decision request”.
@@ -1056,7 +787,7 @@ tillfälliga posterna får tas bort.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Dataskyddshandläggaren kan förhandsgranska
+Utveckling · användarflöde. Dataskyddshandläggaren kan förhandsgranska
 gallringskandidater på arkiveringsfliken.
 [entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
 ”chromium > admin entrypoint (desktop) > ADMIN-10: data protection role can
@@ -1086,10 +817,10 @@ preview retention candidates from the archiving tab”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "title": "chromium > AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin powers without PrivacyOfficer or Reviewer powers",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "Kontot med enbart Admin nekas gallringsåtgärder."
+      "purpose": "Kontot med enbart Admin nekas gallringsåtgärder.",
+      "caseId": "AUTHZ-08"
     }
   ]
 }
@@ -1101,8 +832,8 @@ preview retention candidates from the archiving tab”.
 
 - Utveckling · API-kontroll. Kontot med enbart Admin nekas gallringsåtgärder.
   [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin
-  powers without PrivacyOfficer or Reviewer powers”.
+  ”chromium > AUTHZ-08: Admin keeps admin powers without PrivacyOfficer or
+  Reviewer powers”.
 
 **Steg:**
 
@@ -1124,8 +855,8 @@ preview retention candidates from the archiving tab”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Märken för status och prioritet har namn
-på valt språk.
+Utveckling · användarflöde. Märken för status och prioritet har namn på valt
+språk.
 [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
 ”chromium > Requirements library > ADMIN-11: status and priority badges show
 localized labels”.
@@ -1175,8 +906,8 @@ tillfälliga posterna får tas bort.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Sparade historiska kravurvalssvar undantas
-i förhandsgranskningen.
+Utveckling · användarflöde. Sparade historiska kravurvalssvar undantas i
+förhandsgranskningen.
 [entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
 ”chromium > admin entrypoint (desktop) > ADMIN-12: retention preview excludes
 saved historical requirement-selection answers”.
@@ -1229,8 +960,8 @@ underlaget.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ändrat arkivinnehåll kräver en ny export
-innan gallringen går att bekräfta.
+Utveckling · användarflöde. Ändrat arkivinnehåll kräver en ny export innan
+gallringen går att bekräfta.
 [archiving-retention.spec.ts](../../tests/integration/admin/archiving-retention.spec.ts)
 ”chromium > ADMIN-31: changed archive content requires a new export before
 disposal”.
@@ -1294,8 +1025,8 @@ Förbered ett nätverksavbrott i webbläsarens utvecklarverktyg för svaret på
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Efter ett osäkert svar hänvisas
-handläggaren till sparade bevis. Ingen ny gallring startar automatiskt.
+Utveckling · användarflöde. Efter ett osäkert svar hänvisas handläggaren till
+sparade bevis. Ingen ny gallring startar automatiskt.
 [archiving-retention.spec.ts](../../tests/integration/admin/archiving-retention.spec.ts)
 ”chromium > ADMIN-32: an uncertain retention response directs the officer to
 saved evidence before retrying”.
@@ -1381,20 +1112,20 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/02-requirement-area-owner.spec.ts",
-      "title": "chromium > AUTHZ-02/AUTH-10/AUTH-11/ADMIN-13: requirement area owners can manage their area and co-authors",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Områdesraden visar ägare och medförfattare för rätt område."
+      "purpose": "Områdesraden visar ägare och medförfattare för rätt område.",
+      "caseId": "AUTHZ-02"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
-      "title": "chromium > AUTHZ-03/AUTH-10/AUTH-11/ADMIN-13: requirement area co-authors cannot delegate area access",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Raden visar områdets ansvariga även när medförfattaren saknar rätt att ändra tilldelningen."
+      "purpose": "Raden visar områdets ansvariga även när medförfattaren saknar rätt att ändra tilldelningen.",
+      "caseId": "AUTHZ-12"
     }
   ]
 }
@@ -1404,21 +1135,21 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Medförfattarknappen namnger det visade kravområdet
-  och öppnar rätt område på båda språken.
+- Utveckling · användarflöde. Medförfattarknappen namnger det visade
+  kravområdet och öppnar rätt område på båda språken.
   [taxonomy-row-actions.spec.ts](../../tests/integration/admin/taxonomy-row-actions.spec.ts)
   ”chromium > ADMIN-13: co-author actions identify and open the displayed
   requirement area in both languages”.
 - Utveckling · användarflöde. Områdesraden visar ägare och medförfattare för
   rätt område.
   [02-requirement-area-owner.spec.ts](../../tests/integration/authorization/02-requirement-area-owner.spec.ts)
-  ”chromium > AUTHZ-02/AUTH-10/AUTH-11/ADMIN-13: requirement area owners can
-  manage their area and co-authors”.
+  ”chromium > AUTHZ-02: requirement area owners can manage their area and
+  co-authors”.
 - Utveckling · användarflöde. Raden visar områdets ansvariga även när
   medförfattaren saknar rätt att ändra tilldelningen.
   [03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
-  ”chromium > AUTHZ-03/AUTH-10/AUTH-11/ADMIN-13: requirement area co-authors
-  cannot delegate area access”.
+  ”chromium > AUTHZ-12: requirement area co-authors cannot delegate area
+  access”.
 
 **Steg:**
 
@@ -1468,8 +1199,7 @@ inställningar och använd tillfälliga poster när du sparar ändringar.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Sparade prefix går att välja i
-HSA-id-fält.
+Utveckling · användarflöde. Sparade prefix går att välja i HSA-id-fält.
 [entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
 ”chromium > admin entrypoint (desktop) > ADMIN-14: administers HSA-id prefixes
 and uses them in HSA-id fields”.
@@ -1520,8 +1250,8 @@ inställningar och använd tillfälliga poster när du sparar ändringar.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Inställningsfliken visar gränserna och
-sparar ett ändrat värde.
+Utveckling · användarflöde. Inställningsfliken visar gränserna och sparar ett
+ändrat värde.
 [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
 ”chromium > Admin settings > ADMIN-15: Settings exposes limits and autosaves
 one application setting”.
@@ -1587,8 +1317,8 @@ inställningar och använd tillfälliga poster när du sparar ändringar.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Kravtyperna finns kvar efter ett läsfel
-och kvalitetsegenskaperna går att hämta igen.
+Utveckling · användarflöde. Kravtyperna finns kvar efter ett läsfel och
+kvalitetsegenskaperna går att hämta igen.
 [requirement-types-recovery.spec.ts](../../tests/integration/admin/requirement-types-recovery.spec.ts)
 ”chromium > Requirement types catalog recovery > ADMIN-16: retains types and
 retries unavailable quality characteristics”.
@@ -1646,11 +1376,11 @@ inställningar och använd tillfälliga poster när du sparar ändringar.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Administratören kan läsa och ändra
-gränserna för MCP-anrop och valideringssessioner.
+Utveckling · användarflöde. Administratören kan läsa och ändra gränserna för
+MCP-anrop och valideringssessioner.
 [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
-”chromium > Admin settings > ADMIN-17/REQ-16B: Admin Center controls MCP
-request and session limits”.
+”chromium > Admin settings > ADMIN-17: Admin Center controls MCP request and
+session limits”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1661,10 +1391,10 @@ request and session limits”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/admin/ai-settings.spec.ts",
-    "title": "chromium > Admin settings > ADMIN-17/REQ-16B: Admin Center controls MCP request and session limits",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Administratören kan läsa och ändra gränserna för MCP-anrop och valideringssessioner."
+    "purpose": "Administratören kan läsa och ändra gränserna för MCP-anrop och valideringssessioner.",
+    "caseId": "ADMIN-17"
   },
   "reference": "Använd lokala testdata. Skriv upp ursprungliga inställningar och använd tillfälliga poster när du sparar ändringar.",
   "outcomes": [
@@ -1704,7 +1434,7 @@ tillfälliga posterna får tas bort.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Handläggaren ser metadata och kan bekräfta
+Utveckling · användarflöde. Handläggaren ser metadata och kan bekräfta
 gallringen av bevis.
 [entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
 ”chromium > admin entrypoint (desktop) > ADMIN-18: privacy officer reviews
@@ -1765,8 +1495,8 @@ UI:t avsiktligt bara visar metadata och aldrig evidensinnehåll.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Endast parterna får läsa det maskerade
-underlaget efter tvåpersonsgodkännande.
+Utveckling · användarflöde. Endast parterna får läsa det maskerade underlaget
+efter tvåpersonsgodkännande.
 [entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts)
 ”chromium > admin entrypoint (desktop) > ADMIN-19: two-person forensic capture
 exposes redacted evidence only to its parties”.
@@ -1897,11 +1627,12 @@ pausläge före testet och återställ dem efteråt.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Granskningsdialogen behåller modellens
-uppgifter och visar när sparandet har osäkert utfall.
+Utveckling · användarflöde. Administratören kan verifiera modellen och styra
+vilken körprofil som används. Modellprovet körs på dator i ljust och mörkt
+tema.
 [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
-”chromium > Admin settings > ADMIN-20 (sv): shared verification review,
-editing, discard and uncertain save recovery”.
+”chromium > Admin settings > ADMIN-20: verifies a model and controls a stable
+AI profile”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1912,69 +1643,19 @@ editing, discard and uncertain save recovery”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/admin/ai-settings.spec.ts",
-    "title": "chromium > Admin settings > ADMIN-20 (sv): shared verification review, editing, discard and uncertain save recovery",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Granskningsdialogen behåller modellens uppgifter och visar när sparandet har osäkert utfall."
+    "purpose": "Administratören kan verifiera modellen och styra vilken körprofil som används. Modellprovet körs på dator i ljust och mörkt tema.",
+    "caseId": "ADMIN-20"
   },
   "reference": "Kör mot en lokal engångsmiljö med aktuell migrering och Admin-session. Konfigurera `controlled_test@1` med utvecklingsadressen `https://localhost:4443`, motsvarande egress-, TLS- och datapolicyer. Använd bara syntetiska värden. Notera de tre stabila profilernas konfiguration och pausläge före testet och återställ dem efteråt.",
   "outcomes": [
     "En modellrevision kan endast sparas från ett aktuellt, slutfört verifieringsförsök. Den stabila profilen väljer direkt en kompatibel verifierad revision, och nya profiländringar påverkar inte redan startade körningar. Första giltiga konfigurationen ger statusen `Aktiv`. Paus begär avbrott utan att radera konfigurationen och avbrutna körningar startas inte om. En använd modellrevision kan inte avslutas eller raderas; avslut är irreversibelt och permanent radering kräver en separat bekräftelse. Ingen automatisk fallback sker."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/ai-settings.spec.ts",
-      "title": "chromium > Admin settings > ADMIN-20 (en): shared verification review, editing, discard and uncertain save recovery",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Granskningsdialogen behåller modellens uppgifter och visar när sparandet har osäkert utfall."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/ai-settings.spec.ts",
-      "title": "chromium > Admin settings > ADMIN-20 (desktop): Admin verifies a model and controls a stable AI profile",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Administratören kan verifiera modellen och styra vilken körprofil som används."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/ai-settings.spec.ts",
-      "title": "chromium > Admin settings > ADMIN-20 (desktop dark): Admin verifies a model and controls a stable AI profile",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Administratören kan verifiera modellen och styra vilken körprofil som används."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Granskningsdialogen behåller modellens uppgifter
-  och visar när sparandet har osäkert utfall.
-  [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
-  ”chromium > Admin settings > ADMIN-20 (en): shared verification review,
-  editing, discard and uncertain save recovery”.
-- Utveckling · användarflöde. Administratören kan verifiera modellen och styra
-  vilken körprofil som används.
-  [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
-  ”chromium > Admin settings > ADMIN-20 (desktop): Admin verifies a model and
-  controls a stable AI profile”.
-- Utveckling · användarflöde. Administratören kan verifiera modellen och styra
-  vilken körprofil som används.
-  [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
-  ”chromium > Admin settings > ADMIN-20 (desktop dark): Admin verifies a model
-  and controls a stable AI profile”.
 
 **Steg:**
 
@@ -2067,46 +1748,8 @@ editing, discard and uncertain save recovery”.
   permanent radering kräver en separat bekräftelse. Ingen automatisk fallback
   sker.
 
-**Kompletterande överlämning och felåterhämtning (svenska och engelska):**
-Öppna en väntande verifiering, ändra namn och en teknisk parameter och stäng
-formuläret. Öppna samma verifiering direkt igen. Kontrollera att originalets
-inskickade fält och verifieringsresultat visas.
-Simulera ett förlorat sparsvar i den isolerade testmiljön. Gränssnittet ska
-förklara att sparandet kan ha lyckats och att modellistan måste laddas om och
-kontrolleras före nytt försök. Samma vägledning gäller när återförsöket får
-konflikt för ett otillgängligt försök.
-Stäng formuläret och kontrollera den omladdade modellistan. Om revisionen har
-sparats är den ursprungliga verifieringen förbrukad: välj `Lägg till modell`,
-ange ett nytt unikt modellnamn, verifiera och stäng med `Avbryt` utan att spara.
-Använd den nya väntande verifieringen för avvisningarna nedan. Om revisionen
-inte har sparats finns den ursprungliga kandidaten kvar under
-`Väntande verifieringar` och kan återanvändas så länge den är giltig.
-
-Avvisat sparande och återöppning nedan körs endast automatiserat: det finns
-ingen manuell kontroll för att styra och återställa testsvaren. Se
-[ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts),
-scenarierna ”ADMIN-20 (sv): shared verification review, editing, discard and
-uncertain save recovery” och ”ADMIN-20 (en): shared verification review,
-editing, discard and uncertain save recovery”.
-
-1. Låt testets svar för anslutningen innehålla en slutförd, giltig väntande
-   verifiering med framtida giltighetstid. Öppna kandidaten och kontrollera
-   att `Spara modellrevision` är aktiv.
-2. Låt testet besvara nästa `save_model_revision` med HTTP-status `409` och
-   `details.blocker` satt till `attempt_expired` eller `attempt_mismatch`,
-   utan att ändra kandidatens giltighetstid eller fält i formuläret. Klicka
-   på sparknappen och kontrollera att felet kräver ny verifiering och att
-   sparknappen inaktiveras. Vänta inte på vanlig utgång av giltighetstiden;
-   den inaktiverar knappen redan före sparförsöket.
-3. Stäng formuläret. Återställ testsvaren för anslutningen till samma giltiga
-   väntande verifiering innan formuläret öppnas igen. Öppna kandidaten direkt
-   och kontrollera att sparknappen är aktiv och att felmeddelandet är borta.
-   Upprepa för den andra avvisningsorsaken.
-
-En avvisning för dubblettmodell eller ofullständig verifiering ska visa det
-vanliga åtgärdsfelet, utan att påstå att sparandet kan ha lyckats. Bekräfta
-sedan uttrycklig kassering och kontrollera att kandidaten försvinner för alla
-administratörer.
+För delad granskning, osäkert sparande och svar som kräver ny verifiering,
+följ [ADMIN-42](#admin-42).
 
 <a id="admin-21"></a>
 
@@ -2124,8 +1767,8 @@ egress- eller TLS-policyn. Spara ursprungsvärdena så att anslutningen kan
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Meddelandet med den misslyckade åtgärden
-och serverfelet syns i fönstret.
+Utveckling · användarflöde. Meddelandet med den misslyckade åtgärden och
+serverfelet syns i fönstret.
 [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
 ”chromium > Admin settings > ADMIN-21: A failed AI action stays visible with
 action and server error”.
@@ -2187,8 +1830,8 @@ syntetiska nycklar i fixturen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ekonomisk status, hanteringsnyckel och
-uppdatering visas var för sig.
+Utveckling · användarflöde. Ekonomisk status, hanteringsnyckel och uppdatering
+visas var för sig.
 [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
 ”chromium > ADMIN-22: provider financial scopes, management lifecycle and
 stale refresh remain independent”.
@@ -2266,3 +1909,1000 @@ stale refresh remain independent”.
   bekräftelse förklarar att leverantörens nyckel inte återkallas. Saknat stöd,
   saknad nyckel och tillfälliga fel skiljs åt. Ingen lagrad hemlighet eller rått
   leverantörssvar visas. Nyckelbyte återanvänder inte den gamla nyckelns rapport.
+
+<a id="admin-36"></a>
+
+### ADMIN-36: försök igen när listan för åtkomstöversyn inte kan läsas
+
+**Syfte:** försök igen när listan för åtkomstöversyn inte kan läsas.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Skapa en tillfällig åtkomstöversyn med minst en väntande
+rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö
+och ta bort felregeln efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Ett nytt försök hämtar listan efter läsfelet.
+[access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
+”chromium > ADMIN-36: retries the access review run list after a load
+failure”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/access-review.spec.ts",
+    "caseId": "ADMIN-36",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Ett nytt försök hämtar listan efter läsfelet."
+  },
+  "reference": "Skapa en tillfällig åtkomstöversyn med minst en väntande rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö och ta bort felregeln efter provet.",
+  "outcomes": [
+    "Sidan visar ett fel en gång. Efter ett nytt försök visas den väntande granskningsraden."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. I testproxyn, svara med HTTP 500 och feltexten
+   `Kunde inte läsa in testlistan` på nästa GET till
+   `/api/admin/access-reviews`.
+1. Öppna **Behörighetsöversyn** i Admincenter. Räkna hur många gånger
+   feltexten visas.
+1. Ta bort felregeln och välj **Försök igen**. Leta efter den väntande raden.
+
+**Förväntat resultat:**
+
+- Sidan visar ett fel en gång. Efter ett nytt försök visas den väntande
+  granskningsraden.
+
+<a id="admin-37"></a>
+
+### ADMIN-37: behåll väntande beslut vid serverfel i åtkomstöversynen
+
+**Syfte:** behåll väntande beslut vid serverfel i åtkomstöversynen.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Skapa en tillfällig åtkomstöversyn med minst en väntande
+rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö
+och ta bort felregeln efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Efter det nekade beslutet visas felet och raden
+går fortfarande att redigera.
+[access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
+”chromium > ADMIN-37: surfaces decision failure 500 without saving the row”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/access-review.spec.ts",
+    "caseId": "ADMIN-37",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Efter det nekade beslutet visas felet och raden går fortfarande att redigera."
+  },
+  "reference": "Skapa en tillfällig åtkomstöversyn med minst en väntande rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö och ta bort felregeln efter provet.",
+  "outcomes": [
+    "Sidan visar ”Serverfel vid beslut”. Raden står kvar som väntande. Kommentarsfältet och beslutskontrollen går fortfarande att använda."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Behörighetsöversyn** och välj den väntande raden.
+1. Konfigurera testproxyn så att nästa PATCH till
+   `/api/admin/access-reviews/<översynens ID>/items/<radens ID>` svarar med
+   HTTP 500 och feltexten `Serverfel vid beslut`.
+1. Skriv `Fortsatt uppdrag` i kommentarsfältet. Välj **Rad behöver granskas**
+   och läs felmeddelandet.
+
+**Förväntat resultat:**
+
+- Sidan visar ”Serverfel vid beslut”. Raden står kvar som väntande.
+  Kommentarsfältet och beslutskontrollen går fortfarande att använda.
+
+<a id="admin-38"></a>
+
+### ADMIN-38: behåll väntande beslut vid behörighetsfel i åtkomstöversynen
+
+**Syfte:** behåll väntande beslut vid behörighetsfel i åtkomstöversynen.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Skapa en tillfällig åtkomstöversyn med minst en väntande
+rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö
+och ta bort felregeln efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Efter det nekade beslutet visas felet och raden
+går fortfarande att redigera.
+[access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
+”chromium > ADMIN-38: surfaces decision failure 403 without saving the row”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/access-review.spec.ts",
+    "caseId": "ADMIN-38",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Efter det nekade beslutet visas felet och raden går fortfarande att redigera."
+  },
+  "reference": "Skapa en tillfällig åtkomstöversyn med minst en väntande rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö och ta bort felregeln efter provet.",
+  "outcomes": [
+    "Sidan visar ”Saknar behörighet”. Raden står kvar som väntande. Kommentarsfältet och beslutskontrollen går fortfarande att använda."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Behörighetsöversyn** och välj den väntande raden.
+1. Konfigurera testproxyn så att nästa PATCH till
+   `/api/admin/access-reviews/<översynens ID>/items/<radens ID>` svarar med
+   HTTP 403 och feltexten `Saknar behörighet`.
+1. Skriv `Fortsatt uppdrag` i kommentarsfältet. Välj **Rad behöver granskas**
+   och läs felmeddelandet.
+
+**Förväntat resultat:**
+
+- Sidan visar ”Saknar behörighet”. Raden står kvar som väntande.
+  Kommentarsfältet och beslutskontrollen går fortfarande att använda.
+
+<a id="admin-39"></a>
+
+### ADMIN-39: visa fel när export av åtkomstöversyn stoppas av serverfel
+
+**Syfte:** visa fel när export av åtkomstöversyn stoppas av serverfel.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Skapa en tillfällig åtkomstöversyn med minst en väntande
+rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö
+och ta bort felregeln efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Exportfelet visas när tjänsten avvisar hämtningen.
+[access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
+”chromium > ADMIN-39: surfaces export failure 500”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/access-review.spec.ts",
+    "caseId": "ADMIN-39",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Exportfelet visas när tjänsten avvisar hämtningen."
+  },
+  "reference": "Skapa en tillfällig åtkomstöversyn med minst en väntande rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö och ta bort felregeln efter provet.",
+  "outcomes": [
+    "Sidan visar ”Exporten misslyckades” och webbläsaren hämtar ingen fil."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna den tillfälliga översynen i **Behörighetsöversyn**.
+1. Konfigurera testproxyn så att nästa POST till
+   `/api/admin/access-reviews/<översynens ID>/export` svarar med HTTP 500 och
+   feltexten `Exporten misslyckades`.
+1. Välj **Exportera JSON** och kontrollera meddelandet och webbläsarens
+   hämtningar.
+
+**Förväntat resultat:**
+
+- Sidan visar ”Exporten misslyckades” och webbläsaren hämtar ingen fil.
+
+<a id="admin-40"></a>
+
+### ADMIN-40: visa fel när export av åtkomstöversyn stoppas av behörighetsfel
+
+**Syfte:** visa fel när export av åtkomstöversyn stoppas av behörighetsfel.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Skapa en tillfällig åtkomstöversyn med minst en väntande
+rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö
+och ta bort felregeln efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Exportfelet visas när tjänsten avvisar hämtningen.
+[access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
+”chromium > ADMIN-40: surfaces export failure 403”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/access-review.spec.ts",
+    "caseId": "ADMIN-40",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Exportfelet visas när tjänsten avvisar hämtningen."
+  },
+  "reference": "Skapa en tillfällig åtkomstöversyn med minst en väntande rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö och ta bort felregeln efter provet.",
+  "outcomes": [
+    "Sidan visar ”Saknar behörighet” och webbläsaren hämtar ingen fil."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna den tillfälliga översynen i **Behörighetsöversyn**.
+1. Konfigurera testproxyn så att nästa POST till
+   `/api/admin/access-reviews/<översynens ID>/export` svarar med HTTP 403 och
+   feltexten `Saknar behörighet`.
+1. Välj **Exportera JSON** och kontrollera meddelandet och webbläsarens
+   hämtningar.
+
+**Förväntat resultat:**
+
+- Sidan visar ”Saknar behörighet” och webbläsaren hämtar ingen fil.
+
+<a id="admin-41"></a>
+
+### ADMIN-41: Visa konflikt när åtkomstöversynen inte kan exporteras
+
+**Syfte:** Visa konflikt när åtkomstöversynen inte kan exporteras.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Skapa en tillfällig åtkomstöversyn med minst en väntande
+rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö
+och ta bort felregeln efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Exportfelet visas när tjänsten avvisar hämtningen.
+[access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
+”chromium > ADMIN-41: surfaces export failure 409”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/access-review.spec.ts",
+    "caseId": "ADMIN-41",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Exportfelet visas när tjänsten avvisar hämtningen."
+  },
+  "reference": "Skapa en tillfällig åtkomstöversyn med minst en väntande rad. Anteckna översynens och radens ID. Använd en testproxy i lokal testmiljö och ta bort felregeln efter provet.",
+  "outcomes": [
+    "Sidan visar ”Granskningen kan inte exporteras i nuvarande läge” och webbläsaren hämtar ingen fil."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna den tillfälliga översynen i **Behörighetsöversyn**.
+1. Konfigurera testproxyn så att nästa POST till
+   `/api/admin/access-reviews/<översynens ID>/export` svarar med HTTP 409 och
+   feltexten `Granskningen kan inte exporteras i nuvarande läge`.
+1. Välj **Exportera JSON** och kontrollera meddelandet och webbläsarens
+   hämtningar.
+
+**Förväntat resultat:**
+
+- Sidan visar ”Granskningen kan inte exporteras i nuvarande läge” och
+  webbläsaren hämtar ingen fil.
+
+<a id="admin-42"></a>
+
+### ADMIN-42: granska en delad AI-verifiering och hantera osäkert sparande
+
+**Syfte:** granska en delad AI-verifiering och hantera osäkert sparande.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Använd en lokal AI-testanslutning med en delad
+verifiering från testadaptern. Använd inga externa leverantörer. Återställ
+felregeln och rensa testanslutningen efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Granskningsdialogen behåller modellens uppgifter
+och visar när sparandet har osäkert utfall. Dialogen provas på svenska och
+engelska.
+[ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
+”chromium > Admin settings > ADMIN-42: reviews and discards shared
+verification and recovers uncertain saves”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/ai-settings.spec.ts",
+    "caseId": "ADMIN-42",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Granskningsdialogen behåller modellens uppgifter och visar när sparandet har osäkert utfall. Dialogen provas på svenska och engelska."
+  },
+  "reference": "Använd en lokal AI-testanslutning med en delad verifiering från testadaptern. Använd inga externa leverantörer. Återställ felregeln och rensa testanslutningen efter provet.",
+  "outcomes": [
+    "En ändring i extern version kräver ny verifiering. Efter ett osäkert sparande leder varningen till den uppdaterade modellistan. En bekräftad kassering tar bort det delade granskningsunderlaget.",
+    "Ett osäkert sparande uppmanar till kontroll av modellistan före nytt försök. Dubblettnamn eller ofullständig verifiering visar det vanliga felet. En avvisning för ett utgånget eller ändrat försök kräver ny verifiering."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Inställningar** i Admincenter och öppna testanslutningen under AI.
+2. Välj **Granska** vid den delade verifieringen. Ändra modellnamnet och sedan
+   den externa versionen. Se när **Spara modellrevision** blir inaktiv.
+   Avbryt, öppna granskningen igen och kontrollera att de sparade uppgifterna
+   visas.
+3. Använd en lokal felregel som avbryter svaret efter försöket att spara.
+   Försök spara och följ meddelandet tillbaka till modellistan. Kontrollera om
+   revisionen redan finns innan du gör ett nytt försök.
+4. Öppna granskningen igen när verifieringen finns kvar. Välj **Kassera
+   verifiering**. Avbryt först och bekräfta sedan. Upprepa på engelska.
+
+**Tekniska delkontroller vid osäkert sparande:**
+
+1. Öppna en giltig väntande verifiering. Kontrollera att **Spara
+   modellrevision** är aktiv.
+2. I testmiljön, låt nästa `save_model_revision` svara med HTTP 409 och
+   `details.blocker` satt till `attempt_expired`. Kandidaten ska fortfarande
+   visas som giltig före sparförsöket.
+3. Försök spara och läs varningen. Återställ en giltig kandidat, öppna den
+   och gör om med `attempt_mismatch`.
+4. Prova även testets svar för redan upptaget modellnamn och ofullständig
+   verifiering. Anteckna när **Spara modellrevision** kan användas igen.
+
+**Förväntat resultat:**
+
+- En ändring i extern version kräver ny verifiering. Efter ett osäkert
+  sparande leder varningen till den uppdaterade modellistan. En bekräftad
+  kassering tar bort det delade granskningsunderlaget.
+- Ett osäkert sparande uppmanar till kontroll av modellistan före nytt försök.
+  Dubblettnamn eller ofullständig verifiering visar det vanliga felet. En
+  avvisning för ett utgånget eller ändrat försök kräver ny verifiering.
+
+<a id="admin-45"></a>
+
+### ADMIN-45: filtrera och exportera från Åtgärdslogg inne i Admincenter
+
+**Syfte:** filtrera och exportera från Åtgärdslogg inne i Admincenter.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Använd testmiljön med demohändelserna för åtgärdsloggen.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Åtgärdsloggen går att filtrera och exportera inne
+i Admincenter.
+[audit-log.spec.ts](../../tests/integration/admin/audit-log.spec.ts)
+”chromium > ADMIN-45: admin can use the action log inline from admin center”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/audit-log.spec.ts",
+    "caseId": "ADMIN-45",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Åtgärdsloggen går att filtrera och exportera inne i Admincenter."
+  },
+  "reference": "Använd testmiljön med demohändelserna för åtgärdsloggen.",
+  "outcomes": [
+    "Admincenter står kvar på fliken **Åtgärdslogg**. Listan och exporten visar skapade krav från den valda klientadressen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna Admincenter och välj **Åtgärdslogg**.
+1. Ange `requirement.create` i **Åtgärd** och `203.0.113.10` i **Klient-IP**.
+   Välj **Filtrera**.
+1. Kontrollera att fliken är kvar och att en matchande rad visas. Välj
+   **Exportera CSV** och kontrollera samma åtgärd och adress i filen.
+
+**Förväntat resultat:**
+
+- Admincenter står kvar på fliken **Åtgärdslogg**. Listan och exporten visar
+  skapade krav från den valda klientadressen.
+
+<a id="admin-46"></a>
+
+### ADMIN-46: behåll båda UTC-gränserna när åtgärdsloggen delas upp i sidor
+
+**Syfte:** behåll båda UTC-gränserna när åtgärdsloggen delas upp i sidor.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Använd testmiljön med demohändelserna för åtgärdsloggen.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Båda tidsgränserna ingår även över en sidgräns och
+i CSV-filen.
+[audit-log.spec.ts](../../tests/integration/admin/audit-log.spec.ts)
+”chromium > ADMIN-46: UTC bounds include both endpoints across list pages and
+CSV”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/audit-log.spec.ts",
+    "caseId": "ADMIN-46",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Båda tidsgränserna ingår även över en sidgräns och i CSV-filen."
+  },
+  "reference": "Använd testmiljön med demohändelserna för åtgärdsloggen.",
+  "outcomes": [
+    "En händelse på vardera gränsen visas i listan. CSV-filen innehåller både `seed-audit-request-3` och `seed-audit-request-2` i samma ordning som listan."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna `/en/admin?tab=actionAuditLog&pageSize=1` och läs hjälpen för
+   tidsfälten.
+1. Ange den 23 april 2026 kl. 09.12 i **From (UTC)** och kl. 09.13 i **To
+   (UTC)**. Välj **Filter**.
+1. Anteckna händelsen på första sidan. Gå vidare till nästa sida och anteckna
+   nästa händelse.
+1. Välj **Export CSV** och jämför båda händelsernas ID:n och ordning med
+   filen.
+
+**Förväntat resultat:**
+
+- En händelse på vardera gränsen visas i listan. CSV-filen innehåller både
+  `seed-audit-request-3` och `seed-audit-request-2` i samma ordning som
+  listan.
+
+<a id="admin-47"></a>
+
+### ADMIN-47: hitta vinter- och sommarhändelser från Stockholms lokal tid
+
+**Syfte:** hitta vinter- och sommarhändelser från Stockholms lokal tid.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Använd demohändelserna och en webbläsare med tidszonen
+Europe/Stockholm. Händelserna inträffade kl. 10.00 lokal tid.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. En händelse klockan 10 i Stockholm går att hitta i
+både listan och CSV-filen med rätt UTC-filter. Samma klockslag i Stockholm
+provas både under sommartid och vintertid.
+[audit-log.spec.ts](../../tests/integration/admin/audit-log.spec.ts)
+”chromium > Stockholm browser > ADMIN-47: finds Stockholm events using winter
+and summer UTC conversions”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/audit-log.spec.ts",
+    "caseId": "ADMIN-47",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "En händelse klockan 10 i Stockholm går att hitta i både listan och CSV-filen med rätt UTC-filter. Samma klockslag i Stockholm provas både under sommartid och vintertid."
+  },
+  "reference": "Använd demohändelserna och en webbläsare med tidszonen Europe/Stockholm. Händelserna inträffade kl. 10.00 lokal tid.",
+  "outcomes": [
+    "Filtreringen lämnar UTC-tiden kvar i båda fälten. Endast rätt demohändelse visas i listan och CSV-filen för vart och ett av datumen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna den engelska åtgärdsloggen och välj hjälpen för **From (UTC)**.
+1. Filtrera på 15 januari 2026 kl. 09.00 UTC i både **From (UTC)** och **To
+   (UTC)**. Kontrollera att den enda träffen är `seed-audit-winter`. Jämför
+   med **Export CSV**.
+1. Upprepa för 15 juli 2026 kl. 08.00 UTC och kontrollera `seed-audit-summer`
+   i listan och filen.
+
+**Förväntat resultat:**
+
+- Filtreringen lämnar UTC-tiden kvar i båda fälten. Endast rätt demohändelse
+  visas i listan och CSV-filen för vart och ett av datumen.
+
+<a id="admin-50"></a>
+
+### ADMIN-50: skapa, ändra, arkivera och ta bort en normreferens
+
+**Syfte:** skapa, ändra, arkivera och ta bort en normreferens.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Använd en tillfällig norm utan kopplade krav. Om testet
+avbryts, ta bort normen efteråt.
+
+**Kräver mänsklig observation:** Skriv i formuläret på en fysisk mobil.
+Kontrollera att fält och åtgärder går att nå även när telefonens
+skärmtangentbord täcker en del av skärmen.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "reference": "Använd en tillfällig norm utan kopplade krav. Om testet avbryts, ta bort normen efteråt.",
+  "outcomes": [
+    "Normreferensen behåller skiftläge och skiljetecken i alla tre fälten. Status går från aktiv till arkiverad och tillbaka. Efter bekräftad radering försvinner raden.",
+    "Mobilens tangentbord ändrar varken skiftläge eller stavning i de tre identifierar- och referensfälten. Benämning och Utfärdare använder tangentbordets vanliga textstöd."
+  ],
+  "humanObservation": {
+    "kind": "physical-input",
+    "observation": "Skriv i formuläret på en fysisk mobil. Kontrollera att fält och åtgärder går att nå även när telefonens skärmtangentbord täcker en del av skärmen."
+  },
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/admin/norm-reference-list.spec.ts",
+      "caseId": "ADMIN-50",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Den valda normen går att skapa, ändra, arkivera, återaktivera och ta bort."
+    }
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Utveckling · användarflöde. Den valda normen går att skapa, ändra, arkivera,
+  återaktivera och ta bort.
+  [norm-reference-list.spec.ts](../../tests/integration/admin/norm-reference-list.spec.ts)
+  ”chromium > ADMIN-50: create, edit, archive, reactivate and delete the
+  selected norm”.
+
+**Steg:**
+
+1. Öppna **Normbibliotek** och välj **Ny normreferens**. Skriv ett eget unikt
+   ID i stil med `nOrM-42_a.B`, klistra in `ISO/IEC 27001:2022` i Referens och
+   skriv `v2.1-RC.a` i Version. Fyll i övriga obligatoriska fält och spara.
+2. Filtrera fram den nya normen. Öppna **Redigera** och kontrollera de tre
+   värdena. Lägg till `-b.C` i ID:t, byt referens till `ISO/IEC 27001:2022/Amd
+   1:2024` och version till `3rd edition`. Spara och öppna igen.
+3. Stäng med Escape. Välj **Arkivera** och avbryt första gången. Arkivera på
+   nytt och bekräfta. Välj **Återaktivera** med tangentbordet.
+4. Välj **Ta bort** och bekräfta. Kontrollera att filterresultatet är tomt.
+
+**Kontroll med skärmtangentbord:**
+
+Upprepa inmatningen på en fysisk mobil med
+varje webbläsare och tangentbord som ingår i testet. Aktivera automatisk stor
+bokstav, autokorrigering och stavningskontroll där inställningarna finns. Skriv
+och klistra in vart och ett av de tre värdena i både skapande och redigering.
+Jämför med hur tangentbordet hjälper till när du skriver löptext i Benämning
+och Utfärdare. Anteckna operativsystem och version, webbläsare och version,
+tangentbord, språk, inställningar och observerat resultat för varje fält.
+
+**Förväntat resultat:**
+
+- Normreferensen behåller skiftläge och skiljetecken i alla tre fälten. Status
+  går från aktiv till arkiverad och tillbaka. Efter bekräftad radering
+  försvinner raden.
+- Mobilens tangentbord ändrar varken skiftläge eller stavning i de tre
+  identifierar- och referensfälten. Benämning och Utfärdare använder
+  tangentbordets vanliga textstöd.
+
+<a id="admin-51"></a>
+
+### ADMIN-51: visa varning och låt administratören rätta en ogiltig statusfärg
+
+**Syfte:** visa varning och låt administratören rätta en ogiltig statusfärg.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Använd två lokala testposter, en från vardera
+statuskatalogen, med en ogiltig färg som `invalid-color`. Återställ provdata
+efteråt.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. En ogiltig sparad färg visas utan accentfärg.
+[statuses.spec.ts](../../tests/integration/admin/statuses.spec.ts)
+”chromium > Admin statuses and workflows > ADMIN-51: both status catalogs
+expose invalid stored colors without accent styling”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/statuses.spec.ts",
+    "caseId": "ADMIN-51",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "En ogiltig sparad färg visas utan accentfärg."
+  },
+  "reference": "Använd två lokala testposter, en från vardera statuskatalogen, med en ogiltig färg som `invalid-color`. Återställ provdata efteråt.",
+  "outcomes": [
+    "Både kravversionsstatus och användningsstatus visar en varning och får en neutral markering. En giltig färg går att spara."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravversionsstatusen med ogiltig färg. Läs varningen och jämför
+   statusmärket med de andra raderna.
+1. Öppna redigeringen, välj en giltig färg och spara.
+1. Upprepa med användningsstatusen och kontrollera samma resultat.
+
+**Förväntat resultat:**
+
+- Både kravversionsstatus och användningsstatus visar en varning och får en
+  neutral markering. En giltig färg går att spara.
+
+<a id="admin-52"></a>
+
+### ADMIN-52: spara en ändrad användningsstatus efter avbruten kassering
+
+**Syfte:** spara en ändrad användningsstatus efter avbruten kassering.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Efter avbruten kassering går det att spara
+ändringen i formuläret.
+[statuses.spec.ts](../../tests/integration/admin/statuses.spec.ts)
+”chromium > Admin statuses and workflows > ADMIN-52: usage status form saves
+changes after cancelled discard”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/statuses.spec.ts",
+    "caseId": "ADMIN-52",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Efter avbruten kassering går det att spara ändringen i formuläret."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Formuläret bevarar din ändrade definition efter avbruten kassering. Den sparade definitionen finns kvar efter omladdning."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna användningsstatusen **Inkluderad** och anteckna den svenska
+   definitionen. Kontrollera att **Spara** är inaktiv.
+1. Ändra **Definition (SV)**. Välj **Avbryt** och avbryt sedan kasseringen i
+   bekräftelserutan.
+1. Kontrollera att den nya texten finns kvar. Välj **Spara** och ladda om
+   sidan.
+1. Återställ den ursprungliga definitionen.
+
+**Förväntat resultat:**
+
+- Formuläret bevarar din ändrade definition efter avbruten kassering. Den
+  sparade definitionen finns kvar efter omladdning.
+
+<a id="admin-53"></a>
+
+### ADMIN-53: läsa hjälp och spara en ändrad prioritet efter avbruten kassering
+
+**Syfte:** läsa hjälp och spara en ändrad prioritet efter avbruten kassering.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Efter avbruten kassering går det att spara
+ändringen i formuläret.
+[statuses.spec.ts](../../tests/integration/admin/statuses.spec.ts)
+”chromium > Admin statuses and workflows > ADMIN-53: taxonomy form saves
+changes after cancelled discard”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/statuses.spec.ts",
+    "caseId": "ADMIN-53",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Efter avbruten kassering går det att spara ändringen i formuläret."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Hjälpen förklarar sorteringsordning, färg och ikon. Beskrivningen finns kvar efter avbruten kassering, sparande och omladdning."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna en prioritet för redigering och anteckna dess svenska beskrivning.
+1. Öppna hjälpen för **Sorteringsordning**, **Färg** och **Ikon**. Läs varje
+   hjälptext.
+1. Ändra **Beskrivning (SV)**. Välj **Avbryt** och avbryt kasseringen i
+   bekräftelserutan.
+1. Spara, ladda om och läs den ändrade beskrivningen. Återställ sedan
+   originalet.
+
+**Förväntat resultat:**
+
+- Hjälpen förklarar sorteringsordning, färg och ikon. Beskrivningen finns kvar
+  efter avbruten kassering, sparande och omladdning.
+
+<a id="admin-54"></a>
+
+### ADMIN-54: Läs felreferensen när en radering misslyckas
+
+**Syfte:** Läs felreferensen när en radering misslyckas.
+
+**Användare:** Dataskyddsansvarig med tillgång till Admincenter.
+
+**Förutsättningar:** Använd testläget för ett simulerat databasfel vid
+radering. Förbered en testperson med en förhandsgranskning. Återställ
+felsimuleringen efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. SQL-felet vid verkställande visar en säker
+referens. Åtgärden skickas en gång.
+[data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
+”chromium > ADMIN-54: privacy SQL failures retain safe references without
+repeating execution”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/privacy/data-export.spec.ts",
+    "caseId": "ADMIN-54",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "SQL-felet vid verkställande visar en säker referens. Åtgärden skickas en gång."
+  },
+  "reference": "Använd testläget för ett simulerat databasfel vid radering. Förbered en testperson med en förhandsgranskning. Återställ felsimuleringen efter provet.",
+  "outcomes": [
+    "Felrutan visar felkod, tidpunkt, referens och uppmaningen att kontrollera sparat tillstånd. Knappen för radering är spärrad efter det första försöket."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Dataskydd** i Admincenter. Ange testpersonens HSA-id och välj
+   **Förhandsgranska**.
+1. Välj **Kör radering** och bekräfta en gång. Läs felrutan och kontrollera
+   knappen.
+
+**Förväntat resultat:**
+
+- Felrutan visar felkod, tidpunkt, referens och uppmaningen att kontrollera
+  sparat tillstånd. Knappen för radering är spärrad efter det första försöket.
+
+<a id="admin-55"></a>
+
+### ADMIN-55: Återuppta skapandet efter fel i katalogen över kravtyper
+
+**Syfte:** Återuppta skapandet efter fel i katalogen över kravtyper.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Låt den lokala testproxyn svara 500 på GET
+/api/requirement-types med felkod sql_failure, testreferens och tidsstämpel.
+Ta bort regeln före nytt försök.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Katalogfelet visas med referens och inmatade
+värden finns kvar.
+[create.spec.ts](../../tests/integration/requirements/create.spec.ts)
+”chromium > ADMIN-55: required catalog SQL failures keep safe references and
+form edits”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/create.spec.ts",
+    "caseId": "ADMIN-55",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Katalogfelet visas med referens och inmatade värden finns kvar."
+  },
+  "reference": "Låt den lokala testproxyn svara 500 på GET /api/requirement-types med felkod sql_failure, testreferens och tidsstämpel. Ta bort regeln före nytt försök.",
+  "outcomes": [
+    "Felet visas med uppgifterna som behövs vid felsökning utan att någon sparning sker. Meddelandet försvinner efter den lyckade omläsningen och den inskrivna texten finns kvar."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Nytt krav** medan katalogfelet är aktivt. Fyll i **Kravtext**.
+1. Läs felkoden, referensen och tidsstämpeln i meddelandet. Kontrollera att
+   **Spara** är inaktiverad.
+1. Släpp fram katalogen och välj **Försök igen** en gång. Läs tillbaka
+   kravtexten.
+
+**Förväntat resultat:**
+
+- Felet visas med uppgifterna som behövs vid felsökning utan att någon
+  sparning sker. Meddelandet försvinner efter den lyckade omläsningen och den
+  inskrivna texten finns kvar.
+
+<a id="admin-56"></a>
+
+### ADMIN-56: Visa ett säkert fel när kravlistans PDF inte kan hämtas
+
+**Syfte:** Visa ett säkert fel när kravlistans PDF inte kan hämtas.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Låt en lokal proxy ge HTTP 500 för rapporthämtningen
+/sv/requirements/reports/pdf/list och inkludera felkod sql_failure,
+testreferens, tidsstämpel och en fiktiv intern feltext. Ta bort regeln
+efteråt.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. SQL-felet vid rapporthämtning visas med referens
+utan automatisk upprepning.
+[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+”chromium > Requirements library > ADMIN-56: report download SQL failures
+retain safe references without automatic retry”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/library.spec.ts",
+    "caseId": "ADMIN-56",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "SQL-felet vid rapporthämtning visas med referens utan automatisk upprepning."
+  },
+  "reference": "Låt en lokal proxy ge HTTP 500 för rapporthämtningen /sv/requirements/reports/pdf/list och inkludera felkod sql_failure, testreferens, tidsstämpel och en fiktiv intern feltext. Ta bort regeln efteråt.",
+  "outcomes": [
+    "Dialogen visar felreferensen och tidpunkten. Intern SQL-information visas inte, och ett nytt försök startar först efter en ny åtgärd."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket och välj **Rapporter**, sedan **Kravlista**.
+1. Läs dialogen **Nedladdningen misslyckades**. Kontrollera felkod, referens
+   och tidsstämpel. Stäng sedan dialogen.
+
+**Förväntat resultat:**
+
+- Dialogen visar felreferensen och tidpunkten. Intern SQL-information visas
+  inte, och ett nytt försök startar först efter en ny åtgärd.

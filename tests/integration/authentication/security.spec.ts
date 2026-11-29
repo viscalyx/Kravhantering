@@ -3,13 +3,13 @@ import {
   expect,
   request as playwrightRequest,
   type TestInfo,
-  test,
 } from '@playwright/test'
 import {
   expectApiResponseOk,
   expectApiResponseStatus,
 } from '@/tests/support/api-response-assertions'
 import { resolveIntegrationBaseUrl } from '@/tests/support/base-url'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 import {
   expectApiDocsSecurityHeaders,
   expectApiDocsToRenderWithoutCspErrors,
@@ -57,17 +57,19 @@ async function expectAnonymousPng(
 test.describe('signed-out auth boundary', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  for (const path of ['/sv/requirements', '/sv/requirements/policy.v2']) {
-    test(`AUTH-02: browser navigation to ${path} reaches the login flow`, async ({
-      page,
-    }) => {
-      await page.goto(path)
+  test('AUTH-20: protected page paths redirect signed-out browsers to login', async ({
+    browser,
+  }) => {
+    for (const path of ['/sv/requirements', '/sv/requirements/policy.v2']) {
+      await withVariantPage(browser, path, {}, async page => {
+        await page.goto(path)
 
-      await expect(page).toHaveURL(
-        /\/api\/auth\/login|\/realms\/kravhantering-dev\/protocol\/openid-connect/,
-      )
-    })
-  }
+        await expect(page).toHaveURL(
+          /\/api\/auth\/login|\/realms\/kravhantering-dev\/protocol\/openid-connect/,
+        )
+      })
+    }
+  })
 
   test('AUTH-03: protected API requests return 401 JSON while auth/me stays a safe anonymous probe', async ({
     request,
@@ -86,7 +88,7 @@ test.describe('signed-out auth boundary', () => {
     })
   })
 
-  test('AUTH-03: reviewed public assets and Next.js framework resources stay anonymous', async ({
+  test('AUTH-22: reviewed public assets and Next.js framework resources stay anonymous', async ({
     page,
     request,
   }) => {
@@ -256,7 +258,7 @@ test.describe('signed-out auth boundary', () => {
 })
 
 test.describe('signed-in auth boundary', () => {
-  test('AUTH-02: authenticated dotted page paths receive proxy security processing', async ({
+  test('AUTH-23: authenticated dotted page paths receive proxy security processing', async ({
     page,
   }) => {
     const response = await page.goto('/sv/requirements/policy.v2')
@@ -372,7 +374,7 @@ test.describe('signed-in auth boundary', () => {
     }
   })
 
-  test('AUTH-12: cross-origin mutating REST requests are rejected', async ({
+  test('AUTH-24: cross-origin mutating REST requests are rejected', async ({
     request: _request,
   }, testInfo) => {
     const context = await playwrightRequest.newContext({

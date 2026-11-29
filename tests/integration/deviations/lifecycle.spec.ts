@@ -40,6 +40,7 @@ const viewports = [{ ...DESKTOP_VIEWPORT, name: 'desktop' }] as const
 const deviationCases = [
   {
     action: 'approve',
+    caseId: 'DEV-04',
     decision: 1 as const,
     expectedStatus: 'Godkänd',
     fixtures: {
@@ -51,6 +52,7 @@ const deviationCases = [
   },
   {
     action: 'reject',
+    caseId: 'DEV-05',
     decision: 2 as const,
     expectedStatus: 'Avslaget',
     fixtures: {
@@ -62,6 +64,7 @@ const deviationCases = [
   },
   {
     action: 'approve',
+    caseId: 'DEV-50',
     decision: 1 as const,
     expectedStatus: 'Godkänd',
     fixtures: {
@@ -333,20 +336,12 @@ for (const viewport of viewports) {
     })
 
     for (const deviationCase of deviationCases) {
-      const manualCaseIds = [
-        'DEV-01',
-        'DEV-02',
-        deviationCase.action === 'approve' ? 'DEV-04' : 'DEV-05',
-        'DEV-06',
-        'AUTHZ-09',
-      ].join('/')
-
-      test(`${manualCaseIds}: can ${deviationCase.action} a ${deviationCase.itemKind} requirement deviation after review is requested`, async ({
+      test(`${deviationCase.caseId}: can ${deviationCase.action} a ${deviationCase.itemKind} requirement deviation after review is requested`, async ({
         browser,
         page,
         request,
       }, testInfo) => {
-        referenceManualCases(testInfo, 'AUTHZ-09')
+        referenceManualCases(testInfo, deviationCase.caseId)
         const fixture = deviationCase.fixtures[viewport.name]
         const motivation = `${fixture.uniqueId} ${viewport.name} ${deviationCase.action} deviation`
         const decisionMotivation = `${fixture.uniqueId} ${viewport.name} ${deviationCase.action} decision`
@@ -562,10 +557,10 @@ for (const viewport of viewports) {
       })
     }
 
-    test('DEV-07/AUTHZ-09: specification coauthors can request review but only reviewers can decide deviations', async ({
+    test('DEV-07: specification coauthors can request review but only reviewers can decide deviations', async ({
       browser,
     }, testInfo) => {
-      referenceManualCases(testInfo, 'AUTHZ-09')
+      referenceManualCases(testInfo, 'DEV-07')
       const fixture = {
         itemRef: 'lib:920001',
         uniqueId: 'PWT-SPEC-EDIT-SOURCE',

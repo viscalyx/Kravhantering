@@ -39,7 +39,7 @@ Se [testkonton och roller](./forberedelser.md#konfigurerade-användare).
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Kravet läggs till i valt kravunderlag.
+Utveckling · användarflöde. Kravet läggs till i valt kravunderlag.
 [collaboration.spec.ts](../../tests/integration/requirements/collaboration.spec.ts)
 ”chromium > Requirement collaboration > COL-01: adds a requirement to a
 selected kravunderlag”.
@@ -90,8 +90,8 @@ uppgiftslämnaren.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Ett nytt förbättringsförslag går att
-registrera från kravdetaljen.
+Utveckling · användarflöde. Ett nytt förbättringsförslag går att registrera
+från kravdetaljen.
 [collaboration.spec.ts](../../tests/integration/requirements/collaboration.spec.ts)
 ”chromium > Requirement collaboration > COL-02: registers a new improvement
 suggestion from requirement detail”.
@@ -146,7 +146,7 @@ suggestion from requirement detail”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Förslaget kan redigeras med ursprunglig
+Utveckling · användarflöde. Förslaget kan redigeras med ursprunglig
 uppgiftslämnare kvar.
 [collaboration.spec.ts](../../tests/integration/requirements/collaboration.spec.ts)
 ”chromium > Requirement collaboration > COL-02a: edits content while retaining
@@ -199,7 +199,7 @@ the original submitter”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Utkastet går att skicka till granskning.
+Utveckling · användarflöde. Utkastet går att skicka till granskning.
 [collaboration.spec.ts](../../tests/integration/requirements/collaboration.spec.ts)
 ”chromium > Requirement collaboration > COL-03: requests review for a draft
 improvement suggestion”.
@@ -248,7 +248,7 @@ improvement suggestion”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Granskaren kan avsluta förslaget med en
+Utveckling · användarflöde. Granskaren kan avsluta förslaget med en
 motivering.
 [collaboration.spec.ts](../../tests/integration/requirements/collaboration.spec.ts)
 ”chromium > Requirement collaboration > COL-04: resolves a reviewable
@@ -306,11 +306,11 @@ improvement suggestion with motivation”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. PDF-filen skiljer versionen som fick
-förslaget från versionen som genomförde det.
-[collaboration-report.spec.ts](../../tests/integration/00-report-pdf/collaboration-report.spec.ts)
-”chromium > COL-04a: suggestion history shows the feedback and implementing
-versions separately”.
+Utveckling · användarflöde. Beslutet finns kvar när genomförandet kopplas.
+Otillgängliga versioner saknar öppningsbar länk.
+[collaboration.spec.ts](../../tests/integration/requirements/collaboration.spec.ts)
+”chromium > Requirement collaboration > COL-04a: attaches implementation
+without changing the decision and hides unavailable version links”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -320,11 +320,11 @@ versions separately”.
     "runner": "playwright",
     "suite": "integration",
     "environment": "dev",
-    "spec": "tests/integration/00-report-pdf/collaboration-report.spec.ts",
-    "title": "chromium > COL-04a: suggestion history shows the feedback and implementing versions separately",
+    "spec": "tests/integration/requirements/collaboration.spec.ts",
+    "title": "chromium > Requirement collaboration > COL-04a: attaches implementation without changing the decision and hides unavailable version links",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "PDF-filen skiljer versionen som fick förslaget från versionen som genomförde det."
+    "purpose": "Beslutet finns kvar när genomförandet kopplas. Otillgängliga versioner saknar öppningsbar länk."
   },
   "reference": "Använd ett eget krav. Förbered ett förslag i det läge som åtgärden kräver och anteckna kravets ID.",
   "outcomes": [
@@ -335,11 +335,11 @@ versions separately”.
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
-      "spec": "tests/integration/requirements/collaboration.spec.ts",
-      "title": "chromium > Requirement collaboration > COL-04a: attaches implementation without changing the decision and hides unavailable version links",
+      "spec": "tests/integration/00-report-pdf/collaboration-report.spec.ts",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Beslutet finns kvar när genomförandet kopplas. Otillgängliga versioner saknar öppningsbar länk."
+      "purpose": "PDF-filen skiljer versionen som fick förslaget från versionen som genomförde det.",
+      "caseId": "COL-12"
     }
   ]
 }
@@ -349,11 +349,11 @@ versions separately”.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Beslutet finns kvar när genomförandet kopplas.
-  Otillgängliga versioner saknar öppningsbar länk.
-  [collaboration.spec.ts](../../tests/integration/requirements/collaboration.spec.ts)
-  ”chromium > Requirement collaboration > COL-04a: attaches implementation
-  without changing the decision and hides unavailable version links”.
+- Utveckling · användarflöde. PDF-filen skiljer versionen som fick förslaget
+  från versionen som genomförde det.
+  [collaboration-report.spec.ts](../../tests/integration/00-report-pdf/collaboration-report.spec.ts)
+  ”chromium > COL-12: suggestion history shows the feedback and implementing
+  versions separately”.
 
 **Steg:**
 
@@ -387,7 +387,7 @@ versions separately”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Förslaget avvisas med motivering.
+Utveckling · användarflöde. Förslaget avvisas med motivering.
 [collaboration.spec.ts](../../tests/integration/requirements/collaboration.spec.ts)
 ”chromium > Requirement collaboration > COL-05: dismisses an improvement
 suggestion with motivation”.
@@ -442,8 +442,8 @@ suggestion with motivation”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Rapportmenyn ger en PDF med kravets ID i
-filnamnet och prioriteten i rapporten.
+Utveckling · användarflöde. Rapportmenyn ger en PDF med kravets ID i filnamnet
+och prioriteten i rapporten.
 [collaboration-report.spec.ts](../../tests/integration/00-report-pdf/collaboration-report.spec.ts)
 ”chromium > COL-06: opens the suggestion-history report for a requirement with
 suggestions”.
@@ -495,8 +495,8 @@ detaljen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Kravdetaljen visar ägare, klassificering,
-paket och referenser.
+Utveckling · användarflöde. Kravdetaljen visar ägare, klassificering, paket
+och referenser.
 [collaboration.spec.ts](../../tests/integration/requirements/collaboration.spec.ts)
 ”chromium > Requirement collaboration > COL-07: requirement detail metadata
 shows owner, taxonomy, packages, and references”.
@@ -547,8 +547,8 @@ sessioner för samtidig redigering.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Oberoende ändringar går att kombinera och
-spara mot jämförd version.
+Utveckling · användarflöde. Oberoende ändringar går att kombinera och spara
+mot jämförd version.
 [edit-reconciliation.spec.ts](../../tests/integration/requirements/edit-reconciliation.spec.ts)
 ”chromium > Requirement edit reconciliation > COL-08: combines independent
 edits and saves the compared revision”.
@@ -606,8 +606,8 @@ sessioner för samtidig redigering.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Avbryt bevarar båda värdena. Användaren
-måste välja värde före granskning.
+Utveckling · användarflöde. Avbryt bevarar båda värdena. Användaren måste
+välja värde före granskning.
 [edit-reconciliation.spec.ts](../../tests/integration/requirements/edit-reconciliation.spec.ts)
 ”chromium > Requirement edit reconciliation > COL-09: retains competing values
 on cancel and requires a choice before review”.
@@ -666,11 +666,11 @@ sessioner för samtidig redigering.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Sparandet blockeras medan osparade värden
-går att behålla och kopiera.
+Utveckling · användarflöde. Sparandet blockeras medan osparade värden går att
+behålla och kopiera.
 [edit-reconciliation.spec.ts](../../tests/integration/requirements/edit-reconciliation.spec.ts)
-”chromium > Requirement edit reconciliation > COL-10: review blocks saving
-while unsaved values can be copied and retained”.
+”chromium > Requirement edit reconciliation > COL-10: unavailable saves
+preserve unsaved work for copying”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -681,54 +681,19 @@ while unsaved values can be copied and retained”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/edit-reconciliation.spec.ts",
-    "title": "chromium > Requirement edit reconciliation > COL-10: review blocks saving while unsaved values can be copied and retained",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Sparandet blockeras medan osparade värden går att behålla och kopiera."
+    "purpose": "Sparandet blockeras medan osparade värden går att behålla och kopiera.",
+    "caseId": "COL-10"
   },
   "reference": "Förbered ett redigerbart krav och öppna det i separata sessioner för samtidig redigering.",
   "outcomes": [
     "Formuläret förklarar granskningsbegränsningen och sparandet förblir blockerat. Kopieringen innehåller de osparade värdena och bekräftas utan att formuläret töms. Valda kategorier, typer, kravområden, prioriteter, kvalitetsegenskaper, normreferenser och kravpaket kopieras med läsbara namn och identifierare. Misslyckad kopiering visar ett fel och kan upprepas. Avbruten kassering behåller redigeringen. Arkiverad status och förlorad redigeringsbehörighet skyddas på samma sätt."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/edit-reconciliation.spec.ts",
-      "title": "chromium > Requirement edit reconciliation > COL-10: archived blocks saving while unsaved values can be copied and retained",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Sparandet blockeras medan osparade värden går att behålla och kopiera."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/edit-reconciliation.spec.ts",
-      "title": "chromium > Requirement edit reconciliation > COL-10: permission blocks saving while unsaved values can be copied and retained",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Sparandet blockeras medan osparade värden går att behålla och kopiera."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Sparandet blockeras medan osparade värden går att
-  behålla och kopiera.
-  [edit-reconciliation.spec.ts](../../tests/integration/requirements/edit-reconciliation.spec.ts)
-  ”chromium > Requirement edit reconciliation > COL-10: archived blocks saving
-  while unsaved values can be copied and retained”.
-- Utveckling · användarflöde. Sparandet blockeras medan osparade värden går att
-  behålla och kopiera.
-  [edit-reconciliation.spec.ts](../../tests/integration/requirements/edit-reconciliation.spec.ts)
-  ”chromium > Requirement edit reconciliation > COL-10: permission blocks saving
-  while unsaved values can be copied and retained”.
 
 **Steg:**
 
@@ -750,9 +715,9 @@ while unsaved values can be copied and retained”.
 
 <a id="col-11"></a>
 
-### COL-11: avbruten navigering och omladdning bevarar redigeringen
+### COL-11: Behåll redigeringen när du avbryter navigering
 
-**Syfte:** Behåll inmatningen när redigeraren avbryter ett sidbyte.
+**Syfte:** Behåll osparad kravtext när du väljer att stanna i redigeraren.
 
 **Användare:** `ada.admin` (Admin).
 
@@ -761,11 +726,11 @@ sessioner för samtidig redigering.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Utan föregående historikpost ligger
-arbetet kvar i redigeraren.
+Utveckling · användarflöde. Nekad navigering, Bakåt och omladdning bevarar den
+öppna redigeraren.
 [edit-reconciliation.spec.ts](../../tests/integration/requirements/edit-reconciliation.spec.ts)
-”chromium > Requirement edit reconciliation > COL-11: an editor at the first
-history entry keeps unsaved work when Back has no destination”.
+”chromium > Requirement edit reconciliation > COL-11: declined navigation,
+browser Back and reload preserve the live editor”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -776,54 +741,21 @@ history entry keeps unsaved work when Back has no destination”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/edit-reconciliation.spec.ts",
-    "title": "chromium > Requirement edit reconciliation > COL-11: an editor at the first history entry keeps unsaved work when Back has no destination",
+    "title": "chromium > Requirement edit reconciliation > COL-11: declined navigation, browser Back and reload preserve the live editor",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Utan föregående historikpost ligger arbetet kvar i redigeraren."
+    "purpose": "Nekad navigering, Bakåt och omladdning bevarar den öppna redigeraren."
   },
   "reference": "Förbered ett redigerbart krav och öppna det i separata sessioner för samtidig redigering.",
   "outcomes": [
-    "Varje avbruten åtgärd behåller formuläret och den osparade texten. Bekräftad kassering tillåter navigering till den valda historikposten. Om redigeraren är den enda historikposten i en ny flik ska Bakåt och formulärets Avbryt behålla arbetet utan att skapa extra historikposter."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/edit-reconciliation.spec.ts",
-      "title": "chromium > Requirement edit reconciliation > COL-11: language changes preserve editor context after confirmation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Bekräftat språkbyte behåller redigeringens sammanhang."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/edit-reconciliation.spec.ts",
-      "title": "chromium > Requirement edit reconciliation > COL-11: declined navigation, browser Back and reload preserve the live editor",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Nekad navigering, Bakåt och omladdning bevarar den öppna redigeraren."
-    }
+    "Varje avbruten åtgärd behåller formuläret och den osparade texten. Bekräftad kassering tillåter navigering till den valda historikposten."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Bekräftat språkbyte behåller redigeringens
-  sammanhang.
-  [edit-reconciliation.spec.ts](../../tests/integration/requirements/edit-reconciliation.spec.ts)
-  ”chromium > Requirement edit reconciliation > COL-11: language changes
-  preserve editor context after confirmation”.
-- Utveckling · användarflöde. Nekad navigering, Bakåt och omladdning bevarar den
-  öppna redigeraren.
-  [edit-reconciliation.spec.ts](../../tests/integration/requirements/edit-reconciliation.spec.ts)
-  ”chromium > Requirement edit reconciliation > COL-11: declined navigation,
-  browser Back and reload preserve the live editor”.
+De delar som har egna fall beskrivs i [COL-15](#col-15) och [COL-16](#col-16).
 
 **Steg:**
 
@@ -839,16 +771,174 @@ history entry keeps unsaved work when Back has no destination”.
 
 **Förväntat resultat:**
 
-- Varje avbruten åtgärd behåller formuläret och den
-  osparade texten. Bekräftad kassering tillåter navigering till den valda
-  historikposten. Om redigeraren är den enda historikposten i en ny flik ska
-  Bakåt och formulärets Avbryt behålla arbetet utan att skapa extra
-  historikposter.
+- Varje avbruten åtgärd behåller formuläret och den osparade texten. Bekräftad
+  kassering tillåter navigering till den valda historikposten.
 
-Öppna även redigeringssidan för `INT0001` med `?view=review#notes` sist i
-adressen. Ändra kravtexten. Byt till engelska och avbryt kasseringen.
-Kontrollera att svenska, adressen och texten finns kvar. Byt språk igen och
-bekräfta kasseringen. Den engelska redigeringssidan visar den sparade texten
-för samma krav och adressen slutar fortfarande med `?view=review#notes`.
-Kontrollera efter varje val att värdet för `locale` i webbläsarens lokala
-lagring motsvarar sidans språk.
+<a id="col-12"></a>
+
+### COL-12: Skilj förslagets version från genomförandeversionen i PDF-rapporten
+
+**Syfte:** Skilj förslagets version från genomförandeversionen i
+PDF-rapporten.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett krav med ett beslutat förslag som genomfördes
+i en senare version. Anteckna de båda versionsnumren och beslutstexten.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. PDF-filen skiljer versionen som fick förslaget
+från versionen som genomförde det.
+[collaboration-report.spec.ts](../../tests/integration/00-report-pdf/collaboration-report.spec.ts)
+”chromium > COL-12: suggestion history shows the feedback and implementing
+versions separately”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/00-report-pdf/collaboration-report.spec.ts",
+    "caseId": "COL-12",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "PDF-filen skiljer versionen som fick förslaget från versionen som genomförde det."
+  },
+  "reference": "Använd ett krav med ett beslutat förslag som genomfördes i en senare version. Anteckna de båda versionsnumren och beslutstexten.",
+  "outcomes": [
+    "Rapporten visar versionen som fick förslaget, den senare genomförandeversionen och den ursprungliga beslutstexten."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravet i kravbiblioteket. Välj **Rapporter** och sedan
+   **Förbättringsförslagshistorik**.
+1. Öppna PDF-filen. Leta upp förslaget och jämför versionsnumren och
+   beslutstexten med dina anteckningar.
+
+**Förväntat resultat:**
+
+- Rapporten visar versionen som fick förslaget, den senare
+  genomförandeversionen och den ursprungliga beslutstexten.
+
+<a id="col-15"></a>
+
+### COL-15: Behåll en osparad ändring i webbläsarens första historikpost
+
+**Syfte:** Behåll en osparad ändring i webbläsarens första historikpost.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett eget redigerbart utkast. Öppna
+redigeringssidan som flikens första post utan att först besöka listan.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Utan föregående historikpost ligger arbetet kvar i
+redigeraren.
+[edit-reconciliation.spec.ts](../../tests/integration/requirements/edit-reconciliation.spec.ts)
+”chromium > Requirement edit reconciliation > COL-15: an editor at the first
+history entry keeps unsaved work when Back has no destination”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/edit-reconciliation.spec.ts",
+    "caseId": "COL-15",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Utan föregående historikpost ligger arbetet kvar i redigeraren."
+  },
+  "reference": "Använd ett eget redigerbart utkast. Öppna redigeringssidan som flikens första post utan att först besöka listan.",
+  "outcomes": [
+    "Fliken är kvar på redigeringssidan med den inskrivna texten eftersom den saknar en tidigare sida att gå till."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna redigeringsadressen i en ny flik direkt. Ändra kravtexten.
+1. Prova webbläsarens bakåtknapp. Välj sedan **Avbryt** i formuläret och
+   bekräfta när frågan om osparade ändringar visas.
+
+**Förväntat resultat:**
+
+- Fliken är kvar på redigeringssidan med den inskrivna texten eftersom den
+  saknar en tidigare sida att gå till.
+
+<a id="col-16"></a>
+
+### COL-16: Behåll redigeringens adressval vid språkbyte
+
+**Syfte:** Behåll redigeringens adressval vid språkbyte.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett eget redigerbart utkast och anteckna den
+sparade texten.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Bekräftat språkbyte behåller redigeringens
+sammanhang.
+[edit-reconciliation.spec.ts](../../tests/integration/requirements/edit-reconciliation.spec.ts)
+”chromium > Requirement edit reconciliation > COL-16: language changes
+preserve editor context after confirmation”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/edit-reconciliation.spec.ts",
+    "caseId": "COL-16",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Bekräftat språkbyte behåller redigeringens sammanhang."
+  },
+  "reference": "Använd ett eget redigerbart utkast och anteckna den sparade texten.",
+  "outcomes": [
+    "När du avböjer finns svensk adress och osparad text kvar. När du bekräftar visas samma redigeringssida på engelska med samma adressval och den senast sparade texten.",
+    "Värdet för `locale` stämmer med språket som visas efter båda valen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna den svenska redigeringssidan och lägg till ?view=review#notes i
+   adressen. Ändra kravtexten utan att spara.
+1. Välj **Byt språk** och välj **Avbryt** i frågan om osparade ändringar. Läs
+   tillbaka texten och kontrollera adressen.
+1. Välj **Byt språk** igen och bekräfta. Kontrollera samma fält och adressen
+   på engelska.
+1. Öppna webbläsarens utvecklarverktyg efter varje språkval. Läs värdet
+   för `locale` i den lokala lagringen.
+
+**Förväntat resultat:**
+
+- När du avböjer finns svensk adress och osparad text kvar. När du bekräftar
+  visas samma redigeringssida på engelska med samma adressval och den senast
+  sparade texten.
+- Värdet för `locale` stämmer med språket som visas efter båda valen.

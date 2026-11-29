@@ -95,7 +95,7 @@ function checkRegister(cases, register, errors) {
     errors.push(`${file}: saknar länk i områdesregistret`)
 }
 
-function checkReference(id, entry, ref, scenarios, errors) {
+function checkReference(id, entry, ref, scenarios, errors, primary = false) {
   if (
     !ref ||
     !text(ref.purpose) ||
@@ -114,13 +114,17 @@ function checkReference(id, entry, ref, scenarios, errors) {
     errors.push(`${id}: ogiltig typ eller miljö för ${ref.spec}`)
     return
   }
+  const selector = ref.title ?? ref.caseId
+  if (primary && (!pw || ref.kind !== 'overlap'))
+    errors.push(
+      `${id}: ange ett användarflöde som motsvarande test och lägg tekniska kontroller under ytterligare underlag: ${selector}`,
+    )
   if ((ref.kind !== 'overlap' || !pw) && ref.coverage === 'full')
     errors.push(
-      `${id}: tekniskt underlag kan bara styrka ett delresultat: ${ref.title}`,
+      `${id}: tekniskt underlag kan bara styrka ett delresultat: ${selector}`,
     )
   if (pw && !['partial', 'full'].includes(ref.coverage))
-    errors.push(`${id}: ange täckning för ${ref.title}`)
-  const selector = ref.title ?? ref.caseId
+    errors.push(`${id}: ange täckning för ${selector}`)
   const matches = scenarios.filter(
     test =>
       test.suite === ref.suite &&
@@ -128,7 +132,7 @@ function checkReference(id, entry, ref, scenarios, errors) {
       test.file === ref.spec &&
       (ref.title
         ? test.qualified === selector || test.title === selector
-        : test.ids.has(selector)),
+        : test.id === selector),
   )
   if (matches.length !== 1) {
     errors.push(
@@ -138,6 +142,19 @@ function checkReference(id, entry, ref, scenarios, errors) {
   }
   const [test] = matches
   const link = path.posix.relative(path.posix.dirname(entry.file), ref.spec)
+  // A stable ID survives a rename. If the catalog also quotes the test name,
+  // that displayed name must still identify the discovered test.
+  if (ref.caseId) {
+    for (const citation of entry.prose.split(`](${link})`).slice(1)) {
+      const name = /^\s*”([^”]+)”/.exec(citation)?.[1]
+      if (
+        name?.split(' > ').at(-1).startsWith(`${selector}: `) &&
+        name !== test.title &&
+        name !== test.qualified
+      )
+        errors.push(`${id}: föråldrat scenarionamn ”${name}” för ${selector}`)
+    }
+  }
   if (
     !entry.prose.includes(`](${link})`) ||
     !entry.prose.includes(selector) ||
@@ -147,7 +164,7 @@ function checkReference(id, entry, ref, scenarios, errors) {
       `${id}: hänvisning eller delresultat saknas i visad text för ${selector}`,
     )
   }
-  if (pw && !test.ids.has(id))
+  if (pw && primary && test.id !== id)
     errors.push(`${id}: ID saknas i scenariot ${test.qualified}`)
   if (test.linked.has(id))
     errors.push(`${id}: dubbel koppling till ${test.qualified}`)
@@ -162,7 +179,7 @@ export function validateManualMapping(
   checkRegister(cases, register, errors)
   const scenarios = discovered.map(test => ({
     ...test,
-    ids: new Set(test.title.match(idsInTitle)),
+    id: test.title.split(':', 1)[0],
     linked: new Set(),
   }))
   for (const [id, entry] of cases) {
@@ -200,21 +217,40 @@ export function validateManualMapping(
       errors.push(`${id}: evidence måste vara en lista`)
       continue
     }
-    if (counterpart) checkReference(id, entry, counterpart, scenarios, errors)
+    if (counterpart)
+      checkReference(id, entry, counterpart, scenarios, errors, true)
     for (const ref of evidence)
       checkReference(id, entry, ref, scenarios, errors)
   }
+  const owners = new Map()
   for (const test of scenarios.filter(test => test.suite === 'integration')) {
     const label = `${test.environment}/${test.file}: ${test.qualified}`
-    if (!test.ids.size) errors.push(`${label}: saknar fall-ID`)
-    for (const id of test.ids) {
-      if (!cases.has(id)) errors.push(`${label}: okänt fall-ID ${id}`)
-      else if (
-        (!selectedAreas?.size || selectedAreas.has(cases.get(id).file)) &&
-        !test.linked.has(id)
-      )
-        errors.push(`${id}: saknar hänvisning till ${label}`)
+    const ids = test.title.match(idsInTitle) ?? []
+    if (!ids.length) {
+      errors.push(`${label}: saknar fall-ID`)
+      continue
     }
+    if (
+      ids.length !== 1 ||
+      ids[0] !== test.id ||
+      !test.title.startsWith(`${test.id}: `)
+    ) {
+      errors.push(`${label}: ogiltigt fall-ID; ange ett enda ID först i titeln`)
+      continue
+    }
+    const previous = owners.get(test.id)
+    if (previous)
+      errors.push(
+        `${test.id}: flera integrationsscenarier: ${previous} och ${label}`,
+      )
+    owners.set(test.id, label)
+    const owner = cases.get(test.id)
+    if (!owner) errors.push(`${label}: okänt fall-ID ${test.id}`)
+    else if (
+      (!selectedAreas?.size || selectedAreas.has(owner.file)) &&
+      !test.linked.has(test.id)
+    )
+      errors.push(`${test.id}: saknar hänvisning till ${label}`)
   }
   return errors
 }

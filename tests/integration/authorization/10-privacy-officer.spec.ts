@@ -63,10 +63,10 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
   }
 })
 
-test('AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can use privacy and access review without action log', async ({
+test('AUTHZ-10: PrivacyOfficer users can use privacy and access review without action log', async ({
   browserName: _browserName,
 }, testInfo) => {
-  referenceManualCases(testInfo, 'AUTHZ-10', 'AUTH-07', 'AUTH-11')
+  referenceManualCases(testInfo, 'AUTHZ-10')
   const privacyOfficer = await newRoleContext(testInfo, 'privacyOfficer')
 
   try {
@@ -112,16 +112,16 @@ test('AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can use privacy and access 
   }
 })
 
-test.describe('AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can run the cross-user privacy flow', () => {
+test.describe('PrivacyOfficer users can run the cross-user privacy flow', () => {
   test.use({
     storageState: ROLE_STORAGE_STATE.privacyOfficer,
     viewport: DESKTOP_VIEWPORT,
   })
 
-  test('AUTHZ-10/AUTH-07/AUTH-11: previews and exports another person from Admin Center privacy', async ({
+  test('AUTHZ-14: previews and exports another person from Admin Center privacy', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-10', 'AUTH-07', 'AUTH-11')
+    referenceManualCases(testInfo, 'AUTHZ-14')
     await page.goto('/sv/admin?tab=privacy')
     await waitForPrivacyPanelHydration(page)
 
@@ -166,16 +166,16 @@ test.describe('AUTHZ-10/AUTH-07/AUTH-11: PrivacyOfficer users can run the cross-
   })
 })
 
-test.describe('AUTHZ-10/AUTH-07/AUTH-11: Admin Center tab permissions for PrivacyOfficer users', () => {
+test.describe('Admin Center tab permissions for PrivacyOfficer users', () => {
   test.use({
     storageState: ROLE_STORAGE_STATE.privacyOfficer,
     viewport: DESKTOP_VIEWPORT,
   })
 
-  test('AUTHZ-10/AUTH-07/AUTH-11: shows privacy tabs while Admin-only tabs stay hidden', async ({
+  test('AUTH-07: shows privacy tabs while Admin-only tabs stay hidden', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-10', 'AUTH-07', 'AUTH-11')
+    referenceManualCases(testInfo, 'AUTH-07')
     await page.goto('/sv/admin?tab=actionAuditLog')
 
     const accessReviewTab = page.getByRole('tab', {

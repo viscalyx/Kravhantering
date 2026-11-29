@@ -512,7 +512,7 @@ test.describe('Requirements import', () => {
       await expect(importButton).toBeFocused()
     })
   })
-  test('REQ-17: keeps the import form and support readable across themes and viewport sizes', async ({
+  test('REQ-64: keeps the import form and support readable across themes and viewport sizes', async ({
     page,
   }) => {
     await page.goto('/sv/requirements')

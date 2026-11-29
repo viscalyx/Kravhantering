@@ -26,9 +26,10 @@ Se [testkonton och roller](./forberedelser.md#konfigurerade-användare).
 
 <a id="devtools-01"></a>
 
-### DEVTOOLS-01: Developer Mode-chip kopierar referens
+### DEVTOOLS-01: Kopiera hänvisningen till medförfattarna för Drift
 
-**Syfte:** Kopiera referensen till just den kontroll användaren pekar på.
+**Syfte:** Kontrollera att hänvisningen identifierar både kravområdet och
+åtgärden.
 
 **Användare:** `ada.admin` (Admin).
 
@@ -36,8 +37,8 @@ Se [testkonton och roller](./forberedelser.md#konfigurerade-användare).
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Den kopierade referensen innehåller
-kravområdets prefix.
+Utveckling · användarflöde. Den kopierade referensen innehåller kravområdets
+prefix.
 [overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
 ”chromium > DEVTOOLS-01: copies the area prefix from a co-author action”.
 
@@ -57,91 +58,26 @@ kravområdets prefix.
   },
   "reference": "Använd skrivbordsvyn där Developer Mode är tillgängligt.",
   "outcomes": [
-    "Referensen kopieras och en bekräftelse visas. Referensen för Drift innehåller `areas > table action: manage co-authors for DRF`."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/developer-mode/overlay.spec.ts",
-      "title": "chromium > Developer mode overlay — mobile (375×812) > DEVTOOLS-01: shows chip on hover and copies a contextual reference",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Märket vid kravtexten visar och kopierar referensen till rätt avsnitt."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/developer-mode/overlay.spec.ts",
-      "title": "chromium > Developer mode overlay — mobile (375×812) > DEVTOOLS-01: copies a reference from an annotated table header",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Kolumnrubrikens märke kopierar referensen till krav-ID."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/developer-mode/overlay.spec.ts",
-      "title": "chromium > Developer mode overlay — desktop (1440×1200) > DEVTOOLS-01: shows chip on hover and copies a contextual reference",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Märket vid kravtexten visar och kopierar referensen till rätt avsnitt."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/developer-mode/overlay.spec.ts",
-      "title": "chromium > Developer mode overlay — desktop (1440×1200) > DEVTOOLS-01: copies a reference from an annotated table header",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Kolumnrubrikens märke kopierar referensen till krav-ID."
-    }
+    "Bekräftelsen visar `areas > table action: manage co-authors for DRF`."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Märket vid kravtexten visar och kopierar
-  referensen till rätt avsnitt.
-  [overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-  ”chromium > Developer mode overlay — mobile (375×812) > DEVTOOLS-01: shows
-  chip on hover and copies a contextual reference”.
-- Utveckling · användarflöde. Kolumnrubrikens märke kopierar referensen till
-  krav-ID.
-  [overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-  ”chromium > Developer mode overlay — mobile (375×812) > DEVTOOLS-01: copies a
-  reference from an annotated table header”.
-- Utveckling · användarflöde. Märket vid kravtexten visar och kopierar
-  referensen till rätt avsnitt.
-  [overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-  ”chromium > Developer mode overlay — desktop (1440×1200) > DEVTOOLS-01: shows
-  chip on hover and copies a contextual reference”.
-- Utveckling · användarflöde. Kolumnrubrikens märke kopierar referensen till
-  krav-ID.
-  [overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-  ”chromium > Developer mode overlay — desktop (1440×1200) > DEVTOOLS-01: copies
-  a reference from an annotated table header”.
+De delar som har egna fall beskrivs i [DEVTOOLS-04](#devtools-04) och
+[DEVTOOLS-05](#devtools-05).
 
 **Steg:**
 
-1. Aktivera Developer Mode, hovra över en annoterad kontroll och kopiera
-   referensen.
-1. Upprepa kontrollen på en annoterad kolumnrubrik.
-
-Öppna även `/sv/requirement-areas` som `ada.admin` på en dator. Kopiera
-referensen för ”Hantera medförfattare för Drift”.
+1. Öppna `/sv/requirement-areas`. Sätt fokus på **Hantera medförfattare för
+   Drift** och aktivera utvecklarläget med Ctrl+Alt+Skift+H.
+1. För pekaren över knappen. Klicka på etiketten som visas och läs
+   bekräftelsen.
 
 **Förväntat resultat:**
 
-- Referensen kopieras och en bekräftelse visas.
-  Referensen för Drift innehåller `areas > table action: manage co-authors for DRF`.
+- Bekräftelsen visar `areas > table action: manage co-authors for DRF`.
 
 <a id="mcp-01"></a>
 
@@ -154,33 +90,23 @@ referensen för ”Hantera medförfattare för Drift”.
 **Förutsättningar:** Använd den separata lokala MCP-testmiljön och dess
 tjänstidentitet. Kontrollera vilken konfiguration som gäller innan du börjar.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
+**Känd lucka:** Det automatiska scenariot provar en aktiv tjänst med saknad
+token och med en ogiltig tokensträng. Testaren kontrollerar avstängd och
+felkonfigurerad tjänst samt de enskilda tokenvillkoren i steg 3.
 
-MCP-säkerhet · API-kontroll. Tjänsten avvisar anrop med saknad eller ogiltig
-token.
-[seeded-scan.spec.ts](../../tests/integration/mcp/seeded-scan.spec.ts)
-”chromium > MCP seeded HTTP security gate > MCP-01: rejects missing and
-invalid bearer tokens over HTTP”.
-
-**Känd lucka:** Prova också en avstängd och en felkonfigurerad tjänst enligt
-stegen nedan. Säkerhetssviten provar tokenkontroll och åtkomst mot en aktiverad
-tjänst.
+**Kräver mänsklig observation:** Kontrollera svaren från den lokala
+testtjänsten i avstängt, ofullständigt och aktivt läge. Jämför även readiness
+när konfigurationen ändras.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "mcp",
-    "spec": "tests/integration/mcp/seeded-scan.spec.ts",
-    "title": "chromium > MCP seeded HTTP security gate > MCP-01: rejects missing and invalid bearer tokens over HTTP",
-    "kind": "api",
-    "coverage": "partial",
-    "purpose": "Tjänsten avvisar anrop med saknad eller ogiltig token."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Kontrollera svaren från den lokala testtjänsten i avstängt, ofullständigt och aktivt läge. Jämför även readiness när konfigurationen ändras."
   },
-  "gap": "Prova också en avstängd och en felkonfigurerad tjänst enligt stegen nedan. Säkerhetssviten provar tokenkontroll och åtkomst mot en aktiverad tjänst.",
+  "gap": "Det automatiska scenariot provar en aktiv tjänst med saknad token och med en ogiltig tokensträng. Testaren kontrollerar avstängd och felkonfigurerad tjänst samt de enskilda tokenvillkoren i steg 3.",
   "reference": "Använd den separata lokala MCP-testmiljön och dess tjänstidentitet. Kontrollera vilken konfiguration som gäller innan du börjar. Prova avstängd tjänst, ofullständig konfiguration och aktiv tjänst var för sig. Kontrollera åtkomst med och utan en giltig tjänsttoken.",
   "outcomes": [
     "En inaktiverad MCP-yta ger tom HTTP 404 för alla tre metoder utan OIDC- eller databasberoende, medan övrig readiness förblir frisk. Ogiltig aktiverad MCP-konfiguration underkänner readiness och ger ett stabilt, maskerat konfigurationsfel. Saknad eller ogiltig bearer-token ger HTTP 401 med `WWW-Authenticate: Bearer` utan att verifieringsdetaljer exponeras. Med giltig kortlivad tjänsttoken exponeras exakt den dokumenterade verktygsuppsättningen och seedade MCP-anrop fungerar utan oväntade verktyg."
@@ -191,10 +117,20 @@ tjänst.
       "suite": "integration",
       "environment": "mcp",
       "spec": "tests/integration/mcp/seeded-scan.spec.ts",
-      "title": "chromium > MCP seeded HTTP security gate > MCP-01: runs the authenticated seeded MCP corpus",
+      "title": "chromium > MCP seeded HTTP security gate > MCP-01: rejects missing and invalid bearer tokens over HTTP",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "En godkänd tjänstidentitet kan använda de tillåtna verktygen med förberedda testdata."
+      "purpose": "Tjänsten avvisar anrop med saknad eller ogiltig token."
+    },
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "mcp",
+      "spec": "tests/integration/mcp/seeded-scan.spec.ts",
+      "kind": "api",
+      "coverage": "partial",
+      "purpose": "En godkänd tjänstidentitet kan använda de tillåtna verktygen med förberedda testdata.",
+      "caseId": "MCP-03"
     }
   ]
 }
@@ -204,10 +140,15 @@ tjänst.
 
 **Ytterligare underlag:**
 
+- MCP-säkerhet · API-kontroll. Tjänsten avvisar anrop med saknad eller ogiltig
+  token.
+  [seeded-scan.spec.ts](../../tests/integration/mcp/seeded-scan.spec.ts)
+  ”chromium > MCP seeded HTTP security gate > MCP-01: rejects missing and
+  invalid bearer tokens over HTTP”.
 - MCP-säkerhet · API-kontroll. En godkänd tjänstidentitet kan använda de
   tillåtna verktygen med förberedda testdata.
   [seeded-scan.spec.ts](../../tests/integration/mcp/seeded-scan.spec.ts)
-  ”chromium > MCP seeded HTTP security gate > MCP-01: runs the authenticated
+  ”chromium > MCP seeded HTTP security gate > MCP-03: runs the authenticated
   seeded MCP corpus”.
 
 **Steg:**
@@ -218,12 +159,8 @@ tjänst.
    `AUTH_MCP_REQUIRED_SCOPES`. Kontrollera readiness och anropa `/api/mcp`.
 3. Anropa en korrekt konfigurerad MCP-yta utan bearer-token och med ogiltiga
    tjänsttoken som var för sig har fel `typ`, `client_id`, scope eller ålder.
-4. Hämta en giltig tjänsttoken enligt
-   [guiden för lokala MCP-klienter](../integrations/mcp-server-user-guide.md#run-it-locally).
-   Anslut med klienten, välj `tools/list` och jämför med verktygen i guiden.
-   Följ de förberedda exemplen i
-   [MCP-svitens testfil](../../tests/integration/mcp/seeded-scan.spec.ts).
-   Anteckna vilka anrop som lyckas.
+4. För provet med giltig tjänstidentitet, följ [MCP-03](#mcp-03). Där
+   kontrollerar du verktygslistan och att tjänsten kan hantera ett testkrav.
 
 **Förväntat resultat:**
 
@@ -247,36 +184,46 @@ validering.
 **Förutsättningar:** Använd den separata lokala MCP-testmiljön och dess
 tjänstidentitet. Kontrollera vilken konfiguration som gäller innan du börjar.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-MCP-säkerhet · API-kontroll. Samma tjänstidentitet får tillbaka rätt mål och
-kravrad. Svaret döljer valideringstoken.
-[seeded-scan.spec.ts](../../tests/integration/mcp/seeded-scan.spec.ts)
-”chromium > MCP seeded HTTP security gate > MCP-02: principal can inspect its
-validation session”.
+**Kräver mänsklig observation:** Jämför vilket mål och vilken kravrad den
+lokala klienten visar efter inspektion av valideringen. Kontrollera vilka
+uppgifter svaret lämnar ut.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "mcp",
-    "spec": "tests/integration/mcp/seeded-scan.spec.ts",
-    "title": "chromium > MCP seeded HTTP security gate > MCP-02: principal can inspect its validation session",
-    "kind": "api",
-    "coverage": "partial",
-    "purpose": "Samma tjänstidentitet får tillbaka rätt mål och kravrad. Svaret döljer valideringstoken."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Jämför vilket mål och vilken kravrad den lokala klienten visar efter inspektion av valideringen. Kontrollera vilka uppgifter svaret lämnar ut."
   },
   "reference": "Använd den separata lokala MCP-testmiljön och dess tjänstidentitet. Kontrollera vilken konfiguration som gäller innan du börjar. Använd samma tjänstidentitet när du validerar och inspekterar. Jämför mål och kravrad i båda svaren.",
   "outcomes": [
     "Valideringen returnerar en token och inspektionen visar samma mål och inskickade kravrad. Samma valideringstoken skickas i inspektionsanropet men återges inte i svaret."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "mcp",
+      "spec": "tests/integration/mcp/seeded-scan.spec.ts",
+      "title": "chromium > MCP seeded HTTP security gate > MCP-02: principal can inspect its validation session",
+      "kind": "api",
+      "coverage": "partial",
+      "purpose": "Samma tjänstidentitet får tillbaka rätt mål och kravrad. Svaret döljer valideringstoken."
+    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- MCP-säkerhet · API-kontroll. Samma tjänstidentitet får tillbaka rätt mål och
+  kravrad. Svaret döljer valideringstoken.
+  [seeded-scan.spec.ts](../../tests/integration/mcp/seeded-scan.spec.ts)
+  ”chromium > MCP seeded HTTP security gate > MCP-02: principal can inspect
+  its validation session”.
 
 **Steg:**
 
@@ -309,11 +256,12 @@ validation session”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Developer Mode är fortfarande aktivt efter
-navigering till Admincenter.
+Utveckling · användarflöde. Developer Mode är fortfarande aktivt efter
+navigering till Admincenter. Dator och smalt webbläsarfönster provas med
+varsin väg till Inställningar.
 [overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-”chromium > Developer mode overlay — mobile (375×812) > DEVTOOLS-02: keeps
-developer mode active across client navigation into admin”.
+”chromium > DEVTOOLS-02: keeps developer mode active when navigating to
+admin”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -324,39 +272,19 @@ developer mode active across client navigation into admin”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/developer-mode/overlay.spec.ts",
-    "title": "chromium > Developer mode overlay — mobile (375×812) > DEVTOOLS-02: keeps developer mode active across client navigation into admin",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Developer Mode är fortfarande aktivt efter navigering till Admincenter."
+    "purpose": "Developer Mode är fortfarande aktivt efter navigering till Admincenter. Dator och smalt webbläsarfönster provas med varsin väg till Inställningar.",
+    "caseId": "DEVTOOLS-02"
   },
   "reference": "Använd skrivbordsvyn där Developer Mode är tillgängligt.",
   "outcomes": [
     "Läget fortsätter vara aktivt."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/developer-mode/overlay.spec.ts",
-      "title": "chromium > Developer mode overlay — desktop (1440×1200) > DEVTOOLS-02: keeps developer mode active across client navigation into admin",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Developer Mode är fortfarande aktivt efter navigering till Admincenter."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Developer Mode är fortfarande aktivt efter
-  navigering till Admincenter.
-  [overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-  ”chromium > Developer mode overlay — desktop (1440×1200) > DEVTOOLS-02: keeps
-  developer mode active across client navigation into admin”.
 
 **Steg:**
 
@@ -378,11 +306,11 @@ developer mode active across client navigation into admin”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Rapportkontrollerna i kravunderlaget visar
-märken i Developer Mode.
+Utveckling · användarflöde. Rapportkontrollerna i kravunderlaget visar märken
+i Developer Mode.
 [overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-”chromium > Developer mode overlay — mobile (375×812) > DEVTOOLS-03: exposes
-specification report controls in developer mode”.
+”chromium > DEVTOOLS-03: exposes specification report controls in developer
+mode”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -393,39 +321,19 @@ specification report controls in developer mode”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/developer-mode/overlay.spec.ts",
-    "title": "chromium > Developer mode overlay — mobile (375×812) > DEVTOOLS-03: exposes specification report controls in developer mode",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Rapportkontrollerna i kravunderlaget visar märken i Developer Mode."
+    "purpose": "Rapportkontrollerna i kravunderlaget visar märken i Developer Mode.",
+    "caseId": "DEVTOOLS-03"
   },
   "reference": "Använd skrivbordsvyn där Developer Mode är tillgängligt.",
   "outcomes": [
     "Rapportkontrollen visar en kopierbar referens med etiketten `table action: report`."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/developer-mode/overlay.spec.ts",
-      "title": "chromium > Developer mode overlay — desktop (1440×1200) > DEVTOOLS-03: exposes specification report controls in developer mode",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Rapportkontrollerna i kravunderlaget visar märken i Developer Mode."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Rapportkontrollerna i kravunderlaget visar märken
-  i Developer Mode.
-  [overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-  ”chromium > Developer mode overlay — desktop (1440×1200) > DEVTOOLS-03:
-  exposes specification report controls in developer mode”.
 
 **Steg:**
 
@@ -452,8 +360,8 @@ Admincenter.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Produktionslik miljö · del av användarflödet. Admincenters felvy visar
-återhämtning på engelska efter ett renderingsfel.
+Produktionslik miljö · användarflöde. Admincenters felvy visar återhämtning på
+engelska efter ett renderingsfel.
 [error-boundary-smoke.spec.ts](../../tests/integration/platform/error-boundary-smoke.spec.ts)
 ”chromium > localized App Router error boundaries > RES-01: shows English
 admin recovery for an admin client render failure”.
@@ -502,8 +410,8 @@ tillgängliga.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Produktionslik miljö · del av användarflödet. Startsidan svarar för både
-inloggad och utloggad besökare.
+Produktionslik miljö · användarflöde. Startsidan svarar för både inloggad och
+utloggad besökare.
 [smoke.spec.ts](../../tests/integration/platform/smoke.spec.ts)
 ”chromium > RES-02: homepage loads for signed-in and signed-out sessions”.
 
@@ -551,36 +459,46 @@ tillstånd.
 **Förutsättningar:** Använd den produktionslika testmiljön och en tillåten
 adress för hälsokontrollen.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Produktionslik miljö · API-kontroll. Hälsokontrollen och metadata om bygget
-och navigationen lämnar bara tillåtna uppgifter.
-[smoke.spec.ts](../../tests/integration/platform/smoke.spec.ts)
-”chromium > RES-03: readiness, build metadata, and navigation metadata are
-exposed safely”.
+**Kräver mänsklig observation:** Kontrollera readiness och bygginformation i
+den produktionslika miljön och jämför uppgifterna du ser med den körda
+versionen.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "prodlike",
-    "spec": "tests/integration/platform/smoke.spec.ts",
-    "title": "chromium > RES-03: readiness, build metadata, and navigation metadata are exposed safely",
-    "kind": "api",
-    "coverage": "partial",
-    "purpose": "Hälsokontrollen och metadata om bygget och navigationen lämnar bara tillåtna uppgifter."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Kontrollera readiness och bygginformation i den produktionslika miljön och jämför uppgifterna du ser med den körda versionen."
   },
   "reference": "Använd den produktionslika testmiljön och en tillåten adress för hälsokontrollen.",
   "outcomes": [
     "Readiness svarar OK när databasen har samma migrations-`name` som `expectedDatabaseSchemaVersion` i `/build.json`. Vid fel svarar readiness endast med generell status `not_ready`; beroenden och felorsaker visas inte i svaret. Anrop från andra adresser stoppas vid den betrodda kanten. Metadata saknar känsliga värden. Automatiserad täckning ska verifiera aktuell körningsgren och en separat mismatch-gren om lokal miljö inte säkert kan tvinga fram schemafel. Tooltipen visar appversion i global sidopanel."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "prodlike",
+      "spec": "tests/integration/platform/smoke.spec.ts",
+      "title": "chromium > RES-03: readiness, build metadata, and navigation metadata are exposed safely",
+      "kind": "api",
+      "coverage": "partial",
+      "purpose": "Hälsokontrollen och metadata om bygget och navigationen lämnar bara tillåtna uppgifter."
+    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Produktionslik miljö · API-kontroll. Hälsokontrollen och metadata om bygget
+  och navigationen lämnar bara tillåtna uppgifter.
+  [smoke.spec.ts](../../tests/integration/platform/smoke.spec.ts)
+  ”chromium > RES-03: readiness, build metadata, and navigation metadata are
+  exposed safely”.
 
 **Steg:**
 
@@ -613,11 +531,11 @@ och kvoter och sedan återställa dem.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Meddelandet skiljer på gränser för
-användare, tjänst och nätverk.
+Utveckling · användarflöde. Meddelandet skiljer på gränser för användare,
+tjänst och nätverk. Felmeddelandena provas på svenska och engelska.
 [export-actor-quota.spec.ts](../../tests/integration/privacy/export-actor-quota.spec.ts)
-”chromium > EXPORT-01: en explains actor, service and network admission
-failures”.
+”chromium > EXPORT-01: explains actor, service and network admission failures
+in both languages”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -628,10 +546,10 @@ failures”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/privacy/export-actor-quota.spec.ts",
-    "title": "chromium > EXPORT-01: en explains actor, service and network admission failures",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Meddelandet skiljer på gränser för användare, tjänst och nätverk."
+    "purpose": "Meddelandet skiljer på gränser för användare, tjänst och nätverk. Felmeddelandena provas på svenska och engelska.",
+    "caseId": "EXPORT-01"
   },
   "reference": "Använd en testmiljö där du kan styra tjänstens kapacitet och kvoter och sedan återställa dem.",
   "outcomes": [
@@ -642,21 +560,11 @@ failures”.
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
-      "spec": "tests/integration/privacy/export-actor-quota.spec.ts",
-      "title": "chromium > EXPORT-01: sv explains actor, service and network admission failures",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Meddelandet skiljer på gränser för användare, tjänst och nätverk."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > EXPORT-01: CSV export busy response shows a stable countdown and retries only on request",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Vid upptagen export visas nedräkningen. Nytt försök kräver ett aktivt val."
+      "purpose": "Vid upptagen export visas nedräkningen. Nytt försök kräver ett aktivt val.",
+      "caseId": "EXPORT-03"
     }
   ]
 }
@@ -666,16 +574,11 @@ failures”.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Meddelandet skiljer på gränser för användare,
-  tjänst och nätverk.
-  [export-actor-quota.spec.ts](../../tests/integration/privacy/export-actor-quota.spec.ts)
-  ”chromium > EXPORT-01: sv explains actor, service and network admission
-  failures”.
 - Utveckling · användarflöde. Vid upptagen export visas nedräkningen. Nytt
   försök kräver ett aktivt val.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > EXPORT-01: CSV export busy response shows a
-  stable countdown and retries only on request”.
+  ”chromium > Requirements library > EXPORT-03: CSV export busy response shows
+  a stable countdown and retries only on request”.
 
 **Steg:**
 
@@ -713,8 +616,8 @@ inställningar och använd tillfälliga poster när du sparar ändringar.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Växeln sparar inställningen för loggning
-av CSP-händelser.
+Utveckling · användarflöde. Växeln sparar inställningen för loggning av
+CSP-händelser.
 [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
 ”chromium > Admin settings > ADMIN-30: Security saves the CSP logging switch
 and explains enforcement”.
@@ -773,8 +676,8 @@ sparning av en programinställning. Använd inte produktionsmiljön.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Vid SQL-fel visas felreferensen och
-uppmaningen att kontrollera sparat tillstånd. Ändringen skickas bara en gång.
+Utveckling · användarflöde. Vid SQL-fel visas felreferensen och uppmaningen
+att kontrollera sparat tillstånd. Ändringen skickas bara en gång.
 [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
 ”chromium > Admin settings > ADMIN-34: SQL failures show safe references
 without repeating mutations”.
@@ -805,30 +708,30 @@ without repeating mutations”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/privacy/data-export.spec.ts",
-      "title": "chromium > ADMIN-34: privacy SQL failures retain safe references without repeating execution",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "SQL-felet vid verkställande visar en säker referens. Åtgärden skickas en gång."
+      "purpose": "SQL-felet vid verkställande visar en säker referens. Åtgärden skickas en gång.",
+      "caseId": "ADMIN-54"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/create.spec.ts",
-      "title": "chromium > ADMIN-34: required catalog SQL failures keep safe references and form edits",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Katalogfelet visas med referens och inmatade värden finns kvar."
+      "purpose": "Katalogfelet visas med referens och inmatade värden finns kvar.",
+      "caseId": "ADMIN-55"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > ADMIN-34: report download SQL failures retain safe references without automatic retry",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "SQL-felet vid rapporthämtning visas med referens utan automatisk upprepning."
+      "purpose": "SQL-felet vid rapporthämtning visas med referens utan automatisk upprepning.",
+      "caseId": "ADMIN-56"
     }
   ]
 }
@@ -841,21 +744,18 @@ without repeating mutations”.
 - Utveckling · användarflöde. SQL-felet vid verkställande visar en säker
   referens. Åtgärden skickas en gång.
   [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
-  ”chromium > ADMIN-34: privacy SQL failures retain safe references without
+  ”chromium > ADMIN-54: privacy SQL failures retain safe references without
   repeating execution”.
 - Utveckling · användarflöde. Katalogfelet visas med referens och inmatade
   värden finns kvar.
   [create.spec.ts](../../tests/integration/requirements/create.spec.ts)
-  ”chromium > ADMIN-34: required catalog SQL failures keep safe references and
+  ”chromium > ADMIN-55: required catalog SQL failures keep safe references and
   form edits”.
 - Utveckling · användarflöde. SQL-felet vid rapporthämtning visas med referens
   utan automatisk upprepning.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > ADMIN-34: report download SQL failures
+  ”chromium > Requirements library > ADMIN-56: report download SQL failures
   retain safe references without automatic retry”.
-
-Webbläsartesterna simulerar felsvaret; fokuserade SQL-tester
-verifierar kopplingen mellan referens och driftlogg med riktig SQL Server.
 
 **Steg:**
 
@@ -938,8 +838,8 @@ säkerhetsloggen. Det automatiska provet använder Chromium.
 - Produktionslik miljö · teknisk kontroll. Webbläsaren blockerar överträdelsen
   och säkerhetsloggen får en händelse utan känsliga uppgifter.
   [csp-reporting.spec.ts](../../tests/integration/authentication/csp-reporting.spec.ts)
-  ”chromium > AUTH-13: native CSP violations stay blocked and reach privacy-safe
-  security logs”.
+  ”chromium > AUTH-13: native CSP violations stay blocked and reach
+  privacy-safe security logs”.
 
 **Steg:**
 
@@ -962,3 +862,228 @@ säkerhetsloggen. Det automatiska provet använder Chromium.
   servermetadata. Avstängd loggning ger tomt 204-svar utan CSP-händelse, även för
   köade rapporter. Återaktivering fungerar utan omstart. Rapportleverans är
   beroende av webbläsarstöd. Se [operatörsguiden](../operations/csp-reporting.md).
+
+<a id="devtools-04"></a>
+
+### DEVTOOLS-04: Kopiera hänvisningen till kravtexten
+
+**Syfte:** Kopiera hänvisningen till kravtexten.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd en dator med mus och öppna kravbiblioteket med
+utvecklarläget avstängt.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Märket vid kravtexten visar och kopierar
+referensen till rätt avsnitt.
+[overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
+”chromium > DEVTOOLS-04: shows a context chip on hover and copies the
+requirement reference”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/developer-mode/overlay.spec.ts",
+    "caseId": "DEVTOOLS-04",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Märket vid kravtexten visar och kopierar referensen till rätt avsnitt."
+  },
+  "reference": "Använd en dator med mus och öppna kravbiblioteket med utvecklarläget avstängt.",
+  "outcomes": [
+    "Bekräftelsen innehåller både INT0001 och texten `detail section: requirement text`."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna INT0001 i tabellen. Sätt fokus på raden och tryck Ctrl+Alt+Skift+H.
+1. För pekaren över kravtexten. Klicka på etiketten som visas och läs
+   bekräftelsen.
+
+**Förväntat resultat:**
+
+- Bekräftelsen innehåller både INT0001 och texten
+  `detail section: requirement text`.
+
+<a id="devtools-05"></a>
+
+### DEVTOOLS-05: Kopiera hänvisningen till kolumnrubriken för krav-ID
+
+**Syfte:** Kopiera hänvisningen till kolumnrubriken för krav-ID.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd en dator med mus och öppna kravbiblioteket med
+utvecklarläget avstängt.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Kolumnrubrikens märke kopierar referensen till
+krav-ID.
+[overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
+”chromium > DEVTOOLS-05: copies a reference from an annotated table header”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/developer-mode/overlay.spec.ts",
+    "caseId": "DEVTOOLS-05",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Kolumnrubrikens märke kopierar referensen till krav-ID."
+  },
+  "reference": "Använd en dator med mus och öppna kravbiblioteket med utvecklarläget avstängt.",
+  "outcomes": [
+    "Bekräftelsen visar `requirements table > column header: requirement id`."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna INT0001 i tabellen och tryck Ctrl+Alt+Skift+H.
+1. För pekaren över kanten på kolumnrubriken **Krav-ID**. Klicka på etiketten
+   som visas och läs bekräftelsen.
+
+**Förväntat resultat:**
+
+- Bekräftelsen visar `requirements table > column header: requirement id`.
+
+<a id="mcp-03"></a>
+
+### MCP-03: Hantera ett testkrav genom en behörig MCP-klient
+
+**Syfte:** Hantera ett testkrav genom en behörig MCP-klient.
+
+**Användare:** Testanvändare med behörighet i den separata MCP-miljön.
+
+**Förutsättningar:** Anslut en godkänd MCP-klient till testmiljön med
+testanvändarens behörighet. Använd det disponibla testunderlaget och återställ
+testdata efter provet. Anslutningen och de tillåtna verktygen beskrivs i
+[guiden för lokala MCP-klienter](../integrations/mcp-server-user-guide.md#run-it-locally).
+
+**Kräver mänsklig observation:** Jämför verktygslistan och det sparade kravets
+innehåll i den klient du provar. Kontrollera att kravet försvinner ur
+underlaget först när du tar bort kopplingen.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Jämför verktygslistan och det sparade kravets innehåll i den klient du provar. Kontrollera att kravet försvinner ur underlaget först när du tar bort kopplingen."
+  },
+  "reference": "Anslut en godkänd MCP-klient till testmiljön med testanvändarens behörighet. Använd det disponibla testunderlaget och återställ testdata efter provet.",
+  "outcomes": [
+    "Klienten visar de tillåtna verktygen. Ett nytt testkrav går att läsa och ändra samt lägga till och ta bort från testunderlaget."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "mcp",
+      "spec": "tests/integration/mcp/seeded-scan.spec.ts",
+      "caseId": "MCP-03",
+      "kind": "api",
+      "coverage": "partial",
+      "purpose": "En godkänd tjänstidentitet kan använda de tillåtna verktygen med förberedda testdata."
+    }
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- MCP-säkerhet · API-kontroll. En godkänd tjänstidentitet kan använda de
+  tillåtna verktygen med förberedda testdata.
+  [seeded-scan.spec.ts](../../tests/integration/mcp/seeded-scan.spec.ts)
+  ”chromium > MCP seeded HTTP security gate > MCP-03: runs the authenticated
+  seeded MCP corpus”.
+
+**Steg:**
+
+1. Lista de tillgängliga verktygen. Skapa ett disponibelt krav i det
+   förberedda testområdet. Läs kravet, ändra texten och öppna det igen.
+1. Lägg till kravet i testunderlaget och kontrollera listan. Ta bort
+   kopplingen och läs listan på nytt.
+
+**Förväntat resultat:**
+
+- Klienten visar de tillåtna verktygen. Ett nytt testkrav går att läsa och
+  ändra samt lägga till och ta bort från testunderlaget.
+
+<a id="export-03"></a>
+
+### EXPORT-03: Försök med CSV-export igen när tjänsten blir ledig
+
+**Syfte:** Försök med CSV-export igen när tjänsten blir ledig.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Konfigurera först ett kontrollerat 429-svar för
+CSV-exporten med en kort Retry-After. Låt sedan nästa anrop lyckas. Ta bort
+regeln när provet är klart.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Vid upptagen export visas nedräkningen. Nytt
+försök kräver ett aktivt val.
+[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+”chromium > Requirements library > EXPORT-03: CSV export busy response shows a
+stable countdown and retries only on request”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/library.spec.ts",
+    "caseId": "EXPORT-03",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Vid upptagen export visas nedräkningen. Nytt försök kräver ett aktivt val."
+  },
+  "reference": "Konfigurera först ett kontrollerat 429-svar för CSV-exporten med en kort Retry-After. Låt sedan nästa anrop lyckas. Ta bort regeln när provet är klart.",
+  "outcomes": [
+    "En nedräkning visar när ett nytt försök är möjligt. Exporten startar först på din begäran, nedladdningen fungerar och fokus återgår till Exportera."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket och välj **Exportera**. Läs meddelandet om
+   tillfälligt upptagen kapacitet.
+1. Vänta ut nedräkningen utan att trycka. Välj sedan **Försök igen** och öppna
+   den nedladdade CSV-filen.
+
+**Förväntat resultat:**
+
+- En nedräkning visar när ett nytt försök är möjligt. Exporten startar först
+  på din begäran, nedladdningen fungerar och fokus återgår till Exportera.

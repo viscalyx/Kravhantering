@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { expectNormReferenceIdentifierHints } from '@/tests/support/norm-reference-form'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 
 const nisName = 'NIS2-direktivet – åtgärder för hög gemensam cybersäkerhetsnivå'
 const norms = [0, 1, 14, 209].map((count, index) => ({
@@ -16,10 +17,16 @@ const norms = [0, 1, 14, 209].map((count, index) => ({
   version: index === 0 ? null : '2022',
 }))
 
-for (const locale of ['sv', 'en'] as const) {
-  test(`ADMIN-06B: complete norm information, desktop layout and narrow-screen access (${locale})`, async ({
-    page,
-  }, testInfo) => {
+test('ADMIN-06B: reads full norm metadata and reaches actions at narrow widths', async ({
+  browser,
+}, testInfo) => {
+  for (const locale of ['sv', 'en'] as const) {
+    await withVariantPage(browser, locale, {}, page =>
+      checkNormLibraryLayout(page, locale),
+    )
+  }
+
+  async function checkNormLibraryLayout(page: Page, locale: 'sv' | 'en') {
     await page.route('**/api/norm-references?includeArchived=true', route =>
       route.fulfill({ json: { normReferences: norms } }),
     )
@@ -219,7 +226,7 @@ for (const locale of ['sv', 'en'] as const) {
     )
     if (!narrow || !wide) throw new Error('Desktop measurements missing')
     expect(wide.columns[0]).toBeGreaterThan(narrow.columns[0])
-    await testInfo.attach('norm-layout-measurements', {
+    await testInfo.attach(`norm-layout-measurements-${locale}`, {
       body: JSON.stringify(measurements, null, 2),
       contentType: 'application/json',
     })
@@ -272,10 +279,10 @@ for (const locale of ['sv', 'en'] as const) {
       await expect(page.getByRole('dialog')).toHaveCount(0)
     }
     expect(errors).toEqual([])
-  })
-}
+  }
+})
 
-test('ADMIN-06B: create, edit, archive, reactivate and delete the selected norm', async ({
+test('ADMIN-50: create, edit, archive, reactivate and delete the selected norm', async ({
   context,
   page,
 }) => {

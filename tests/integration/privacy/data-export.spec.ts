@@ -175,7 +175,7 @@ async function waitForPrivacyPanelHydration(page: Page) {
   await expect(previewButton).toBeDisabled()
 }
 
-test('PRIV-02/PRIV-03: admin privacy preview can export JSON and PDF for the preview target', async ({
+test('PRIV-03: admin privacy preview can export JSON and PDF for the preview target', async ({
   page,
 }) => {
   const exportRequests: unknown[] = []
@@ -493,7 +493,7 @@ test('PRIV-06: anonymize and skip actions execute separately from one preview', 
   })
 })
 
-test('ADMIN-34: privacy SQL failures retain safe references without repeating execution', async ({
+test('ADMIN-54: privacy SQL failures retain safe references without repeating execution', async ({
   page,
 }) => {
   let attempts = 0
@@ -773,7 +773,7 @@ test('PRIV-09: export includes the orphaned responsibility person target only', 
   })
 })
 
-test('PRIV-10/PRIV-13: fingerprint-owned transient state exports safely and deletes', async ({
+test('PRIV-13: fingerprint-owned transient state exports safely and deletes', async ({
   page,
 }) => {
   const targetHsaId = 'SE5560000001-mcp1'

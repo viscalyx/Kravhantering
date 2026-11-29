@@ -62,60 +62,10 @@ fokusmarkeringen med ögonen. Webbläsartesten använder simulerade paletter.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/navigation/keyboard-focus.spec.ts",
-      "title": "chromium > A11Y-04: keyboard focus remains visible across navigation and dialogs (light, normal)",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Fokusmarkeringen syns i navigationen och dialogerna med den valda paletten."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/navigation/keyboard-focus.spec.ts",
-      "title": "chromium > A11Y-04: keyboard focus remains visible across navigation and dialogs (light, forced-light)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Fokusmarkeringen syns i navigationen och dialogerna med den valda paletten."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/navigation/keyboard-focus.spec.ts",
-      "title": "chromium > A11Y-04: keyboard focus remains visible across navigation and dialogs (light, forced-dark)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Fokusmarkeringen syns i navigationen och dialogerna med den valda paletten."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/navigation/keyboard-focus.spec.ts",
-      "title": "chromium > A11Y-04: keyboard focus remains visible across navigation and dialogs (dark, normal)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Fokusmarkeringen syns i navigationen och dialogerna med den valda paletten."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/navigation/keyboard-focus.spec.ts",
-      "title": "chromium > A11Y-04: keyboard focus remains visible across navigation and dialogs (dark, forced-light)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Fokusmarkeringen syns i navigationen och dialogerna med den valda paletten."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/navigation/keyboard-focus.spec.ts",
-      "title": "chromium > A11Y-04: keyboard focus remains visible across navigation and dialogs (dark, forced-dark)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Fokusmarkeringen syns i navigationen och dialogerna med den valda paletten."
+      "purpose": "Fokusmarkeringen syns i navigationen och dialogerna med den valda paletten. Ljust och mörkt applikationstema provas med normal och simulerad ljus respektive mörk kontrastpalett.",
+      "caseId": "A11Y-04"
     }
   ]
 }
@@ -126,35 +76,11 @@ fokusmarkeringen med ögonen. Webbläsartesten använder simulerade paletter.
 **Ytterligare underlag:**
 
 - Utveckling · användarflöde. Fokusmarkeringen syns i navigationen och
-  dialogerna med den valda paletten.
+  dialogerna med den valda paletten. Ljust och mörkt applikationstema provas
+  med normal och simulerad ljus respektive mörk kontrastpalett.
   [keyboard-focus.spec.ts](../../tests/integration/navigation/keyboard-focus.spec.ts)
   ”chromium > A11Y-04: keyboard focus remains visible across navigation and
-  dialogs (light, normal)”.
-- Utveckling · användarflöde. Fokusmarkeringen syns i navigationen och
-  dialogerna med den valda paletten.
-  [keyboard-focus.spec.ts](../../tests/integration/navigation/keyboard-focus.spec.ts)
-  ”chromium > A11Y-04: keyboard focus remains visible across navigation and
-  dialogs (light, forced-light)”.
-- Utveckling · användarflöde. Fokusmarkeringen syns i navigationen och
-  dialogerna med den valda paletten.
-  [keyboard-focus.spec.ts](../../tests/integration/navigation/keyboard-focus.spec.ts)
-  ”chromium > A11Y-04: keyboard focus remains visible across navigation and
-  dialogs (light, forced-dark)”.
-- Utveckling · användarflöde. Fokusmarkeringen syns i navigationen och
-  dialogerna med den valda paletten.
-  [keyboard-focus.spec.ts](../../tests/integration/navigation/keyboard-focus.spec.ts)
-  ”chromium > A11Y-04: keyboard focus remains visible across navigation and
-  dialogs (dark, normal)”.
-- Utveckling · användarflöde. Fokusmarkeringen syns i navigationen och
-  dialogerna med den valda paletten.
-  [keyboard-focus.spec.ts](../../tests/integration/navigation/keyboard-focus.spec.ts)
-  ”chromium > A11Y-04: keyboard focus remains visible across navigation and
-  dialogs (dark, forced-light)”.
-- Utveckling · användarflöde. Fokusmarkeringen syns i navigationen och
-  dialogerna med den valda paletten.
-  [keyboard-focus.spec.ts](../../tests/integration/navigation/keyboard-focus.spec.ts)
-  ”chromium > A11Y-04: keyboard focus remains visible across navigation and
-  dialogs (dark, forced-dark)”.
+  dialogs”.
 
 **Steg:**
 
@@ -295,30 +221,30 @@ den översta dialogen.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > HSA lookup capability — desktop (1440×1200) > REQ-14a/A11Y-02: keeps local responsibility data visible when external lookup is unavailable",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Efter stängning återgår fokus till kontrollen som öppnade dialogen."
+      "purpose": "Efter stängning återgår fokus till kontrollen som öppnade dialogen.",
+      "caseId": "REQ-110"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/form-associations.spec.ts",
-      "title": "chromium > LIFE-01B/A11Y-02: association drafts, fixed groups and nested creation persist through requirement save",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Nästlade dialoger behåller fokus och lämnar tillbaka det vid stängning."
+      "purpose": "Nästlade dialoger behåller fokus och lämnar tillbaka det vid stängning.",
+      "caseId": "LIFE-01B"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/agreements.spec.ts",
-      "title": "chromium > SPEC-22/SPEC-23/SPEC-28/A11Y-02: edit the complete agreement in the requirement list and retain historical content and output",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Fokus hålls i den öppna dialogen och återgår när den stängs."
+      "purpose": "Fokus hålls i den öppna dialogen och återgår när den stängs.",
+      "caseId": "SPEC-28"
     }
   ]
 }
@@ -328,21 +254,21 @@ den översta dialogen.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Efter stängning återgår fokus till kontrollen som
-  öppnade dialogen.
+- Utveckling · användarflöde. Efter stängning återgår fokus till kontrollen
+  som öppnade dialogen.
   [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > HSA lookup capability — desktop (1440×1200) > REQ-14a/A11Y-02:
-  keeps local responsibility data visible when external lookup is unavailable”.
+  ”chromium > HSA lookup capability — desktop (1440×1200) > REQ-110: keeps
+  local responsibility data visible when external lookup is unavailable”.
 - Utveckling · användarflöde. Nästlade dialoger behåller fokus och lämnar
   tillbaka det vid stängning.
   [form-associations.spec.ts](../../tests/integration/requirements/form-associations.spec.ts)
-  ”chromium > LIFE-01B/A11Y-02: association drafts, fixed groups and nested
-  creation persist through requirement save”.
+  ”chromium > LIFE-01B: association drafts, fixed groups and nested creation
+  persist through requirement save”.
 - Utveckling · användarflöde. Fokus hålls i den öppna dialogen och återgår när
   den stängs.
   [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-22/SPEC-23/SPEC-28/A11Y-02: edit the complete agreement in
-  the requirement list and retain historical content and output”.
+  ”chromium > SPEC-28: edit the complete agreement in the requirement list and
+  retain historical content and output”.
 
 **Steg:**
 
@@ -408,20 +334,10 @@ testfönster ger bara underlag för tangentbordsrullningen.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/table-keyboard-scroll.spec.ts",
-      "title": "chromium > en scroll regions > A11Y-05: scrolls requirements with the keyboard and updates access when columns change",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "På engelska med ljust tema går det att rulla med piltangenterna. Kolumnvalet avgör om rullningsområdet kan nås med Tab."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-keyboard-scroll.spec.ts",
-      "title": "chromium > sv scroll regions > A11Y-05: scrolls requirements with the keyboard and updates access when columns change",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "På svenska med mörkt tema går det att rulla med piltangenterna. Kolumnvalet avgör om rullningsområdet kan nås med Tab."
+      "purpose": "Piltangenterna rullar tabellen och kolumnvalet avgör om rullningsområdet kan nås med Tab. Playwright provar engelska i ljust tema och svenska i mörkt tema.",
+      "caseId": "A11Y-05"
     }
   ]
 }
@@ -431,17 +347,11 @@ testfönster ger bara underlag för tangentbordsrullningen.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. På engelska med ljust tema går det att rulla
-  med piltangenterna. Kolumnvalet avgör om rullningsområdet kan nås med
-  Tab.
+- Utveckling · användarflöde. Piltangenterna rullar tabellen och kolumnvalet
+  avgör om rullningsområdet kan nås med Tab. Playwright provar engelska i
+  ljust tema och svenska i mörkt tema.
   [table-keyboard-scroll.spec.ts](../../tests/integration/requirements/table-keyboard-scroll.spec.ts)
-  ”chromium > en scroll regions > A11Y-05: scrolls requirements with the
-  keyboard and updates access when columns change”.
-- Utveckling · användarflöde. På svenska med mörkt tema går det att rulla med
-  piltangenterna. Kolumnvalet avgör om rullningsområdet kan nås med Tab.
-  [table-keyboard-scroll.spec.ts](../../tests/integration/requirements/table-keyboard-scroll.spec.ts)
-  ”chromium > sv scroll regions > A11Y-05: scrolls requirements with the
-  keyboard and updates access when columns change”.
+  ”chromium > A11Y-05: table keyboard access follows the visible columns”.
 
 **Steg:**
 
@@ -466,20 +376,22 @@ testfönster ger bara underlag för tangentbordsrullningen.
 
 <a id="a11y-06"></a>
 
-### A11Y-06: rulla till innehåll med minskad rörelse
+### A11Y-06: rulla i kravbiblioteket med minskad rörelse
 
-**Syfte:** Behåll åtkomsten till länkat innehåll när minskad rörelse är
-aktiverad.
+**Syfte:** Nå en länkad kravdetalj och återgå till början av tabellen med
+och utan minskad rörelse.
 
 **Användare:** `ada.admin`.
 
 **Förutsättningar:** Använd seedade data och en webbläsare med stöd för
 systemets inställning för minskad rörelse.
 
+För länkar till följdfrågor i ett kravunderlag, följ [A11Y-16](#a11y-16).
+
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Länkar till krav och återgång till sidans
-början följer inställningen för minskad rörelse.
+Utveckling · användarflöde. Länkar till krav och återgång till sidans början
+följer inställningen för minskad rörelse.
 [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
 ”chromium > Requirements library > A11Y-06: linked requirements and return to
 top respect reduced motion”.
@@ -500,65 +412,41 @@ top respect reduced motion”.
   },
   "reference": "Använd seedade data och en webbläsare med stöd för systemets inställning för minskad rörelse.",
   "outcomes": [
-    "Kravdetaljen, tabellens början och den underordnade kravurvalsfrågan nås direkt med minskad rörelse. När minskad rörelse är avstängd rullar sidan eller panelen mjukt till samma mål. Valda svar och frågornas synlighet påverkas inte. Återställ systeminställningen efter testet."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/panel-layout.spec.ts",
-      "title": "chromium > A11Y-06: follow-up question links respect a live reduced-motion change",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Länkar till följdfrågor följer en ändring av inställningen för minskad rörelse."
-    }
+    "Kravdetaljen och tabellens början nås direkt med minskad rörelse. När minskad rörelse är avstängd rullar sidan mjukt till samma mål."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Länkar till följdfrågor följer en ändring av
-  inställningen för minskad rörelse.
-  [panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
-  ”chromium > A11Y-06: follow-up question links respect a live reduced-motion
-  change”.
-
 **Steg:**
 
 1. Stäng av minskad rörelse. Öppna `/sv/requirements?selected=INT0001`
    och kontrollera att kravdetaljen visas. Välj **Till toppen**.
-1. Aktivera minskad rörelse. Öppna samma länk och välj **Till toppen** igen.
-1. Stäng av minskad rörelse. I kravunderlag 8 öppnar du **Kravbibliotek** och
-   väljer fliken **Kravurvalsfrågor**. Välj länken `DRF-KUF003` vid `DRF-KUF001`.
-1. Rulla tillbaka till länken. Aktivera minskad rörelse och välj länken igen
-   utan att ladda om sidan.
+2. Aktivera minskad rörelse. Öppna samma länk och välj **Till toppen** igen.
+3. Återställ inställningen för minskad rörelse.
 
 **Förväntat resultat:**
 
-- Kravdetaljen, tabellens början och den underordnade
-  kravurvalsfrågan nås direkt med minskad rörelse. När minskad rörelse är
-  avstängd rullar sidan eller panelen mjukt till samma mål. Valda svar och
-  frågornas synlighet påverkas inte. Återställ systeminställningen efter testet.
+- Kravdetaljen och tabellens början nås direkt med minskad rörelse. När
+  minskad rörelse är avstängd rullar sidan mjukt till samma mål.
 
 <a id="a11y-03"></a>
 
-### A11Y-03: rulla administrationstabeller med tangentbord
+### A11Y-03: rulla tabellen för kravversionsstatusar med tangentbord
 
-**Syfte:** Läsa administrationstabeller med tangentbord utan extra tabbstopp
-när innehållet ryms.
+**Syfte:** Läsa kravversionsstatusar med tangentbord och behålla fokusordningen
+när tabellen ryms.
 
 **Användare:** `ada.admin`.
 
-**Förutsättningar:** Samma webbläsar-, språk-, tema-, zoom- och
-skärmläsarkombinationer som i A11Y-05.
+**Förutsättningar:** Prova på svenska och engelska med ljust och mörkt tema.
+Använd samma zoom och skärmläsare som i [A11Y-05](#a11y-05).
+
+För tabellen över kravområden, följ [A11Y-07](#a11y-07).
 
 **Kräver mänsklig observation:** Upprepa rullningen med verklig webbläsarzoom
-och lyssna på respektive tabells namn med skärmläsaren. Använd kombinationerna
-i [A11Y-05](#a11y-05).
+och lyssna efter tabellens namn med skärmläsaren.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -566,11 +454,11 @@ i [A11Y-05](#a11y-05).
 {
   "humanObservation": {
     "kind": "screen-reader",
-    "observation": "Upprepa rullningen med verklig webbläsarzoom och lyssna på respektive tabells namn med skärmläsaren. Använd kombinationerna i [A11Y-05](#a11y-05)."
+    "observation": "Upprepa rullningen med verklig webbläsarzoom och lyssna efter tabellens namn med skärmläsaren."
   },
-  "reference": "Samma webbläsar-, språk-, tema-, zoom- och skärmläsarkombinationer som i A11Y-05.",
+  "reference": "Prova kravversionsstatusar på svenska och engelska i båda teman. Upprepa med verklig webbläsarzoom och skärmläsare.",
   "outcomes": [
-    "Varje område har sin egen lokaliserade resursrubrik som namn. Piltangenterna visar samtliga kolumner när rullning behövs. Fokus kan lämna området och radåtgärderna fungerar som vanligt."
+    "Skärmläsaren läser upp rullningsområdet med samma lokaliserade namn som sidans rubrik. Piltangenterna visar samtliga kolumner när rullning behövs. Fokus kan lämna området och radåtgärderna fungerar."
   ],
   "evidence": [
     {
@@ -578,40 +466,10 @@ i [A11Y-05](#a11y-05).
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/admin/table-keyboard-scroll.spec.ts",
-      "title": "chromium > en scroll regions > A11Y-03: scrolls requirement-statuses with the keyboard and skips the region when it fits",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Tabellen går att rulla med piltangenterna. När kolumnerna ryms försvinner det extra tabbstoppet."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/table-keyboard-scroll.spec.ts",
-      "title": "chromium > en scroll regions > A11Y-03: scrolls requirement-areas with the keyboard and skips the region when it fits",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Tabellen går att rulla med piltangenterna. När kolumnerna ryms försvinner det extra tabbstoppet."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/table-keyboard-scroll.spec.ts",
-      "title": "chromium > sv scroll regions > A11Y-03: scrolls requirement-statuses with the keyboard and skips the region when it fits",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Tabellen går att rulla med piltangenterna. När kolumnerna ryms försvinner det extra tabbstoppet."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/table-keyboard-scroll.spec.ts",
-      "title": "chromium > sv scroll regions > A11Y-03: scrolls requirement-areas with the keyboard and skips the region when it fits",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Tabellen går att rulla med piltangenterna. När kolumnerna ryms försvinner det extra tabbstoppet."
+      "purpose": "Tabellen går att rulla med piltangenterna. När kolumnerna ryms försvinner det extra tabbstoppet. Tangentbordsprovet körs på engelska i ljust tema och på svenska i mörkt tema.",
+      "caseId": "A11Y-03"
     }
   ]
 }
@@ -622,29 +480,14 @@ i [A11Y-05](#a11y-05).
 **Ytterligare underlag:**
 
 - Utveckling · användarflöde. Tabellen går att rulla med piltangenterna. När
-  kolumnerna ryms försvinner det extra tabbstoppet.
+  kolumnerna ryms försvinner det extra tabbstoppet. Tangentbordsprovet körs på
+  engelska i ljust tema och på svenska i mörkt tema.
   [table-keyboard-scroll.spec.ts](../../tests/integration/admin/table-keyboard-scroll.spec.ts)
-  ”chromium > en scroll regions > A11Y-03: scrolls requirement-statuses with the
-  keyboard and skips the region when it fits”.
-- Utveckling · användarflöde. Tabellen går att rulla med piltangenterna. När
-  kolumnerna ryms försvinner det extra tabbstoppet.
-  [table-keyboard-scroll.spec.ts](../../tests/integration/admin/table-keyboard-scroll.spec.ts)
-  ”chromium > en scroll regions > A11Y-03: scrolls requirement-areas with the
-  keyboard and skips the region when it fits”.
-- Utveckling · användarflöde. Tabellen går att rulla med piltangenterna. När
-  kolumnerna ryms försvinner det extra tabbstoppet.
-  [table-keyboard-scroll.spec.ts](../../tests/integration/admin/table-keyboard-scroll.spec.ts)
-  ”chromium > sv scroll regions > A11Y-03: scrolls requirement-statuses with the
-  keyboard and skips the region when it fits”.
-- Utveckling · användarflöde. Tabellen går att rulla med piltangenterna. När
-  kolumnerna ryms försvinner det extra tabbstoppet.
-  [table-keyboard-scroll.spec.ts](../../tests/integration/admin/table-keyboard-scroll.spec.ts)
-  ”chromium > sv scroll regions > A11Y-03: scrolls requirement-areas with the
-  keyboard and skips the region when it fits”.
-
+  ”chromium > A11Y-03: scrolls requirement-statuses with the keyboard in both
+  languages”.
 **Steg:**
 
-1. Öppna administration av kravversionsstatusar i ett smalt fönster.
+1. Öppna **Kravversionsstatusar** i Admincenter i ett smalt fönster.
 2. Använd Tab för att nå tabellens rullningsområde. Kontrollera att dess namn
    motsvarar sidans rubrik även med skärmläsare.
 3. Rulla till sista kolumnen med höger piltangent och tillbaka med vänster
@@ -653,10 +496,143 @@ i [A11Y-05](#a11y-05).
    första åtgärd med Skift+Tab och tillbaka med Tab. Området ska inte lägga
    till ett extra tabbstopp. Minska fönstret och kontrollera att området åter
    kan nås med Tab.
-5. Upprepa för kravområden och vid förhöjd webbläsarzoom.
+5. Upprepa i ett bredare fönster med webbläsarens zoom på 400 procent.
 
 **Förväntat resultat:**
 
-- Varje område har sin egen lokaliserade resursrubrik
-  som namn. Piltangenterna visar samtliga kolumner när rullning behövs. Fokus
-  kan lämna området och radåtgärderna fungerar som vanligt.
+- Skärmläsaren läser upp rullningsområdet med samma lokaliserade namn som
+  sidans rubrik. Piltangenterna visar samtliga kolumner när rullning behövs.
+  Fokus kan lämna området och radåtgärderna fungerar.
+
+<a id="a11y-07"></a>
+
+### A11Y-07: rulla tabellen för kravområden med tangentbordet
+
+**Syfte:** Läsa kravområden med tangentbord och behålla fokusordningen när
+tabellen ryms.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Prova på svenska och engelska med ljust och mörkt tema.
+Använd samma zoom och skärmläsare som i [A11Y-05](#a11y-05).
+
+**Kräver mänsklig observation:** Upprepa rullningen med verklig webbläsarzoom
+och lyssna efter tabellens namn med skärmläsaren.
+
+För tabellen över kravversionsstatusar, följ [A11Y-03](#a11y-03).
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "screen-reader",
+    "observation": "Upprepa rullningen med verklig webbläsarzoom och lyssna efter tabellens namn med skärmläsaren."
+  },
+  "reference": "Prova kravområden på svenska och engelska i båda teman. Upprepa med verklig webbläsarzoom och skärmläsare.",
+  "outcomes": [
+    "Skärmläsaren läser upp rullningsområdet med samma lokaliserade namn som sidans rubrik. Piltangenterna visar samtliga kolumner när rullning behövs. Fokus kan lämna området och radåtgärderna fungerar."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/admin/table-keyboard-scroll.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Tabellen går att rulla med piltangenterna. När kolumnerna ryms försvinner det extra tabbstoppet. Tangentbordsprovet körs på engelska i ljust tema och på svenska i mörkt tema.",
+      "caseId": "A11Y-07"
+    }
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Utveckling · användarflöde. Tabellen går att rulla med piltangenterna. När
+  kolumnerna ryms försvinner det extra tabbstoppet. Tangentbordsprovet körs på
+  engelska i ljust tema och på svenska i mörkt tema.
+  [table-keyboard-scroll.spec.ts](../../tests/integration/admin/table-keyboard-scroll.spec.ts)
+  ”chromium > A11Y-07: scrolls requirement-areas with the keyboard in both
+  languages”.
+
+**Steg:**
+
+1. Öppna **Kravområden** i Admincenter i ett smalt fönster.
+2. Använd Tab för att nå tabellens rullningsområde. Kontrollera att dess namn
+   motsvarar sidans rubrik även med skärmläsare.
+3. Rulla till sista kolumnen med höger piltangent och tillbaka med vänster
+   piltangent. Lämna området med Tab respektive Skift+Tab.
+4. Bredda fönstret tills tabellen ryms. Flytta fokus bakåt från tabellens
+   första åtgärd med Skift+Tab och tillbaka med Tab. Området ska inte lägga
+   till ett extra tabbstopp. Minska fönstret och kontrollera att området åter
+   kan nås med Tab.
+5. Upprepa i ett bredare fönster med webbläsarens zoom på 400 procent.
+
+**Förväntat resultat:**
+
+- Skärmläsaren läser upp rullningsområdet med samma lokaliserade namn som
+  sidans rubrik. Piltangenterna visar samtliga kolumner när rullning behövs.
+  Fokus kan lämna området och radåtgärderna fungerar.
+
+<a id="a11y-16"></a>
+
+### A11Y-16: Följ en följdfråga när minskad rörelse aktiveras
+
+**Syfte:** Nå samma följdfråga när minskad rörelse aktiveras medan
+kravunderlaget är öppet.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd det seedade kravunderlaget med ID 8. Börja med
+minskad rörelse avstängd i operativsystemet eller webbläsarens emulering.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Länkar till följdfrågor följer en ändring av
+inställningen för minskad rörelse.
+[panel-layout.spec.ts](../../tests/integration/specifications/panel-layout.spec.ts)
+”chromium > A11Y-16: follow-up question links respect a live reduced-motion
+change”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/panel-layout.spec.ts",
+    "caseId": "A11Y-16",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Länkar till följdfrågor följer en ändring av inställningen för minskad rörelse."
+  },
+  "reference": "Använd det seedade kravunderlaget med ID 8. Börja med minskad rörelse avstängd i operativsystemet eller webbläsarens emulering.",
+  "outcomes": [
+    "Panelen rullar mjukt till följdfrågan första gången. När minskad rörelse är aktiverad visas samma följdfråga direkt. Frågornas synlighet och de markerade svaren förblir desamma."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravunderlaget, öppna **Kravbibliotek** och välj
+   **Kravurvalsfrågor**. Anteckna vilka frågor som visas och vilka svar som
+   är markerade. Välj länken `DRF-KUF003` vid `DRF-KUF001`.
+2. Rulla tillbaka till länken. Aktivera minskad rörelse utan att ladda om
+   sidan och följ samma länk igen.
+3. Jämför destinationen, de synliga frågorna och svaren. Återställ
+   rörelseinställningen.
+
+**Förväntat resultat:**
+
+- Panelen rullar mjukt till följdfrågan första gången. När minskad rörelse
+  är aktiverad visas samma följdfråga direkt. Frågornas synlighet och de
+  markerade svaren förblir desamma.

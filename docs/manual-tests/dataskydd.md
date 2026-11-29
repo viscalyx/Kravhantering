@@ -38,8 +38,7 @@ att du kan jämföra målpersonen med exporten eller loggen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Egen export omfattar den inloggade
-användaren.
+Utveckling · användarflöde. Egen export omfattar den inloggade användaren.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
 ”chromium > PRIV-01: self-service privacy page exports the signed-in user
 without target override”.
@@ -86,36 +85,46 @@ without target override”.
 **Förutsättningar:** Använd lokala testpersoner. Anteckna personens HSA-id så
 att du kan jämföra målpersonen med exporten eller loggen.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Handläggaren ser den valda personens
-förhandsgranskning.
-[data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
-”chromium > PRIV-02/PRIV-03: admin privacy preview can export JSON and PDF for
-the preview target”.
+**Kräver mänsklig observation:** Sök med personens HSA-id och jämför
+identiteten i förhandsgranskningen med testpersonen innan du går vidare.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/privacy/data-export.spec.ts",
-    "title": "chromium > PRIV-02/PRIV-03: admin privacy preview can export JSON and PDF for the preview target",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Handläggaren ser den valda personens förhandsgranskning."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Sök med personens HSA-id och jämför identiteten i förhandsgranskningen med testpersonen innan du går vidare."
   },
   "reference": "Använd lokala testpersoner. Anteckna personens HSA-id så att du kan jämföra målpersonen med exporten eller loggen.",
   "outcomes": [
     "Förhandsgranskningen hittar rätt person via HSA-id."
+  ],
+  "gap": "Sök med personens HSA-id och jämför identiteten i förhandsgranskningen med testpersonen innan du går vidare.",
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/privacy/data-export.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Handläggaren ser den valda personens förhandsgranskning.",
+      "caseId": "PRIV-03"
+    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Utveckling · användarflöde. Handläggaren ser den valda personens
+  förhandsgranskning.
+  [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
+  ”chromium > PRIV-03: admin privacy preview can export JSON and PDF for the
+  preview target”.
 
 **Steg:**
 
@@ -138,11 +147,11 @@ att du kan jämföra målpersonen med exporten eller loggen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Både PDF och JSON hämtas för personen i
+Utveckling · användarflöde. Både PDF och JSON hämtas för personen i
 förhandsgranskningen.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
-”chromium > PRIV-02/PRIV-03: admin privacy preview can export JSON and PDF for
-the preview target”.
+”chromium > PRIV-03: admin privacy preview can export JSON and PDF for the
+preview target”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -153,10 +162,10 @@ the preview target”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/privacy/data-export.spec.ts",
-    "title": "chromium > PRIV-02/PRIV-03: admin privacy preview can export JSON and PDF for the preview target",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Både PDF och JSON hämtas för personen i förhandsgranskningen."
+    "purpose": "Både PDF och JSON hämtas för personen i förhandsgranskningen.",
+    "caseId": "PRIV-03"
   },
   "reference": "Använd lokala testpersoner. Anteckna personens HSA-id så att du kan jämföra målpersonen med exporten eller loggen.",
   "outcomes": [
@@ -188,8 +197,8 @@ att du kan jämföra målpersonen med exporten eller loggen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Enbart personen med exakt valt HSA-id
-visas när två personer har samma namn.
+Utveckling · användarflöde. Enbart personen med exakt valt HSA-id visas när
+två personer har samma namn.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
 ”chromium > PRIV-04: duplicate names are previewed by exact HSA-id target
 only”.
@@ -238,7 +247,7 @@ testdata som får byta ägare.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Växlingsåtgärden skickar uppgifterna om
+Utveckling · användarflöde. Växlingsåtgärden skickar uppgifterna om
 ersättningspersonen.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
 ”chromium > PRIV-05: replacement-person action sends switch execution with
@@ -294,8 +303,8 @@ förbättringsförslag som får anonymiseras.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Anonymisering och överhoppning kan utföras
-var för sig från samma förhandsgranskning.
+Utveckling · användarflöde. Anonymisering och överhoppning kan utföras var för
+sig från samma förhandsgranskning.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
 ”chromium > PRIV-06: anonymize and skip actions execute separately from one
 preview”.
@@ -350,8 +359,8 @@ testadministratör.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. En inaktuell förhandsgranskning ger ett
-fel och valet går att ändra.
+Utveckling · användarflöde. En inaktuell förhandsgranskning ger ett fel och
+valet går att ändra.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
 ”chromium > PRIV-07: stale privacy preview is rejected and keeps the preview
 editable”.
@@ -411,8 +420,8 @@ att du kan jämföra målpersonen med exporten eller loggen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Den tillfälliga posten anonymiseras och
-åtgärden registreras i loggen.
+Utveckling · användarflöde. Den tillfälliga posten anonymiseras och åtgärden
+registreras i loggen.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
 ”chromium > PRIV-08: privacy erasure anonymizes a disposable row and records
 the action log”.
@@ -462,8 +471,8 @@ att du kan jämföra målpersonen med exporten eller loggen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Exporten innehåller uppgifterna för den
-valda ansvarspersonen utan tilldelning.
+Utveckling · användarflöde. Exporten innehåller uppgifterna för den valda
+ansvarspersonen utan tilldelning.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
 ”chromium > PRIV-09: export includes the orphaned responsibility person target
 only”.
@@ -512,36 +521,47 @@ radering.
 **Förutsättningar:** Använd lokala testpersoner. Anteckna personens HSA-id så
 att du kan jämföra målpersonen med exporten eller loggen.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Med styrda tjänstesvar visar gränssnittet
-rätt poster och skickar valet för export och radering.
-[data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
-”chromium > PRIV-10/PRIV-13: fingerprint-owned transient state exports safely
-and deletes”.
+**Kräver mänsklig observation:** Jämför exporten med testposterna och
+kontrollera vilka uppgifter som visas. Läs in uppgifterna på nytt efter
+raderingen och kontrollera att båda posterna är borta.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/privacy/data-export.spec.ts",
-    "title": "chromium > PRIV-10/PRIV-13: fingerprint-owned transient state exports safely and deletes",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Med styrda tjänstesvar visar gränssnittet rätt poster och skickar valet för export och radering."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Jämför exporten med testposterna och kontrollera vilka uppgifter som visas. Läs in uppgifterna på nytt efter raderingen och kontrollera att båda posterna är borta."
   },
   "reference": "Använd lokala testpersoner. Anteckna personens HSA-id så att du kan jämföra målpersonen med exporten eller loggen.",
   "outcomes": [
     "Exporten visar endast säker metadata. De två tillfälliga posterna tas bort."
+  ],
+  "gap": "Jämför exporten med testposterna och kontrollera vilka uppgifter som visas. Läs in uppgifterna på nytt efter raderingen och kontrollera att båda posterna är borta.",
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/privacy/data-export.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Med styrda tjänstesvar visar gränssnittet rätt poster och skickar valet för export och radering.",
+      "caseId": "PRIV-13"
+    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Utveckling · användarflöde. Med styrda tjänstesvar visar gränssnittet rätt
+  poster och skickar valet för export och radering.
+  [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
+  ”chromium > PRIV-13: fingerprint-owned transient state exports safely and
+  deletes”.
 
 **Steg:**
 
@@ -569,8 +589,8 @@ att du kan jämföra målpersonen med exporten eller loggen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Överskriden exportgräns ger ett fel utan
-att en ofullständig fil hämtas.
+Utveckling · användarflöde. Överskriden exportgräns ger ett fel utan att en
+ofullständig fil hämtas.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
 ”chromium > PRIV-11: bounded self-service export rejects overflow without a
 partial download”.
@@ -623,8 +643,8 @@ att du kan jämföra målpersonen med exporten eller loggen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. När exportkapaciteten är upptagen kan
-användaren försöka igen.
+Utveckling · användarflöde. När exportkapaciteten är upptagen kan användaren
+försöka igen.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
 ”chromium > PRIV-12: saturated structured-export capacity can be retried”.
 
@@ -679,11 +699,11 @@ att du kan jämföra målpersonen med exporten eller loggen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Med styrda tjänstesvar visar gränssnittet
-rätt poster och skickar valet för export och radering.
+Utveckling · användarflöde. Med styrda tjänstesvar visar gränssnittet rätt
+poster och skickar valet för export och radering.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
-”chromium > PRIV-10/PRIV-13: fingerprint-owned transient state exports safely
-and deletes”.
+”chromium > PRIV-13: fingerprint-owned transient state exports safely and
+deletes”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -694,10 +714,10 @@ and deletes”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/privacy/data-export.spec.ts",
-    "title": "chromium > PRIV-10/PRIV-13: fingerprint-owned transient state exports safely and deletes",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Med styrda tjänstesvar visar gränssnittet rätt poster och skickar valet för export och radering."
+    "purpose": "Med styrda tjänstesvar visar gränssnittet rätt poster och skickar valet för export och radering.",
+    "caseId": "PRIV-13"
   },
   "reference": "Använd lokala testpersoner. Anteckna personens HSA-id så att du kan jämföra målpersonen med exporten eller loggen.",
   "outcomes": [

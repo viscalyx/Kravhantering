@@ -38,8 +38,8 @@ dina filter och kolumnval så att du kan återställa vyn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Listan visar förberedda krav och deras
-metadata går att öppna.
+Utveckling · användarflöde. Listan visar förberedda krav och deras metadata
+går att öppna.
 [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
 ”chromium > Requirements library > REQ-01: requirements library loads seeded
 requirements and opens detail metadata”.
@@ -68,20 +68,20 @@ requirements and opens detail metadata”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/navigation/mobile-smoke.spec.ts",
-      "title": "chromium > AUTH-01/NAV-01/REQ-01: mobile sign-in, navigation, and requirements-library access",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Den inloggade användaren ser kravlistan på mobilen."
+      "purpose": "Den inloggade användaren ser kravlistan på mobilen.",
+      "caseId": "AUTH-18"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > REQ-01: an invalid continuation cursor refreshes and announces the list",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "När nästa sida inte kan hämtas med den gamla sidmarkören uppdateras listan och ändringen annonseras."
+      "purpose": "När nästa sida inte kan hämtas med den gamla sidmarkören uppdateras listan och ändringen annonseras.",
+      "caseId": "REQ-67"
     }
   ]
 }
@@ -94,12 +94,12 @@ requirements and opens detail metadata”.
 - Utveckling · användarflöde. Den inloggade användaren ser kravlistan på
   mobilen.
   [mobile-smoke.spec.ts](../../tests/integration/navigation/mobile-smoke.spec.ts)
-  ”chromium > AUTH-01/NAV-01/REQ-01: mobile sign-in, navigation, and
-  requirements-library access”.
+  ”chromium > AUTH-18: mobile sign-in, navigation, and requirements-library
+  access”.
 - Utveckling · användarflöde. När nästa sida inte kan hämtas med den gamla
   sidmarkören uppdateras listan och ändringen annonseras.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-01: an invalid continuation cursor
+  ”chromium > Requirements library > REQ-67: an invalid continuation cursor
   refreshes and announces the list”.
 
 **Steg:**
@@ -128,8 +128,8 @@ dina filter och kolumnval så att du kan återställa vyn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Samma utvecklade krav och fungerande
-filter finns kvar efter språkbyte.
+Utveckling · användarflöde. Samma utvecklade krav och fungerande filter finns
+kvar efter språkbyte.
 [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
 ”chromium > Requirements library > REQ-02: language switch keeps the
 requirements table usable”.
@@ -158,10 +158,10 @@ requirements table usable”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > REQ-02: a pending deep link yields to the row selected before switching language",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Kravet som valts på raden förblir öppet när en väntande djuplänk besvaras efter språkbytet."
+      "purpose": "Kravet som valts på raden förblir öppet när en väntande djuplänk besvaras efter språkbytet.",
+      "caseId": "REQ-68"
     }
   ]
 }
@@ -174,7 +174,7 @@ requirements table usable”.
 - Utveckling · användarflöde. Kravet som valts på raden förblir öppet när en
   väntande djuplänk besvaras efter språkbytet.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-02: a pending deep link yields to the
+  ”chromium > Requirements library > REQ-68: a pending deep link yields to the
   row selected before switching language”.
 
 **Steg:**
@@ -191,17 +191,7 @@ requirements table usable”.
   går att filtrera och etiketterna följer språket. Båda värdena för `tag`,
   det tomma värdet för `tom` och fragmentet `#detalj` finns kvar.
 
-**Språkbyte under inläsning:** Öppna `/sv/requirements` på nytt. Fördröj
-svaret från `/api/requirements/INT0002` med en testproxy. Kör följande i
-webbläsarens konsol för att öppna en djuplänk i den inlästa listan.
-
-```js
-history.pushState(null, '', '?selected=&selected=INT0002&tag=library#notes')
-```
-
-Fäll ut `INT0001` och byt till engelska medan svaret väntar. Släpp sedan fram
-svaret. Kravet `INT0001` ska vara utfällt och adressen ska sluta med
-`/en/requirements?selected=&tag=library#notes`.
+Följ [REQ-68](#req-68) för språkbyte medan ett krav fortfarande läses in.
 
 <a id="req-03"></a>
 
@@ -245,50 +235,50 @@ läge med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > REQ-03: keyboard opening focuses a filter option in the library",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Tangentbordsöppning flyttar fokus till ett filteralternativ i kravbiblioteket."
+      "purpose": "Tangentbordsöppning flyttar fokus till ett filteralternativ i kravbiblioteket.",
+      "caseId": "REQ-69"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > REQ-03: a selection filter keeps keyboard navigation inside its dialog",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Tangentbordsfokus stannar i den öppna filterdialogen."
+      "purpose": "Tangentbordsfokus stannar i den öppna filterdialogen.",
+      "caseId": "REQ-70"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > REQ-03: column-search clear control keeps a 24 CSS-pixel target at responsive widths",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "Rensningsknappens uppmätta träffyta håller minsta bredd och höjd."
+      "purpose": "Rensningsknappens uppmätta träffyta håller minsta bredd och höjd.",
+      "caseId": "REQ-71"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > REQ-03: empty, all-selected, localized, and focus-exit package states remain understandable",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Paketväljaren visar tomt och fullständigt urval på valt språk och stängs när fokus lämnar den."
+      "purpose": "Paketväljaren visar tomt och fullständigt urval på valt språk och stängs när fokus lämnar den.",
+      "caseId": "REQ-72"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-      "title": "chromium > Requirements specification deterministic manual cases > REQ-03: keyboard opening focuses a filter option in the specification table",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Tangentbordsöppning flyttar fokus till ett filteralternativ i kravunderlagets tabell."
+      "purpose": "Tangentbordsöppning flyttar fokus till ett filteralternativ i kravunderlagets tabell.",
+      "caseId": "REQ-105"
     }
   ]
 }
@@ -301,32 +291,32 @@ läge med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
 - Utveckling · användarflöde. Filtrering och val av flera paket bevarar fokus
   och söker efter träffar i något av de valda paketen.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-03: requirement filters and the package
-  chooser preserve keyboard focus and OR queries”.
+  ”chromium > Requirements library > REQ-03: requirement filters and the
+  package chooser preserve keyboard focus and OR queries”.
 - Utveckling · användarflöde. Tangentbordsöppning flyttar fokus till ett
   filteralternativ i kravbiblioteket.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-03: keyboard opening focuses a filter
+  ”chromium > Requirements library > REQ-69: keyboard opening focuses a filter
   option in the library”.
 - Utveckling · användarflöde. Tangentbordsfokus stannar i den öppna
   filterdialogen.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-03: a selection filter keeps keyboard
+  ”chromium > Requirements library > REQ-70: a selection filter keeps keyboard
   navigation inside its dialog”.
 - Utveckling · teknisk kontroll. Rensningsknappens uppmätta träffyta håller
   minsta bredd och höjd.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-03: column-search clear control keeps a
-  24 CSS-pixel target at responsive widths”.
-- Utveckling · användarflöde. Paketväljaren visar tomt och fullständigt urval på
-  valt språk och stängs när fokus lämnar den.
+  ”chromium > Requirements library > REQ-71: column-search clear control keeps
+  a 24 CSS-pixel target at responsive widths”.
+- Utveckling · användarflöde. Paketväljaren visar tomt och fullständigt urval
+  på valt språk och stängs när fokus lämnar den.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-03: empty, all-selected, localized, and
-  focus-exit package states remain understandable”.
+  ”chromium > Requirements library > REQ-72: empty, all-selected, localized,
+  and focus-exit package states remain understandable”.
 - Utveckling · användarflöde. Tangentbordsöppning flyttar fokus till ett
   filteralternativ i kravunderlagets tabell.
   [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-  ”chromium > Requirements specification deterministic manual cases > REQ-03:
+  ”chromium > Requirements specification deterministic manual cases > REQ-105:
   keyboard opening focuses a filter option in the specification table”.
 
 **Steg:**
@@ -410,8 +400,8 @@ inmatningsmetod i operativsystemet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Bekräftelse av sammansatt text behåller
-fokus i filtret.
+Utveckling · användarflöde. Bekräftelse av sammansatt text behåller fokus i
+filtret.
 [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
 ”chromium > Requirements library > REQ-03a: text filters keep focus while
 confirming composed text”.
@@ -469,8 +459,8 @@ confirming composed text”.
 **Förutsättningar:** Öppna kravbiblioteket med de förberedda kraven. Anteckna
 dina filter och kolumnval så att du kan återställa vyn.
 
-**Kräver mänsklig observation:** Använd skärmläsaren. Lyssna efter rätt
-kolumnnamn när du växlar mellan sortering och filter.
+**Kräver mänsklig observation:** Använd skärmläsaren. Använd skärmläsare och
+lyssna efter rätt kolumnnamn när du växlar mellan sortering och filter.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -478,7 +468,7 @@ kolumnnamn när du växlar mellan sortering och filter.
 {
   "humanObservation": {
     "kind": "screen-reader",
-    "observation": "Använd skärmläsaren. Lyssna efter rätt kolumnnamn när du växlar mellan sortering och filter."
+    "observation": "Använd skärmläsaren. Använd skärmläsare och lyssna efter rätt kolumnnamn när du växlar mellan sortering och filter."
   },
   "reference": "Öppna kravbiblioteket med de förberedda kraven. Anteckna dina filter och kolumnval så att du kan återställa vyn.",
   "outcomes": [
@@ -500,90 +490,20 @@ kolumnnamn när du växlar mellan sortering och filter.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > REQ-04: cursor boundaries match an equivalent larger page for every sort",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "Raderna på var sida om en sidgräns följer samma ordning som i en större sida."
+      "purpose": "Raderna på var sida om en sidgräns följer samma ordning som i en större sida.",
+      "caseId": "REQ-73"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, collapsed, light",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "Sorteringskontrollen ryms i rubriken vid vald bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, collapsed, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sorteringskontrollen ryms i rubriken vid vald bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, expanded, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sorteringskontrollen ryms i rubriken vid vald bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, expanded, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sorteringskontrollen ryms i rubriken vid vald bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, collapsed, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sorteringskontrollen ryms i rubriken vid vald bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, collapsed, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sorteringskontrollen ryms i rubriken vid vald bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, expanded, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sorteringskontrollen ryms i rubriken vid vald bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, expanded, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sorteringskontrollen ryms i rubriken vid vald bredd."
+      "purpose": "Sorteringskontrollen ryms i rubriken vid vald bredd. Båda navigationslägena och båda temana provas vid 1440 och 1920 pixlars bredd.",
+      "caseId": "REQ-76"
     }
   ]
 }
@@ -593,56 +513,22 @@ kolumnnamn när du växlar mellan sortering och filter.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Sorteringsriktningen ändras när användaren väljer
-  kolumnen.
+- Utveckling · användarflöde. Sorteringsriktningen ändras när användaren
+  väljer kolumnen.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-04: sortable requirement columns update
-  the sort direction”.
+  ”chromium > Requirements library > REQ-04: sortable requirement columns
+  update the sort direction”.
 - Utveckling · API-kontroll. Raderna på var sida om en sidgräns följer samma
   ordning som i en större sida.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-04: cursor boundaries match an
+  ”chromium > Requirements library > REQ-73: cursor boundaries match an
   equivalent larger page for every sort”.
 - Utveckling · teknisk kontroll. Sorteringskontrollen ryms i rubriken vid vald
-  bredd.
+  bredd. Båda navigationslägena och båda temana provas vid 1440 och 1920
+  pixlars bredd.
   [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, collapsed,
-  light”.
-- Utveckling · teknisk kontroll. Sorteringskontrollen ryms i rubriken vid vald
-  bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, collapsed,
-  dark”.
-- Utveckling · teknisk kontroll. Sorteringskontrollen ryms i rubriken vid vald
-  bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, expanded,
-  light”.
-- Utveckling · teknisk kontroll. Sorteringskontrollen ryms i rubriken vid vald
-  bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, expanded,
-  dark”.
-- Utveckling · teknisk kontroll. Sorteringskontrollen ryms i rubriken vid vald
-  bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, collapsed,
-  light”.
-- Utveckling · teknisk kontroll. Sorteringskontrollen ryms i rubriken vid vald
-  bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, collapsed,
-  dark”.
-- Utveckling · teknisk kontroll. Sorteringskontrollen ryms i rubriken vid vald
-  bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, expanded,
-  light”.
-- Utveckling · teknisk kontroll. Sorteringskontrollen ryms i rubriken vid vald
-  bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, expanded,
-  dark”.
+  ”chromium > REQ-76: compact headers and full requirement text remain
+  usable”.
 
 **Steg:**
 
@@ -658,10 +544,9 @@ kolumnnamn när du växlar mellan sortering och filter.
 
 <a id="req-05"></a>
 
-### REQ-05: kolumnväljare sparar synliga kolumner
+### REQ-05: Behåll kolumnvalen när kravbiblioteket laddas om
 
-**Syfte:** Behåll egna kolumnval och bredder vid nästa besök i
-kravbiblioteket.
+**Syfte:** Behåll kolumnvalen när kravbiblioteket laddas om.
 
 **Användare:** `ada.admin` (Admin).
 
@@ -670,11 +555,11 @@ dina filter och kolumnval så att du kan återställa vyn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Valda kolumner visas även efter
-omladdning.
+Utveckling · användarflöde. Valda kolumner visas även efter omladdning.
+Kolumnvalen provas på dator och i mobilvy.
 [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-”chromium > Requirements table column picker > mobile viewport > REQ-05:
-toggles columns and persists the selection”.
+”chromium > Requirements table column picker > REQ-05: column choices persist
+after reload”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -685,284 +570,39 @@ toggles columns and persists the selection”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-    "title": "chromium > Requirements table column picker > mobile viewport > REQ-05: toggles columns and persists the selection",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Valda kolumner visas även efter omladdning."
+    "purpose": "Valda kolumner visas även efter omladdning. Kolumnvalen provas på dator och i mobilvy.",
+    "caseId": "REQ-05"
   },
   "reference": "Öppna kravbiblioteket med de förberedda kraven. Anteckna dina filter och kolumnval så att du kan återställa vyn.",
   "outcomes": [
-    "Radbrytningskontrollen visar aktuellt läge och ändrar textens presentation utan att ändra innehållet. Kolumnväljaren, sorteringen och filtret använder namnet `Status`. Båda verifierbarhetslägena har lokaliserade hjälptexter. Kolumnval och manuella bredder ligger kvar efter omladdning, navigationsväxling och ändring av fönstret. Storleksändring påverkar endast kolumnen till vänster om avdelaren, även när kravtexten fyller ett brett fönster. Breda tabeller kan rullas i sidled."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, collapsed, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Kolumnrubrikerna och deras innehåll ryms efter val och radbrytning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, collapsed, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Kolumnrubrikerna och deras innehåll ryms efter val och radbrytning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, expanded, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Kolumnrubrikerna och deras innehåll ryms efter val och radbrytning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, expanded, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Kolumnrubrikerna och deras innehåll ryms efter val och radbrytning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, collapsed, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Kolumnrubrikerna och deras innehåll ryms efter val och radbrytning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, collapsed, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Kolumnrubrikerna och deras innehåll ryms efter val och radbrytning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, expanded, light",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Kolumnrubrikerna och deras innehåll ryms efter val och radbrytning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, expanded, dark",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Kolumnrubrikerna och deras innehåll ryms efter val och radbrytning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-05: select-all spacing and alignment without filter chips at 320px",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Mätningen kontrollerar markeringens eller kolumnrubrikernas placering och bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-05: select-all spacing and alignment without filter chips at 375px",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Mätningen kontrollerar markeringens eller kolumnrubrikernas placering och bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-05: select-all spacing and alignment without filter chips at 1440px",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Mätningen kontrollerar markeringens eller kolumnrubrikernas placering och bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-05: select-all spacing and alignment without filter chips at 1920px",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Mätningen kontrollerar markeringens eller kolumnrubrikernas placering och bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > REQ-05: optional headers share the row centre and retain their selected widths",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Mätningen kontrollerar markeringens eller kolumnrubrikernas placering och bredd."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-column-picker.spec.ts",
-      "title": "chromium > Requirements table column picker > desktop viewport > REQ-05: toggles columns and persists the selection",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Valda kolumner visas även efter omladdning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-05, REQ-09: manual column widths and selection survive reload, navigation and viewport changes",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Egna kolumnbredder och kolumnval bevaras."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-05: resizing a metadata column preserves grown text and persisted widths",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Övrig textbredd och sparade bredder bevaras när en metadatakolumn ändras."
-    }
+    "De tillagda kolumnerna syns och både Verifierbar och Inte verifierbar går att skilja åt. Version förblir dold efter omladdning och visas åter efter att du markerat den och laddat om igen.",
+    "De två symbolernas hjälptexter anger **Verifierbar** respektive **Inte verifierbar** på svenska."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · teknisk kontroll. Kolumnrubrikerna och deras innehåll ryms efter
-  val och radbrytning.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, collapsed,
-  light”.
-- Utveckling · teknisk kontroll. Kolumnrubrikerna och deras innehåll ryms efter
-  val och radbrytning.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, collapsed,
-  dark”.
-- Utveckling · teknisk kontroll. Kolumnrubrikerna och deras innehåll ryms efter
-  val och radbrytning.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, expanded,
-  light”.
-- Utveckling · teknisk kontroll. Kolumnrubrikerna och deras innehåll ryms efter
-  val och radbrytning.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1440, expanded,
-  dark”.
-- Utveckling · teknisk kontroll. Kolumnrubrikerna och deras innehåll ryms efter
-  val och radbrytning.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, collapsed,
-  light”.
-- Utveckling · teknisk kontroll. Kolumnrubrikerna och deras innehåll ryms efter
-  val och radbrytning.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, collapsed,
-  dark”.
-- Utveckling · teknisk kontroll. Kolumnrubrikerna och deras innehåll ryms efter
-  val och radbrytning.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, expanded,
-  light”.
-- Utveckling · teknisk kontroll. Kolumnrubrikerna och deras innehåll ryms efter
-  val och radbrytning.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-04 REQ-05: compact headers and wrapping at 1920, expanded,
-  dark”.
-- Utveckling · teknisk kontroll. Mätningen kontrollerar markeringens eller
-  kolumnrubrikernas placering och bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-05: select-all spacing and alignment without filter chips at
-  320px”.
-- Utveckling · teknisk kontroll. Mätningen kontrollerar markeringens eller
-  kolumnrubrikernas placering och bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-05: select-all spacing and alignment without filter chips at
-  375px”.
-- Utveckling · teknisk kontroll. Mätningen kontrollerar markeringens eller
-  kolumnrubrikernas placering och bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-05: select-all spacing and alignment without filter chips at
-  1440px”.
-- Utveckling · teknisk kontroll. Mätningen kontrollerar markeringens eller
-  kolumnrubrikernas placering och bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-05: select-all spacing and alignment without filter chips at
-  1920px”.
-- Utveckling · teknisk kontroll. Mätningen kontrollerar markeringens eller
-  kolumnrubrikernas placering och bredd.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > REQ-05: optional headers share the row centre and retain their
-  selected widths”.
-- Utveckling · användarflöde. Valda kolumner visas även efter omladdning.
-  [table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
-  ”chromium > Requirements table column picker > desktop viewport > REQ-05:
-  toggles columns and persists the selection”.
-- Utveckling · användarflöde. Egna kolumnbredder och kolumnval bevaras.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-05, REQ-09: manual column widths and selection survive reload,
-  navigation and viewport changes”.
-- Utveckling · användarflöde. Övrig textbredd och sparade bredder bevaras när en
-  metadatakolumn ändras.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-05: resizing a metadata column preserves grown text and
-  persisted widths”.
+De delar som har egna fall beskrivs i [REQ-76](#req-76), [REQ-84](#req-84),
+[REQ-88](#req-88), [REQ-92](#req-92) och [REQ-93](#req-93).
 
 **Steg:**
 
-1. Öppna kolumnväljaren, visa kolumnen `Verifierbar` och kontrollera att
-   verifierbara och inte verifierbara krav kan skiljas åt.
-1. Ändra kravtextkolumnens bredd med mus och piltangenter.
-1. Dölj därefter en valfri kolumn, ladda om sidan och kontrollera att kolumnen
-   fortfarande är dold och avmarkerad i kolumnväljaren.
-1. Visa kolumnen igen.
-1. Växla sidonavigeringen och ändra fönstrets storlek.
-1. Växla den namngivna radbrytningskontrollen med mus och tangentbord och läs
-   en lång kravtext i båda lägena.
+1. Öppna **Kolumner** och visa Kvalitetsegenskap, Verifierbar och Version. Läs
+   de nya kolumnrubrikerna.
+1. Dölj Version och ladda om sidan. Öppna kolumnväljaren, visa Version igen
+   och ladda om en gång till.
+1. Upprepa i ett smalt mobilfönster.
 
 **Förväntat resultat:**
 
-- Radbrytningskontrollen visar aktuellt läge och ändrar
-  textens presentation utan att ändra innehållet. Kolumnväljaren, sorteringen
-  och filtret använder namnet `Status`. Båda verifierbarhetslägena har lokaliserade
-  hjälptexter. Kolumnval och manuella bredder ligger kvar efter omladdning,
-  navigationsväxling och ändring av fönstret. Storleksändring påverkar endast
-  kolumnen till vänster om avdelaren, även när kravtexten fyller ett brett
-  fönster. Breda tabeller kan rullas i sidled.
+- De tillagda kolumnerna syns och både Verifierbar och Inte verifierbar går
+  att skilja åt. Version förblir dold efter omladdning och visas åter efter
+  att du markerat den och laddat om igen.
+- De två symbolernas hjälptexter anger **Verifierbar** respektive
+  **Inte verifierbar** på svenska.
 
 <a id="req-06"></a>
 
@@ -977,12 +617,12 @@ dina filter och kolumnval så att du kan återställa vyn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Sparade kolumner och bredder används från
-första visningen och efter omladdning. Återställning ger standardvyn.
+Utveckling · användarflöde. Sparade kolumner och bredder används från första
+visningen och efter omladdning. Återställning ger standardvyn. Sparade
+kolumner och bredder provas på dator och i mobilvy.
 [table-hydration.spec.ts](../../tests/integration/requirements/table-hydration.spec.ts)
-”chromium > Requirements table hydration (desktop) > REQ-06: uses persisted
-columns and widths on the first visible render, after reload, and after reset
-(desktop)”.
+”chromium > REQ-06: saved table preferences appear at first render and can be
+reset”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -993,40 +633,19 @@ columns and widths on the first visible render, after reload, and after reset
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/table-hydration.spec.ts",
-    "title": "chromium > Requirements table hydration (desktop) > REQ-06: uses persisted columns and widths on the first visible render, after reload, and after reset (desktop)",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Sparade kolumner och bredder används från första visningen och efter omladdning. Återställning ger standardvyn."
+    "purpose": "Sparade kolumner och bredder används från första visningen och efter omladdning. Återställning ger standardvyn. Sparade kolumner och bredder provas på dator och i mobilvy.",
+    "caseId": "REQ-06"
   },
   "reference": "Öppna kravbiblioteket med de förberedda kraven. Anteckna dina filter och kolumnval så att du kan återställa vyn.",
   "outcomes": [
     "Kravbiblioteket återgår till organisationens standardkolumner med standardbredder. Statuskolumnen heter `Status`."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-hydration.spec.ts",
-      "title": "chromium > Requirements table hydration (mobile) > REQ-06: uses persisted columns and widths on the first visible render, after reload, and after reset (mobile)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Sparade kolumner och bredder används från första visningen och efter omladdning. Återställning ger standardvyn."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Sparade kolumner och bredder används från första
-  visningen och efter omladdning. Återställning ger standardvyn.
-  [table-hydration.spec.ts](../../tests/integration/requirements/table-hydration.spec.ts)
-  ”chromium > Requirements table hydration (mobile) > REQ-06: uses persisted
-  columns and widths on the first visible render, after reload, and after reset
-  (mobile)”.
 
 **Steg:**
 
@@ -1050,11 +669,10 @@ dina filter och kolumnval så att du kan återställa vyn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Listan kan rullas åt båda håll direkt
-efter att detaljen öppnats.
+Utveckling · användarflöde. Listan kan rullas åt båda håll direkt efter att
+detaljen öppnats. Rullningen provas på dator och i mobilvy.
 [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-”chromium > Requirements table column resizing > mobile viewport > REQ-08:
-scrolls immediately up and down after opening an inline detail pane”.
+”chromium > REQ-08: the library scrolls after opening an inline detail pane”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1065,39 +683,19 @@ scrolls immediately up and down after opening an inline detail pane”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/table-resize.spec.ts",
-    "title": "chromium > Requirements table column resizing > mobile viewport > REQ-08: scrolls immediately up and down after opening an inline detail pane",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Listan kan rullas åt båda håll direkt efter att detaljen öppnats."
+    "purpose": "Listan kan rullas åt båda håll direkt efter att detaljen öppnats. Rullningen provas på dator och i mobilvy.",
+    "caseId": "REQ-08"
   },
   "reference": "Öppna kravbiblioteket med de förberedda kraven. Anteckna dina filter och kolumnval så att du kan återställa vyn.",
   "outcomes": [
     "Öppnad inline-detalj hindrar inte användaren från att rulla vidare."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > Requirements table column resizing > desktop viewport > REQ-08: scrolls immediately up and down after opening an inline detail pane",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Listan kan rullas åt båda håll direkt efter att detaljen öppnats."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Listan kan rullas åt båda håll direkt efter att
-  detaljen öppnats.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > Requirements table column resizing > desktop viewport > REQ-08:
-  scrolls immediately up and down after opening an inline detail pane”.
 
 **Steg:**
 
@@ -1110,9 +708,9 @@ scrolls immediately up and down after opening an inline detail pane”.
 
 <a id="req-09"></a>
 
-### REQ-09: innehållsordning i inline-detalj
+### REQ-09: Läs den utfällda kravdetaljen i rätt ordning
 
-**Syfte:** Läs kravets texter och metadata i listan och på detaljsidan.
+**Syfte:** Läs den utfällda kravdetaljen i rätt ordning.
 
 **Användare:** `ada.admin` (Admin).
 
@@ -1121,8 +719,8 @@ dina filter och kolumnval så att du kan återställa vyn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Text, kriterier, metadata, referenser och
-paket visas i rätt ordning i den utfällda detaljen.
+Utveckling · användarflöde. Text, kriterier, metadata, referenser och paket
+visas i rätt ordning i den utfällda detaljen.
 [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
 ”chromium > Requirements library > REQ-09: inline detail orders text,
 criteria, metadata, references, and packages”.
@@ -1143,207 +741,26 @@ criteria, metadata, references, and packages”.
   },
   "reference": "Öppna kravbiblioteket med de förberedda kraven. Anteckna dina filter och kolumnval så att du kan återställa vyn.",
   "outcomes": [
-    "Kravtext visas före acceptanskriterium, därefter verifieringsmetod en gång och sedan metadata, referenser och paket. Hela texten går att läsa i båda vyerna. Informationspanelen visar områdets beskrivning och kravområdesägare. Escape återför fokus till infoikonen. Saknad beskrivning och inläsningsfel får egna meddelanden; ett fel kan prövas igen genom att stänga och öppna panelen."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-09: reads full-width primary texts and area information in inline and full-page detail",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Huvudtext och områdesinformation kan läsas i utfälld detalj och på detaljsidan."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-05, REQ-09: manual column widths and selection survive reload, navigation and viewport changes",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Den utfällda detaljen ryms även med manuellt ändrade kolumnbredder."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-09: compact detail remains readable at 1440px in light theme",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Webbläsaren mäter hur den kompakta detaljen ryms vid vald bredd och valt tema."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-09: compact detail remains readable at 1440px in dark theme",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Webbläsaren mäter hur den kompakta detaljen ryms vid vald bredd och valt tema."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-09: compact detail remains readable at 1920px in light theme",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Webbläsaren mäter hur den kompakta detaljen ryms vid vald bredd och valt tema."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-09: compact detail remains readable at 1920px in dark theme",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Webbläsaren mäter hur den kompakta detaljen ryms vid vald bredd och valt tema."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-09: compact detail remains readable at 375px in light theme",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Webbläsaren mäter hur den kompakta detaljen ryms vid vald bredd och valt tema."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-09: compact detail remains readable at 375px in dark theme",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Webbläsaren mäter hur den kompakta detaljen ryms vid vald bredd och valt tema."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-09: compact detail remains readable at 320px in light theme",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Webbläsaren mäter hur den kompakta detaljen ryms vid vald bredd och valt tema."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > REQ-09: compact detail remains readable at 320px in dark theme",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Webbläsaren mäter hur den kompakta detaljen ryms vid vald bredd och valt tema."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > Requirements table column resizing > mobile viewport > REQ-09: clips resize handles around an expanded detail pane and still resizes",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Storleksändring fungerar runt den utfällda detaljen utan att handtagen täcker den."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/table-resize.spec.ts",
-      "title": "chromium > Requirements table column resizing > desktop viewport > REQ-09: clips resize handles around an expanded detail pane and still resizes",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Storleksändring fungerar runt den utfällda detaljen utan att handtagen täcker den."
-    }
+    "Kravtexten står före acceptanskriteriet och kravområdet. Normreferenser och kravpaket ligger efter kravområdet i den ordningen."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Huvudtext och områdesinformation kan läsas i
-  utfälld detalj och på detaljsidan.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-09: reads full-width primary texts and area information in
-  inline and full-page detail”.
-- Utveckling · användarflöde. Den utfällda detaljen ryms även med manuellt
-  ändrade kolumnbredder.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-05, REQ-09: manual column widths and selection survive reload,
-  navigation and viewport changes”.
-- Utveckling · teknisk kontroll. Webbläsaren mäter hur den kompakta detaljen
-  ryms vid vald bredd och valt tema.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-09: compact detail remains readable at 1440px in light theme”.
-- Utveckling · teknisk kontroll. Webbläsaren mäter hur den kompakta detaljen
-  ryms vid vald bredd och valt tema.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-09: compact detail remains readable at 1440px in dark theme”.
-- Utveckling · teknisk kontroll. Webbläsaren mäter hur den kompakta detaljen
-  ryms vid vald bredd och valt tema.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-09: compact detail remains readable at 1920px in light theme”.
-- Utveckling · teknisk kontroll. Webbläsaren mäter hur den kompakta detaljen
-  ryms vid vald bredd och valt tema.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-09: compact detail remains readable at 1920px in dark theme”.
-- Utveckling · teknisk kontroll. Webbläsaren mäter hur den kompakta detaljen
-  ryms vid vald bredd och valt tema.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-09: compact detail remains readable at 375px in light theme”.
-- Utveckling · teknisk kontroll. Webbläsaren mäter hur den kompakta detaljen
-  ryms vid vald bredd och valt tema.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-09: compact detail remains readable at 375px in dark theme”.
-- Utveckling · teknisk kontroll. Webbläsaren mäter hur den kompakta detaljen
-  ryms vid vald bredd och valt tema.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-09: compact detail remains readable at 320px in light theme”.
-- Utveckling · teknisk kontroll. Webbläsaren mäter hur den kompakta detaljen
-  ryms vid vald bredd och valt tema.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > REQ-09: compact detail remains readable at 320px in dark theme”.
-- Utveckling · användarflöde. Storleksändring fungerar runt den utfällda
-  detaljen utan att handtagen täcker den.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > Requirements table column resizing > mobile viewport > REQ-09:
-  clips resize handles around an expanded detail pane and still resizes”.
-- Utveckling · användarflöde. Storleksändring fungerar runt den utfällda
-  detaljen utan att handtagen täcker den.
-  [table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
-  ”chromium > Requirements table column resizing > desktop viewport > REQ-09:
-  clips resize handles around an expanded detail pane and still resizes”.
+De delar som har egna fall beskrivs i [REQ-91](#req-91), [REQ-92](#req-92),
+[REQ-94](#req-94) och [REQ-102](#req-102).
 
 **Steg:**
 
-1. Öppna ett krav med lång kravtext i inline-detalj och därefter på kravets
-   egen sida.
-1. Läs kravtext, acceptanskriterium och verifieringsmetod.
-1. Öppna infoikonen bredvid kravområdet med mus och tangentbord.
-1. Stäng med Escape och genom att klicka utanför.
-1. Använd detaljens befintliga kontroller.
+1. Öppna INT0001 i kravbiblioteket så att detaljen fälls ut under raden.
+1. Läs detaljen från början och leta i tur och ordning upp Kravtext,
+   Acceptanskriterium, Kravområde, Normreferenser och Kravpaket.
 
 **Förväntat resultat:**
 
-- Kravtext visas före acceptanskriterium, därefter
-  verifieringsmetod en gång och sedan metadata, referenser och paket. Hela texten
-  går att läsa i båda vyerna. Informationspanelen visar områdets beskrivning och
-  kravområdesägare. Escape återför fokus till infoikonen. Saknad beskrivning och
-  inläsningsfel får egna meddelanden; ett fel kan prövas igen genom att stänga och
-  öppna panelen.
+- Kravtexten står före acceptanskriteriet och kravområdet. Normreferenser och
+  kravpaket ligger efter kravområdet i den ordningen.
 
 <a id="req-10"></a>
 
@@ -1358,8 +775,8 @@ träffar och första och sista raden i vald ordning före hämtningen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. PDF-filen får serverns filnamn och fokus
-återgår till rapportkontrollen.
+Utveckling · användarflöde. PDF-filen får serverns filnamn och fokus återgår
+till rapportkontrollen.
 [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
 ”chromium > Requirements library > REQ-10: complete list PDF download uses the
 server filename and restores report focus”.
@@ -1388,20 +805,20 @@ server filename and restores report focus”.
       "suite": "integration",
       "environment": "prodlike",
       "spec": "tests/integration/00-report-pdf/authorization-boundaries.spec.ts",
-      "title": "chromium > REQ-10/LIFE-11/SPEC-10d/AUTH-10/AUTH-11: report PDFs enforce published and history boundaries",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "En användare utan tilldelning får en PDF för ett publicerat krav som personen får läsa. Rapportens övriga rader granskas för hand."
+      "purpose": "En användare utan tilldelning får en PDF för ett publicerat krav som personen får läsa. Rapportens övriga rader granskas för hand.",
+      "caseId": "SPEC-10d"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "prodlike",
       "spec": "tests/integration/00-report-pdf/authorization-boundaries.spec.ts",
-      "title": "chromium > REQ-10/REQ-18: actual SQL renders and exports exactly 1,000 requirements",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "PDF-anropet för urvalet med 1 000 krav ger en PDF med rapporterad bytestorlek. Testet räknar raderna i CSV-filen."
+      "purpose": "PDF-anropet för urvalet med 1 000 krav ger en PDF med rapporterad bytestorlek. Testet räknar raderna i CSV-filen.",
+      "caseId": "REQ-106"
     }
   ]
 }
@@ -1411,17 +828,16 @@ server filename and restores report focus”.
 
 **Ytterligare underlag:**
 
-- Produktionslik miljö · API-kontroll. En användare utan tilldelning får en PDF
-  för ett publicerat krav som personen får läsa. Rapportens övriga rader
+- Produktionslik miljö · API-kontroll. En användare utan tilldelning får en
+  PDF för ett publicerat krav som personen får läsa. Rapportens övriga rader
   granskas för hand.
   [authorization-boundaries.spec.ts](../../tests/integration/00-report-pdf/authorization-boundaries.spec.ts)
-  ”chromium > REQ-10/LIFE-11/SPEC-10d/AUTH-10/AUTH-11: report PDFs enforce
-  published and history boundaries”.
+  ”chromium > SPEC-10d: report PDFs enforce published and history boundaries”.
 - Produktionslik miljö · teknisk kontroll. PDF-anropet för urvalet med 1 000
   krav ger en PDF med rapporterad bytestorlek. Testet räknar raderna i
   CSV-filen.
   [authorization-boundaries.spec.ts](../../tests/integration/00-report-pdf/authorization-boundaries.spec.ts)
-  ”chromium > REQ-10/REQ-18: actual SQL renders and exports exactly 1,000
+  ”chromium > REQ-106: actual SQL renders and exports exactly 1,000
   requirements”.
 
 **Steg:**
@@ -1452,8 +868,7 @@ träffar och första och sista raden i vald ordning före hämtningen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Avbryt stoppar PDF-anropet och ingen fil
-hämtas.
+Utveckling · användarflöde. Avbryt stoppar PDF-anropet och ingen fil hämtas.
 [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
 ”chromium > Requirements library > REQ-10a: cancelling list PDF generation
 aborts the request without a download”.
@@ -1507,8 +922,8 @@ dina filter och kolumnval så att du kan återställa vyn.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. De svenska kravadresserna öppnar rätt
-ordinarie detaljsida.
+Utveckling · användarflöde. De svenska kravadresserna öppnar rätt ordinarie
+detaljsida.
 [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
 ”chromium > Requirements library > REQ-11: Swedish krav aliases redirect to
 canonical requirement detail routes”.
@@ -1560,7 +975,7 @@ canonical requirement detail routes”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Produktionslik miljö · del av användarflödet. Kravbibliotekets felvy visar
+Produktionslik miljö · användarflöde. Kravbibliotekets felvy visar
 återhämtning på svenska efter ett renderingsfel.
 [error-boundary-smoke.spec.ts](../../tests/integration/platform/error-boundary-smoke.spec.ts)
 ”chromium > localized App Router error boundaries > REQ-12: shows Swedish
@@ -1641,20 +1056,10 @@ när urklipp nekas och vid ett nytt försök.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > REQ-13: denied clipboard access allows manual copy and retry for the list view link",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Vid nekad åtkomst till urklipp går länken att kopiera manuellt eller via ett nytt försök."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > REQ-13: denied clipboard access allows manual copy and retry for the detail page link",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Vid nekad åtkomst till urklipp går länken att kopiera manuellt eller via ett nytt försök."
+      "purpose": "Vid nekad åtkomst till urklipp går länken att kopiera manuellt eller via ett nytt försök.",
+      "caseId": "REQ-74"
     }
   ]
 }
@@ -1664,21 +1069,16 @@ när urklipp nekas och vid ett nytt försök.
 
 **Ytterligare underlag:**
 
-- Utveckling · användarflöde. Delnings- och rapportmenyerna går att använda med
-  tangentbordet.
+- Utveckling · användarflöde. Delnings- och rapportmenyerna går att använda
+  med tangentbordet.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-13: requirement detail share and report
-  menus support keyboard use”.
+  ”chromium > Requirements library > REQ-13: requirement detail share and
+  report menus support keyboard use”.
 - Utveckling · användarflöde. Vid nekad åtkomst till urklipp går länken att
   kopiera manuellt eller via ett nytt försök.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-13: denied clipboard access allows
-  manual copy and retry for the list view link”.
-- Utveckling · användarflöde. Vid nekad åtkomst till urklipp går länken att
-  kopiera manuellt eller via ett nytt försök.
-  [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-13: denied clipboard access allows
-  manual copy and retry for the detail page link”.
+  ”chromium > Requirements library > REQ-74: denied clipboard access allows
+  manual copy and retry”.
 
 **Steg:**
 
@@ -1712,19 +1112,20 @@ när urklipp nekas och vid ett nytt försök.
 
 <a id="req-14a"></a>
 
-### REQ-14a: kravpaket i kravbiblioteksförvaltning
+### REQ-14a: Hitta ett kravpaket och läs vem som är ansvarig
 
-**Syfte:** Hitta ett paket och följ dess ansvariga och status genom ändringar.
+**Syfte:** Filtrera listan, öppna ett kravpaket och kontrollera vilka
+personuppgifter en behörig användare kan läsa.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Förbered ett testpaket som får arkiveras och
-återaktiveras.
+**Förutsättningar:** Använd ett testpaket med kopplade krav och en testperson
+med skyddade personuppgifter.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Paket går att filtrera och granska med
-ansvariga identifierade genom HSA-id.
+Utveckling · användarflöde. Paket går att filtrera och granska med ansvariga
+identifierade genom HSA-id.
 [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
 ”chromium > Requirement packages list filter — desktop (1440×1200) > REQ-14a:
 filters and inspects requirement packages with HSA-id responsibility
@@ -1744,274 +1145,19 @@ controls”.
     "coverage": "partial",
     "purpose": "Paket går att filtrera och granska med ansvariga identifierade genom HSA-id."
   },
-  "reference": "Förbered ett testpaket som får arkiveras och återaktiveras.",
+  "reference": "Använd ett testpaket med kopplade krav och en testperson med skyddade personuppgifter.",
   "outcomes": [
-    "Paketlistan filtreras och återställs korrekt. Den som skapar kravpaketet visas som kravpaketsansvarig utan redigerbart ansvarsfält. Statusbrickan visar `Aktiv` eller `Arkiverad` på svenska och `Active` eller `Archived` på engelska, tillsammans med en ikon. Arkivering och återaktivering uppdaterar paketets bricka; kopplade krav behåller sina kravversionsstatusar. Kopplade krav öppnas i en skrivskyddad dialog utan att redigeringsformuläret försvinner. Medförfattare hanteras i separat dialog, och byte av kravpaketsansvarig verifierar HSA-id och visar namn och e-post som text. Den skyddade identiteten förblir synlig i det behöriga arbetsflödet och en tydlig vägledning begränsar användningen till uppdraget, uppmanar till minskad spridning och hänvisar till regionens dataskydds-, säkerhets- eller HR-funktion. När HSA-topologin är avstängd visas lokaliserad vägledning om att uppslag är tillfälligt otillgängligt och Hämta är inaktiverad. Den nuvarande sparade personen förblir synlig och den angivna lokalt sparade Kravansvarspersonens namn och e-post visas utan ett externt uppslag."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > HSA lookup capability — desktop (1440×1200) > REQ-14a/A11Y-02: keeps local responsibility data visible when external lookup is unavailable",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Lokal information om ansvariga finns kvar när den externa sökningen är otillgänglig."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status sv 1440 collapsed light > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status sv 1440 collapsed dark > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status sv 1440 expanded light > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status sv 1440 expanded dark > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status sv 1920 collapsed light > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status sv 1920 collapsed dark > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status sv 1920 expanded light > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status sv 1920 expanded dark > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status en 1440 collapsed light > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status en 1440 collapsed dark > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status en 1440 expanded light > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status en 1440 expanded dark > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status en 1920 collapsed light > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status en 1920 collapsed dark > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status en 1920 expanded light > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "title": "chromium > Package status en 1920 expanded dark > REQ-14a: shows package status and preserves list actions through archive and reactivation",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering."
-    }
+    "Paketlistan filtreras och återställs. Den som skapar ett kravpaket visas som ansvarig. Fältet är skrivskyddat.",
+    "Kopplade krav öppnas i en skrivskyddad dialog. Medförfattarna visas i en egen dialog. Byte av ansvarig verifierar personens HSA-id och visar namn och e-postadress.",
+    "För en skyddad identitet syns vägledning om uppdraget, om att begränsa spridningen och om regionens dataskydds-, säkerhets- eller HR-funktion."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Lokal information om ansvariga finns kvar när den
-  externa sökningen är otillgänglig.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > HSA lookup capability — desktop (1440×1200) > REQ-14a/A11Y-02:
-  keeps local responsibility data visible when external lookup is unavailable”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status sv 1440 collapsed light > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status sv 1440 collapsed dark > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status sv 1440 expanded light > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status sv 1440 expanded dark > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status sv 1920 collapsed light > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status sv 1920 collapsed dark > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status sv 1920 expanded light > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status sv 1920 expanded dark > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status en 1440 collapsed light > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status en 1440 collapsed dark > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status en 1440 expanded light > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status en 1440 expanded dark > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status en 1920 collapsed light > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status en 1920 collapsed dark > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status en 1920 expanded light > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
-- Utveckling · användarflöde. Status och liståtgärder följer paketet vid
-  arkivering och återaktivering.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > Package status en 1920 expanded dark > REQ-14a: shows package
-  status and preserves list actions through archive and reactivation”.
+De delar som har egna fall beskrivs i [REQ-110](#req-110) och
+[REQ-26](#req-26).
 
 **Steg:**
 
@@ -2027,51 +1173,35 @@ controls”.
 1. Kontrollera även att listans skrivskyddade medförfattarkolumn visar namn
    utan HSA-id eller e-postadress.
 1. Gör uppslaget mot en testperson markerad med skyddade personuppgifter.
-1. Stäng därefter av HSA-topologin och öppna dialogen för byte av
-   kravpaketsansvarig igen.
-1. Ange HSA-id för en redan lokalt sparad Kravansvarsperson och lämna fältet.
-1. Kontrollera statusbrickorna på svenska och engelska.
-1. Arkivera och återaktivera ett testpaket via radåtgärderna, även med
-   tangentbord.
-1. Öppna kopplade krav och jämför deras kravversionsstatus före och efter.
 
 **Förväntat resultat:**
 
-- Paketlistan filtreras och återställs korrekt. Den som
-  skapar kravpaketet visas som kravpaketsansvarig utan redigerbart ansvarsfält.
-  Statusbrickan visar `Aktiv` eller `Arkiverad` på svenska och `Active` eller
-  `Archived` på engelska, tillsammans med en ikon. Arkivering och återaktivering
-  uppdaterar paketets bricka; kopplade krav behåller sina kravversionsstatusar.
-  Kopplade krav öppnas i en skrivskyddad dialog utan att redigeringsformuläret
-  försvinner. Medförfattare hanteras i separat dialog, och byte av
-  kravpaketsansvarig verifierar HSA-id och visar namn och e-post som text.
-  Den skyddade identiteten förblir synlig i det behöriga arbetsflödet och en
-  tydlig vägledning begränsar användningen till uppdraget, uppmanar till minskad
-  spridning och hänvisar till regionens dataskydds-, säkerhets- eller HR-funktion.
-  När HSA-topologin är avstängd visas lokaliserad vägledning om att uppslag är
-  tillfälligt otillgängligt och Hämta är inaktiverad. Den nuvarande sparade
-  personen förblir synlig och den angivna lokalt sparade Kravansvarspersonens
-  namn och e-post visas utan ett externt uppslag.
+- Paketlistan filtreras och återställs. Den som skapar ett kravpaket visas som
+  ansvarig. Fältet är skrivskyddat.
+- Kopplade krav öppnas i en skrivskyddad dialog. Medförfattarna visas i en
+  egen dialog. Byte av ansvarig verifierar personens HSA-id och visar namn och
+  e-postadress.
+- För en skyddad identitet syns vägledning om uppdraget, om att begränsa
+  spridningen och om regionens dataskydds-, säkerhets- eller HR-funktion.
 
 <a id="req-14b"></a>
 
-### REQ-14b: kravurvalsfrågor behåller flik och kan ordnas
+### REQ-14b: Återvänd till vald flik i kravbibliotekets förvaltning
 
-**Syfte:** Behåll vald förvaltningsvy och ordna frågor och svar med
-draghandtagen.
+**Syfte:** Kontrollera att vald arbetsyta följer med när du lämnar
+förvaltningen eller använder webbläsarens historik.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Använd en redigerbar kravurvalsfråga med flera svar och
-ett svar som har koppling till krav och kravpaket.
+**Förutsättningar:** Logga in och öppna kravbibliotekets förvaltning.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Frågans draghandtag flyttar en hopfälld
-fråga.
-[answer-dnd.spec.ts](../../tests/integration/requirement-selection/answer-dnd.spec.ts)
-”chromium > Requirement selection answer drag and drop > REQ-14b: reorders
-collapsed requirement-selection questions by dragging the question handle”.
+Utveckling · användarflöde. Förvaltningsvyn minns vald arbetsyta vid
+navigering.
+[navigation.spec.ts](../../tests/integration/stewardship/navigation.spec.ts)
+”chromium > Stewardship navigation memory > REQ-14b: remembers and navigates
+stewardship workspaces”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -2081,78 +1211,37 @@ collapsed requirement-selection questions by dragging the question handle”.
     "runner": "playwright",
     "suite": "integration",
     "environment": "dev",
-    "spec": "tests/integration/requirement-selection/answer-dnd.spec.ts",
-    "title": "chromium > Requirement selection answer drag and drop > REQ-14b: reorders collapsed requirement-selection questions by dragging the question handle",
+    "spec": "tests/integration/stewardship/navigation.spec.ts",
+    "title": "chromium > Stewardship navigation memory > REQ-14b: remembers and navigates stewardship workspaces",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Frågans draghandtag flyttar en hopfälld fråga."
+    "purpose": "Förvaltningsvyn minns vald arbetsyta vid navigering."
   },
-  "reference": "Använd en redigerbar kravurvalsfråga med flera svar och ett svar som har koppling till krav och kravpaket.",
+  "reference": "Logga in och öppna kravbibliotekets förvaltning.",
   "outcomes": [
-    "Direktlänken tillbaka till `Kravbiblioteksförvaltning` öppnar den ihågkomna fliken. Drag-och-släpp sparar ny ordning för både frågor och svar. Rätt arbetsyta visas vid direktlänk, växling och varje historiksteg. Frågeordningen består efter omladdning även när den ändras med tangentbord."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/answer-dnd.spec.ts",
-      "title": "chromium > Requirement selection answer drag and drop > REQ-14b: reorders expanded requirement-selection answers by dragging the answer handle",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Svarets draghandtag flyttar svaret i en utfälld fråga."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/stewardship/navigation.spec.ts",
-      "title": "chromium > Stewardship navigation memory > REQ-14b: remembers and navigates stewardship workspaces",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Förvaltningsvyn minns vald arbetsyta vid navigering."
-    }
+    "Kravbiblioteksförvaltning öppnar den senast valda fliken. Rubriken visar rätt arbetsyta för varje steg bakåt och framåt i webbläsaren."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Svarets draghandtag flyttar svaret i en utfälld
-  fråga.
-  [answer-dnd.spec.ts](../../tests/integration/requirement-selection/answer-dnd.spec.ts)
-  ”chromium > Requirement selection answer drag and drop > REQ-14b: reorders
-  expanded requirement-selection answers by dragging the answer handle”.
-- Utveckling · användarflöde. Förvaltningsvyn minns vald arbetsyta vid
-  navigering.
-  [navigation.spec.ts](../../tests/integration/stewardship/navigation.spec.ts)
-  ”chromium > Stewardship navigation memory > REQ-14b: remembers and navigates
-  stewardship workspaces”.
+De delar som har egna fall beskrivs i [REQ-42](#req-42) och [REQ-43](#req-43).
 
 **Steg:**
 
 1. Öppna `Kravurvalsfrågor` via global navigering, gå vidare till
    `Kravunderlag` och återvänd till kravurvalsfrågorna.
-1. Ändra därefter ordning på seedade kravurvalsfrågor och kravurvalsvar med
-   respektive draghandtag.
 1. Växla därefter mellan `Kravurvalsfrågor`, `RFI-frågor` och `Normbibliotek`
    och använd webbläsarens bakåt- och framåtknappar för att gå genom
    arbetsytorna.
 1. Kontrollera att den valda arbetsytans rubrik visas under varje
    navigeringssteg.
-1. Ladda om sidan efter frågeomordning och kontrollera att ordningen består.
-1. Fokusera en frågas ordningshandtag, flytta frågan med uppåtpilen och ladda
-   om igen.
 
 **Förväntat resultat:**
 
-- Direktlänken tillbaka till
-  `Kravbiblioteksförvaltning` öppnar den ihågkomna fliken. Drag-och-släpp sparar
-  ny ordning för både frågor och svar. Rätt arbetsyta visas vid direktlänk,
-  växling och varje historiksteg. Frågeordningen består efter omladdning även
-  när den ändras med tangentbord.
+- Kravbiblioteksförvaltning öppnar den senast valda fliken. Rubriken visar
+  rätt arbetsyta för varje steg bakåt och framåt i webbläsaren.
 
 <a id="req-14c"></a>
 
@@ -2167,8 +1256,7 @@ ett svar som har koppling till krav och kravpaket.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Svarsdialogen öppnar en skrivskyddad
-kravdetalj.
+Utveckling · användarflöde. Svarsdialogen öppnar en skrivskyddad kravdetalj.
 [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
 ”chromium > Requirement selection question detail preview > REQ-14c: opens a
 read-only requirement detail from the answer modal”.
@@ -2315,130 +1403,40 @@ status vid inaktivering, aktivering och arkivering.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > REQ-14e: inactive and archived question statuses remain distinct in light",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Inaktiv och arkiverad visas som olika statusar."
+      "purpose": "Inaktiv och arkiverad visas som olika statusar. Statusprovet körs i ljust och mörkt tema.",
+      "caseId": "REQ-14e"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > REQ-14e: inactive and archived question statuses remain distinct in dark",
+      "kind": "technical",
+      "coverage": "partial",
+      "purpose": "Området som annonserar status finns kvar när frågans status ändras.",
+      "caseId": "REQ-45"
+    },
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
+      "kind": "technical",
+      "coverage": "partial",
+      "purpose": "Sammanfattningens texter och kolumner ryms i den valda skrivbordsvyn. Båda navigationslägena och båda temana provas vid 1440 och 1920 pixlars bredd.",
+      "caseId": "REQ-46"
+    },
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Inaktiv och arkiverad visas som olika statusar."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > REQ-14e: keeps the question status live region mounted through lifecycle changes",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Området som annonserar status finns kvar när frågans status ändras."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > Compact requirement selection question summaries > REQ-14e: readable split summaries at 1440, light, navigation collapsed",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sammanfattningens texter och kolumner ryms i den valda skrivbordsvyn."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > Compact requirement selection question summaries > REQ-14e: readable split summaries at 1440, light, navigation expanded",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sammanfattningens texter och kolumner ryms i den valda skrivbordsvyn."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > Compact requirement selection question summaries > REQ-14e: readable split summaries at 1440, dark, navigation collapsed",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sammanfattningens texter och kolumner ryms i den valda skrivbordsvyn."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > Compact requirement selection question summaries > REQ-14e: readable split summaries at 1440, dark, navigation expanded",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sammanfattningens texter och kolumner ryms i den valda skrivbordsvyn."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > Compact requirement selection question summaries > REQ-14e: readable split summaries at 1920, light, navigation collapsed",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sammanfattningens texter och kolumner ryms i den valda skrivbordsvyn."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > Compact requirement selection question summaries > REQ-14e: readable split summaries at 1920, light, navigation expanded",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sammanfattningens texter och kolumner ryms i den valda skrivbordsvyn."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > Compact requirement selection question summaries > REQ-14e: readable split summaries at 1920, dark, navigation collapsed",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sammanfattningens texter och kolumner ryms i den valda skrivbordsvyn."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > Compact requirement selection question summaries > REQ-14e: readable split summaries at 1920, dark, navigation expanded",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Sammanfattningens texter och kolumner ryms i den valda skrivbordsvyn."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > Compact requirement selection question summaries > REQ-14e: wraps long question text and keeps hierarchy independent on narrow screens and in the drag preview in light",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Lång frågetext radbryts i smal vy och i förhandsvisningen vid dragning."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
-      "title": "chromium > Compact requirement selection question summaries > REQ-14e: wraps long question text and keeps hierarchy independent on narrow screens and in the drag preview in dark",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Lång frågetext radbryts i smal vy och i förhandsvisningen vid dragning."
+      "purpose": "Lång frågetext radbryts i smal vy och i förhandsvisningen vid dragning. Lång frågetext provas i ljust och mörkt tema.",
+      "caseId": "REQ-54"
     }
   ]
 }
@@ -2449,70 +1447,27 @@ status vid inaktivering, aktivering och arkivering.
 **Ytterligare underlag:**
 
 - Utveckling · användarflöde. Inaktiv och arkiverad visas som olika statusar.
+  Statusprovet körs i ljust och mörkt tema.
   [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > REQ-14e: inactive and archived question statuses remain distinct
-  in light”.
-- Utveckling · användarflöde. Inaktiv och arkiverad visas som olika statusar.
-  [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > REQ-14e: inactive and archived question statuses remain distinct
-  in dark”.
+  ”chromium > REQ-14e: inactive and archived question statuses remain
+  distinct”.
 - Utveckling · teknisk kontroll. Området som annonserar status finns kvar när
   frågans status ändras.
   [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > REQ-14e: keeps the question status live region mounted through
+  ”chromium > REQ-45: keeps the question status live region mounted through
   lifecycle changes”.
 - Utveckling · teknisk kontroll. Sammanfattningens texter och kolumner ryms i
-  den valda skrivbordsvyn.
+  den valda skrivbordsvyn. Båda navigationslägena och båda temana provas vid
+  1440 och 1920 pixlars bredd.
   [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > Compact requirement selection question summaries > REQ-14e:
-  readable split summaries at 1440, light, navigation collapsed”.
-- Utveckling · teknisk kontroll. Sammanfattningens texter och kolumner ryms i
-  den valda skrivbordsvyn.
-  [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > Compact requirement selection question summaries > REQ-14e:
-  readable split summaries at 1440, light, navigation expanded”.
-- Utveckling · teknisk kontroll. Sammanfattningens texter och kolumner ryms i
-  den valda skrivbordsvyn.
-  [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > Compact requirement selection question summaries > REQ-14e:
-  readable split summaries at 1440, dark, navigation collapsed”.
-- Utveckling · teknisk kontroll. Sammanfattningens texter och kolumner ryms i
-  den valda skrivbordsvyn.
-  [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > Compact requirement selection question summaries > REQ-14e:
-  readable split summaries at 1440, dark, navigation expanded”.
-- Utveckling · teknisk kontroll. Sammanfattningens texter och kolumner ryms i
-  den valda skrivbordsvyn.
-  [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > Compact requirement selection question summaries > REQ-14e:
-  readable split summaries at 1920, light, navigation collapsed”.
-- Utveckling · teknisk kontroll. Sammanfattningens texter och kolumner ryms i
-  den valda skrivbordsvyn.
-  [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > Compact requirement selection question summaries > REQ-14e:
-  readable split summaries at 1920, light, navigation expanded”.
-- Utveckling · teknisk kontroll. Sammanfattningens texter och kolumner ryms i
-  den valda skrivbordsvyn.
-  [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > Compact requirement selection question summaries > REQ-14e:
-  readable split summaries at 1920, dark, navigation collapsed”.
-- Utveckling · teknisk kontroll. Sammanfattningens texter och kolumner ryms i
-  den valda skrivbordsvyn.
-  [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > Compact requirement selection question summaries > REQ-14e:
-  readable split summaries at 1920, dark, navigation expanded”.
+  ”chromium > Compact requirement selection question summaries > REQ-46:
+  compact question summaries remain readable and keyboard operable”.
 - Utveckling · användarflöde. Lång frågetext radbryts i smal vy och i
-  förhandsvisningen vid dragning.
+  förhandsvisningen vid dragning. Lång frågetext provas i ljust och mörkt
+  tema.
   [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > Compact requirement selection question summaries > REQ-14e: wraps
-  long question text and keeps hierarchy independent on narrow screens and in
-  the drag preview in light”.
-- Utveckling · användarflöde. Lång frågetext radbryts i smal vy och i
-  förhandsvisningen vid dragning.
-  [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
-  ”chromium > Compact requirement selection question summaries > REQ-14e: wraps
-  long question text and keeps hierarchy independent on narrow screens and in
-  the drag preview in dark”.
+  ”chromium > Compact requirement selection question summaries > REQ-54: long
+  question text and its drag preview remain readable”.
 
 **Steg:**
 
@@ -2553,7 +1508,7 @@ testdata och den körprofil som åtgärden kräver. Anteckna profilen före
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Förslagen från AI-steget förs över till
+Utveckling · användarflöde. Förslagen från AI-steget förs över till
 importgranskning för kravbiblioteket.
 [ai-assisted-authoring-import-review.spec.ts](../../tests/integration/requirements/ai-assisted-authoring-import-review.spec.ts)
 ”chromium > REQ-15: AI-assisted authoring hands library candidates to
@@ -2631,7 +1586,7 @@ testdata och den körprofil som åtgärden kräver. Anteckna profilen före
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. En olämplig begäran stoppas före
+Utveckling · användarflöde. En olämplig begäran stoppas före
 leverantörsanropet och användaren ser ett svenskt meddelande.
 [ai-assisted-authoring-import-review.spec.ts](../../tests/integration/requirements/ai-assisted-authoring-import-review.spec.ts)
 ”chromium > REQ-15B: AI-assisted authoring blocks Swedish unsafe AI request
@@ -2786,8 +1741,7 @@ testdata och den körprofil som åtgärden kräver. Anteckna profilen före
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Bara åtgärden vars profil saknas blir
-inaktiverad.
+Utveckling · användarflöde. Bara åtgärden vars profil saknas blir inaktiverad.
 [ai-assisted-authoring-import-review.spec.ts](../../tests/integration/requirements/ai-assisted-authoring-import-review.spec.ts)
 ”chromium > REQ-15D: only the authoring action with an unavailable profile is
 disabled”.
@@ -2844,7 +1798,7 @@ dem för att återställa tjänsten efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Spärren i Admincenter slår igenom i
+Utveckling · användarflöde. Spärren i Admincenter slår igenom i
 kravbiblioteket och i en redan öppen dialog.
 [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
 ”chromium > Admin settings > REQ-16: Admin Center disables AI requirement
@@ -2898,36 +1852,47 @@ generation across requirements UI and open dialogs”.
 **Förutsättningar:** Anteckna de sparade inställningarna i Admincenter. Använd
 dem för att återställa tjänsten efter provet.
 
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · del av användarflödet. Sparade gränser gäller för begäranden och
-aktiva importsessioner i MCP.
-[ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
-”chromium > Admin settings > ADMIN-17/REQ-16B: Admin Center controls MCP
-request and session limits”.
+**Kräver mänsklig observation:** Ändra anropsgränsen i Admincenter, ladda om
+och kontrollera det sparade värdet. Öppna återställningen och jämför med andra
+importgränser före bekräftelse.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/admin/ai-settings.spec.ts",
-    "title": "chromium > Admin settings > ADMIN-17/REQ-16B: Admin Center controls MCP request and session limits",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Sparade gränser gäller för begäranden och aktiva importsessioner i MCP."
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Ändra anropsgränsen i Admincenter, ladda om och kontrollera det sparade värdet. Öppna återställningen och jämför med andra importgränser före bekräftelse."
   },
   "reference": "Anteckna de sparade inställningarna i Admincenter. Använd dem för att återställa tjänsten efter provet.",
   "outcomes": [
     "Gränsen sparas i Admincenter och visas som aktuell gräns. Det tillåtna intervallet visas som `1 MiB` till `10 MiB` med steg `1 MiB`. Standardvärdet är `10 MiB`; den sparade teständringen visar `2 MiB` efter ett steg upp från minimum. Återställningen visar en varningsdialog innan någon ändring skickas. Inställningen påverkar inte reglaget för kravgenerering om reglaget inte ändras separat."
+  ],
+  "gap": "Ändra anropsgränsen i Admincenter, ladda om och kontrollera det sparade värdet. Öppna återställningen och jämför med andra importgränser före bekräftelse.",
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/admin/ai-settings.spec.ts",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Sparade gränser gäller för begäranden och aktiva importsessioner i MCP.",
+      "caseId": "ADMIN-17"
+    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Utveckling · användarflöde. Sparade gränser gäller för begäranden och aktiva
+  importsessioner i MCP.
+  [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
+  ”chromium > Admin settings > ADMIN-17: Admin Center controls MCP request and
+  session limits”.
 
 **Steg:**
 
@@ -3021,13 +1986,13 @@ och återställ gränserna.
 - Enhetstest · teknisk kontroll. Import vid exakt tillåten gräns godtas.
   [requirement-import-budget.test.ts](../../tests/unit/requirement-import-budget.test.ts)
   ”requirement import budget > accepts exact structural boundaries”.
-- Enhetstest · teknisk kontroll. Ändrad gräns hindrar att importen genomförs med
-  en inaktuell validering.
+- Enhetstest · teknisk kontroll. Ändrad gräns hindrar att importen genomförs
+  med en inaktuell validering.
   [requirements-import-service.test.ts](../../tests/unit/requirements-import-service.test.ts)
   ”requirements import service > rejects MCP execute when the budget changes
   after the transaction lock is acquired”.
-- SQL Server · teknisk kontroll. SQL Server ordnar skrivningarna och avvisar en
-  inaktuell import efter en samtidig gränsändring.
+- SQL Server · teknisk kontroll. SQL Server ordnar skrivningarna och avvisar
+  en inaktuell import efter en samtidig gränsändring.
   [mcp-import-validation-quota.sqlserver.test.ts](../../tests/sql-integration/mcp-import-validation-quota.sqlserver.test.ts)
   ”MCP import-validation quotas against SQL Server > orders execution after
   concurrent admission without inverting session and budget locks”.
@@ -3102,10 +2067,10 @@ importstödets läge, knapparnas namn och status vid inläsning.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/import.spec.ts",
-      "title": "chromium > Requirements import > REQ-17: keeps the import form and support readable across themes and viewport sizes",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Importformuläret och stödet går att läsa vid byte av tema och bredd."
+      "purpose": "Importformuläret och stödet går att läsa vid byte av tema och bredd.",
+      "caseId": "REQ-64"
     }
   ]
 }
@@ -3118,12 +2083,12 @@ importstödets läge, knapparnas namn och status vid inläsning.
 - Utveckling · användarflöde. Granskade JSON-rader importeras till det valda
   kravområdet.
   [import.spec.ts](../../tests/integration/requirements/import.spec.ts)
-  ”chromium > Requirements import > REQ-17: imports a reviewed requirement JSON
-  into a selected requirement area”.
-- Utveckling · användarflöde. Importformuläret och stödet går att läsa vid byte
-  av tema och bredd.
+  ”chromium > Requirements import > REQ-17: imports a reviewed requirement
+  JSON into a selected requirement area”.
+- Utveckling · användarflöde. Importformuläret och stödet går att läsa vid
+  byte av tema och bredd.
   [import.spec.ts](../../tests/integration/requirements/import.spec.ts)
-  ”chromium > Requirements import > REQ-17: keeps the import form and support
+  ”chromium > Requirements import > REQ-64: keeps the import form and support
   readable across themes and viewport sizes”.
 
 **Steg:**
@@ -3191,8 +2156,8 @@ importfil och referensdata för området till hands.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Kvarvarande redigerade förslag kan hämtas
-och öppnas igen med ändrade referensdata.
+Utveckling · användarflöde. Kvarvarande redigerade förslag kan hämtas och
+öppnas igen med ändrade referensdata.
 [import.spec.ts](../../tests/integration/requirements/import.spec.ts)
 ”chromium > Requirements import > REQ-17a: downloads edited remaining
 candidates and reopens with changed reference data”.
@@ -3256,8 +2221,8 @@ importfil och referensdata för området till hands.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Mallen och referensdatafilen går att hämta
-för kravbiblioteket.
+Utveckling · användarflöde. Mallen och referensdatafilen går att hämta för
+kravbiblioteket.
 [import-ai-request-template.spec.ts](../../tests/integration/requirements/import-ai-request-template.spec.ts)
 ”chromium > Requirements import AI request files > REQ-17b: downloads the AI
 request template and reference data file for the requirements library”.
@@ -3566,8 +2531,8 @@ efter varje nekad inklistring och kontrollera fokus.
 - Utveckling · användarflöde. Text och markering finns kvar efter upprepade
   försök att klistra in för mycket text.
   [import.spec.ts](../../tests/integration/requirements/import.spec.ts)
-  ”chromium > Requirements import > REQ-17e: keeps edited JSON and the selection
-  after repeated oversized pastes”.
+  ”chromium > Requirements import > REQ-17e: keeps edited JSON and the
+  selection after repeated oversized pastes”.
 
 **Steg:**
 
@@ -3598,8 +2563,8 @@ efter varje nekad inklistring och kontrollera fokus.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Efter misslyckad hämtning går det att
-hämta stödfilen igen.
+Utveckling · användarflöde. Efter misslyckad hämtning går det att hämta
+stödfilen igen.
 [import.spec.ts](../../tests/integration/requirements/import.spec.ts)
 ”chromium > Requirements import > REQ-17f: retries failed support file
 downloads”.
@@ -3658,8 +2623,8 @@ importfil och referensdata för området till hands.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Identifierarna följer med när en
-normreferens skapas vid importen.
+Utveckling · användarflöde. Identifierarna följer med när en normreferens
+skapas vid importen.
 [import.spec.ts](../../tests/integration/requirements/import.spec.ts)
 ”chromium > Requirements import > REQ-17g: preserves identifiers when creating
 an imported norm reference”.
@@ -3719,8 +2684,8 @@ träffar och första och sista raden i vald ordning före hämtningen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. CSV-exporten hämtar hela urvalet via
-exportens egen tjänst.
+Utveckling · användarflöde. CSV-exporten hämtar hela urvalet via exportens
+egen tjänst.
 [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
 ”chromium > Requirements library > REQ-18: complete CSV export uses the
 dedicated unpaged endpoint”.
@@ -3749,10 +2714,10 @@ dedicated unpaged endpoint”.
       "suite": "integration",
       "environment": "prodlike",
       "spec": "tests/integration/00-report-pdf/authorization-boundaries.spec.ts",
-      "title": "chromium > REQ-10/REQ-18: actual SQL renders and exports exactly 1,000 requirements",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "Exporten innehåller samtliga 1 000 krav från SQL Server."
+      "purpose": "Exporten innehåller samtliga 1 000 krav från SQL Server.",
+      "caseId": "REQ-106"
     }
   ]
 }
@@ -3765,7 +2730,7 @@ dedicated unpaged endpoint”.
 - Produktionslik miljö · teknisk kontroll. Exporten innehåller samtliga 1 000
   krav från SQL Server.
   [authorization-boundaries.spec.ts](../../tests/integration/00-report-pdf/authorization-boundaries.spec.ts)
-  ”chromium > REQ-10/REQ-18: actual SQL renders and exports exactly 1,000
+  ”chromium > REQ-106: actual SQL renders and exports exactly 1,000
   requirements”.
 
 **Steg:**
@@ -3799,8 +2764,8 @@ träffar och första och sista raden i vald ordning före hämtningen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Avbryt stoppar förberedelsen av CSV utan
-att någon fil hämtas.
+Utveckling · användarflöde. Avbryt stoppar förberedelsen av CSV utan att någon
+fil hämtas.
 [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
 ”chromium > Requirements library > REQ-18a: cancelling CSV preparation aborts
 the request without a download”.
@@ -3852,8 +2817,8 @@ vars detalj går att läsa innan du ändrar nätverksvillkoren.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Läsfelet visas innan tomt resultat kan
-bekräftas genom ett nytt försök.
+Utveckling · användarflöde. Läsfelet visas innan tomt resultat kan bekräftas
+genom ett nytt försök.
 [list-recovery.spec.ts](../../tests/integration/requirements/list-recovery.spec.ts)
 ”chromium > Requirements Library list recovery > REQ-19: initial failure
 suppresses the empty state and Retry confirms an empty result”.
@@ -3912,8 +2877,8 @@ vars detalj går att läsa innan du ändrar nätverksvillkoren.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Befintliga rader står kvar vid
-uppdateringsfel och varningen försvinner när listan återhämtas.
+Utveckling · användarflöde. Befintliga rader står kvar vid uppdateringsfel och
+varningen försvinner när listan återhämtas.
 [list-recovery.spec.ts](../../tests/integration/requirements/list-recovery.spec.ts)
 ”chromium > Requirements Library list recovery > REQ-20: populated rows
 survive a stale refresh warning and recover”.
@@ -4001,20 +2966,20 @@ med Tab. Öppna kravet och jämför det du ser med anropen i nätverkspanelen.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > REQ-21: keyboard focus prefetches and reuses one detail request",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "Förhämtning och öppning av samma detalj ger rätt antal nätverksanrop."
+      "purpose": "Förhämtning och öppning av samma detalj ger rätt antal nätverksanrop.",
+      "caseId": "REQ-65"
     },
     {
       "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
-      "title": "chromium > Requirements library > REQ-21: immediate click opens detail without a delayed duplicate request",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "Förhämtning och öppning av samma detalj ger rätt antal nätverksanrop."
+      "purpose": "Förhämtning och öppning av samma detalj ger rätt antal nätverksanrop.",
+      "caseId": "REQ-66"
     }
   ]
 }
@@ -4032,12 +2997,12 @@ med Tab. Öppna kravet och jämför det du ser med anropen i nätverkspanelen.
 - Utveckling · teknisk kontroll. Förhämtning och öppning av samma detalj ger
   rätt antal nätverksanrop.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-21: keyboard focus prefetches and
+  ”chromium > Requirements library > REQ-65: keyboard focus prefetches and
   reuses one detail request”.
 - Utveckling · teknisk kontroll. Förhämtning och öppning av samma detalj ger
   rätt antal nätverksanrop.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-21: immediate click opens detail
+  ”chromium > Requirements library > REQ-66: immediate click opens detail
   without a delayed duplicate request”.
 
 **Steg:**
@@ -4073,11 +3038,11 @@ resurser tillgängliga.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Efter ett nytt försök finns samma krav och
-tangentbordsfokus kvar.
+Utveckling · användarflöde. Efter ett nytt försök finns samma krav och
+tangentbordsfokus kvar. Svenska och engelska provas både i listans detalj och
+på kravets egen sida.
 [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
-”chromium > REQ-22: detail retry preserves selection and keyboard focus (sv,
-inline)”.
+”chromium > REQ-22: detail retry preserves selection and keyboard focus”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -4088,69 +3053,19 @@ inline)”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/detail-recovery.spec.ts",
-    "title": "chromium > REQ-22: detail retry preserves selection and keyboard focus (sv, inline)",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Efter ett nytt försök finns samma krav och tangentbordsfokus kvar."
+    "purpose": "Efter ett nytt försök finns samma krav och tangentbordsfokus kvar. Svenska och engelska provas både i listans detalj och på kravets egen sida.",
+    "caseId": "REQ-22"
   },
   "reference": "Kravet `INT0001` finns. Använd webbläsarens nätverksverktyg för att blockera detaljförfrågan `/api/requirements/<id>` och därefter ersätta dess svar med HTTP 500. Lämna listförfrågan och övriga resurser tillgängliga.",
   "outcomes": [
     "Ett översatt läsfel visas med en återförsöksknapp. Felet beskrivs inte som ett saknat krav. Efter upprepat fel kan samma knapp aktiveras med tangentbordet. Efter lyckat försök visas kravets detalj och åtgärder. Detaljytan och listans valda krav ligger kvar."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/detail-recovery.spec.ts",
-      "title": "chromium > REQ-22: detail retry preserves selection and keyboard focus (sv, standalone)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter ett nytt försök finns samma krav och tangentbordsfokus kvar."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/detail-recovery.spec.ts",
-      "title": "chromium > REQ-22: detail retry preserves selection and keyboard focus (en, inline)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter ett nytt försök finns samma krav och tangentbordsfokus kvar."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/detail-recovery.spec.ts",
-      "title": "chromium > REQ-22: detail retry preserves selection and keyboard focus (en, standalone)",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter ett nytt försök finns samma krav och tangentbordsfokus kvar."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Efter ett nytt försök finns samma krav och
-  tangentbordsfokus kvar.
-  [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
-  ”chromium > REQ-22: detail retry preserves selection and keyboard focus (sv,
-  standalone)”.
-- Utveckling · användarflöde. Efter ett nytt försök finns samma krav och
-  tangentbordsfokus kvar.
-  [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
-  ”chromium > REQ-22: detail retry preserves selection and keyboard focus (en,
-  inline)”.
-- Utveckling · användarflöde. Efter ett nytt försök finns samma krav och
-  tangentbordsfokus kvar.
-  [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
-  ”chromium > REQ-22: detail retry preserves selection and keyboard focus (en,
-  standalone)”.
 
 **Steg:**
 
@@ -4181,11 +3096,11 @@ via webbläsarens nätverksverktyg. Lämna listförfrågan tillgänglig.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Sidan visar ett särskilt felmeddelande för
-svaret och döljer kravåtgärderna.
+Utveckling · användarflöde. Sidan visar ett särskilt felmeddelande för svaret
+och döljer kravåtgärderna.
 [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
-”chromium > REQ-23: HTTP 403 shows specific feedback without requirement
-actions”.
+”chromium > REQ-23: denied and missing requirement details show distinct
+feedback”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -4196,39 +3111,19 @@ actions”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/detail-recovery.spec.ts",
-    "title": "chromium > REQ-23: HTTP 403 shows specific feedback without requirement actions",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Sidan visar ett särskilt felmeddelande för svaret och döljer kravåtgärderna."
+    "purpose": "Sidan visar ett särskilt felmeddelande för svaret och döljer kravåtgärderna.",
+    "caseId": "REQ-23"
   },
   "reference": "Ersätt detaljförfrågans svar med HTTP 403 respektive 404 via webbläsarens nätverksverktyg. Lämna listförfrågan tillgänglig.",
   "outcomes": [
     "Endast HTTP 404 beskrivs som ett saknat krav. HTTP 403 beskrivs som nekad åtkomst. Ingen skyddad kravdetalj eller arkiveringsåtgärd visas i dessa tillstånd."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/detail-recovery.spec.ts",
-      "title": "chromium > REQ-23: HTTP 404 shows specific feedback without requirement actions",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Sidan visar ett särskilt felmeddelande för svaret och döljer kravåtgärderna."
-    }
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Sidan visar ett särskilt felmeddelande för svaret
-  och döljer kravåtgärderna.
-  [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
-  ”chromium > REQ-23: HTTP 404 shows specific feedback without requirement
-  actions”.
 
 **Steg:**
 
@@ -4256,7 +3151,7 @@ actions”.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Åtgärderna blir tillgängliga igen utan att
+Utveckling · användarflöde. Åtgärderna blir tillgängliga igen utan att
 användaren behöver välja om kravet.
 [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
 ”chromium > REQ-24: workflow retry restores actions without reselecting the
@@ -4286,40 +3181,10 @@ requirement”.
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/detail-recovery.spec.ts",
-      "title": "chromium > REQ-24: workflow recovery keeps detail and actions within available width (sv, inline)",
       "kind": "technical",
       "coverage": "partial",
-      "purpose": "Efter återhämtningen ryms detaljen och åtgärderna i den valda vyn."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/detail-recovery.spec.ts",
-      "title": "chromium > REQ-24: workflow recovery keeps detail and actions within available width (sv, standalone)",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Efter återhämtningen ryms detaljen och åtgärderna i den valda vyn."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/detail-recovery.spec.ts",
-      "title": "chromium > REQ-24: workflow recovery keeps detail and actions within available width (en, inline)",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Efter återhämtningen ryms detaljen och åtgärderna i den valda vyn."
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/detail-recovery.spec.ts",
-      "title": "chromium > REQ-24: workflow recovery keeps detail and actions within available width (en, standalone)",
-      "kind": "technical",
-      "coverage": "partial",
-      "purpose": "Efter återhämtningen ryms detaljen och åtgärderna i den valda vyn."
+      "purpose": "Efter återhämtningen ryms detaljen och åtgärderna i den valda vyn. Svenska och engelska provas både i listans detalj och på kravets egen sida.",
+      "caseId": "REQ-60"
     }
   ]
 }
@@ -4330,25 +3195,10 @@ requirement”.
 **Ytterligare underlag:**
 
 - Utveckling · teknisk kontroll. Efter återhämtningen ryms detaljen och
-  åtgärderna i den valda vyn.
+  åtgärderna i den valda vyn. Svenska och engelska provas både i listans
+  detalj och på kravets egen sida.
   [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
-  ”chromium > REQ-24: workflow recovery keeps detail and actions within
-  available width (sv, inline)”.
-- Utveckling · teknisk kontroll. Efter återhämtningen ryms detaljen och
-  åtgärderna i den valda vyn.
-  [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
-  ”chromium > REQ-24: workflow recovery keeps detail and actions within
-  available width (sv, standalone)”.
-- Utveckling · teknisk kontroll. Efter återhämtningen ryms detaljen och
-  åtgärderna i den valda vyn.
-  [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
-  ”chromium > REQ-24: workflow recovery keeps detail and actions within
-  available width (en, inline)”.
-- Utveckling · teknisk kontroll. Efter återhämtningen ryms detaljen och
-  åtgärderna i den valda vyn.
-  [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
-  ”chromium > REQ-24: workflow recovery keeps detail and actions within
-  available width (en, standalone)”.
+  ”chromium > REQ-60: workflow recovery stays readable with limited space”.
 
 **Steg:**
 
@@ -4378,8 +3228,8 @@ att nå servern. Efterföljande detaljförfrågan ska få HTTP 500.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · del av användarflödet. Misslyckad uppdatering märker tidigare
-uppgifter som inaktuella. Nekad åtkomst tar bort dem.
+Utveckling · användarflöde. Misslyckad uppdatering märker tidigare uppgifter
+som inaktuella. Nekad åtkomst tar bort dem.
 [detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
 ”chromium > REQ-25: refresh failure marks a snapshot stale and denial removes
 it”.
@@ -4420,3 +3270,1695 @@ it”.
 - Efter HTTP 500 finns kravets tidigare uppgifter kvar
   med en tydlig varning. Efter HTTP 403 ersätts detaljen med ett
   behörighetsmeddelande; tidigare uppgifter och arkiveringsåtgärden tas bort.
+
+<a id="req-26"></a>
+
+### REQ-26: Arkivera och återaktivera ett paket från listan
+
+**Syfte:** Arkivera och återaktivera ett paket från listan.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Förbered ett aktivt testpaket med minst ett krav och ett
+arkiverat paket. Prova båda språken och temana samt smal och bred vy med menyn
+utfälld och infälld.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Status och liståtgärder följer paketet vid
+arkivering och återaktivering. Svenska och engelska provas vid 1440 och 1920
+pixlar, i ljust och mörkt tema och med navigationen öppen och hopfälld.
+[list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
+”chromium > REQ-26: shows package status and preserves list actions through
+archive and reactivation”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirement-packages/list.spec.ts",
+    "caseId": "REQ-26",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Status och liståtgärder följer paketet vid arkivering och återaktivering. Svenska och engelska provas vid 1440 och 1920 pixlar, i ljust och mörkt tema och med navigationen öppen och hopfälld."
+  },
+  "reference": "Förbered ett aktivt testpaket med minst ett krav och ett arkiverat paket. Prova båda språken och temana samt smal och bred vy med menyn utfälld och infälld.",
+  "outcomes": [
+    "Paketets status växlar mellan aktivt och arkiverat. Kravlistan går att öppna och åtgärderna går att nå med tangentbordet även när kolumnerna har mindre plats.",
+    "På engelska visas **Active** och **Archived**. De kopplade kravens versionsstatus är densamma efter återaktiveringen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Kravpaket** i kravförvaltningen. Jämför paketens status och öppna
+   kravlistan för det aktiva paketet. Läs kravet och stäng listan.
+1. Arkivera det aktiva testpaketet och kontrollera statusen. Gå med
+   tangentbordet till **Återaktivera**, aktivera knappen och läs statusen
+   igen.
+1. Öppna kravlistan igen. Jämför de kopplade kravens versionsstatus med
+   statusen du såg före arkiveringen.
+
+**Förväntat resultat:**
+
+- Paketets status växlar mellan aktivt och arkiverat. Kravlistan går att öppna
+  och åtgärderna går att nå med tangentbordet även när kolumnerna har mindre
+  plats.
+- På engelska visas **Active** och **Archived**. De kopplade kravens
+  versionsstatus är densamma efter återaktiveringen.
+
+<a id="req-110"></a>
+
+### REQ-110: Läs lokala uppgifter om paketansvarig när HSA är otillgänglig
+
+**Syfte:** Läs lokala uppgifter om paketansvarig när HSA är otillgänglig.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd testpaketet Mobil användning med en lokalt sparad
+ansvarig. Välj testläget där extern personuppslagning är avstängd.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Lokal information om ansvariga finns kvar när den
+externa sökningen är otillgänglig.
+[list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
+”chromium > HSA lookup capability — desktop (1440×1200) > REQ-110: keeps local
+responsibility data visible when external lookup is unavailable”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirement-packages/list.spec.ts",
+    "caseId": "REQ-110",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Lokal information om ansvariga finns kvar när den externa sökningen är otillgänglig."
+  },
+  "reference": "Använd testpaketet Mobil användning med en lokalt sparad ansvarig. Välj testläget där extern personuppslagning är avstängd.",
+  "outcomes": [
+    "Paketet visar den sparade ansvariga. Dialogen för byte förklarar att extern uppslagning är otillgänglig och kan visa en person som redan finns lokalt.",
+    "**Hämta** är inaktiverad. För en lokalt sparad person visas namn och e-postadress när du lämnar HSA-id-fältet."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Kravpaket** i kravförvaltningen. Leta upp Mobil användning och välj
+   **Redigera**. Läs namnet på den ansvariga.
+1. Välj **Byt kravpaketsansvarig**. Läs meddelandet och kontrollera knappen
+   **Hämta**. Ange HSA-id för en lokalt sparad person och kontrollera namnet.
+   Avbryt bytet.
+
+**Förväntat resultat:**
+
+- Paketet visar den sparade ansvariga. Dialogen för byte förklarar att extern
+  uppslagning är otillgänglig och kan visa en person som redan finns lokalt.
+- **Hämta** är inaktiverad. För en lokalt sparad person visas namn och
+  e-postadress när du lämnar HSA-id-fältet.
+
+<a id="req-106"></a>
+
+### REQ-106: Exportera exakt tusen filtrerade krav
+
+**Syfte:** Exportera exakt tusen filtrerade krav.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd den produktionslika testdatabasen och rapportens
+testurval med exakt 1 000 krav. Anteckna urvalets krav-ID:n.
+
+**Kräver mänsklig observation:** Öppna de två hämtade filerna. Jämför
+CSV-filen med urvalet och granska att PDF-rapporten går att läsa. Det
+automatiska provet räknar CSV-rader och kontrollerar PDF-svaret.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Öppna de två hämtade filerna. Jämför CSV-filen med urvalet och granska att PDF-rapporten går att läsa. Det automatiska provet räknar CSV-rader och kontrollerar PDF-svaret."
+  },
+  "reference": "Använd den produktionslika testdatabasen och rapportens testurval med exakt 1 000 krav. Anteckna urvalets krav-ID:n.",
+  "outcomes": [
+    "CSV-filen innehåller urvalets 1 000 krav. PDF-rapporten går att öppna och innehåller rapportdata."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "prodlike",
+      "spec": "tests/integration/00-report-pdf/authorization-boundaries.spec.ts",
+      "caseId": "REQ-106",
+      "kind": "technical",
+      "coverage": "partial",
+      "purpose": "Testet räknar 1 000 krav i CSV-filen. För PDF kontrollerar det att ett PDF-svar levereras och rapporterar filens storlek."
+    }
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Produktionslik miljö · teknisk kontroll. Testet räknar 1 000 krav i
+  CSV-filen. För PDF kontrollerar det att ett PDF-svar levereras och
+  rapporterar filens storlek.
+  [authorization-boundaries.spec.ts](../../tests/integration/00-report-pdf/authorization-boundaries.spec.ts)
+  ”chromium > REQ-106: actual SQL renders and exports exactly 1,000
+  requirements”.
+
+**Steg:**
+
+1. Exportera urvalet som CSV och hämta PDF-rapporten för samma urval.
+1. Öppna CSV-filen och jämför krav-ID:n med urvalet. Öppna också PDF-filen och
+   kontrollera att den går att läsa.
+
+**Förväntat resultat:**
+
+- CSV-filen innehåller urvalets 1 000 krav. PDF-rapporten går att öppna och
+  innehåller rapportdata.
+
+<a id="req-105"></a>
+
+### REQ-105: Öppna kravunderlagets tabellfilter med tangentbord
+
+**Syfte:** Öppna kravunderlagets tabellfilter med tangentbord.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Öppna ett kravunderlag med tillämpade krav och minst ett
+tillgängligt kolumnfilter.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Tangentbordsöppning flyttar fokus till ett
+filteralternativ i kravunderlagets tabell.
+[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+”chromium > Requirements specification deterministic manual cases > REQ-105:
+keyboard opening focuses a filter option in the specification table”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+    "caseId": "REQ-105",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Tangentbordsöppning flyttar fokus till ett filteralternativ i kravunderlagets tabell."
+  },
+  "reference": "Öppna ett kravunderlag med tillämpade krav och minst ett tillgängligt kolumnfilter.",
+  "outcomes": [
+    "Mellanslag öppnar filtret med fokus i det första alternativet. Skift+Tab flyttar fokus ut ur alternativen. Escape stänger filtret och återför fokus till samma tabells filterknapp."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Gå med Tab till Filtrera efter Kravområde i Krav i underlaget. Tryck
+   mellanslag och kontrollera var fokus hamnar i det öppna filtret.
+1. Tryck Skift+Tab från det första alternativet och kontrollera att fokus
+   lämnar filteralternativen medan filtret förblir öppet.
+1. Tryck Escape och kontrollera var fokus hamnar.
+
+**Förväntat resultat:**
+
+- Mellanslag öppnar filtret med fokus i det första alternativet. Skift+Tab
+  flyttar fokus ut ur alternativen. Escape stänger filtret och återför fokus
+  till samma tabells filterknapp.
+
+<a id="req-42"></a>
+
+### REQ-42: Ändra frågeordningen med mus och tangentbord
+
+**Syfte:** Ändra frågeordningen med mus och tangentbord.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd lokala testdata där DRF-KUF001 och DRF-KUF002
+ligger först under Drift. Anteckna den ursprungliga ordningen och återställ
+den efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Frågans draghandtag flyttar en hopfälld fråga.
+[answer-dnd.spec.ts](../../tests/integration/requirement-selection/answer-dnd.spec.ts)
+”chromium > Requirement selection answer drag and drop > REQ-42: reorders
+collapsed requirement-selection questions by dragging the question handle”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirement-selection/answer-dnd.spec.ts",
+    "caseId": "REQ-42",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Frågans draghandtag flyttar en hopfälld fråga."
+  },
+  "reference": "Använd lokala testdata där DRF-KUF001 och DRF-KUF002 ligger först under Drift. Anteckna den ursprungliga ordningen och återställ den efter provet.",
+  "outcomes": [
+    "Raderna byter ordning först när du släpper. Den dragna ordningen finns kvar efter omladdning och Pil upp flyttar tillbaka frågan till första platsen även efter nästa omladdning."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna Kravurvalsfrågor i förvaltningen av kravbiblioteket. Låt frågorna för
+   Drift vara infällda.
+1. Fatta handtaget **Ändra frågeordning** för första frågan. Dra den över den
+   andra och kontrollera ordningen innan du släpper.
+1. Släpp och ladda om sidan. Fokusera handtaget för frågan som nu ligger tvåa
+   och tryck Pil upp. Ladda om igen.
+
+**Förväntat resultat:**
+
+- Raderna byter ordning först när du släpper. Den dragna ordningen finns kvar
+  efter omladdning och Pil upp flyttar tillbaka frågan till första platsen
+  även efter nästa omladdning.
+
+<a id="req-43"></a>
+
+### REQ-43: Ändra svarsordningen i en utvecklad fråga
+
+**Syfte:** Ändra svarsordningen i en utvecklad fråga.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd lokala testdata. Anteckna den ursprungliga
+svarsordningen och återställ den via samma handtag.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Svarets draghandtag flyttar svaret i en utfälld
+fråga.
+[answer-dnd.spec.ts](../../tests/integration/requirement-selection/answer-dnd.spec.ts)
+”chromium > Requirement selection answer drag and drop > REQ-43: reorders
+expanded requirement-selection answers by dragging the answer handle”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirement-selection/answer-dnd.spec.ts",
+    "caseId": "REQ-43",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Svarets draghandtag flyttar svaret i en utfälld fråga."
+  },
+  "reference": "Använd lokala testdata. Anteckna den ursprungliga svarsordningen och återställ den via samma handtag.",
+  "outcomes": [
+    "Molndrift visas före Egen drift/on-premises och den nya ordningen finns kvar när du öppnar frågan igen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna Kravurvalsfrågor och fäll ut DRF-KUF001.
+1. Dra **Egen drift/on-premises** till platsen efter **Molndrift** med
+   handtaget **Ändra svarsordning**.
+1. Kontrollera ordningen i listan och ladda om sidan för att kontrollera
+   sparningen.
+
+**Förväntat resultat:**
+
+- Molndrift visas före Egen drift/on-premises och den nya ordningen finns kvar
+  när du öppnar frågan igen.
+
+<a id="req-45"></a>
+
+### REQ-45: Uppdatera status när en kravurvalsfråga ändrar läge
+
+**Syfte:** Uppdatera status när en kravurvalsfråga ändrar läge.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd en egen aktiv testfråga utan svar. Den återställs
+till Aktiv av sista åtgärden.
+
+**Kräver mänsklig observation:** Använd en skärmläsare under
+statusändringarna. Lyssna efter Inaktiv, Aktiv och Arkiverad efter respektive
+åtgärd.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "screen-reader",
+    "observation": "Använd en skärmläsare under statusändringarna. Lyssna efter Inaktiv, Aktiv och Arkiverad efter respektive åtgärd."
+  },
+  "reference": "Använd en egen aktiv testfråga utan svar. Den återställs till Aktiv av sista åtgärden.",
+  "outcomes": [
+    "Statusen visar i tur och ordning Inaktiv, Aktiv, Arkiverad och Aktiv på samma frågekort."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
+      "caseId": "REQ-45",
+      "kind": "overlap",
+      "coverage": "partial",
+      "purpose": "Frågeraden uppdaterar den tillgängliga statustexten när testaren väljer Inaktivera, Aktivera, Arkivera och Återaktivera."
+    }
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Utveckling · användarflöde. Frågeraden uppdaterar den tillgängliga
+  statustexten när testaren väljer Inaktivera, Aktivera, Arkivera och
+  Återaktivera.
+  [questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
+  ”chromium > REQ-45: keeps the question status live region mounted through
+  lifecycle changes”.
+
+**Steg:**
+
+1. Öppna Kravurvalsfrågor och fäll ut en aktiv testfråga.
+1. Välj **Inaktivera** och sedan **Aktivera**. Läs statusen efter varje
+   åtgärd.
+1. Välj **Arkivera**, bekräfta åtgärden och välj därefter **Återaktivera**.
+   Läs statusen efter varje åtgärd utan att ladda om sidan.
+
+**Förväntat resultat:**
+
+- Statusen visar i tur och ordning Inaktiv, Aktiv, Arkiverad och Aktiv på
+  samma frågekort.
+
+<a id="req-46"></a>
+
+### REQ-46: Läs och fäll ut kompakta sammanfattningar med tangentbord
+
+**Syfte:** Läs och fäll ut kompakta sammanfattningar med tangentbord.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Drift behöver innehålla flera frågor så att du kan se att
+intilliggande rader hålls åtskilda.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Sammanfattningens texter och kolumner ryms i den
+valda skrivbordsvyn. Båda navigationslägena och båda temana provas vid 1440
+och 1920 pixlars bredd.
+[questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
+”chromium > Compact requirement selection question summaries > REQ-46: compact
+question summaries remain readable and keyboard operable”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
+    "caseId": "REQ-46",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Sammanfattningens texter och kolumner ryms i den valda skrivbordsvyn. Båda navigationslägena och båda temana provas vid 1440 och 1920 pixlars bredd."
+  },
+  "reference": "Drift behöver innehålla flera frågor så att du kan se att intilliggande rader hålls åtskilda.",
+  "outcomes": [
+    "Text, status och knappar går att läsa och använda i varje vy. Samma knapp öppnar och stänger detaljerna med Enter."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna Kravurvalsfrågor i ett brett datorfönster. Leta upp DRF-KUF001 och
+   läs frågetext, status och övriga uppgifter.
+1. Gå med Tab till knappen som visar frågans detaljer. Tryck Enter för att
+   fälla ut och Enter igen för att fälla ihop.
+1. Upprepa i ett mindre datorfönster och växla mellan ljust och mörkt tema
+   samt infälld och utfälld navigation.
+
+**Förväntat resultat:**
+
+- Text, status och knappar går att läsa och använda i varje vy. Samma knapp
+  öppnar och stänger detaljerna med Enter.
+
+<a id="req-54"></a>
+
+### REQ-54: Läs en lång fråga på smal skärm och medan du drar den
+
+**Syfte:** Läs en lång fråga på smal skärm och medan du drar den.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Skapa en egen kravurvalsfråga med lång text och en
+följdfråga eller använd motsvarande lokala testdata. Radera egna tillfälliga
+poster efteråt.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Lång frågetext radbryts i smal vy och i
+förhandsvisningen vid dragning. Lång frågetext provas i ljust och mörkt tema.
+[questions-detail.spec.ts](../../tests/integration/requirement-selection/questions-detail.spec.ts)
+”chromium > Compact requirement selection question summaries > REQ-54: long
+question text and its drag preview remain readable”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirement-selection/questions-detail.spec.ts",
+    "caseId": "REQ-54",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Lång frågetext radbryts i smal vy och i förhandsvisningen vid dragning. Lång frågetext provas i ljust och mörkt tema."
+  },
+  "reference": "Skapa en egen kravurvalsfråga med lång text och en följdfråga eller använd motsvarande lokala testdata. Radera egna tillfälliga poster efteråt.",
+  "outcomes": [
+    "Texten går att läsa utan att kapas, både på frågekortet och när det dras. Hierarkin går att öppna utan att fälla ut frågans detaljer."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna Kravurvalsfrågor och leta upp en fråga med lång text och minst en
+   följdfråga.
+1. Läs hela frågan i ett brett, ett mellanstort och ett smalt fönster. Öppna
+   **Visa kravurvalsfrågehierarki** med Enter och stäng dialogen med Escape.
+   Kontrollera att frågans detaljer är fortsatt infällda.
+1. I det breda fönstret fattar du **Ändra frågeordning** och drar frågan en
+   kort sträcka. Läs texten i förhandsvisningen och släpp utan att byta plats.
+1. Upprepa i ljust och mörkt tema.
+
+**Förväntat resultat:**
+
+- Texten går att läsa utan att kapas, både på frågekortet och när det dras.
+  Hierarkin går att öppna utan att fälla ut frågans detaljer.
+
+<a id="req-60"></a>
+
+### REQ-60: Läs kravdetaljen när åtgärderna inte kan laddas
+
+**Syfte:** Läs kravdetaljen när åtgärderna inte kan laddas.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Låt lokal testproxy svara 500 för GET
+/api/requirement-statuses. Ta bort regeln efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Efter återhämtningen ryms detaljen och åtgärderna
+i den valda vyn. Svenska och engelska provas både i listans detalj och på
+kravets egen sida.
+[detail-recovery.spec.ts](../../tests/integration/requirements/detail-recovery.spec.ts)
+”chromium > REQ-60: workflow recovery stays readable with limited space”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/detail-recovery.spec.ts",
+    "caseId": "REQ-60",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Efter återhämtningen ryms detaljen och åtgärderna i den valda vyn. Svenska och engelska provas både i listans detalj och på kravets egen sida."
+  },
+  "reference": "Låt lokal testproxy svara 500 för GET /api/requirement-statuses. Ta bort regeln efter provet.",
+  "outcomes": [
+    "Kravtext, felmeddelande och inaktiverad arkiveringsknapp går att läsa utan sidledsrullning inne i respektive yta. Meddelandet följer sidans språk."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna INT0002 som en utfälld rad medan arbetsflödets statuskatalog ger fel.
+   Läs kravtexten och felmeddelandet.
+1. Gör fönstret gradvis smalare på datorn. Kontrollera att meddelandet står
+   kvar och att **Arkivera** inte går att välja.
+1. Upprepa på kravets egen sida även i mobilbredd. Upprepa båda vyerna på
+   engelska.
+
+**Förväntat resultat:**
+
+- Kravtext, felmeddelande och inaktiverad arkiveringsknapp går att läsa utan
+  sidledsrullning inne i respektive yta. Meddelandet följer sidans språk.
+
+<a id="req-64"></a>
+
+### REQ-64: Öppna importens stöd i brett och smalt fönster
+
+**Syfte:** Öppna importens stöd i brett och smalt fönster.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Importformuläret och stödet går att läsa vid byte
+av tema och bredd.
+[import.spec.ts](../../tests/integration/requirements/import.spec.ts)
+”chromium > Requirements import > REQ-64: keeps the import form and support
+readable across themes and viewport sizes”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/import.spec.ts",
+    "caseId": "REQ-64",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Importformuläret och stödet går att läsa vid byte av tema och bredd."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Stödet ligger bredvid formuläret på datorn och under på den smala skärmen. Innehållet går att läsa och schemaknappen går att nå utan sidledsrullning i dialogen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Importera krav** i kravbiblioteket i ett brett fönster. Leta upp
+   formuläret och **Låt en extern AI ta fram krav**.
+1. Fäll ut **Egen prompt eller validering** och gå till **Ladda ner schema**.
+   Stäng dialogen.
+1. Upprepa i ett smalt mobilfönster och i ljust och mörkt tema.
+
+**Förväntat resultat:**
+
+- Stödet ligger bredvid formuläret på datorn och under på den smala skärmen.
+  Innehållet går att läsa och schemaknappen går att nå utan sidledsrullning i
+  dialogen.
+
+<a id="req-65"></a>
+
+### REQ-65: Öppna en kravdetalj efter att ha fokuserat raden
+
+**Syfte:** Öppna en kravdetalj efter att ha fokuserat raden.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd det lokala kravet INT0001. Om läsningen hinner
+slutföras, pausa det första detaljanropet i en lokal testproxy och släpp sedan
+fram det.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Kravdetaljen öppnas efter tangentbordsfokus och
+ett klick. Testet räknar också att öppningen återanvänder ett enda anrop.
+[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+”chromium > Requirements library > REQ-65: keyboard focus prefetches and
+reuses one detail request”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/library.spec.ts",
+    "caseId": "REQ-65",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Kravdetaljen öppnas efter tangentbordsfokus och ett klick. Testet räknar också att öppningen återanvänder ett enda anrop."
+  },
+  "reference": "Använd det lokala kravet INT0001. Om läsningen hinner slutföras, pausa det första detaljanropet i en lokal testproxy och släpp sedan fram det.",
+  "outcomes": [
+    "Detaljen öppnas och visar Kravtext för INT0001."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket och filtrera **Krav-ID** till INT0001.
+1. Flytta fokus till radens öppningsknapp med Tab. Öppna raden medan detaljen
+   läses in.
+
+**Förväntat resultat:**
+
+- Detaljen öppnas och visar Kravtext för INT0001.
+
+<a id="req-66"></a>
+
+### REQ-66: Öppna en kravdetalj med ett direkt klick
+
+**Syfte:** Öppna en kravdetalj med ett direkt klick.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Ett direkt klick öppnar kravdetaljen. Testet
+räknar att öppningen inte skapar något extra anrop.
+[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+”chromium > Requirements library > REQ-66: immediate click opens detail
+without a delayed duplicate request”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/library.spec.ts",
+    "caseId": "REQ-66",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Ett direkt klick öppnar kravdetaljen. Testet räknar att öppningen inte skapar något extra anrop."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Den valda detaljen öppnas och visar Kravtext för INT0001 utan en ny öppning eller ett hopp till en annan rad."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket och filtrera **Krav-ID** till INT0001.
+1. Flytta musen från en annan del av sidan till kravraden och klicka direkt på
+   kravet.
+
+**Förväntat resultat:**
+
+- Den valda detaljen öppnas och visar Kravtext för INT0001 utan en ny öppning
+  eller ett hopp till en annan rad.
+
+<a id="req-67"></a>
+
+### REQ-67: Få en tydlig omläsning när listans nästa sida blir ogiltig
+
+**Syfte:** Få en tydlig omläsning när listans nästa sida blir ogiltig.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd kontrollerade listsvar som först erbjuder en nästa
+sida och sedan ger 400 med koden invalid_cursor på anropet med cursor. Efter
+felet ska en vanlig första sida åter kunna hämtas.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. När nästa sida inte kan hämtas med den gamla
+sidmarkören uppdateras listan och ändringen annonseras.
+[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+”chromium > Requirements library > REQ-67: an invalid continuation cursor
+refreshes and announces the list”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/library.spec.ts",
+    "caseId": "REQ-67",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "När nästa sida inte kan hämtas med den gamla sidmarkören uppdateras listan och ändringen annonseras."
+  },
+  "reference": "Använd kontrollerade listsvar som först erbjuder en nästa sida och sedan ger 400 med koden invalid_cursor på anropet med cursor. Efter felet ska en vanlig första sida åter kunna hämtas.",
+  "outcomes": [
+    "Kravlistan börjar om från sin första sida och meddelar ”Kravlistan ändrades och lästes in på nytt från början.”."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket och välj **Sortera efter Krav-ID** medan den
+   kontrollerade listan med en nästa sida används.
+1. Rulla till botten och vänta tills listan försöker hämta nästa sida. Läs
+   statusmeddelandet och granska listan som visas därefter.
+
+**Förväntat resultat:**
+
+- Kravlistan börjar om från sin första sida och meddelar ”Kravlistan ändrades
+  och lästes in på nytt från början.”.
+
+<a id="req-68"></a>
+
+### REQ-68: Behåll det nyare radvalet när en länk och ett språkbyte överlappar
+
+**Syfte:** Behåll det nyare radvalet när en länk och ett språkbyte överlappar.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd en lokal testproxy som kan pausa GET för INT0002
+och släppa fram den igen. Kraven INT0001 och INT0002 ska båda kunna läsas.
+
+**Separat förberedelse:**
+
+Öppna den svenska kravlistan och pausa svaret för INT0002 med testproxyn.
+När du i första steget ska välja INT0002 i samma flik, använd den här adressen
+i webbläsarens konsol. Släpp fram svaret i sista steget.
+
+```js
+history.pushState(null, '', '?selected=&selected=INT0002&tag=library#notes')
+```
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Kravet som valts på raden förblir öppet när en
+väntande djuplänk besvaras efter språkbytet.
+[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+”chromium > Requirements library > REQ-68: a pending deep link yields to the
+row selected before switching language”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/library.spec.ts",
+    "caseId": "REQ-68",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Kravet som valts på raden förblir öppet när en väntande djuplänk besvaras efter språkbytet."
+  },
+  "reference": "Använd en lokal testproxy som kan pausa GET för INT0002 och släppa fram den igen. Kraven INT0001 och INT0002 ska båda kunna läsas.",
+  "outcomes": [
+    "INT0001 visas även efter att det försenade svaret för INT0002 kommit fram. Adressen är engelsk och innehåller inte det överspelade valet av INT0002."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna den svenska kravlistan. Öppna en länk som väljer INT0002 i den redan
+   öppna listan medan svaret för det kravet pausas.
+1. Öppna i stället INT0001 från listan och välj **Byt språk** innan det
+   pausade svaret släpps.
+1. Släpp fram svaret och kontrollera vilken rad som är utfälld i den engelska
+   listan.
+
+**Förväntat resultat:**
+
+- INT0001 visas även efter att det försenade svaret för INT0002 kommit fram.
+  Adressen är engelsk och innehåller inte det överspelade valet av INT0002.
+
+<a id="req-69"></a>
+
+### REQ-69: Öppna och återvänd till kolumnfilter med tangentbord
+
+**Syfte:** Öppna och återvänd till kolumnfilter med tangentbord.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Tangentbordsöppning flyttar fokus till ett
+filteralternativ i kravbiblioteket.
+[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+”chromium > Requirements library > REQ-69: keyboard opening focuses a filter
+option in the library”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/library.spec.ts",
+    "caseId": "REQ-69",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Tangentbordsöppning flyttar fokus till ett filteralternativ i kravbiblioteket."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Fokus går till första alternativet vid första öppningen och till första markerade alternativet när filtret öppnas igen. Escape stänger och lämnar tillbaka fokus till filterknappen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket och visa kolumnen Kvalitetsegenskap via **Kolumner**.
+1. Gå till **Filtrera efter Kravområde** och öppna med Enter. Tryck Tab,
+   markera det andra alternativet med mellanslag, stäng med Escape och öppna
+   igen.
+1. Markera även det första valet. Öppna filtret på nytt och prova att gå ut ur
+   alternativlistan med Tab och Skift+Tab.
+1. Upprepa med **Filtrera efter Kvalitetsegenskap** och öppna med mellanslag.
+
+**Förväntat resultat:**
+
+- Fokus går till första alternativet vid första öppningen och till första
+  markerade alternativet när filtret öppnas igen. Escape stänger och lämnar
+  tillbaka fokus till filterknappen.
+
+<a id="req-70"></a>
+
+### REQ-70: Behåll tangentbordsnavigeringen i dialogen med kolumnfilter
+
+**Syfte:** Behåll tangentbordsnavigeringen i dialogen med kolumnfilter.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Kör scenariot med den lokala testytan för kolumnfilter i
+dialog. Den kan öppnas från artefakten filter-dialog.html efter körning av
+detta integrationstest tillsammans med filter-dialog.js i samma katalog.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Tangentbordsfokus stannar i den öppna
+filterdialogen.
+[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+”chromium > Requirements library > REQ-70: a selection filter keeps keyboard
+navigation inside its dialog”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/library.spec.ts",
+    "caseId": "REQ-70",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Tangentbordsfokus stannar i den öppna filterdialogen."
+  },
+  "reference": "Kör scenariot med den lokala testytan för kolumnfilter i dialog. Den kan öppnas från artefakten filter-dialog.html efter körning av detta integrationstest tillsammans med filter-dialog.js i samma katalog.",
+  "outcomes": [
+    "Tangentbordet kan röra sig mellan panelen och dialogens kontroller. Första Escape stänger filtret, nästa stänger dialogen. När listan är tom får Rensa fokus om det finns ett kvarvarande val."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna testsidan och välj **Öppna dialog**. Gå till **Filtrera efter
+   Kvalitetsegenskap** och öppna med Enter.
+1. Använd Skift+Tab och Tab för att växla mellan filterknappen, **Svarstid**
+   och **Stäng**. Markera alternativet och tryck Escape två gånger.
+1. Öppna dialogen på nytt. Välj **Dölj alternativ**, öppna filtret och
+   aktivera **Rensa**. Prova därefter att öppna filtret utan alternativ eller
+   ett kvarvarande val.
+1. Upprepa med **Gruppera alternativ** både markerad och avmarkerad.
+
+**Förväntat resultat:**
+
+- Tangentbordet kan röra sig mellan panelen och dialogens kontroller. Första
+  Escape stänger filtret, nästa stänger dialogen. När listan är tom får Rensa
+  fokus om det finns ett kvarvarande val.
+
+<a id="req-71"></a>
+
+### REQ-71: Rensa textfilter och använd väljaren för kravpaket i korta fönster
+
+**Syfte:** Rensa textfilter och använd väljaren för kravpaket i korta fönster.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd en miljö med minst sju valbara kravpaket.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Enter på Rensa tömmer filtret och lämnar fokus i
+sökfältet. Testet mäter också knappens träffyta.
+[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+”chromium > Requirements library > REQ-71: column-search clear control keeps a
+24 CSS-pixel target at responsive widths”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/library.spec.ts",
+    "caseId": "REQ-71",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Enter på Rensa tömmer filtret och lämnar fokus i sökfältet. Testet mäter också knappens träffyta."
+  },
+  "reference": "Använd en miljö med minst sju valbara kravpaket.",
+  "outcomes": [
+    "Rensa tömmer textfältet och flyttar tillbaka fokus dit. Väljaren för kravpaket ryms i fönstret, de många valen går att nå och hjälptexten stängs när dess val tas bort."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket, välj **Filtrera efter Krav-ID** och skriv INT0001.
+   Gå till **Rensa** med tangentbordet och tryck Enter.
+1. Öppna **Filtrera kravpaket**, välj några paket och stäng med Escape.
+   Upprepa i ett smalt och ett kort, smalt fönster.
+1. I det korta fönstret väljer du tillräckligt många paket för att de ska
+   visas på flera rader. Visa hjälpen för det sista paketet och ta bort
+   paketet.
+
+**Förväntat resultat:**
+
+- Rensa tömmer textfältet och flyttar tillbaka fokus dit. Väljaren för
+  kravpaket ryms i fönstret, de många valen går att nå och hjälptexten stängs
+  när dess val tas bort.
+
+<a id="req-72"></a>
+
+### REQ-72: Visa rätt läge för kravpaketsfiltret och stäng det när du lämnar det
+
+**Syfte:** Visa rätt läge för kravpaketsfiltret och stäng det när du lämnar
+det.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Förbered en lokal proxy som kan vänta med GET
+/api/requirement-packages och svara med en tom katalog, ett 500-fel eller två
+testpaket. Återställ regeln efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Paketväljaren visar tomt och fullständigt urval på
+valt språk och stängs när fokus lämnar den.
+[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+”chromium > Requirements library > REQ-72: empty, all-selected, localized, and
+focus-exit package states remain understandable”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/library.spec.ts",
+    "caseId": "REQ-72",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Paketväljaren visar tomt och fullständigt urval på valt språk och stängs när fokus lämnar den."
+  },
+  "reference": "Förbered en lokal proxy som kan vänta med GET /api/requirement-packages och svara med en tom katalog, ett 500-fel eller två testpaket. Återställ regeln efter provet.",
+  "outcomes": [
+    "Inläsning, tom katalog och fel har egna besked. När allt är valt står ”Alla kravpaket är valda.”. Väljaren stänger när fokus lämnar den och får engelska namn vid språkbytet."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket med fördröjd kravpaketskatalog. Läs statusen innan
+   svaret kommer fram.
+1. Släpp fram den tomma katalogen och prova filterknappen. Upprepa med ett
+   felsvar.
+1. Ladda om med två valbara paket och öppna **Filtrera kravpaket**. Välj båda.
+   Rensa valen och flytta fokus från ett paketalternativ till filtret för
+   **Krav-ID**.
+1. Byt språk och öppna **Filter requirements packages**.
+
+**Förväntat resultat:**
+
+- Inläsning, tom katalog och fel har egna besked. När allt är valt står ”Alla
+  kravpaket är valda.”. Väljaren stänger när fokus lämnar den och får engelska
+  namn vid språkbytet.
+
+<a id="req-73"></a>
+
+### REQ-73: Jämför radordningen över en sidgräns vid sortering
+
+**Syfte:** Jämför radordningen över en sidgräns vid sortering.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Det automatiska delprovet läser GET /api/requirements
+direkt med limit=4 och jämför med limit=1 följt av limit=3 och den returnerade
+markören. Använd samma sorteringsfält och riktning i de två läsningarna.
+
+**Kräver mänsklig observation:** Jämför radordningen i den sorterade
+kravlistan när du fortsätter över en sidgräns. API-provet kontrollerar hur
+tjänsten delar upp samma sortering.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "manual-check",
+    "observation": "Jämför radordningen i den sorterade kravlistan när du fortsätter över en sidgräns. API-provet kontrollerar hur tjänsten delar upp samma sortering."
+  },
+  "reference": "Det automatiska delprovet läser GET /api/requirements direkt med limit=4 och jämför med limit=1 följt av limit=3 och den returnerade markören. Använd samma sorteringsfält och riktning i de två läsningarna.",
+  "outcomes": [
+    "En sidgräns ändrar inte radordningen. Samma fyra krav visas i samma ordning när de läses på en sida eller som först en och sedan tre rader."
+  ],
+  "evidence": [
+    {
+      "runner": "playwright",
+      "suite": "integration",
+      "environment": "dev",
+      "spec": "tests/integration/requirements/library.spec.ts",
+      "caseId": "REQ-73",
+      "kind": "api",
+      "coverage": "partial",
+      "purpose": "Raderna på var sida om en sidgräns följer samma ordning som i en större sida."
+    }
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Ytterligare underlag:**
+
+- Utveckling · API-kontroll. Raderna på var sida om en sidgräns följer samma
+  ordning som i en större sida.
+  [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+  ”chromium > Requirements library > REQ-73: cursor boundaries match an
+  equivalent larger page for every sort”.
+
+**Steg:**
+
+1. Öppna kravbiblioteket och sortera en kolumn stigande. Jämför de första
+   radernas ordning med samma sortering vid hämtning över en sidgräns.
+1. Upprepa i fallande ordning och för de övriga sorterbara kolumnerna.
+
+**Förväntat resultat:**
+
+- En sidgräns ändrar inte radordningen. Samma fyra krav visas i samma ordning
+  när de läses på en sida eller som först en och sedan tre rader.
+
+<a id="req-74"></a>
+
+### REQ-74: Kopiera en delningslänk när webbläsaren först nekar urklipp
+
+**Syfte:** Kopiera en delningslänk när webbläsaren först nekar urklipp.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd INT0001 med två versioner och en webbläsare där du
+kan ändra webbplatsens urklippsbehörighet. Återställ behörigheten efteråt.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Vid nekad åtkomst till urklipp går länken att
+kopiera manuellt eller via ett nytt försök.
+[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
+”chromium > Requirements library > REQ-74: denied clipboard access allows
+manual copy and retry”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/library.spec.ts",
+    "caseId": "REQ-74",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Vid nekad åtkomst till urklipp går länken att kopiera manuellt eller via ett nytt försök."
+  },
+  "reference": "Använd INT0001 med två versioner och en webbläsare där du kan ändra webbplatsens urklippsbehörighet. Återställ behörigheten efteråt.",
+  "outcomes": [
+    "Listlänken kan kopieras manuellt även vid nekat urklipp. Ett lyckat försök visar Kopierad och återför fokus. När versionen ändras visas den nya versionens adress."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna INT0001 i kravlistan. Blockera åtkomst till urklipp och välj
+   **Dela**, sedan **Kopiera länk (listvy)**.
+1. Gå med Tab till **Delningslänk**, markera och kopiera adressen med
+   webbläsarens kommando. Klistra in den i en textredigerare. Gå till **Försök
+   igen** och prova medan åtkomsten ännu är blockerad.
+1. Tillåt urklipp och välj **Försök igen**. Kontrollera meddelandet och
+   klistra in adressen igen.
+1. Upprepa på kravets egen sida med **Kopiera länk (detaljsida)**, i ett smalt
+   fönster med mörkt tema. Blockera åtkomst igen, visa länken och byt till v2.
+   Öppna delningen för v2.
+
+**Förväntat resultat:**
+
+- Listlänken kan kopieras manuellt även vid nekat urklipp. Ett lyckat försök
+  visar Kopierad och återför fokus. När versionen ändras visas den nya
+  versionens adress.
+
+<a id="req-76"></a>
+
+### REQ-76: Läs kolumnrubriker och hela kravtexter i breda fönster
+
+**Syfte:** Läs kolumnrubriker och hela kravtexter i breda fönster.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Sorteringskontrollen ryms i rubriken vid vald
+bredd. Kolumnrubrikerna och deras innehåll ryms efter val och radbrytning.
+Båda navigationslägena och båda temana provas vid 1440 och 1920 pixlars bredd.
+[table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
+”chromium > REQ-76: compact headers and full requirement text remain usable”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/table-column-picker.spec.ts",
+    "caseId": "REQ-76",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Sorteringskontrollen ryms i rubriken vid vald bredd. Kolumnrubrikerna och deras innehåll ryms efter val och radbrytning. Båda navigationslägena och båda temana provas vid 1440 och 1920 pixlars bredd."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Rubriker och tillhörande knappar går att läsa och använda. Radbrytningen gör hela kravtexten läsbar och statusfiltret går att öppna utan att lämna fönstret.",
+    "Samma namn används för statuskolumnen vid val, sortering och filtrering. Radbrytningen ändrar hur texten visas och hela innehållet finns kvar."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket med standardkolumner. Läs rubrikerna och prova
+   sorterings- och filterknapparna i rubrikerna.
+1. Visa den fullständiga kravtexten via radbrytningskontrollen. Öppna
+   statusfiltret och stäng med Escape.
+1. Upprepa på en vanlig och en bred datorskärm med båda navigationslägena i
+   ljust och mörkt tema.
+1. Kontrollera ordet **Status** i kolumnväljaren och vid sortering och
+   filtrering. Växla radbrytningen med mus och tangentbord.
+
+**Förväntat resultat:**
+
+- Rubriker och tillhörande knappar går att läsa och använda. Radbrytningen gör
+  hela kravtexten läsbar och statusfiltret går att öppna utan att lämna
+  fönstret.
+- Samma namn används för statuskolumnen vid val, sortering och filtrering.
+  Radbrytningen ändrar hur texten visas och hela innehållet finns kvar.
+
+<a id="req-84"></a>
+
+### REQ-84: Använd markera alla före och efter att filtret Publicerad rensas
+
+**Syfte:** Använd markera alla före och efter att filtret Publicerad rensas.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Mätningen kontrollerar markeringens eller
+kolumnrubrikernas placering och bredd. Markeringen provas vid 320, 768, 1440
+och 1920 pixlars bredd.
+[table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
+”chromium > REQ-84: select-all remains aligned after clearing the publication
+filter”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/table-column-picker.spec.ts",
+    "caseId": "REQ-84",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Mätningen kontrollerar markeringens eller kolumnrubrikernas placering och bredd. Markeringen provas vid 320, 768, 1440 och 1920 pixlars bredd."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "Markera alla går att nå i både brett och smalt fönster, på samma plats i rubrikraden när statusfiltret tagits bort."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket i ett brett fönster. Leta upp **Markera alla** bland
+   kolumnrubrikerna.
+1. Välj **Ta bort Publicerad**. Vänta tills listan har uppdaterats och
+   kontrollera att **Markera alla** är kvar bland rubrikerna.
+1. Upprepa i smalt datorfönster och mobilvy.
+
+**Förväntat resultat:**
+
+- Markera alla går att nå i både brett och smalt fönster, på samma plats i
+  rubrikraden när statusfiltret tagits bort.
+
+<a id="req-88"></a>
+
+### REQ-88: Visa valfria kolumner och bevara deras bredd
+
+**Syfte:** Visa valfria kolumner och bevara deras bredd.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Följ områdets förberedelse och använd tillfälliga
+testdata för ändringar.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Mätningen kontrollerar markeringens eller
+kolumnrubrikernas placering och bredd.
+[table-column-picker.spec.ts](../../tests/integration/requirements/table-column-picker.spec.ts)
+”chromium > REQ-88: optional headers share the row centre and retain their
+selected widths”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/table-column-picker.spec.ts",
+    "caseId": "REQ-88",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Mätningen kontrollerar markeringens eller kolumnrubrikernas placering och bredd."
+  },
+  "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
+  "outcomes": [
+    "De tillagda rubrikerna visas tillsammans med Status, ligger i linje med övriga rubriker och behåller sina tilldelade bredder."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Kolumner** i kravbiblioteket. Visa Kvalitetsegenskap, Verifierbar,
+   Version och Normreferenser.
+1. Läs rubrikerna och kontrollera var de ligger i förhållande till
+   tabellraderna när alla valen visas.
+
+**Förväntat resultat:**
+
+- De tillagda rubrikerna visas tillsammans med Status, ligger i linje med
+  övriga rubriker och behåller sina tilldelade bredder.
+
+<a id="req-91"></a>
+
+### REQ-91: Läs långa kravtexter och öppna information om kravområdet
+
+**Syfte:** Läs långa kravtexter och öppna information om kravområdet.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd ett krav med lång text i samtliga tre fält och ett
+kravområde med ägare. För fellägena används kontrollerade svar för läsningen
+av det valda kravområdet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Huvudtext och områdesinformation kan läsas i
+utfälld detalj och på detaljsidan.
+[table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
+”chromium > REQ-91: reads full-width primary texts and area information in
+inline and full-page detail”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/table-resize.spec.ts",
+    "caseId": "REQ-91",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Huvudtext och områdesinformation kan läsas i utfälld detalj och på detaljsidan."
+  },
+  "reference": "Använd ett krav med lång text i samtliga tre fält och ett kravområde med ägare. För fellägena används kontrollerade svar för läsningen av det valda kravområdet.",
+  "outcomes": [
+    "De tre texterna går att läsa i både listdetaljen och på detaljsidan. Escape återför fokus till informationsknappen. Hämtningsfel och saknad beskrivning har olika meddelanden.",
+    "Verifieringsmetoden visas en gång. Om hämtningen misslyckas går det att försöka igen genom att stänga och öppna informationspanelen."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna en utfälld detalj i kravbiblioteket. Läs hela kravtexten,
+   acceptanskriteriet och verifieringsmetoden.
+1. Gå till knappen **Information om** kravområdet med Tab. Tryck Enter, läs
+   vem som är kravområdesägare och stäng med Escape. Öppna igen med musen och
+   stäng genom att klicka utanför.
+1. Öppna informationspanelen dels när området inte kan hämtas, dels när det
+   saknar beskrivning. Öppna därefter kravets egen sida och läs de tre
+   textfälten där.
+
+**Förväntat resultat:**
+
+- De tre texterna går att läsa i både listdetaljen och på detaljsidan. Escape
+  återför fokus till informationsknappen. Hämtningsfel och saknad beskrivning
+  har olika meddelanden.
+- Verifieringsmetoden visas en gång. Om hämtningen misslyckas går det att försöka
+  igen genom att stänga och öppna informationspanelen.
+
+<a id="req-92"></a>
+
+### REQ-92: Behåll kolumnbredder när listan laddas om och fönstret ändras
+
+**Syfte:** Behåll kolumnbredder när listan laddas om och fönstret ändras.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Börja med standardkolumnerna och återställ kolumnval och
+bredder efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Egna kolumnbredder och kolumnval bevaras. Den
+utfällda detaljen ryms även med manuellt ändrade kolumnbredder.
+[table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
+”chromium > REQ-92: manual column widths and selection survive reload,
+navigation and viewport changes”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/table-resize.spec.ts",
+    "caseId": "REQ-92",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Egna kolumnbredder och kolumnval bevaras. Den utfällda detaljen ryms även med manuellt ändrade kolumnbredder."
+  },
+  "reference": "Börja med standardkolumnerna och återställ kolumnval och bredder efter provet.",
+  "outcomes": [
+    "Den dolda kolumnen är fortsatt dold efter omladdning. När den visas igen behålls både valet och den manuella bredden vid navigations- och fönsterändringar."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Visa **Version** med kolumnväljaren. Gör **Kravtext** bredare först med Pil
+   höger på kolumnhandtaget och sedan genom att dra med musen.
+1. Dölj Version och ladda om. Visa Version igen.
+1. Fäll ut navigationen och gör fönstret gradvis smalare. Kontrollera
+   kravtextens bredd, versionsrubriken och hur tabellen rullas i sidled.
+
+**Förväntat resultat:**
+
+- Den dolda kolumnen är fortsatt dold efter omladdning. När den visas igen
+  behålls både valet och den manuella bredden vid navigations- och
+  fönsterändringar.
+
+<a id="req-93"></a>
+
+### REQ-93: Ändra bredden på Kravområde utan att ändra Kravtext
+
+**Syfte:** Ändra bredden på Kravområde utan att ändra Kravtext.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Börja i standardvyn med infälld navigation. Återställ
+kolumnbredderna efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Övrig textbredd och sparade bredder bevaras när en
+metadatakolumn ändras.
+[table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
+”chromium > REQ-93: resizing a metadata column preserves grown text and
+persisted widths”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/table-resize.spec.ts",
+    "caseId": "REQ-93",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Övrig textbredd och sparade bredder bevaras när en metadatakolumn ändras."
+  },
+  "reference": "Börja i standardvyn med infälld navigation. Återställ kolumnbredderna efter provet.",
+  "outcomes": [
+    "Bara Kravområde ändrar bredd. Bredden ligger kvar efter omladdning, ett smalare fönster och ändrat navigationsläge."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket i ett brett fönster med infälld navigation.
+1. Gå till handtaget vid **Kravområde** och tryck Pil höger en gång. Jämför
+   med **Kravtext** och de övriga kolumnerna.
+1. Ladda om, gör fönstret smalare och fäll ut navigationen. Kontrollera
+   kolumnerna efter varje åtgärd.
+
+**Förväntat resultat:**
+
+- Bara Kravområde ändrar bredd. Bredden ligger kvar efter omladdning, ett
+  smalare fönster och ändrat navigationsläge.
+
+<a id="req-94"></a>
+
+### REQ-94: Läs utfällda kravdetaljer i olika teman och fönsterbredder
+
+**Syfte:** Läs utfällda kravdetaljer i olika teman och fönsterbredder.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Använd lokala testdata med ANV0002 och SÄK0010. Återställ
+fönster, tema och navigationsläge efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Webbläsaren mäter hur den kompakta detaljen ryms
+vid vald bredd och valt tema. Detaljen provas vid 320, 375, 1440 och 1920
+pixlar i ljust och mörkt tema.
+[table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
+”chromium > REQ-94: expanded requirement detail remains readable across widths
+and themes”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/table-resize.spec.ts",
+    "caseId": "REQ-94",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Webbläsaren mäter hur den kompakta detaljen ryms vid vald bredd och valt tema. Detaljen provas vid 320, 375, 1440 och 1920 pixlar i ljust och mörkt tema."
+  },
+  "reference": "Använd lokala testdata med ANV0002 och SÄK0010. Återställ fönster, tema och navigationsläge efter provet.",
+  "outcomes": [
+    "Detaljens innehåll går att läsa i alla lägen. Informationen ryms i fönstret och Escape för tillbaka fokus till knappen som öppnade den."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket och fäll ut ANV0002 och därefter SÄK0010. Läs
+   detaljens rubriker, uppgifter och statussteg.
+1. Öppna **Information om** kravområdet, läs innehållet och stäng med Escape.
+   Kontrollera var fokus hamnar.
+1. Upprepa i brett datorfönster och i smal mobilvy, i båda teman och med
+   infälld och utfälld navigation.
+
+**Förväntat resultat:**
+
+- Detaljens innehåll går att läsa i alla lägen. Informationen ryms i fönstret
+  och Escape för tillbaka fokus till knappen som öppnade den.
+
+<a id="req-102"></a>
+
+### REQ-102: Ändra kolumnbredd med en kravdetalj utfälld
+
+**Syfte:** Ändra kolumnbredd med en kravdetalj utfälld.
+
+**Användare:** `ada.admin`.
+
+**Förutsättningar:** Börja med standardbredderna och återställ dem efter
+provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Storleksändring fungerar runt den utfällda
+detaljen utan att handtagen täcker den. Kolumnbredden provas på dator och i
+mobilvy.
+[table-resize.spec.ts](../../tests/integration/requirements/table-resize.spec.ts)
+”chromium > REQ-102: resize handles leave an expanded requirement usable”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/table-resize.spec.ts",
+    "caseId": "REQ-102",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Storleksändring fungerar runt den utfällda detaljen utan att handtagen täcker den. Kolumnbredden provas på dator och i mobilvy."
+  },
+  "reference": "Börja med standardbredderna och återställ dem efter provet.",
+  "outcomes": [
+    "Handtaget ligger utanför detaljen och täcker den inte. Du kan ändra kravtextkolumnens bredd nedanför detaljen och den nya bredden sparas i vyn."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna kravbiblioteket och fäll ut en kravrad.
+1. Dra handtaget för **Kravtext** först ovanför detaljen och sedan nedanför
+   den. Kontrollera att detaljens innehåll går att nå medan raden är utfälld.
+1. Upprepa i smal vy och kontrollera bredden efter en omladdning.
+
+**Förväntat resultat:**
+
+- Handtaget ligger utanför detaljen och täcker den inte. Du kan ändra
+  kravtextkolumnens bredd nedanför detaljen och den nya bredden sparas i vyn.

@@ -447,11 +447,11 @@ test.describe('Requirement lifecycle manual cases', () => {
     })
   })
 
-  test('LIFE-04/AUTHZ-09: requirement in review can be returned to draft from the UI by a Reviewer', async ({
+  test('LIFE-04: requirement in review can be returned to draft from the UI by a Reviewer', async ({
     browser,
     request,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-09')
+    referenceManualCases(testInfo, 'LIFE-04')
     const requirement = await createRequirementInStatus(
       request,
       STATUS_REVIEW,
@@ -474,11 +474,11 @@ test.describe('Requirement lifecycle manual cases', () => {
     }
   })
 
-  test('LIFE-05/AUTHZ-09: requirement in review can be published from the UI by a Reviewer', async ({
+  test('LIFE-21: requirement in review can be published from the UI by a Reviewer', async ({
     browser,
     request,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-09')
+    referenceManualCases(testInfo, 'LIFE-21')
     const requirement = await createRequirementInStatus(
       request,
       STATUS_REVIEW,
@@ -717,7 +717,7 @@ test.describe('Requirement lifecycle manual cases', () => {
     }
   })
 
-  test('LIFE-14/LIFE-15: report PDFs support Swedish and English locales', async ({
+  test('LIFE-14: report PDFs support Swedish and English locales', async ({
     page,
     request,
   }, testInfo) => {
