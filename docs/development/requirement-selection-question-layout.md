@@ -51,11 +51,11 @@ within the viewport; there is no prototype switcher covering the page.
 These are comparison measurements, not fixed row-height requirements. Longer
 text, additional facts and different data can increase row height.
 
-Run the focused browser checks with the existing development SQL Server and
-Keycloak services:
+Use the [Playwright setup](testing.md#kör-ett-användarflöde-med-playwright)
+and run the selection question tests:
 
 ```sh
-npx playwright test \
+npm run test:integration -- \
   tests/integration/requirement-selection/questions-detail.spec.ts \
   tests/integration/requirement-selection/answer-dnd.spec.ts
 ```
@@ -63,5 +63,5 @@ npx playwright test \
 The tests cover split and stacked summaries, long text at desktop, 768px and
 320px widths, hierarchy access, keyboard disclosure, target sizes, drag preview
 geometry and saved pointer/keyboard ordering. Functional manual cases are
-REQ-14b and REQ-14e in the
-[manual test catalog](../governance/manuella-testfall.md).
+[REQ-14b](../manual-tests/kravbibliotek.md#req-14b) and
+[REQ-14e](../manual-tests/kravbibliotek.md#req-14e).

@@ -48,7 +48,11 @@ Before opening or updating a PR:
   change.
 - For user-facing functionality, roles/permissions, reports, lifecycle, privacy,
   admin behavior, or visible workflows, update
-  [manual test cases](docs/governance/manuella-testfall.md).
+  the affected area in the [manual test catalog](docs/manual-tests/README.md).
+  Update both sides of each scenario reference in the same change.
+  Run `npm run test:manual-mapping` to check the links against discovery.
+  When a spec file is added, moved, renamed or removed, also run
+  `npm run test:integration:chunks:generate` and include the manifest.
 - Keep secrets out of commits. Use `.env.*.local` or the organization's secret
   manager.
 - Follow the matching `.github/instructions/*.md` file for specialized areas
@@ -81,30 +85,10 @@ For image updates and vulnerability blockers, see the
 
 ## Integration Test Chunks
 
-`npm run test:integration` owns browser-functional development-server chunks.
-`npm run test:integration:prodlike` owns the fixed five-specification,
-17-test runtime contract. See
-[CI integration ownership](docs/development/ci-integration-ownership.md) for
-coverage moves, responsive risks, and required result names.
-
-Integration tests run in deterministic chunks by default to reduce memory
-pressure. To run a single prodlike chunk:
-
-```sh
-npm run test:integration:prodlike -- --chunk prodlike-runtime-contract
-```
-
-Use the matching dev chunk when testing against the development server:
-
-```sh
-npm run test:integration -- --chunk dev-requirements
-```
-
-List available chunks with:
-
-```sh
-node tests/integration-chunks.mjs list --suite prodlike
-```
+Use the [testing guide](docs/development/testing.md) to run a single test,
+select a chunk, or inspect a failure. See
+[CI integration ownership](docs/development/ci-integration-ownership.md)
+for the suites and checks that run in CI.
 
 ## Project Structure
 

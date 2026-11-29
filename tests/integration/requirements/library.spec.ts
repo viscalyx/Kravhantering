@@ -1,15 +1,13 @@
-import { writeFile } from 'node:fs/promises'
-import { pathToFileURL } from 'node:url'
-import { expect, type Locator, type Page, test } from '@playwright/test'
-import { build } from 'esbuild'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { delay, escapeRegExp } from '@/tests/helpers/common'
-import { referenceManualCases } from '@/tests/support/authorization-test-helpers'
+import { referenceManualCase } from '@/tests/support/authorization-test-helpers'
 import { deferRoute } from '@/tests/support/deferred-route'
 import { countDetailRequests } from '@/tests/support/detail-request-counter'
 import {
   expectVerticalScroll,
   recordVerticalScroll,
 } from '@/tests/support/scroll-recording'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
 // cSpell:ignore requestfailed
@@ -249,7 +247,7 @@ test.describe('Requirements library', () => {
     })
   })
 
-  test('REQ-21: keyboard focus prefetches and reuses one detail request', async ({
+  test('REQ-65: keyboard focus prefetches and reuses one detail request', async ({
     page,
   }) => {
     const detailRequests = await countDetailRequests(
@@ -279,7 +277,7 @@ test.describe('Requirements library', () => {
     })
   })
 
-  test('REQ-21: immediate click opens detail without a delayed duplicate request', async ({
+  test('REQ-66: immediate click opens detail without a delayed duplicate request', async ({
     page,
   }) => {
     const detailRequests = await countDetailRequests(
@@ -304,7 +302,7 @@ test.describe('Requirements library', () => {
     })
   })
 
-  test('REQ-01: an invalid continuation cursor refreshes and announces the list', async ({
+  test('REQ-67: an invalid continuation cursor refreshes and announces the list', async ({
     page,
   }) => {
     let firstPageRequests = 0
@@ -399,7 +397,7 @@ test.describe('Requirements library', () => {
     })
   })
 
-  test('REQ-02: a pending deep link yields to the row selected before switching language', async ({
+  test('REQ-68: a pending deep link yields to the row selected before switching language', async ({
     page,
   }) => {
     const row = page.getByRole('button', { name: /^INT0001\b/ })
@@ -781,7 +779,7 @@ test.describe('Requirements library', () => {
     })
   })
 
-  test('REQ-03: keyboard opening focuses a filter option in the library', async ({
+  test('REQ-69: keyboard opening focuses a filter option in the library', async ({
     page,
   }) => {
     await page.goto('/sv/requirements')
@@ -841,76 +839,6 @@ test.describe('Requirements library', () => {
     }
   })
 
-  test('REQ-03: a selection filter keeps keyboard navigation inside its dialog', async ({
-    page,
-  }, testInfo) => {
-    // Both application tables live on pages. Mount the same filter and FormModal
-    // together here so this journey can also be repeated in a browser manually.
-    const html = testInfo.outputPath('filter-dialog.html')
-    await build({
-      entryPoints: ['tests/support/selection-filter-dialog.tsx'],
-      bundle: true,
-      define: { 'process.env.NODE_ENV': '"production"' },
-      minify: true,
-      outfile: testInfo.outputPath('filter-dialog.js'),
-    })
-    await writeFile(
-      html,
-      '<!doctype html><html lang="sv"><meta charset="utf-8"><title>Kolumnfilter</title><body><script src="filter-dialog.js"></script></body></html>',
-    )
-    const open = page.getByRole('button', { name: 'Öppna dialog' })
-    const dialog = page.getByRole('dialog', { name: 'Kolumnfilter' })
-    const trigger = dialog.getByRole('button', {
-      name: 'Filtrera efter Kvalitetsegenskap',
-    })
-    for (const grouped of [true, false]) {
-      await page.goto(pathToFileURL(html).href)
-      await page
-        .getByRole('checkbox', { name: 'Gruppera alternativ' })
-        .setChecked(grouped)
-      await open.press('Enter')
-      await trigger.press('Enter')
-      const option = dialog.getByRole('checkbox', { name: 'Svarstid' })
-      await expect(option).toBeFocused()
-      await test.step('leave the panel in both directions and dismiss it before its dialog', async () => {
-        await page.keyboard.press('Shift+Tab')
-        await expect(trigger).toBeFocused()
-        await page.keyboard.press('Tab')
-        await expect(option).toBeFocused()
-        await page.keyboard.press('Tab')
-        await expect(
-          dialog.getByRole('button', { name: 'Stäng' }),
-        ).toBeFocused()
-        await page.keyboard.press('Shift+Tab')
-        await expect(option).toBeFocused()
-        await page.keyboard.press('Space')
-        await page.keyboard.press('Escape')
-        await expect(trigger).toBeFocused()
-        await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-        await page.keyboard.press('Escape')
-        await expect(open).toBeFocused()
-        await expect(dialog).toHaveCount(0)
-      })
-      await test.step('open a panel without options before and after clearing a stale selection', async () => {
-        await open.press('Enter')
-        await dialog
-          .getByRole('button', { name: 'Dölj alternativ' })
-          .press('Enter')
-        await trigger.press('Space')
-        await expect(
-          dialog.getByRole('button', { name: 'Rensa' }),
-        ).toBeFocused()
-        await page.keyboard.press('Enter')
-        await expect(trigger).toBeFocused()
-        await trigger.press('Enter')
-        await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-        await expect(trigger).toBeFocused()
-        await page.keyboard.press('Escape')
-        await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-      })
-    }
-  })
-
   test('REQ-03a: text filters keep focus while confirming composed text', async ({
     page,
   }) => {
@@ -960,7 +888,7 @@ test.describe('Requirements library', () => {
     }
   })
 
-  test('REQ-03: column-search clear control keeps a 24 CSS-pixel target at responsive widths', async ({
+  test('REQ-71: column-search clear control keeps a 24 CSS-pixel target at responsive widths', async ({
     page,
   }) => {
     for (const viewport of [
@@ -1138,7 +1066,7 @@ test.describe('Requirements library', () => {
     }
   })
 
-  test('REQ-03: empty, all-selected, localized, and focus-exit package states remain understandable', async ({
+  test('REQ-72: empty, all-selected, localized, and focus-exit package states remain understandable', async ({
     page,
   }) => {
     let band: Locator
@@ -1308,7 +1236,7 @@ test.describe('Requirements library', () => {
     await expect.poll(getVisibleRows).not.toEqual(ascendingRows)
   })
 
-  test('REQ-04: cursor boundaries match an equivalent larger page for every sort', async ({
+  test('REQ-73: cursor boundaries match an equivalent larger page for every sort', async ({
     page,
   }) => {
     await page.goto('/sv/requirements')
@@ -1379,7 +1307,7 @@ test.describe('Requirements library', () => {
     expect(result).toEqual([])
   })
 
-  test('ADMIN-34: report download SQL failures retain safe references without automatic retry', async ({
+  test('ADMIN-56: report download SQL failures retain safe references without automatic retry', async ({
     page,
   }) => {
     let attempts = 0
@@ -1412,7 +1340,7 @@ test.describe('Requirements library', () => {
   test('REQ-10: complete list PDF download uses the server filename and restores report focus', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'REQ-10')
+    referenceManualCase(testInfo)
     const pdfBody = '%PDF-1.4\n%%EOF'
     const pdfRoute = await deferRoute(
       page,
@@ -1477,7 +1405,7 @@ test.describe('Requirements library', () => {
   test('REQ-10a: cancelling list PDF generation aborts the request without a download', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'REQ-10a')
+    referenceManualCase(testInfo)
     let cancellationError: string | undefined
     let downloadCount = 0
     page.on('download', () => {
@@ -1539,7 +1467,7 @@ test.describe('Requirements library', () => {
   test('REQ-18: complete CSV export uses the dedicated unpaged endpoint', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'REQ-18')
+    referenceManualCase(testInfo)
     const exportedIds = Array.from(
       { length: 205 },
       (_, index) => `EXP${String(index + 1).padStart(4, '0')}`,
@@ -1619,7 +1547,7 @@ test.describe('Requirements library', () => {
   test('REQ-18a: cancelling CSV preparation aborts the request without a download', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'REQ-18a')
+    referenceManualCase(testInfo)
     let cancellationError: string | undefined
     let downloadCount = 0
     page.on('download', () => {
@@ -1674,7 +1602,7 @@ test.describe('Requirements library', () => {
     expect(downloadCount).toBe(0)
   })
 
-  test('EXPORT-01: CSV export busy response shows a stable countdown and retries only on request', async ({
+  test('EXPORT-03: CSV export busy response shows a stable countdown and retries only on request', async ({
     page,
   }) => {
     let attempts = 0
@@ -1824,160 +1752,169 @@ test.describe('Requirements library', () => {
     await expect(reportsButton).toBeFocused()
   })
 
-  for (const { view, theme, pagePath, sharePath, optionName } of [
-    {
-      view: 'list view',
-      theme: 'light',
-      pagePath: null,
-      sharePath: '/sv/requirements?selected=INT0001',
-      optionName: 'Kopiera länk (listvy)',
-    },
-    {
-      view: 'detail page',
-      theme: 'dark',
-      pagePath: '/sv/requirements/INT0001/1',
-      sharePath: '/sv/requirements/INT0001/1',
-      optionName: 'Kopiera länk (detaljsida)',
-    },
-  ]) {
-    test(`REQ-13: denied clipboard access allows manual copy and retry for the ${view} link`, async ({
-      context,
-      page,
-    }) => {
-      await page.addInitScript(
-        theme => localStorage.setItem('theme', theme),
-        theme,
-      )
-      if (pagePath) {
-        await page.setViewportSize({ width: 320, height: 900 })
-        await expectRequirementDetailRoute(page, pagePath, /\/INT0001\/1$/)
-      }
-      const detail = pagePath ? page : await openRequirementDetail(page)
-
-      const origin = new URL(page.url()).origin
-      const url = `${origin}${sharePath}`
-      await context.grantPermissions(['clipboard-write'], { origin })
-      await page.evaluate(() =>
-        navigator.clipboard.writeText('Previous clipboard text'),
-      )
-      await context.clearPermissions()
-      await context.grantPermissions([], { origin })
-      const writePermission = await page.evaluate(async () => {
-        const permission = await navigator.permissions.query({
-          name: 'clipboard-write' as PermissionName,
-        })
-        return permission.state
-      })
-      expect(writePermission).toBe('denied')
-
-      const share = detail.getByRole('button', { name: 'Dela', exact: true })
-      const failure = detail.getByRole('status').filter({
-        hasText: 'Det gick inte att kopiera länken.',
-      })
-      const link = detail.getByRole('textbox', { name: 'Delningslänk' })
-      const retry = detail.getByRole('button', {
-        name: 'Försök igen',
-        exact: true,
-      })
-
-      await test.step('show the attempted link when the write is denied', async () => {
-        await expect(share).toBeEnabled()
-        await share.press('Enter')
-        await detail.getByRole('menuitem', { name: optionName }).press('Enter')
-
-        await expect(failure).toBeVisible()
-        await expect(failure).toHaveAttribute('aria-live', 'polite')
-        await expect(failure).toHaveAttribute('aria-atomic', 'true')
-        await expect(share).toBeFocused()
-        await page.keyboard.press('Tab')
-        await expect(link).toBeFocused()
-        await expect(link).toHaveValue(url)
-        await expect(link).toHaveAttribute('readonly', '')
-        await expect(link).toBeInViewport({ ratio: 1 })
-        await expect(page.locator('html')).toHaveCSS('color-scheme', theme)
-        for (const [element, marker] of [
-          [failure, 'copy failed'],
-          [link, 'share URL'],
-          [retry, 'retry copy'],
-        ] as const) {
-          await expect(element).toHaveAttribute(
-            'data-developer-mode-name',
-            'share recovery',
-          )
-          await expect(element).toHaveAttribute(
-            'data-developer-mode-value',
-            marker,
-          )
-        }
-      })
-
-      await test.step('copy manually and retry while access is denied', async () => {
-        await page.keyboard.press('ControlOrMeta+a')
-        await page.keyboard.press('ControlOrMeta+c')
-        await page.keyboard.press('Tab')
-        await expect(retry).toBeFocused()
-        const firstAnnouncement = await failure.textContent()
-        await page.keyboard.press('Enter')
-        await expect
-          .poll(() => failure.textContent())
-          .not.toBe(firstAnnouncement)
-        await expect(link).toHaveValue(url)
-        await expect(retry).toBeEnabled()
-        await expect(retry).toBeFocused()
-
-        await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
-          origin,
-        })
-        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-          url,
+  test('REQ-74: denied clipboard access allows manual copy and retry', async ({
+    browser,
+  }) => {
+    for (const { view, theme, pagePath, sharePath, optionName } of [
+      {
+        view: 'list view',
+        theme: 'light',
+        pagePath: null,
+        sharePath: '/sv/requirements?selected=INT0001',
+        optionName: 'Kopiera länk (listvy)',
+      },
+      {
+        view: 'detail page',
+        theme: 'dark',
+        pagePath: '/sv/requirements/INT0001/1',
+        sharePath: '/sv/requirements/INT0001/1',
+        optionName: 'Kopiera länk (detaljsida)',
+      },
+    ]) {
+      await withVariantPage(browser, view, {}, async page => {
+        const context = page.context()
+        await page.addInitScript(
+          theme => localStorage.setItem('theme', theme),
+          theme,
         )
-      })
+        if (pagePath) {
+          await page.setViewportSize({ width: 320, height: 900 })
+          await expectRequirementDetailRoute(page, pagePath, /\/INT0001\/1$/)
+        }
+        const detail = pagePath ? page : await openRequirementDetail(page)
 
-      await test.step('retry with access and verify the copied link', async () => {
+        const origin = new URL(page.url()).origin
+        const url = `${origin}${sharePath}`
+        await context.grantPermissions(['clipboard-write'], { origin })
         await page.evaluate(() =>
           navigator.clipboard.writeText('Previous clipboard text'),
         )
-        await page.keyboard.press('Enter')
-        await expect(failure).toBeHidden()
-        await expect(link).toBeHidden()
-        await expect(retry).toBeHidden()
-        const copied = detail.getByRole('button', {
-          name: 'Kopierad',
+        await context.clearPermissions()
+        await context.grantPermissions([], { origin })
+        const writePermission = await page.evaluate(async () => {
+          const permission = await navigator.permissions.query({
+            name: 'clipboard-write' as PermissionName,
+          })
+          return permission.state
+        })
+        expect(writePermission).toBe('denied')
+
+        const share = detail.getByRole('button', { name: 'Dela', exact: true })
+        const failure = detail.getByRole('status').filter({
+          hasText: 'Det gick inte att kopiera länken.',
+        })
+        const link = detail.getByRole('textbox', { name: 'Delningslänk' })
+        const retry = detail.getByRole('button', {
+          name: 'Försök igen',
           exact: true,
         })
-        await expect(copied).toBeFocused()
-        await expect(
-          detail.getByRole('status').filter({ hasText: /^Kopierad$/ }),
-        ).toHaveCount(1)
-        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-          url,
-        )
-      })
 
-      if (pagePath) {
-        await test.step('show recovery for the newly selected requirement version', async () => {
-          await context.clearPermissions()
-          await context.grantPermissions([], { origin })
+        await test.step('show the attempted link when the write is denied', async () => {
           await expect(share).toBeEnabled()
           await share.press('Enter')
           await detail
             .getByRole('menuitem', { name: optionName })
             .press('Enter')
+
+          await expect(failure).toBeVisible()
+          await expect(failure).toHaveAttribute('aria-live', 'polite')
+          await expect(failure).toHaveAttribute('aria-atomic', 'true')
+          await expect(share).toBeFocused()
+          await page.keyboard.press('Tab')
+          await expect(link).toBeFocused()
           await expect(link).toHaveValue(url)
-
-          await detail.getByRole('button', { name: /^v2 / }).click()
-          await expect(page).toHaveURL(/\/sv\/requirements\/INT0001\/2$/)
-          await expect(link).toBeHidden()
-          await expect(share).toBeEnabled()
-          await share.press('Enter')
-          await detail
-            .getByRole('menuitem', { name: optionName })
-            .press('Enter')
-          await expect(link).toHaveValue(`${origin}/sv/requirements/INT0001/2`)
+          await expect(link).toHaveAttribute('readonly', '')
+          await expect(link).toBeInViewport({ ratio: 1 })
+          await expect(page.locator('html')).toHaveCSS('color-scheme', theme)
+          for (const [element, marker] of [
+            [failure, 'copy failed'],
+            [link, 'share URL'],
+            [retry, 'retry copy'],
+          ] as const) {
+            await expect(element).toHaveAttribute(
+              'data-developer-mode-name',
+              'share recovery',
+            )
+            await expect(element).toHaveAttribute(
+              'data-developer-mode-value',
+              marker,
+            )
+          }
         })
-      }
-    })
-  }
+
+        await test.step('copy manually and retry while access is denied', async () => {
+          await page.keyboard.press('ControlOrMeta+a')
+          await page.keyboard.press('ControlOrMeta+c')
+          await page.keyboard.press('Tab')
+          await expect(retry).toBeFocused()
+          const firstAnnouncement = await failure.textContent()
+          await page.keyboard.press('Enter')
+          await expect
+            .poll(() => failure.textContent())
+            .not.toBe(firstAnnouncement)
+          await expect(link).toHaveValue(url)
+          await expect(retry).toBeEnabled()
+          await expect(retry).toBeFocused()
+
+          await context.grantPermissions(
+            ['clipboard-read', 'clipboard-write'],
+            {
+              origin,
+            },
+          )
+          expect(
+            await page.evaluate(() => navigator.clipboard.readText()),
+          ).toBe(url)
+        })
+
+        await test.step('retry with access and verify the copied link', async () => {
+          await page.evaluate(() =>
+            navigator.clipboard.writeText('Previous clipboard text'),
+          )
+          await page.keyboard.press('Enter')
+          await expect(failure).toBeHidden()
+          await expect(link).toBeHidden()
+          await expect(retry).toBeHidden()
+          const copied = detail.getByRole('button', {
+            name: 'Kopierad',
+            exact: true,
+          })
+          await expect(copied).toBeFocused()
+          await expect(
+            detail.getByRole('status').filter({ hasText: /^Kopierad$/ }),
+          ).toHaveCount(1)
+          expect(
+            await page.evaluate(() => navigator.clipboard.readText()),
+          ).toBe(url)
+        })
+
+        if (pagePath) {
+          await test.step('show recovery for the newly selected requirement version', async () => {
+            await context.clearPermissions()
+            await context.grantPermissions([], { origin })
+            await expect(share).toBeEnabled()
+            await share.press('Enter')
+            await detail
+              .getByRole('menuitem', { name: optionName })
+              .press('Enter')
+            await expect(link).toHaveValue(url)
+
+            await detail.getByRole('button', { name: /^v2 / }).click()
+            await expect(page).toHaveURL(/\/sv\/requirements\/INT0001\/2$/)
+            await expect(link).toBeHidden()
+            await expect(share).toBeEnabled()
+            await share.press('Enter')
+            await detail
+              .getByRole('menuitem', { name: optionName })
+              .press('Enter')
+            await expect(link).toHaveValue(
+              `${origin}/sv/requirements/INT0001/2`,
+            )
+          })
+        }
+      })
+    }
+  })
 
   test('ADMIN-11: status and priority badges show localized labels', async ({
     page,

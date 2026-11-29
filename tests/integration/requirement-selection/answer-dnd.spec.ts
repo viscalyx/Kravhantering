@@ -112,7 +112,7 @@ test.describe('Requirement selection answer drag and drop', () => {
   test.setTimeout(180_000)
   test.use({ viewport: DESKTOP_VIEWPORT })
 
-  test('REQ-14b: reorders collapsed requirement-selection questions by dragging the question handle', async ({
+  test('REQ-42: reorders collapsed requirement-selection questions by dragging the question handle', async ({
     page,
   }) => {
     try {
@@ -201,7 +201,7 @@ test.describe('Requirement selection answer drag and drop', () => {
     }
   })
 
-  test('REQ-14b: reorders expanded requirement-selection answers by dragging the answer handle', async ({
+  test('REQ-43: reorders expanded requirement-selection answers by dragging the answer handle', async ({
     page,
   }) => {
     try {

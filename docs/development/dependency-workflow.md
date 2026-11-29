@@ -283,13 +283,9 @@ tests deliberately. A normal tool release must not require a test-value update.
 
 ## Validate Dependency Changes
 
-Run the relevant checks after dependency changes. At minimum, run:
-
-```sh
-npm run check
-npm audit
-```
-
-Run `npm --prefix <project-directory> audit` for each changed nested npm
-project. After updating `@playwright/test`, run `npx playwright install chromium`
-after the install so integration tests use the matching browser binary.
+After a dependency change, run the
+[project checks](testing.md#kontrollera-ändringen-inför-en-pull-request)
+and `npm audit`. Run `npm --prefix <project-directory> audit` for each
+changed nested npm project. After updating `@playwright/test`, install the
+matching Chromium version as described in the
+[Playwright setup](testing.md#kör-ett-användarflöde-med-playwright).

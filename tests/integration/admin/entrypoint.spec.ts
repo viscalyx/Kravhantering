@@ -5,8 +5,12 @@ import {
   type Locator,
   type Page,
   type Route,
-  test,
 } from '@playwright/test'
+import {
+  test,
+  withVariantPage,
+  withVariantStep,
+} from '@/tests/support/variant-page'
 import {
   DEFAULT_REQUIREMENT_LIST_COLUMN_DEFAULTS,
   type RequirementListColumnDefault,
@@ -253,14 +257,95 @@ test.afterEach(async ({ request }) => {
   await resetAdminSettings(request)
 })
 
-for (const { name, viewport } of viewportVariants) {
-  test.describe(`admin entrypoint (${name})`, () => {
-    test.describe.configure({ mode: 'serial' })
-    test.use({ viewport })
+test('ADMIN-04B: changes Admin Center tabs while the selected panel loads', async ({
+  page,
+}) => {
+  const settingsEndpoint = '**/api/admin/application-settings'
+  const identityEndpoint = '**/api/admin/hsa-id-prefixes'
+  const fetchedPanels = new Set<string>()
+  const loadedModules = new Set<string>()
+  const inspectedScripts: Promise<void>[] = []
+  page.on('request', request => {
+    fetchedPanels.add(new URL(request.url()).pathname)
+  })
+  page.on('response', response => {
+    if (response.request().resourceType() !== 'script' || !response.ok()) return
+    const url = new URL(response.url())
+    if (!url.pathname.startsWith('/_next/static/chunks/')) return
+    inspectedScripts.push(
+      response
+        .text()
+        .then(source => {
+          for (const panel of ['settings', 'identity']) {
+            const file = `app/[locale]/admin/panels/${panel}-panel.tsx`
+            // Match compiled definitions in the development bundle, excluding import references.
+            if (
+              source.includes(
+                `"[project]/${file} [app-client] (ecmascript)", (`,
+              ) ||
+              source.includes(`/***/ "./${file}":`)
+            ) {
+              loadedModules.add(panel)
+            }
+          }
+        })
+        .catch(() => {
+          // The tab can cancel pending resource responses. A selected module must still load.
+        }),
+    )
+  })
+  async function panelModules() {
+    await Promise.all(inspectedScripts)
+    return [...loadedModules].sort()
+  }
+  const settings = Promise.withResolvers<void>()
+  await page.route(settingsEndpoint, async route => {
+    await settings.promise
+    await route.continue()
+  })
 
-    test('AUTH-05: side navigation settings link opens the Swedish admin center', async ({
-      page,
-    }) => {
+  try {
+    await page.goto('/sv/admin?tab=taxonomy')
+    await expect(
+      page.getByRole('tabpanel', { name: 'Taxonomi' }),
+    ).toContainText('Kravområden')
+    expect(await panelModules()).toEqual([])
+    expect(fetchedPanels.has('/api/admin/application-settings')).toBe(false)
+    expect(fetchedPanels.has('/api/admin/hsa-id-prefixes')).toBe(false)
+
+    await page.getByRole('tab', { name: 'Inställningar', exact: true }).click()
+    await expect(
+      page
+        .getByRole('tabpanel', { name: 'Inställningar' })
+        .getByText('Laddar inställningar…', { exact: true }),
+    ).toHaveCount(1)
+    await expect.poll(panelModules).toEqual(['settings'])
+    expect(fetchedPanels.has('/api/admin/hsa-id-prefixes')).toBe(false)
+
+    const identityResponse = page.waitForResponse(identityEndpoint)
+    await page.getByRole('tab', { name: 'Identitet', exact: true }).click()
+    expect((await identityResponse).ok()).toBe(true)
+    const identity = page.getByRole('tabpanel', { name: 'Identitet' })
+    await expect(identity).toContainText('HSA-id-prefix')
+    await expect.poll(panelModules).toEqual(['identity', 'settings'])
+
+    const settingsResponse = page.waitForResponse(settingsEndpoint)
+    settings.resolve()
+    expect((await settingsResponse).ok()).toBe(true)
+    await expect(identity).toContainText('HSA-id-prefix')
+    await expect(
+      page.getByRole('tabpanel', { name: 'Inställningar' }),
+    ).toHaveCount(0)
+  } finally {
+    settings.resolve()
+  }
+})
+
+test('AUTH-05: opens the Swedish Admin Center from desktop and mobile navigation', async ({
+  browser,
+}) => {
+  for (const { name, viewport } of viewportVariants) {
+    await withVariantPage(browser, name, { viewport }, async page => {
       await page.goto('/sv/requirements')
 
       await expect(page.getByRole('button', { name: 'Taxonomi' })).toHaveCount(
@@ -290,6 +375,13 @@ for (const { name, viewport } of viewportVariants) {
         page.getByRole('tabpanel', { name: 'Statusar och arbetsflöden' }),
       ).toContainText('Kravversionsstatusar')
     })
+  }
+})
+
+for (const { name, viewport } of viewportVariants) {
+  test.describe(`admin entrypoint (${name})`, () => {
+    test.describe.configure({ mode: 'serial' })
+    test.use({ viewport })
 
     if (name === 'desktop') {
       test(`ADMIN-01: persists column changes through library reloads (${name})`, async ({
@@ -400,7 +492,7 @@ for (const { name, viewport } of viewportVariants) {
       test.describe('admin-only permissions', () => {
         test.use({ storageState: 'test-results/auth/admin-only.json' })
 
-        test('AUTH-06: keeps Swedish Admin tabs reachable while privacy tabs are hidden', async ({
+        test('AUTH-16: keeps the Admin Center tabs within their desktop container for an Admin-only account', async ({
           page,
         }) => {
           await page.goto('/sv/admin')
@@ -936,12 +1028,14 @@ for (const { name, viewport } of viewportVariants) {
   })
 }
 
-for (const locale of ['sv', 'en'] as const) {
-  test(`AUTH-05: admin page loads for ${locale}`, async ({ page }) => {
-    await page.goto(`/${locale}/admin`)
+test('AUTH-14: opens the localized Admin Center directly', async ({ page }) => {
+  for (const locale of ['sv', 'en'] as const) {
+    await withVariantStep(locale, async () => {
+      await page.goto(`/${locale}/admin`)
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      locale === 'sv' ? 'Administrationscenter' : 'Admin center',
-    )
-  })
-}
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        locale === 'sv' ? 'Administrationscenter' : 'Admin center',
+      )
+    })
+  }
+})

@@ -5,7 +5,7 @@ test.use({
   viewport: { width: 375, height: 812 },
 })
 
-test('AUTH-01/NAV-01/REQ-01: mobile sign-in, navigation, and requirements-library access', async ({
+test('AUTH-18: mobile sign-in, navigation, and requirements-library access', async ({
   page,
 }) => {
   await test.step('sign in on mobile', async () => {

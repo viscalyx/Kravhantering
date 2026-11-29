@@ -4,7 +4,6 @@ import {
   expect,
   type Locator,
   type Page,
-  test,
 } from '@playwright/test'
 import type { SpecificationAgreementView } from '@/components/SpecificationAgreementBox'
 import { DESKTOP_VIEWPORT } from '@/tests/helpers/desktop-viewport'
@@ -17,6 +16,7 @@ import {
 } from '@/tests/support/authorization-test-helpers'
 import { deferRoute } from '@/tests/support/deferred-route'
 import { expectModalKeyboardIsolation } from '@/tests/support/modal-keyboard'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 
 test.use({ storageState: ROLE_STORAGE_STATE.specificationResponsible })
 
@@ -196,7 +196,7 @@ async function confirmDraft(page: Page) {
   await expect(dialog).toBeHidden()
 }
 
-test('SPEC-23/SPEC-24/SPEC-26: show compact future and cancelled changes while viewing an earlier agreement', async ({
+test('SPEC-26: show compact future and cancelled changes while viewing an earlier agreement', async ({
   page,
 }, testInfo) => {
   const owner = await newRoleContext(testInfo, 'specificationResponsible')
@@ -399,7 +399,7 @@ test('SPEC-23/SPEC-24/SPEC-26: show compact future and cancelled changes while v
   }
 })
 
-test('SPEC-23: center wrapped Swedish action labels and keep room for requirement content', async ({
+test('SPEC-44: center wrapped Swedish action labels and keep room for requirement content', async ({
   page,
 }, testInfo) => {
   const owner = await newRoleContext(testInfo, 'specificationResponsible')
@@ -527,7 +527,7 @@ test('SPEC-23: center wrapped Swedish action labels and keep room for requiremen
   }
 })
 
-test('SPEC-22/SPEC-23/SPEC-28/A11Y-02: edit the complete agreement in the requirement list and retain historical content and output', async ({
+test('SPEC-28: edit the complete agreement in the requirement list and retain historical content and output', async ({
   page,
 }, testInfo) => {
   const owner = await newRoleContext(testInfo, 'specificationResponsible')
@@ -725,7 +725,7 @@ test('SPEC-22/SPEC-23/SPEC-28/A11Y-02: edit the complete agreement in the requir
   }
 })
 
-test('SPEC-22/SPEC-25/SPEC-26: correct and cancel the first upcoming agreement, then resume independent working content', async ({
+test('SPEC-25: correct and cancel the first upcoming agreement, then resume independent working content', async ({
   page,
 }, testInfo) => {
   const owner = await newRoleContext(testInfo, 'specificationResponsible')
@@ -819,7 +819,7 @@ test('SPEC-22/SPEC-25/SPEC-26: correct and cancel the first upcoming agreement, 
   }
 })
 
-test('SPEC-26/SPEC-27: discard a pending draft, record agreement end and prepare an extension in the same specification', async ({
+test('SPEC-27: discard a pending draft, record agreement end and prepare an extension in the same specification', async ({
   page,
 }, testInfo) => {
   const owner = await newRoleContext(testInfo, 'specificationResponsible')
@@ -1054,130 +1054,134 @@ test('SPEC-23: compare and adopt a newer library version before the first agreem
   }
 })
 
-for (const locale of ['sv', 'en'] as const) {
-  test(`SPEC-22/SPEC-25: keyboard agreement selection and localized duplicate validation at 320px (${locale})`, async ({
-    page,
-  }, testInfo) => {
-    const owner = await newRoleContext(testInfo, 'specificationResponsible')
-    const labels =
-      locale === 'sv'
-        ? {
-            register: 'Registrera avtal',
-            reference: 'Avtalsreferens',
-            date: 'Avtalsdatum',
-            confirm: 'Bekräfta avtal',
-            create: 'Nytt avtal',
-            save: 'Skapa utkast',
-            select: 'Välj avtal',
-            previous: 'Tidigare avtal',
-            duplicate: 'Avtalsreferensen eller avtalsdatumet används redan',
-          }
-        : {
-            register: 'Register agreement',
-            reference: 'Agreement reference',
-            date: 'Agreement effective date',
-            confirm: 'Confirm agreement',
-            create: 'New agreement',
-            save: 'Create draft',
-            select: 'Select agreement',
-            previous: 'Previous agreements',
-            duplicate:
-              'The agreement reference or effective date is already used',
-          }
-    try {
-      const data = await fixture(owner)
-      await page.setViewportSize({ width: 320, height: 740 })
-      await page.goto(`/${locale}/specifications/${data.id}`)
-      await page
-        .getByRole('button', {
-          name: locale === 'sv' ? 'Fäll ut sidhuvud' : 'Expand header',
+test('SPEC-22: keyboard agreement selection and localized duplicate validation at 320px', async ({
+  browser,
+}, testInfo) => {
+  for (const locale of ['sv', 'en'] as const) {
+    await withVariantPage(browser, locale, {}, async page => {
+      const owner = await newRoleContext(testInfo, 'specificationResponsible')
+      const labels =
+        locale === 'sv'
+          ? {
+              register: 'Registrera avtal',
+              reference: 'Avtalsreferens',
+              date: 'Avtalsdatum',
+              confirm: 'Bekräfta avtal',
+              create: 'Nytt avtal',
+              save: 'Skapa utkast',
+              select: 'Välj avtal',
+              previous: 'Tidigare avtal',
+              duplicate: 'Avtalsreferensen eller avtalsdatumet används redan',
+            }
+          : {
+              register: 'Register agreement',
+              reference: 'Agreement reference',
+              date: 'Agreement effective date',
+              confirm: 'Confirm agreement',
+              create: 'New agreement',
+              save: 'Create draft',
+              select: 'Select agreement',
+              previous: 'Previous agreements',
+              duplicate:
+                'The agreement reference or effective date is already used',
+            }
+      try {
+        const data = await fixture(owner)
+        await page.setViewportSize({ width: 320, height: 740 })
+        await page.goto(`/${locale}/specifications/${data.id}`)
+        await page
+          .getByRole('button', {
+            name: locale === 'sv' ? 'Fäll ut sidhuvud' : 'Expand header',
+            exact: true,
+          })
+          .click()
+        const registerButton = page.getByRole('button', {
+          name: labels.register,
           exact: true,
         })
-        .click()
-      const registerButton = page.getByRole('button', {
-        name: labels.register,
-        exact: true,
-      })
-      await registerButton.focus()
-      await registerButton.press('Enter')
-      const registration = page.getByRole('dialog', {
-        name: labels.register,
-        exact: true,
-      })
-      await registration
-        .getByLabel(new RegExp(`^${labels.reference}`))
-        .fill('Mobile A')
-      await registration
-        .getByLabel(new RegExp(`^${labels.date}`))
-        .fill('2020-01-01')
-      await registration
-        .getByRole('button', { name: labels.confirm, exact: true })
-        .click()
-      await expect(registration).toBeHidden()
-      await expectFullWidthAgreementStatus(page)
-      await page
-        .getByRole('button', { name: labels.select, exact: true })
-        .click()
-      const firstSelector = page.getByRole('dialog', {
-        name: labels.select,
-        exact: true,
-      })
-      await expect(
-        firstSelector.getByText(labels.previous, { exact: true }),
-      ).toHaveCount(0)
-      await expect(
-        firstSelector.getByRole('button', { name: /^Mobile A ·/ }),
-      ).toBeVisible()
-      await page.keyboard.press('Escape')
-      await page
-        .getByRole('button', { name: labels.create, exact: true })
-        .click()
-      const create = page.getByRole('dialog', {
-        name: labels.create,
-        exact: true,
-      })
-      await create
-        .getByLabel(new RegExp(`^${labels.reference}`))
-        .fill('Mobile A')
-      await create.getByLabel(new RegExp(`^${labels.date}`)).fill(futureDate())
-      await create
-        .getByRole('button', { name: labels.save, exact: true })
-        .click()
-      await expect(create.getByRole('alert')).toContainText(labels.duplicate)
-      await create
-        .getByLabel(new RegExp(`^${labels.reference}`))
-        .fill('Mobile B')
-      await create
-        .getByRole('button', { name: labels.save, exact: true })
-        .click()
-      await expect(create).toBeHidden()
-      const selectButton = page.getByRole('button', {
-        name: labels.select,
-        exact: true,
-      })
-      await selectButton.focus()
-      await selectButton.press('Enter')
-      const selector = page.getByRole('dialog', {
-        name: labels.select,
-        exact: true,
-      })
-      await expect(
-        selector.getByText(labels.previous, { exact: true }),
-      ).toHaveCount(0)
-      const bounds = await selector.boundingBox()
-      expect(bounds?.x).toBeGreaterThanOrEqual(0)
-      expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(320)
-      await page.keyboard.press('Escape')
-      await expect(selector).toBeHidden()
-      await expect(selectButton).toBeFocused()
-      const target = await selectButton.boundingBox()
-      expect(target?.width).toBeGreaterThanOrEqual(24)
-      expect(target?.height).toBeGreaterThanOrEqual(24)
-    } finally {
-      await owner.dispose()
-    }
-  })
-}
+        await registerButton.focus()
+        await registerButton.press('Enter')
+        const registration = page.getByRole('dialog', {
+          name: labels.register,
+          exact: true,
+        })
+        await registration
+          .getByLabel(new RegExp(`^${labels.reference}`))
+          .fill('Mobile A')
+        await registration
+          .getByLabel(new RegExp(`^${labels.date}`))
+          .fill('2020-01-01')
+        await registration
+          .getByRole('button', { name: labels.confirm, exact: true })
+          .click()
+        await expect(registration).toBeHidden()
+        await expectFullWidthAgreementStatus(page)
+        await page
+          .getByRole('button', { name: labels.select, exact: true })
+          .click()
+        const firstSelector = page.getByRole('dialog', {
+          name: labels.select,
+          exact: true,
+        })
+        await expect(
+          firstSelector.getByText(labels.previous, { exact: true }),
+        ).toHaveCount(0)
+        await expect(
+          firstSelector.getByRole('button', { name: /^Mobile A ·/ }),
+        ).toBeVisible()
+        await page.keyboard.press('Escape')
+        await page
+          .getByRole('button', { name: labels.create, exact: true })
+          .click()
+        const create = page.getByRole('dialog', {
+          name: labels.create,
+          exact: true,
+        })
+        await create
+          .getByLabel(new RegExp(`^${labels.reference}`))
+          .fill('Mobile A')
+        await create
+          .getByLabel(new RegExp(`^${labels.date}`))
+          .fill(futureDate())
+        await create
+          .getByRole('button', { name: labels.save, exact: true })
+          .click()
+        await expect(create.getByRole('alert')).toContainText(labels.duplicate)
+        await create
+          .getByLabel(new RegExp(`^${labels.reference}`))
+          .fill('Mobile B')
+        await create
+          .getByRole('button', { name: labels.save, exact: true })
+          .click()
+        await expect(create).toBeHidden()
+        const selectButton = page.getByRole('button', {
+          name: labels.select,
+          exact: true,
+        })
+        await selectButton.focus()
+        await selectButton.press('Enter')
+        const selector = page.getByRole('dialog', {
+          name: labels.select,
+          exact: true,
+        })
+        await expect(
+          selector.getByText(labels.previous, { exact: true }),
+        ).toHaveCount(0)
+        const bounds = await selector.boundingBox()
+        expect(bounds?.x).toBeGreaterThanOrEqual(0)
+        expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(320)
+        await page.keyboard.press('Escape')
+        await expect(selector).toBeHidden()
+        await expect(selectButton).toBeFocused()
+        const target = await selectButton.boundingBox()
+        expect(target?.width).toBeGreaterThanOrEqual(24)
+        expect(target?.height).toBeGreaterThanOrEqual(24)
+      } finally {
+        await owner.dispose()
+      }
+    })
+  }
+})
 
 async function deviationFixture(
   owner: APIRequestContext,
@@ -1291,17 +1295,91 @@ test('SPEC-41: inspect committed local needs reference after lost bulk response'
   }
 })
 
-// Keep each workflow independent so their combined navigation and mutation
-// time does not exhaust a single test's timeout on CI.
-for (const kind of ['library', 'local'] as const) {
-  test(`SPEC-41: inspect committed ${kind} deviation after lost bulk response`, async ({
-    page,
-  }, testInfo) => {
-    const owner = await newRoleContext(testInfo, 'specificationResponsible')
-    try {
-      const { data, uniqueId, item, read, createEndpoint } =
-        await deviationFixture(owner, kind)
-      await test.step('Open the loaded agreement and select its requirement', async () => {
+test('SPEC-46: inspects committed deviations after lost bulk responses', async ({
+  browser,
+}, testInfo) => {
+  for (const kind of ['library', 'local'] as const) {
+    await withVariantPage(browser, kind, {}, async page => {
+      const owner = await newRoleContext(testInfo, 'specificationResponsible')
+      try {
+        const { data, uniqueId, item, read, createEndpoint } =
+          await deviationFixture(owner, kind)
+        await test.step('Open the loaded agreement and select its requirement', async () => {
+          await page.goto(`/en/specifications/${data.id}`)
+          await page
+            .getByRole('button', { name: 'Expand header', exact: true })
+            .click()
+          await expect(
+            page.getByRole('button', {
+              name: 'Register agreement',
+              exact: true,
+            }),
+          ).toBeEnabled()
+          await expand(page, uniqueId)
+          await page
+            .getByRole('checkbox', { name: `Select ${uniqueId}`, exact: true })
+            .check()
+        })
+        let writes = 0
+        await page.route(`**${createEndpoint}`, async route => {
+          if (route.request().method() !== 'POST') return route.continue()
+          writes += 1
+          const response = await route.fetch()
+          expect(response.ok()).toBe(true)
+          await route.abort('failed')
+        })
+        await page
+          .getByRole('button', {
+            name: 'Request deviation for selected (1)',
+            exact: true,
+          })
+          .click()
+        const dialog = page.getByRole('dialog', {
+          name: 'Request a deviation',
+          exact: true,
+        })
+        await dialog
+          .getByRole('textbox', { name: /^Motivation/ })
+          .fill('Committed before response loss')
+        await dialog
+          .getByRole('button', { name: 'Register deviation', exact: true })
+          .click()
+        await expect(
+          page.getByRole('status').filter({ hasText: 'Save results' }),
+        ).toContainText(`Outcome unknown: ${uniqueId}`)
+        expect(
+          (await read()).deviations.filter(
+            deviation => deviation.itemRef === item.itemRef,
+          ),
+        ).toHaveLength(1)
+        await page
+          .getByRole('button', { name: 'Reload saved state', exact: true })
+          .click()
+        await expect(
+          page.getByRole('button', { name: 'Reload saved state', exact: true }),
+        ).toHaveCount(0)
+        await expand(page, uniqueId)
+        await expect(
+          page.getByText('Committed before response loss', { exact: true }),
+        ).toHaveCount(1)
+        expect(writes).toBe(1)
+      } finally {
+        await owner.dispose()
+      }
+    })
+  }
+})
+
+test('DEV-09: recovers from deviation conflicts, edits the draft and requests review', async ({
+  browser,
+}, testInfo) => {
+  for (const kind of ['library', 'local'] as const) {
+    await withVariantPage(browser, kind, {}, async page => {
+      const owner = await newRoleContext(testInfo, 'specificationResponsible')
+      const reviewer = await newRoleContext(testInfo, 'reviewer')
+      try {
+        const { data, uniqueId, item, read, createEndpoint } =
+          await deviationFixture(owner, kind)
         await page.goto(`/en/specifications/${data.id}`)
         await page
           .getByRole('button', { name: 'Expand header', exact: true })
@@ -1310,395 +1388,359 @@ for (const kind of ['library', 'local'] as const) {
           page.getByRole('button', { name: 'Register agreement', exact: true }),
         ).toBeEnabled()
         await expand(page, uniqueId)
-        await page
-          .getByRole('checkbox', { name: `Select ${uniqueId}`, exact: true })
-          .check()
-      })
-      let writes = 0
-      await page.route(`**${createEndpoint}`, async route => {
-        if (route.request().method() !== 'POST') return route.continue()
-        writes += 1
-        const response = await route.fetch()
-        expect(response.ok()).toBe(true)
-        await route.abort('failed')
-      })
-      await page
-        .getByRole('button', {
-          name: 'Request deviation for selected (1)',
+        const actions = page.getByRole('group', {
+          name: 'Requirement actions',
           exact: true,
         })
-        .click()
-      const dialog = page.getByRole('dialog', {
-        name: 'Request a deviation',
-        exact: true,
-      })
-      await dialog
-        .getByRole('textbox', { name: /^Motivation/ })
-        .fill('Committed before response loss')
-      await dialog
-        .getByRole('button', { name: 'Register deviation', exact: true })
-        .click()
-      await expect(
-        page.getByRole('status').filter({ hasText: 'Save results' }),
-      ).toContainText(`Outcome unknown: ${uniqueId}`)
-      expect(
-        (await read()).deviations.filter(
-          deviation => deviation.itemRef === item.itemRef,
-        ),
-      ).toHaveLength(1)
-      await page
-        .getByRole('button', { name: 'Reload saved state', exact: true })
-        .click()
-      await expect(
-        page.getByRole('button', { name: 'Reload saved state', exact: true }),
-      ).toHaveCount(0)
-      await expand(page, uniqueId)
-      await expect(
-        page.getByText('Committed before response loss', { exact: true }),
-      ).toHaveCount(1)
-      expect(writes).toBe(1)
-    } finally {
-      await owner.dispose()
-    }
-  })
-
-  test(`DEV-08 DEV-09: ${kind} deviation conflict recovery, editing and review`, async ({
-    page,
-    browser,
-  }, testInfo) => {
-    const owner = await newRoleContext(testInfo, 'specificationResponsible')
-    const reviewer = await newRoleContext(testInfo, 'reviewer')
-    try {
-      const { data, uniqueId, item, read, createEndpoint } =
-        await deviationFixture(owner, kind)
-      await page.goto(`/en/specifications/${data.id}`)
-      await page
-        .getByRole('button', { name: 'Expand header', exact: true })
-        .click()
-      await expect(
-        page.getByRole('button', { name: 'Register agreement', exact: true }),
-      ).toBeEnabled()
-      await expand(page, uniqueId)
-      const actions = page.getByRole('group', {
-        name: 'Requirement actions',
-        exact: true,
-      })
-      const create = actions.getByRole('button', {
-        name: 'Request a deviation',
-        exact: true,
-      })
-      const remove = actions.getByRole('button', {
-        name: kind === 'local' ? 'Delete' : 'Remove requirement',
-        exact: true,
-      })
-      await expect(create).toBeVisible()
-      await expect(remove).toBeVisible()
-      const createBox = requireTestValue(await create.boundingBox())
-      const removeBox = requireTestValue(await remove.boundingBox())
-      expect(removeBox.y).toBeGreaterThanOrEqual(createBox.y + createBox.height)
-      await actions.screenshot({
-        path: testInfo.outputPath('requirement-actions.png'),
-      })
-      await create.click()
-      const form = page.getByRole('dialog', {
-        name: 'Request a deviation',
-        exact: true,
-      })
-      await form
-        .getByLabel(/^Motivation/)
-        .fill('Keep this input after a conflict')
-      const competing = await owner.post(createEndpoint, {
-        data: { motivation: 'Saved by a concurrent author' },
-      })
-      await expectOk(competing, 'create competing case')
-      const { id: competingId } = (await competing.json()) as { id: number }
-      await form
-        .getByRole('button', { name: 'Register deviation', exact: true })
-        .click()
-      await expect(form.getByRole('alert')).toContainText(
-        'An active deviation already exists',
-      )
-      await expect(form.getByLabel(/^Motivation/)).toHaveValue(
-        'Keep this input after a conflict',
-      )
-      await expectOk(
-        await owner.post(data.endpoint, {
-          data: {
-            operation: 'cancel_deviation',
-            itemRef: item.itemRef,
-            deviationId: competingId,
-            reason: 'Concurrent request withdrawn',
-          },
-        }),
-        'cancel competing case',
-      )
-      await form
-        .getByRole('button', { name: 'Register deviation', exact: true })
-        .click()
-      await expect(form).toBeHidden()
-      let box = page.getByRole('article', {
-        name: 'Keep this input after a conflict',
-        exact: true,
-      })
-      await expect(box.getByRole('status')).toContainText('Draft')
-      await box
-        .getByRole('button', { name: 'Edit deviation', exact: true })
-        .click()
-      const edit = page.getByRole('dialog', {
-        name: 'Edit deviation',
-        exact: true,
-      })
-      await edit.getByLabel(/^Motivation/).fill('Edited request motivation')
-      await edit.getByRole('button', { name: 'Save', exact: true }).click()
-      await expect(edit).toBeHidden()
-      box = page.getByRole('article', {
-        name: 'Edited request motivation',
-        exact: true,
-      })
-      await expect(
-        box.getByRole('button', { name: 'Edit deviation', exact: true }),
-      ).toBeVisible()
-      const reviewAction = box.getByRole('button', {
-        name: 'Review ↗',
-        exact: true,
-      })
-      await reviewAction.focus()
-      await reviewAction.press('Enter')
-      await expect(box.getByRole('status')).toContainText('Review requested')
-      const pending = requireTestValue(
-        (await read()).deviations.find(
-          deviation =>
-            deviation.itemRef === item.itemRef && deviation.decision === null,
-        ),
-      )
-      expect(pending.isReviewRequested).toBe(1)
-      const reviewerView = await reviewer.get(data.endpoint)
-      await expectOk(reviewerView, 'reviewer reads requested deviation')
-      expect((await reviewerView.json()).canReviewDeviations).toBe(true)
-      const reviewerContext = await browser.newContext({
-        storageState: ROLE_STORAGE_STATE.reviewer,
-      })
-      try {
-        const reviewPage = await reviewerContext.newPage()
-        const ready = reviewPage.waitForResponse(
-          response =>
-            response.url().includes(data.endpoint) &&
-            response.request().method() === 'GET',
+        const create = actions.getByRole('button', {
+          name: 'Request a deviation',
+          exact: true,
+        })
+        const remove = actions.getByRole('button', {
+          name: kind === 'local' ? 'Delete' : 'Remove requirement',
+          exact: true,
+        })
+        await expect(create).toBeVisible()
+        await expect(remove).toBeVisible()
+        const createBox = requireTestValue(await create.boundingBox())
+        const removeBox = requireTestValue(await remove.boundingBox())
+        expect(removeBox.y).toBeGreaterThanOrEqual(
+          createBox.y + createBox.height,
         )
-        await reviewPage.goto(
-          new URL(`/en/specifications/${data.id}`, page.url()).toString(),
+        await actions.screenshot({
+          path: testInfo.outputPath(`requirement-actions-${kind}.png`),
+        })
+        await create.click()
+        const form = page.getByRole('dialog', {
+          name: 'Request a deviation',
+          exact: true,
+        })
+        await form
+          .getByLabel(/^Motivation/)
+          .fill('Keep this input after a conflict')
+        const competing = await owner.post(createEndpoint, {
+          data: { motivation: 'Saved by a concurrent author' },
+        })
+        await expectOk(competing, 'create competing case')
+        const { id: competingId } = (await competing.json()) as { id: number }
+        await form
+          .getByRole('button', { name: 'Register deviation', exact: true })
+          .click()
+        await expect(form.getByRole('alert')).toContainText(
+          'An active deviation already exists',
         )
-        await ready
-        await expand(reviewPage, uniqueId)
+        await expect(form.getByLabel(/^Motivation/)).toHaveValue(
+          'Keep this input after a conflict',
+        )
+        await expectOk(
+          await owner.post(data.endpoint, {
+            data: {
+              operation: 'cancel_deviation',
+              itemRef: item.itemRef,
+              deviationId: competingId,
+              reason: 'Concurrent request withdrawn',
+            },
+          }),
+          'cancel competing case',
+        )
+        await form
+          .getByRole('button', { name: 'Register deviation', exact: true })
+          .click()
+        await expect(form).toBeHidden()
+        let box = page.getByRole('article', {
+          name: 'Keep this input after a conflict',
+          exact: true,
+        })
+        await expect(box.getByRole('status')).toContainText('Draft')
+        await box
+          .getByRole('button', { name: 'Edit deviation', exact: true })
+          .click()
+        const edit = page.getByRole('dialog', {
+          name: 'Edit deviation',
+          exact: true,
+        })
+        await edit.getByLabel(/^Motivation/).fill('Edited request motivation')
+        await edit.getByRole('button', { name: 'Save', exact: true }).click()
+        await expect(edit).toBeHidden()
+        box = page.getByRole('article', {
+          name: 'Edited request motivation',
+          exact: true,
+        })
         await expect(
-          reviewPage
-            .getByRole('article', {
-              name: 'Edited request motivation',
-              exact: true,
-            })
-            .getByRole('button', { name: 'Record decision', exact: true }),
+          box.getByRole('button', { name: 'Edit deviation', exact: true }),
         ).toBeVisible()
-      } finally {
-        await reviewerContext.close()
-      }
-
-      await page.reload()
-      await page
-        .getByRole('button', { name: 'Expand header', exact: true })
-        .click()
-      await expect(
-        page.getByRole('button', { name: 'Register agreement', exact: true }),
-      ).toBeEnabled()
-      await expand(page, uniqueId)
-      await expect(box.getByRole('status')).toContainText('Review requested')
-    } finally {
-      await owner.dispose()
-      await reviewer.dispose()
-    }
-  })
-
-  test(`DEV-08 DEV-10: ${kind} deviation returns to draft and ends without a decision`, async ({
-    page,
-  }, testInfo) => {
-    const owner = await newRoleContext(testInfo, 'specificationResponsible')
-    try {
-      const { data, uniqueId, read, createEndpoint } = await deviationFixture(
-        owner,
-        kind,
-      )
-      const response = await owner.post(createEndpoint, {
-        data: { motivation: 'Edited request motivation' },
-      })
-      await expectOk(response, 'create deviation for cancellation')
-      const pending = (await response.json()) as { id: number }
-      const reviewEndpoint =
-        kind === 'local'
-          ? `/api/specification-local-deviations/${pending.id}/request-review`
-          : `/api/deviations/${pending.id}/request-review`
-      await expectOk(
-        await owner.post(reviewEndpoint),
-        'request deviation review',
-      )
-      await page.goto(`/en/specifications/${data.id}`)
-      await page
-        .getByRole('button', { name: 'Expand header', exact: true })
-        .click()
-      await expect(
-        page.getByRole('button', { name: 'Register agreement', exact: true }),
-      ).toBeEnabled()
-      await expand(page, uniqueId)
-      const box = page.getByRole('article', {
-        name: 'Edited request motivation',
-        exact: true,
-      })
-      const create = page
-        .getByRole('group', {
-          name: 'Requirement actions',
+        const reviewAction = box.getByRole('button', {
+          name: 'Review ↗',
           exact: true,
         })
-        .getByRole('button', { name: 'Request a deviation', exact: true })
-      await expect(box.getByRole('status')).toContainText('Review requested')
-      await box.getByRole('button', { name: '← Draft', exact: true }).click()
-      await page
-        .getByRole('alertdialog')
-        .getByRole('button', { name: 'Confirm', exact: true })
-        .click()
-      await expect(box.getByRole('status')).toContainText('Draft')
-      await box
-        .getByRole('button', { name: 'End without a decision', exact: true })
-        .click()
-      const cancel = page.getByRole('dialog', {
-        name: 'End without a decision',
-        exact: true,
-      })
-      await expect(cancel).toContainText('retained in history as cancelled')
-      await expect(
-        cancel.getByRole('button', {
-          name: 'End without a decision',
-          exact: true,
-        }),
-      ).toBeDisabled()
-      await cancel.getByLabel(/^Reason/).fill('The request is no longer needed')
-      await cancel
-        .getByRole('button', { name: 'End without a decision', exact: true })
-        .click()
-      await expect(cancel).toBeHidden()
-      await expect(box.getByRole('status')).toContainText('Cancelled')
-      await expect(create).toBeVisible()
-      expect(
-        (await read()).deviations.find(
-          deviation => deviation.id === pending.id,
-        ),
-      ).toMatchObject({ decision: 3, isReviewRequested: 0 })
-      await page.reload()
-      await page
-        .getByRole('button', { name: 'Expand header', exact: true })
-        .click()
-      await expect(
-        page.getByRole('button', { name: 'Register agreement', exact: true }),
-      ).toBeEnabled()
-      await expand(page, uniqueId)
-      await expect(box.getByRole('status')).toContainText('Cancelled')
-    } finally {
-      await owner.dispose()
-    }
-  })
-
-  test(`DEV-08 DEV-10: ${kind} future-agreement deviation ends in a narrow viewport`, async ({
-    page,
-  }, testInfo) => {
-    const owner = await newRoleContext(testInfo, 'specificationResponsible')
-    try {
-      const { data, uniqueId } = await deviationFixture(owner, kind)
-      await page.goto(`/en/specifications/${data.id}`)
-      await page
-        .getByRole('button', { name: 'Expand header', exact: true })
-        .click()
-      await expect(
-        page.getByRole('button', { name: 'Register agreement', exact: true }),
-      ).toBeEnabled()
-      const create = page
-        .getByRole('group', {
-          name: 'Requirement actions',
-          exact: true,
-        })
-        .getByRole('button', { name: 'Request a deviation', exact: true })
-      const form = page.getByRole('dialog', {
-        name: 'Request a deviation',
-        exact: true,
-      })
-      await register(page, 'Future agreement', futureDate())
-      await expand(page, uniqueId)
-      await create.click()
-      await form.getByLabel(/^Motivation/).fill('Upcoming content exception')
-      await form
-        .getByRole('button', { name: 'Register deviation', exact: true })
-        .click()
-      await expect(form).toBeHidden()
-      const upcoming = page.getByRole('article', {
-        name: 'Upcoming content exception',
-        exact: true,
-      })
-      await page.setViewportSize({ width: 375, height: 812 })
-      await expect(
-        upcoming.getByRole('button', {
-          name: 'End without a decision',
-          exact: true,
-        }),
-      ).toBeVisible()
-      await upcoming.screenshot({
-        path: testInfo.outputPath('deviation-mobile.png'),
-      })
-      await upcoming
-        .getByRole('button', { name: 'End without a decision', exact: true })
-        .click()
-      const cancel = page.getByRole('dialog', {
-        name: 'End without a decision',
-        exact: true,
-      })
-      await cancel.getByLabel(/^Reason/).fill('Upcoming request withdrawn')
-      const cancellationActions = cancel.locator(
-        '[data-developer-mode-value="end deviation without a decision"]',
-      )
-      for (const width of [1440, 375]) {
-        await page.setViewportSize({ width, height: 812 })
-        const closeButton = cancellationActions.getByRole('button', {
-          name: 'Close',
-          exact: true,
-        })
-        const endButton = cancellationActions.getByRole('button', {
-          name: 'End without a decision',
-          exact: true,
-        })
-        await expect(closeButton).toBeVisible()
-        await expect(endButton).toBeVisible()
-        const closeBounds = requireTestValue(await closeButton.boundingBox())
-        const endBounds = requireTestValue(await endButton.boundingBox())
-        // Dialog transforms can produce fractional CSS pixels.
-        expect(
-          Math.round(
-            Math.max(
-              endBounds.x - closeBounds.x - closeBounds.width,
-              endBounds.y - closeBounds.y - closeBounds.height,
-            ),
+        await reviewAction.focus()
+        await reviewAction.press('Enter')
+        await expect(box.getByRole('status')).toContainText('Review requested')
+        const pending = requireTestValue(
+          (await read()).deviations.find(
+            deviation =>
+              deviation.itemRef === item.itemRef && deviation.decision === null,
           ),
-        ).toBeGreaterThanOrEqual(12)
-      }
-      await cancel.screenshot({
-        path: testInfo.outputPath('cancellation-dialog-mobile.png'),
-      })
-      await cancel
-        .getByRole('button', { name: 'End without a decision', exact: true })
-        .click()
-      await expect(cancel).toBeHidden()
-      await expect(upcoming.getByRole('status')).toContainText('Cancelled')
-    } finally {
-      await owner.dispose()
-    }
-  })
-}
+        )
+        expect(pending.isReviewRequested).toBe(1)
+        const reviewerView = await reviewer.get(data.endpoint)
+        await expectOk(reviewerView, 'reviewer reads requested deviation')
+        expect((await reviewerView.json()).canReviewDeviations).toBe(true)
+        const reviewerContext = await browser.newContext({
+          storageState: ROLE_STORAGE_STATE.reviewer,
+        })
+        try {
+          const reviewPage = await reviewerContext.newPage()
+          const ready = reviewPage.waitForResponse(
+            response =>
+              response.url().includes(data.endpoint) &&
+              response.request().method() === 'GET',
+          )
+          await reviewPage.goto(
+            new URL(`/en/specifications/${data.id}`, page.url()).toString(),
+          )
+          await ready
+          await expand(reviewPage, uniqueId)
+          await expect(
+            reviewPage
+              .getByRole('article', {
+                name: 'Edited request motivation',
+                exact: true,
+              })
+              .getByRole('button', { name: 'Record decision', exact: true }),
+          ).toBeVisible()
+        } finally {
+          await reviewerContext.close()
+        }
 
-test('SPEC-24: future ending still requires consent to remove approved content', async ({
+        await page.reload()
+        await page
+          .getByRole('button', { name: 'Expand header', exact: true })
+          .click()
+        await expect(
+          page.getByRole('button', { name: 'Register agreement', exact: true }),
+        ).toBeEnabled()
+        await expand(page, uniqueId)
+        await expect(box.getByRole('status')).toContainText('Review requested')
+      } finally {
+        await owner.dispose()
+        await reviewer.dispose()
+      }
+    })
+  }
+})
+
+test('DEV-10: returns deviations to draft and ends them without decisions', async ({
+  browser,
+}, testInfo) => {
+  for (const kind of ['library', 'local'] as const) {
+    await withVariantPage(browser, kind, {}, async page => {
+      const owner = await newRoleContext(testInfo, 'specificationResponsible')
+      try {
+        const { data, uniqueId, read, createEndpoint } = await deviationFixture(
+          owner,
+          kind,
+        )
+        const response = await owner.post(createEndpoint, {
+          data: { motivation: 'Edited request motivation' },
+        })
+        await expectOk(response, 'create deviation for cancellation')
+        const pending = (await response.json()) as { id: number }
+        const reviewEndpoint =
+          kind === 'local'
+            ? `/api/specification-local-deviations/${pending.id}/request-review`
+            : `/api/deviations/${pending.id}/request-review`
+        await expectOk(
+          await owner.post(reviewEndpoint),
+          'request deviation review',
+        )
+        await page.goto(`/en/specifications/${data.id}`)
+        await page
+          .getByRole('button', { name: 'Expand header', exact: true })
+          .click()
+        await expect(
+          page.getByRole('button', { name: 'Register agreement', exact: true }),
+        ).toBeEnabled()
+        await expand(page, uniqueId)
+        const box = page.getByRole('article', {
+          name: 'Edited request motivation',
+          exact: true,
+        })
+        const create = page
+          .getByRole('group', {
+            name: 'Requirement actions',
+            exact: true,
+          })
+          .getByRole('button', { name: 'Request a deviation', exact: true })
+        await expect(box.getByRole('status')).toContainText('Review requested')
+        await box.getByRole('button', { name: '← Draft', exact: true }).click()
+        await page
+          .getByRole('alertdialog')
+          .getByRole('button', { name: 'Confirm', exact: true })
+          .click()
+        await expect(box.getByRole('status')).toContainText('Draft')
+        await box
+          .getByRole('button', { name: 'End without a decision', exact: true })
+          .click()
+        const cancel = page.getByRole('dialog', {
+          name: 'End without a decision',
+          exact: true,
+        })
+        await expect(cancel).toContainText('retained in history as cancelled')
+        const endWithoutDecision = cancel.getByRole('button', {
+          name: 'End without a decision',
+          exact: true,
+        })
+        await expect(endWithoutDecision).toBeDisabled()
+        const reason = cancel.getByLabel(/^Reason/)
+        const cancellationReason = 'The request is no longer needed'
+        await reason.fill(cancellationReason)
+
+        const cancellationRequest = `**${data.endpoint}`
+        await page.route(cancellationRequest, async route => {
+          const request = route.request()
+          if (
+            request.method() === 'POST' &&
+            request.postDataJSON()?.operation === 'cancel_deviation'
+          ) {
+            await route.abort('failed')
+          } else {
+            await route.continue()
+          }
+        })
+        try {
+          await endWithoutDecision.click()
+          await expect(cancel.getByRole('alert')).toHaveText(
+            'Could not save the deviation.',
+          )
+          await expect(reason).toHaveValue(cancellationReason)
+        } finally {
+          await page.unroute(cancellationRequest)
+        }
+
+        await endWithoutDecision.click()
+        await expect(cancel).toBeHidden()
+        await expect(box.getByRole('status')).toContainText('Cancelled')
+        await expect(create).toBeVisible()
+        expect(
+          (await read()).deviations.find(
+            deviation => deviation.id === pending.id,
+          ),
+        ).toMatchObject({ decision: 3, isReviewRequested: 0 })
+        await page.reload()
+        await page
+          .getByRole('button', { name: 'Expand header', exact: true })
+          .click()
+        await expect(
+          page.getByRole('button', { name: 'Register agreement', exact: true }),
+        ).toBeEnabled()
+        await expand(page, uniqueId)
+        await expect(box.getByRole('status')).toContainText('Cancelled')
+      } finally {
+        await owner.dispose()
+      }
+    })
+  }
+})
+
+test('DEV-08: ends future-agreement deviations in a narrow viewport', async ({
+  browser,
+}, testInfo) => {
+  for (const kind of ['library', 'local'] as const) {
+    await withVariantPage(browser, kind, {}, async page => {
+      const owner = await newRoleContext(testInfo, 'specificationResponsible')
+      try {
+        const { data, uniqueId } = await deviationFixture(owner, kind)
+        await page.goto(`/en/specifications/${data.id}`)
+        await page
+          .getByRole('button', { name: 'Expand header', exact: true })
+          .click()
+        await expect(
+          page.getByRole('button', { name: 'Register agreement', exact: true }),
+        ).toBeEnabled()
+        const create = page
+          .getByRole('group', {
+            name: 'Requirement actions',
+            exact: true,
+          })
+          .getByRole('button', { name: 'Request a deviation', exact: true })
+        const form = page.getByRole('dialog', {
+          name: 'Request a deviation',
+          exact: true,
+        })
+        await register(page, 'Future agreement', futureDate())
+        await expand(page, uniqueId)
+        await create.click()
+        await form.getByLabel(/^Motivation/).fill('Upcoming content exception')
+        await form
+          .getByRole('button', { name: 'Register deviation', exact: true })
+          .click()
+        await expect(form).toBeHidden()
+        const upcoming = page.getByRole('article', {
+          name: 'Upcoming content exception',
+          exact: true,
+        })
+        await page.setViewportSize({ width: 375, height: 812 })
+        await expect(
+          upcoming.getByRole('button', {
+            name: 'End without a decision',
+            exact: true,
+          }),
+        ).toBeVisible()
+        await upcoming.screenshot({
+          path: testInfo.outputPath(`deviation-mobile-${kind}.png`),
+        })
+        await upcoming
+          .getByRole('button', { name: 'End without a decision', exact: true })
+          .click()
+        const cancel = page.getByRole('dialog', {
+          name: 'End without a decision',
+          exact: true,
+        })
+        await cancel.getByLabel(/^Reason/).fill('Upcoming request withdrawn')
+        const cancellationActions = cancel.locator(
+          '[data-developer-mode-value="end deviation without a decision"]',
+        )
+        for (const width of [1440, 375]) {
+          await page.setViewportSize({ width, height: 812 })
+          const closeButton = cancellationActions.getByRole('button', {
+            name: 'Close',
+            exact: true,
+          })
+          const endButton = cancellationActions.getByRole('button', {
+            name: 'End without a decision',
+            exact: true,
+          })
+          await expect(closeButton).toBeVisible()
+          await expect(endButton).toBeVisible()
+          const closeBounds = requireTestValue(await closeButton.boundingBox())
+          const endBounds = requireTestValue(await endButton.boundingBox())
+          // Dialog transforms can produce fractional CSS pixels.
+          expect(
+            Math.round(
+              Math.max(
+                endBounds.x - closeBounds.x - closeBounds.width,
+                endBounds.y - closeBounds.y - closeBounds.height,
+              ),
+            ),
+          ).toBeGreaterThanOrEqual(12)
+        }
+        await cancel.screenshot({
+          path: testInfo.outputPath(`cancellation-dialog-mobile-${kind}.png`),
+        })
+        await cancel
+          .getByRole('button', { name: 'End without a decision', exact: true })
+          .click()
+        await expect(cancel).toBeHidden()
+        await expect(upcoming.getByRole('status')).toContainText('Cancelled')
+      } finally {
+        await owner.dispose()
+      }
+    })
+  }
+})
+
+test('SPEC-48: future ending still requires consent to remove approved content', async ({
   page,
 }, testInfo) => {
   const owner = await newRoleContext(testInfo, 'specificationResponsible')
@@ -1803,7 +1845,39 @@ test('SPEC-24: future ending still requires consent to remove approved content',
   }
 })
 
-test('DEV-11/DEV-12: shared renewal and responsible closure survive draft discard and use Verified for follow-up', async ({
+async function createApprovedLocalDeviation(
+  owner: APIRequestContext,
+  reviewer: APIRequestContext,
+  localId: number,
+) {
+  const itemRef = `local:${localId}`
+  const requestPath = `/api/specification-item-deviations/${encodeURIComponent(itemRef)}`
+  const response = await expectOk(
+    await owner.post(requestPath, {
+      data: { motivation: 'Original temporary permission' },
+    }),
+    'create original request',
+  )
+  const { id } = (await response.json()) as { id: number }
+  const decisionPath = `/api/specification-local-deviations/${id}`
+  await expectOk(
+    await owner.post(`${decisionPath}/request-review`),
+    'request initial review',
+  )
+  await expectOk(
+    await reviewer.post(`${decisionPath}/decision`, {
+      data: {
+        decision: 1,
+        decisionMotivation: 'Initial approval',
+        conditions: 'Original controls',
+      },
+    }),
+    'approve initial permission',
+  )
+  return { id, itemRef, requestPath }
+}
+
+test('DEV-11: shared renewal and responsible closure survive draft discard', async ({
   page,
   browser,
 }, testInfo) => {
@@ -1816,32 +1890,7 @@ test('DEV-11/DEV-12: shared renewal and responsible closure survive draft discar
   try {
     const data = await test.step('Fixture and initial approval', async () => {
       const data = await fixture(owner)
-      const itemRef = `local:${data.local.id}`
-      const create = await owner.post(
-        `/api/specification-item-deviations/${encodeURIComponent(itemRef)}`,
-        { data: { motivation: 'Original temporary permission' } },
-      )
-      await expectOk(create, 'create original request')
-      const original = (await create.json()) as { id: number }
-      await expectOk(
-        await owner.post(
-          `/api/specification-local-deviations/${original.id}/request-review`,
-        ),
-        'request initial review',
-      )
-      await expectOk(
-        await reviewer.post(
-          `/api/specification-local-deviations/${original.id}/decision`,
-          {
-            data: {
-              decision: 1,
-              decisionMotivation: 'Initial approval',
-              conditions: 'Original controls',
-            },
-          },
-        ),
-        'approve initial permission',
-      )
+      await createApprovedLocalDeviation(owner, reviewer, data.local.id)
       await page.goto(`/en/specifications/${data.id}`)
       await page
         .getByRole('button', { name: 'Expand header', exact: true })
@@ -2022,7 +2071,7 @@ test('DEV-11/DEV-12: shared renewal and responsible closure survive draft discar
         }),
       ).toHaveCount(1)
     })
-    await test.step('Draft discard and status filtering', async () => {
+    await test.step('Draft discard and a new request without a renewal link', async () => {
       await page
         .getByRole('button', { name: 'Agreement details', exact: true })
         .click()
@@ -2042,39 +2091,6 @@ test('DEV-11/DEV-12: shared renewal and responsible closure survive draft discar
       await expect(
         page.getByText('Departure no longer needed', { exact: false }),
       ).toHaveCount(1)
-      const leftPanel = page.locator(
-        '[data-specification-detail-list-panel="items"]',
-      )
-      await leftPanel
-        .getByRole('button', { name: 'Columns', exact: true })
-        .click()
-      await page
-        .locator(
-          '[data-column-picker-option="specificationItemStatus"] input[type="checkbox"]',
-        )
-        .check()
-      await leftPanel
-        .getByRole('button', { name: 'Columns', exact: true })
-        .click()
-      const status = page.getByRole('combobox', {
-        name: 'Usage status',
-        exact: true,
-      })
-      await status.selectOption('4')
-      await expect(
-        page.getByText('Deviation approval was closed – action required', {
-          exact: true,
-        }),
-      ).toHaveCount(0)
-      await status.selectOption('3')
-      await expect(
-        page.getByText('Deviation approval was closed – action required', {
-          exact: true,
-        }),
-      ).toHaveCount(1)
-      await expect(
-        status.getByRole('option', { name: 'Deviated', exact: true }),
-      ).toHaveCount(0)
       await expect(
         page.getByRole('button', { name: 'Request renewal', exact: true }),
       ).toHaveCount(0)
@@ -2123,111 +2139,194 @@ test('DEV-11/DEV-12: shared renewal and responsible closure survive draft discar
   }
 })
 
-for (const locale of ['en', 'sv'] as const) {
-  for (const inDraft of [false, true]) {
-    test(`SPEC-29: Included-only removal, mixed selection and accessible explanations (${locale}, draft: ${inDraft})`, async ({
-      page,
-    }, testInfo) => {
-      // Real setup, two status checks, removals, and reloads exceed one minute in CI.
-      test.setTimeout(120_000)
-      const owner = await newRoleContext(testInfo, 'specificationResponsible')
-      try {
-        const {
-          data,
-          library,
-          uniqueId,
-          itemsPath,
-          agreementId,
-          localRef,
-          setStatus,
-          panel,
-          showContext,
-        } = await test.step('Fixture setup', async () => {
-          const {
-            data,
-            item: library,
-            uniqueId,
-          } = await deviationFixture(owner, 'library')
-          const itemsPath = `/api/requirements-specifications/${data.id}/items`
-          let agreementId: number | undefined
-          if (inDraft) {
-            await expectOk(
-              await owner.post(data.endpoint, {
-                data: {
-                  operation: 'establish',
-                  agreementReference: 'Removal A',
-                  effectiveDate: '2020-01-01',
-                },
-              }),
-              'establish removal fixture agreement',
-            )
-            await expectOk(
-              await owner.post(data.endpoint, {
-                data: {
-                  operation: 'create_draft',
-                  agreementReference: 'Removal B',
-                  effectiveDate: futureDate(),
-                },
-              }),
-              'create removal fixture draft',
-            )
-            const view = (await (
-              await owner.get(data.endpoint)
-            ).json()) as SpecificationAgreementView
-            agreementId = requireTestValue(
-              view.agreements.find(value => value.state === 'draft'),
-            ).id
-          }
-          const localRef = `local:${data.local.id}`
-          const setStatus = async (itemRef: string, status: number) => {
-            await expectOk(
-              await owner.patch(`${itemsPath}/${encodeURIComponent(itemRef)}`, {
-                data: { specificationItemStatusId: status },
-              }),
-              'set usage status in current context',
-            )
-          }
-          const url = `/${locale}/specifications/${data.id}`
-          const panel = page.locator(
-            '[data-specification-detail-list-panel="items"]',
+test('DEV-12: follows up closed and expired permissions without changing history', async ({
+  browser,
+}, testInfo) => {
+  const owner = await newRoleContext(testInfo, 'specificationResponsible')
+  const reviewer = await newRoleContext(testInfo, 'reviewer')
+  try {
+    for (const state of ['closed', 'expired'] as const) {
+      await withVariantPage(browser, state, {}, async page => {
+        const data = await fixture(owner)
+        const deviation = await createApprovedLocalDeviation(
+          owner,
+          reviewer,
+          data.local.id,
+        )
+        await expectOk(
+          await owner.patch(
+            `/api/requirements-specifications/${data.id}/items/${encodeURIComponent(deviation.itemRef)}`,
+            { data: { specificationItemStatusId: 5 } },
+          ),
+          'mark the requirement as Deviated while permission applies',
+        )
+        const mutateAgreement = async (operation: Record<string, unknown>) =>
+          expectOk(
+            await owner.post(data.endpoint, { data: operation }),
+            'prepare follow-up agreement',
           )
-          const showContext = async () => {
-            if (inDraft) {
-              const label = locale === 'sv' ? 'Välj avtal' : 'Select agreement'
-              await page
-                .getByRole('button', { name: label, exact: true })
-                .click()
-              const selector = page.getByRole('dialog', {
-                name: label,
-                exact: true,
-              })
-              await selector
-                .getByRole('button', { name: /^Removal B ·/ })
-                .click()
-              await expect(selector).toBeHidden()
-              await expect(card(page)).toContainText('Removal B')
-            } else {
-              await expect(
-                page.getByRole('button', {
-                  name:
-                    locale === 'sv' ? 'Registrera avtal' : 'Register agreement',
-                  exact: true,
-                }),
-              ).toBeEnabled()
-            }
-            await expect(panel.locator('tbody')).not.toHaveClass(
-              /pointer-events-none/,
+        await mutateAgreement({
+          operation: 'establish',
+          agreementReference: 'Follow-up A',
+          effectiveDate: '2020-01-01',
+        })
+
+        const closureReason = 'Permission closed after the first agreement'
+        if (state === 'closed') {
+          await mutateAgreement({
+            operation: 'create_draft',
+            agreementReference: 'Follow-up B',
+            effectiveDate: today(),
+          })
+          const response = await expectOk(
+            await owner.get(data.endpoint),
+            'read the current agreement draft',
+          )
+          const view = (await response.json()) as SpecificationAgreementView
+          const draftAgreement = requireTestValue(
+            view.agreements.find(agreement => agreement.state === 'draft'),
+          )
+          await mutateAgreement({
+            operation: 'confirm',
+            agreementId: draftAgreement.id,
+          })
+          await mutateAgreement({
+            operation: 'close_deviation',
+            itemRef: deviation.itemRef,
+            deviationId: deviation.id,
+            reason: closureReason,
+          })
+        } else {
+          await withPlaywrightSqlServerDataSource(async db => {
+            await db.query(
+              `UPDATE specification_local_requirement_deviations
+               SET valid_through = CONVERT(date, DATEADD(day, -1, SYSUTCDATETIME()))
+               WHERE id = @0`,
+              [deviation.id],
             )
-          }
-          await page.goto(url)
-          await page
-            .getByRole('button', {
-              name: locale === 'sv' ? 'Fäll ut sidhuvud' : 'Expand header',
+          })
+          await expectOk(
+            await owner.post(deviation.requestPath, {
+              data: {
+                motivation: 'Renewal awaiting decision',
+                renewsDeviationId: deviation.id,
+              },
+            }),
+            'prepare an undecided renewal after expiration',
+          )
+        }
+
+        await page.goto(`/en/specifications/${data.id}`)
+        const leftPanel = page.locator(
+          '[data-specification-detail-list-panel="items"]',
+        )
+        const columnPicker = leftPanel.getByRole('button', {
+          name: 'Columns',
+          exact: true,
+        })
+        await columnPicker.click()
+        await page
+          .locator(
+            '[data-column-picker-option="specificationItemStatus"] input[type="checkbox"]',
+          )
+          .check()
+        await columnPicker.click()
+        const rowToggle = leftPanel.getByRole('button', {
+          name: new RegExp(`^${data.local.uniqueId}\\b`),
+        })
+        const row = rowToggle.locator('xpath=ancestor::tr[1]')
+        const marker = leftPanel.locator(
+          '[data-developer-mode-name="deviation follow-up"]',
+        )
+        const listMarker = row.locator(
+          '[data-developer-mode-name="deviation follow-up"]',
+        )
+        const endedMessage = 'Deviation permission has ended – action required'
+        const listMessage = row.getByText(endedMessage, { exact: true })
+        const detailMessage = leftPanel
+          .getByRole('region', { name: 'Deviations', exact: true })
+          .getByText(
+            state === 'closed'
+              ? 'Deviation approval was closed – action required'
+              : endedMessage,
+            { exact: true },
+          )
+        const status = row.getByRole('combobox', {
+          name: 'Usage status',
+          exact: true,
+        })
+        await expect(status).toHaveValue('5')
+        await expect(listMarker).toBeVisible()
+        await expand(page, data.local.uniqueId)
+        await expect(marker).toHaveCount(2)
+        await expect(listMessage).toBeVisible()
+        await expect(detailMessage).toBeVisible()
+        if (state === 'expired') {
+          await expect(
+            page.getByRole('article', {
+              name: 'Renewal awaiting decision',
               exact: true,
-            })
+            }),
+          ).toBeVisible()
+        }
+
+        await status.selectOption('4')
+        await expect(marker).toHaveCount(0)
+        await expect(listMessage).toHaveCount(0)
+        await expect(detailMessage).toHaveCount(0)
+        await status.selectOption('3')
+        await expect(marker).toHaveCount(2)
+        await expect(listMessage).toBeVisible()
+        await expect(detailMessage).toBeVisible()
+        await expect(
+          status.getByRole('option', { name: 'Deviated', exact: true }),
+        ).toHaveCount(0)
+
+        if (state === 'closed') {
+          await page
+            .getByRole('button', { name: 'Expand header', exact: true })
             .click()
-          await showContext()
-          return {
+          await select(page, 'Follow-up A', true)
+          await expand(page, data.local.uniqueId)
+          const original = page.getByRole('article', {
+            name: 'Original temporary permission',
+            exact: true,
+          })
+          await expect(
+            original
+              .getByText('Initial approval', { exact: true })
+              .filter({ visible: true }),
+          ).toBeVisible()
+          await expect(
+            original
+              .getByText(closureReason, { exact: false })
+              .filter({ visible: true }),
+          ).toHaveCount(0)
+          await original.getByText('Later events', { exact: true }).click()
+          await expect(
+            original.getByRole('region', { name: 'Later events', exact: true }),
+          ).toContainText(closureReason)
+        }
+      })
+    }
+  } finally {
+    await reviewer.dispose()
+    await owner.dispose()
+  }
+})
+
+test('SPEC-29: restricts removal to included items and explains mixed selections', async ({
+  browser,
+}, testInfo) => {
+  // Each of the four variants sets up real data, checks two statuses and reloads.
+  test.setTimeout(120_000)
+  for (const locale of ['en', 'sv'] as const) {
+    for (const inDraft of [false, true]) {
+      const variant = `${locale}, draft: ${inDraft}`
+      await withVariantPage(browser, variant, {}, async page => {
+        const owner = await newRoleContext(testInfo, 'specificationResponsible')
+        try {
+          const {
             data,
             library,
             uniqueId,
@@ -2237,25 +2336,203 @@ for (const locale of ['en', 'sv'] as const) {
             setStatus,
             panel,
             showContext,
+          } = await test.step('Fixture setup', async () => {
+            const {
+              data,
+              item: library,
+              uniqueId,
+            } = await deviationFixture(owner, 'library')
+            const itemsPath = `/api/requirements-specifications/${data.id}/items`
+            let agreementId: number | undefined
+            if (inDraft) {
+              await expectOk(
+                await owner.post(data.endpoint, {
+                  data: {
+                    operation: 'establish',
+                    agreementReference: 'Removal A',
+                    effectiveDate: '2020-01-01',
+                  },
+                }),
+                'establish removal fixture agreement',
+              )
+              await expectOk(
+                await owner.post(data.endpoint, {
+                  data: {
+                    operation: 'create_draft',
+                    agreementReference: 'Removal B',
+                    effectiveDate: futureDate(),
+                  },
+                }),
+                'create removal fixture draft',
+              )
+              const view = (await (
+                await owner.get(data.endpoint)
+              ).json()) as SpecificationAgreementView
+              agreementId = requireTestValue(
+                view.agreements.find(value => value.state === 'draft'),
+              ).id
+            }
+            const localRef = `local:${data.local.id}`
+            const setStatus = async (itemRef: string, status: number) => {
+              await expectOk(
+                await owner.patch(
+                  `${itemsPath}/${encodeURIComponent(itemRef)}`,
+                  {
+                    data: { specificationItemStatusId: status },
+                  },
+                ),
+                'set usage status in current context',
+              )
+            }
+            const url = `/${locale}/specifications/${data.id}`
+            const panel = page.locator(
+              '[data-specification-detail-list-panel="items"]',
+            )
+            const showContext = async () => {
+              if (inDraft) {
+                const label =
+                  locale === 'sv' ? 'Välj avtal' : 'Select agreement'
+                await page
+                  .getByRole('button', { name: label, exact: true })
+                  .click()
+                const selector = page.getByRole('dialog', {
+                  name: label,
+                  exact: true,
+                })
+                await selector
+                  .getByRole('button', { name: /^Removal B ·/ })
+                  .click()
+                await expect(selector).toBeHidden()
+                await expect(card(page)).toContainText('Removal B')
+              } else {
+                await expect(
+                  page.getByRole('button', {
+                    name:
+                      locale === 'sv'
+                        ? 'Registrera avtal'
+                        : 'Register agreement',
+                    exact: true,
+                  }),
+                ).toBeEnabled()
+              }
+              await expect(panel.locator('tbody')).not.toHaveClass(
+                /pointer-events-none/,
+              )
+            }
+            await page.goto(url)
+            await page
+              .getByRole('button', {
+                name: locale === 'sv' ? 'Fäll ut sidhuvud' : 'Expand header',
+                exact: true,
+              })
+              .click()
+            await showContext()
+            return {
+              data,
+              library,
+              uniqueId,
+              itemsPath,
+              agreementId,
+              localRef,
+              setStatus,
+              panel,
+              showContext,
+            }
+          })
+          const statusReason =
+            locale === 'sv'
+              ? 'Kravet kan bara tas bort när användningsstatus är Inkluderad.'
+              : 'The requirement can only be removed when its usage status is Included.'
+          for (const [ref, id] of [
+            [library.itemRef, uniqueId],
+            [localRef, data.local.uniqueId],
+          ]) {
+            const action =
+              await test.step(`Blocked removal: ${id}`, async () => {
+                await setStatus(ref, 2)
+                const rejected = await owner.delete(itemsPath, {
+                  data: { itemRefs: [library.itemRef, localRef], agreementId },
+                })
+                expect(rejected.status()).toBe(409)
+                expect(await rejected.json()).toMatchObject({
+                  details: { reason: 'removal_requires_included' },
+                })
+                await page.reload()
+                await page
+                  .getByRole('button', {
+                    name:
+                      locale === 'sv' ? 'Fäll ut sidhuvud' : 'Expand header',
+                    exact: true,
+                  })
+                  .click()
+                await showContext()
+                await expand(page, id)
+                const action = page
+                  .locator(
+                    '[data-developer-mode-value="requirement action column"]',
+                  )
+                  .getByRole('button', {
+                    name:
+                      locale === 'sv'
+                        ? ref === localRef && !inDraft
+                          ? 'Ta bort'
+                          : 'Ta bort krav'
+                        : ref === localRef && !inDraft
+                          ? 'Delete'
+                          : 'Remove requirement',
+                    exact: true,
+                  })
+                await expect(action).toBeDisabled()
+                return action
+              })
+            await test.step(`Accessibility checks: ${id}`, async () => {
+              await action.focus()
+              await expect(action).toBeFocused()
+              await expect(action).toHaveAccessibleDescription(statusReason)
+              const descriptionId =
+                await action.getAttribute('aria-describedby')
+              const explanation = page.locator(`[id="${descriptionId}"]`)
+              await expect(explanation).toBeVisible()
+              await expect(explanation).toHaveAttribute(
+                'data-developer-mode-value',
+                'requirement removal unavailable',
+              )
+              await action.press('Escape')
+              await expect(explanation).toBeHidden()
+              await action.press('Tab')
+              await action.hover()
+              await explanation.hover()
+              await expect(explanation).toBeVisible()
+              await action.focus()
+              await action.press('Enter')
+              await expect(page.getByRole('alertdialog')).toHaveCount(0)
+              await panel
+                .getByRole('checkbox', {
+                  name: `${locale === 'sv' ? 'Markera' : 'Select'} ${uniqueId}`,
+                  exact: true,
+                })
+                .check()
+              await panel
+                .getByRole('checkbox', {
+                  name: `${locale === 'sv' ? 'Markera' : 'Select'} ${data.local.uniqueId}`,
+                  exact: true,
+                })
+                .check()
+              const bulk = page.locator(
+                '[data-developer-mode-value="remove selected items"]',
+              )
+              await expect(bulk).toBeDisabled()
+              await bulk.focus()
+              const selectionReason =
+                locale === 'sv'
+                  ? 'Alla markerade krav måste ha användningsstatus Inkluderad för att kunna tas bort.'
+                  : 'All selected requirements must have usage status Included to be removed.'
+              await expect(bulk).toHaveAccessibleDescription(selectionReason)
+              await expect(bulk).toHaveAttribute('title', selectionReason)
+            })
+            await setStatus(ref, 1)
           }
-        })
-        const statusReason =
-          locale === 'sv'
-            ? 'Kravet kan bara tas bort när användningsstatus är Inkluderad.'
-            : 'The requirement can only be removed when its usage status is Included.'
-        for (const [ref, id] of [
-          [library.itemRef, uniqueId],
-          [localRef, data.local.uniqueId],
-        ]) {
-          const action = await test.step(`Blocked removal: ${id}`, async () => {
-            await setStatus(ref, 2)
-            const rejected = await owner.delete(itemsPath, {
-              data: { itemRefs: [library.itemRef, localRef], agreementId },
-            })
-            expect(rejected.status()).toBe(409)
-            expect(await rejected.json()).toMatchObject({
-              details: { reason: 'removal_requires_included' },
-            })
+          await test.step('Successful removal', async () => {
             await page.reload()
             await page
               .getByRole('button', {
@@ -2264,179 +2541,108 @@ for (const locale of ['en', 'sv'] as const) {
               })
               .click()
             await showContext()
-            await expand(page, id)
-            const action = page
+            await expand(page, data.local.uniqueId)
+            const localRemove = page
               .locator(
                 '[data-developer-mode-value="requirement action column"]',
               )
               .getByRole('button', {
                 name:
                   locale === 'sv'
-                    ? ref === localRef && !inDraft
-                      ? 'Ta bort'
-                      : 'Ta bort krav'
-                    : ref === localRef && !inDraft
-                      ? 'Delete'
-                      : 'Remove requirement',
+                    ? inDraft
+                      ? 'Ta bort krav'
+                      : 'Ta bort'
+                    : inDraft
+                      ? 'Remove requirement'
+                      : 'Delete',
                 exact: true,
               })
-            await expect(action).toBeDisabled()
-            return action
-          })
-          await test.step(`Accessibility checks: ${id}`, async () => {
-            await action.focus()
-            await expect(action).toBeFocused()
-            await expect(action).toHaveAccessibleDescription(statusReason)
-            const descriptionId = await action.getAttribute('aria-describedby')
-            const explanation = page.locator(`[id="${descriptionId}"]`)
-            await expect(explanation).toBeVisible()
-            await expect(explanation).toHaveAttribute(
-              'data-developer-mode-value',
-              'requirement removal unavailable',
-            )
-            await action.press('Escape')
-            await expect(explanation).toBeHidden()
-            await action.press('Tab')
-            await action.hover()
-            await explanation.hover()
-            await expect(explanation).toBeVisible()
-            await action.focus()
-            await action.press('Enter')
+            await expect(localRemove).toBeEnabled()
+            await localRemove.click()
+            await page
+              .getByRole('alertdialog')
+              .getByRole('button', {
+                name:
+                  locale === 'sv'
+                    ? inDraft
+                      ? 'Ta bort krav'
+                      : 'Ta bort'
+                    : inDraft
+                      ? 'Remove requirement'
+                      : 'Delete',
+                exact: true,
+              })
+              .click()
             await expect(page.getByRole('alertdialog')).toHaveCount(0)
+            await page.reload()
+            await page
+              .getByRole('button', {
+                name: locale === 'sv' ? 'Fäll ut sidhuvud' : 'Expand header',
+                exact: true,
+              })
+              .click()
+            await showContext()
+            const viewAfterLocal = (await (
+              await owner.get(
+                `${data.endpoint}${agreementId ? `?agreementId=${agreementId}` : ''}`,
+              )
+            ).json()) as SpecificationAgreementView
+            expect(
+              viewAfterLocal.items.some(
+                item => item.itemRef === localRef && !item.isRemoved,
+              ),
+            ).toBe(false)
             await panel
               .getByRole('checkbox', {
                 name: `${locale === 'sv' ? 'Markera' : 'Select'} ${uniqueId}`,
                 exact: true,
               })
               .check()
-            await panel
-              .getByRole('checkbox', {
-                name: `${locale === 'sv' ? 'Markera' : 'Select'} ${data.local.uniqueId}`,
-                exact: true,
-              })
-              .check()
             const bulk = page.locator(
               '[data-developer-mode-value="remove selected items"]',
             )
-            await expect(bulk).toBeDisabled()
-            await bulk.focus()
-            const selectionReason =
-              locale === 'sv'
-                ? 'Alla markerade krav måste ha användningsstatus Inkluderad för att kunna tas bort.'
-                : 'All selected requirements must have usage status Included to be removed.'
-            await expect(bulk).toHaveAccessibleDescription(selectionReason)
-            await expect(bulk).toHaveAttribute('title', selectionReason)
-          })
-          await setStatus(ref, 1)
-        }
-        await test.step('Successful removal', async () => {
-          await page.reload()
-          await page
-            .getByRole('button', {
-              name: locale === 'sv' ? 'Fäll ut sidhuvud' : 'Expand header',
-              exact: true,
-            })
-            .click()
-          await showContext()
-          await expand(page, data.local.uniqueId)
-          const localRemove = page
-            .locator('[data-developer-mode-value="requirement action column"]')
-            .getByRole('button', {
-              name:
-                locale === 'sv'
-                  ? inDraft
-                    ? 'Ta bort krav'
-                    : 'Ta bort'
-                  : inDraft
-                    ? 'Remove requirement'
-                    : 'Delete',
-              exact: true,
-            })
-          await expect(localRemove).toBeEnabled()
-          await localRemove.click()
-          await page
-            .getByRole('alertdialog')
-            .getByRole('button', {
-              name:
-                locale === 'sv'
-                  ? inDraft
-                    ? 'Ta bort krav'
-                    : 'Ta bort'
-                  : inDraft
-                    ? 'Remove requirement'
-                    : 'Delete',
-              exact: true,
-            })
-            .click()
-          await expect(page.getByRole('alertdialog')).toHaveCount(0)
-          await page.reload()
-          await page
-            .getByRole('button', {
-              name: locale === 'sv' ? 'Fäll ut sidhuvud' : 'Expand header',
-              exact: true,
-            })
-            .click()
-          await showContext()
-          const viewAfterLocal = (await (
-            await owner.get(
-              `${data.endpoint}${agreementId ? `?agreementId=${agreementId}` : ''}`,
+            await expect(bulk).toBeEnabled()
+            await expect(bulk).toHaveAttribute(
+              'title',
+              locale === 'sv' ? 'Ta bort valda (1)' : 'Remove selected (1)',
             )
-          ).json()) as SpecificationAgreementView
-          expect(
-            viewAfterLocal.items.some(
-              item => item.itemRef === localRef && !item.isRemoved,
-            ),
-          ).toBe(false)
-          await panel
-            .getByRole('checkbox', {
-              name: `${locale === 'sv' ? 'Markera' : 'Select'} ${uniqueId}`,
-              exact: true,
-            })
-            .check()
-          const bulk = page.locator(
-            '[data-developer-mode-value="remove selected items"]',
-          )
-          await expect(bulk).toBeEnabled()
-          await expect(bulk).toHaveAttribute(
-            'title',
-            locale === 'sv' ? 'Ta bort valda (1)' : 'Remove selected (1)',
-          )
-          await bulk.click()
-          await page
-            .getByRole('alertdialog')
-            .getByRole('button', {
-              name: locale === 'sv' ? 'Ta bort' : 'Delete',
-              exact: true,
-            })
-            .click()
-          await expect(page.getByRole('alertdialog')).toHaveCount(0)
-          await page.reload()
-          await page
-            .getByRole('button', {
-              name: locale === 'sv' ? 'Fäll ut sidhuvud' : 'Expand header',
-              exact: true,
-            })
-            .click()
-          const finalView = (await (
-            await owner.get(
-              `${data.endpoint}${agreementId ? `?agreementId=${agreementId}` : ''}`,
-            )
-          ).json()) as SpecificationAgreementView
-          expect(finalView.items.filter(item => !item.isRemoved)).toHaveLength(
-            0,
-          )
-          await withPlaywrightSqlServerDataSource(async db => {
+            await bulk.click()
+            await page
+              .getByRole('alertdialog')
+              .getByRole('button', {
+                name: locale === 'sv' ? 'Ta bort' : 'Delete',
+                exact: true,
+              })
+              .click()
+            await expect(page.getByRole('alertdialog')).toHaveCount(0)
+            await page.reload()
+            await page
+              .getByRole('button', {
+                name: locale === 'sv' ? 'Fäll ut sidhuvud' : 'Expand header',
+                exact: true,
+              })
+              .click()
+            const finalView = (await (
+              await owner.get(
+                `${data.endpoint}${agreementId ? `?agreementId=${agreementId}` : ''}`,
+              )
+            ).json()) as SpecificationAgreementView
             expect(
-              await db.query(
-                'SELECT unique_id AS uniqueId FROM requirements WHERE unique_id = @0',
-                [uniqueId],
-              ),
-            ).toEqual([{ uniqueId }])
+              finalView.items.filter(item => !item.isRemoved),
+            ).toHaveLength(0)
+            await withPlaywrightSqlServerDataSource(async db => {
+              expect(
+                await db.query(
+                  'SELECT unique_id AS uniqueId FROM requirements WHERE unique_id = @0',
+                  [uniqueId],
+                ),
+              ).toEqual([{ uniqueId }])
+            })
           })
-        })
-      } finally {
-        await owner.dispose()
-      }
-    })
+        } finally {
+          await owner.dispose()
+        }
+      })
+    }
   }
-}
+})

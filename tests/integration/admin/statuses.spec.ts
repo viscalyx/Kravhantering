@@ -244,7 +244,7 @@ test.describe('Admin statuses and workflows', () => {
     })
   })
 
-  test('ADMIN-02: both status catalogs expose invalid stored colors without accent styling', async ({
+  test('ADMIN-51: both status catalogs expose invalid stored colors without accent styling', async ({
     page,
   }) => {
     let requirementSavedColor: string | null = null
@@ -379,7 +379,7 @@ test.describe('Admin statuses and workflows', () => {
     expect(usageSavedColor).toBe('#94a3b8')
   })
 
-  test('ADMIN-02: usage status form saves changes after cancelled discard', async ({
+  test('ADMIN-52: usage status form saves changes after cancelled discard', async ({
     page,
     request,
   }) => {
@@ -422,7 +422,7 @@ test.describe('Admin statuses and workflows', () => {
     }
   })
 
-  test('ADMIN-02: taxonomy form saves changes after cancelled discard', async ({
+  test('ADMIN-53: taxonomy form saves changes after cancelled discard', async ({
     page,
     request,
   }) => {

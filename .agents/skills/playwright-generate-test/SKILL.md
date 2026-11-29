@@ -24,7 +24,7 @@ for the supplied scenario.
 - Set each selected viewport explicitly and record its message history.
 - Save the generated test file under `tests/`.
 - For `tests/integration`, maintain the corresponding case in
-  `docs/governance/manuella-testfall.md` and include its ID in the test title.
+  `docs/manual-tests/` with its stable ID and discovery metadata.
 - Populate the test and manual case from the same scenario, message history,
   selectors and runtime observations; keep their actions and outcomes aligned.
 - Execute the generated test file and iterate until it passes.

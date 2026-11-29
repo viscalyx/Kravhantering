@@ -134,7 +134,7 @@ function accessReviewAlert(page: Page) {
   return page.locator('#accessReview-panel').getByRole('alert')
 }
 
-test('ADMIN-08: retries the access review run list after a load failure', async ({
+test('ADMIN-36: retries the access review run list after a load failure', async ({
   page,
 }) => {
   let listAttempts = 0
@@ -215,11 +215,11 @@ test('ADMIN-08: admin can decide and export an access review run', async ({
   expect(exportRequests[1]).toEqual({ delivery: 'pdf', locale: 'sv' })
 })
 
-for (const { error, status } of [
-  { error: 'Serverfel vid beslut', status: 500 },
-  { error: 'Saknar behörighet', status: 403 },
+for (const { caseId, error, status } of [
+  { caseId: 'ADMIN-37', error: 'Serverfel vid beslut', status: 500 },
+  { caseId: 'ADMIN-38', error: 'Saknar behörighet', status: 403 },
 ]) {
-  test(`ADMIN-08: surfaces decision failure ${status} without saving the row`, async ({
+  test(`${caseId}: surfaces decision failure ${status} without saving the row`, async ({
     page,
   }) => {
     const { decisionRequests } = await routeAccessReviewApis(page, {
@@ -241,15 +241,16 @@ for (const { error, status } of [
   })
 }
 
-for (const { error, status } of [
-  { error: 'Exporten misslyckades', status: 500 },
-  { error: 'Saknar behörighet', status: 403 },
+for (const { caseId, error, status } of [
+  { caseId: 'ADMIN-39', error: 'Exporten misslyckades', status: 500 },
+  { caseId: 'ADMIN-40', error: 'Saknar behörighet', status: 403 },
   {
+    caseId: 'ADMIN-41',
     error: 'Granskningen kan inte exporteras i nuvarande läge',
     status: 409,
   },
 ]) {
-  test(`ADMIN-08: surfaces export failure ${status}`, async ({ page }) => {
+  test(`${caseId}: surfaces export failure ${status}`, async ({ page }) => {
     const { exportRequests } = await routeAccessReviewApis(page, {
       exportError: { error, status },
     })

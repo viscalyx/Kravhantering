@@ -9,13 +9,13 @@ import {
 
 test.use({ storageState: ROLE_STORAGE_STATE.specificationCoauthor })
 
-for (const role of [
-  'specificationCoauthor',
-  'reviewer',
-  'adminOnly',
-  'noRoles',
+for (const [caseId, role] of [
+  ['AUTHZ-15', 'specificationCoauthor'],
+  ['AUTHZ-16', 'reviewer'],
+  ['AUTHZ-17', 'adminOnly'],
+  ['AUTHZ-18', 'noRoles'],
 ] as const) {
-  test(`AUTHZ-04/AUTHZ-05/SPEC-24: ${role} cannot register the first agreement`, async ({
+  test(`${caseId}: ${role} cannot register the first agreement`, async ({
     baseURL,
     browser,
   }, testInfo) => {
@@ -55,7 +55,7 @@ for (const role of [
   })
 }
 
-test('AUTHZ-04/AUTHZ-05/SPEC-24: co-authors prepare whole agreements and cancel pending cases while the assigned responsible person confirms', async ({
+test('SPEC-24: co-authors prepare whole agreements and cancel pending cases while the assigned responsible person confirms', async ({
   baseURL,
   browser,
   page,
