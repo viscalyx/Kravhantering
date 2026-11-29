@@ -15,7 +15,7 @@ const UP_STATEMENTS = [
   [request_id] nvarchar(64) NULL,
   [correlation_id] nvarchar(64) NULL,
   [client_ip] nvarchar(45) NULL,
-  [details_json] nvarchar(max) NULL,
+  [details_json] json NULL,
   CONSTRAINT [pk_action_audit_events] PRIMARY KEY ([id]),
   CONSTRAINT [chk_action_audit_events_actor_kind] CHECK ([actor_kind] IN (N'user', N'mcp_client', N'system')),
   CONSTRAINT [chk_action_audit_events_decision] CHECK ([decision] IN (N'allowed', N'denied'))

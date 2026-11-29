@@ -1,6 +1,6 @@
 const UP_STATEMENTS = [
-  `ALTER TABLE [ai_connection_model_revisions] ADD [reasoning_json] nvarchar(200) NULL`,
-  `ALTER TABLE [ai_connection_model_revisions] ADD CONSTRAINT [chk_ai_connection_model_revisions_reasoning_json] CHECK ([reasoning_json] IS NULL OR ISJSON([reasoning_json]) = 1)`,
+  `ALTER TABLE [ai_connection_model_revisions] ADD [reasoning_json] json NULL`,
+  `ALTER TABLE [ai_connection_model_revisions] ADD CONSTRAINT [chk_ai_connection_model_revisions_reasoning_json] CHECK ([reasoning_json] IS NULL OR ISJSON([reasoning_json]) = 1 AND DATALENGTH(CONVERT(nvarchar(max), [reasoning_json])) <= 400)`,
   `UPDATE [ai_connection_model_revisions] SET [status] = N'new_revision_required', [revision_token] = NEWID(), [updated_at] = SYSUTCDATETIME() WHERE [status] = N'verified'`,
   `CREATE OR ALTER TRIGGER [trg_ai_connection_model_revisions_immutable]
     ON [ai_connection_model_revisions]

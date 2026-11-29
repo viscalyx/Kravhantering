@@ -3,11 +3,11 @@ const UP_STATEMENTS = [
     [id] uniqueidentifier NOT NULL,
     [ai_connection_id] uniqueidentifier NOT NULL,
     [fingerprint] nvarchar(64) NOT NULL,
-    [payload_json] nvarchar(max) NOT NULL,
+    [payload_json] json NOT NULL,
     [created_at] datetime2 NOT NULL,
     [expires_at] datetime2 NOT NULL,
     CONSTRAINT [pk_ai_model_verification_attempts] PRIMARY KEY ([id]),
-    CONSTRAINT [chk_ai_model_verification_attempts_payload] CHECK (ISJSON([payload_json]) = 1 AND DATALENGTH([payload_json]) <= 65536),
+    CONSTRAINT [chk_ai_model_verification_attempts_payload] CHECK (ISJSON([payload_json]) = 1 AND DATALENGTH(CONVERT(nvarchar(max), [payload_json])) <= 65536),
     CONSTRAINT [chk_ai_model_verification_attempts_ttl] CHECK ([expires_at] = DATEADD(minute, 15, [created_at]))
   );`,
   `ALTER TABLE [ai_model_verification_attempts] ADD CONSTRAINT [fk_ai_model_verification_attempts_ai_connection_id] FOREIGN KEY ([ai_connection_id]) REFERENCES [ai_connections] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;`,

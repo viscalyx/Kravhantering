@@ -4,7 +4,7 @@ const PERSON_COLUMNS =
   'hsa_id, given_name, middle_name, surname, email, has_protected_personal_data'
 const EVIDENCE_COLUMNS = `CAST(id AS varchar(20)) AS id, ai_forensic_capture_window_id,
   event_id, actor_fingerprint, blocked_step, primary_rule_id, rule_ids_json,
-  CONVERT(varchar(64), HASHBYTES('SHA2_256', evidence_json), 2) AS evidence_hash,
+  CONVERT(varchar(64), HASHBYTES('SHA2_256', CONVERT(nvarchar(max), evidence_json)), 2) AS evidence_hash,
   item_count, byte_count, captured_at`
 
 // Select the identities and values the erasure writes or deletes. Keep business
@@ -23,10 +23,10 @@ const SPECIAL_COLUMNS: Record<string, string> = {
     'id, actor_fingerprint, created_at, released_at, expires_at',
   'requirement_import_validation_sessions.creator': `id, creator_principal_fingerprint,
     token_hash, payload_hash, destination_kind, destination_id, reference_data_fingerprint,
-    CONVERT(varchar(64), HASHBYTES('SHA2_256', destination_snapshot_json), 2) AS destination_hash,
-    CONVERT(varchar(64), HASHBYTES('SHA2_256', submitted_payload_json), 2) AS submitted_hash,
-    CONVERT(varchar(64), HASHBYTES('SHA2_256', validation_result_json), 2) AS validation_hash,
-    CONVERT(varchar(64), HASHBYTES('SHA2_256', execution_result_json), 2) AS execution_hash,
+    CONVERT(varchar(64), HASHBYTES('SHA2_256', CONVERT(nvarchar(max), destination_snapshot_json)), 2) AS destination_hash,
+    CONVERT(varchar(64), HASHBYTES('SHA2_256', CONVERT(nvarchar(max), submitted_payload_json)), 2) AS submitted_hash,
+    CONVERT(varchar(64), HASHBYTES('SHA2_256', CONVERT(nvarchar(max), validation_result_json)), 2) AS validation_hash,
+    CONVERT(varchar(64), HASHBYTES('SHA2_256', CONVERT(nvarchar(max), execution_result_json)), 2) AS execution_hash,
     reserved_bytes, expires_at`,
   'requirement_import_validation_rate_buckets.principal': `id, principal_fingerprint,
     window_started_at, successful_creations, expires_at`,

@@ -53,20 +53,20 @@ const UP_STATEMENTS = [
       [actor_fingerprint] nvarchar(64) NULL,
       [blocked_step] nvarchar(40) NOT NULL,
       [primary_rule_id] nvarchar(80) NULL,
-      [rule_ids_json] nvarchar(1024) NOT NULL,
-      [evidence_json] nvarchar(max) NOT NULL,
+      [rule_ids_json] json NOT NULL,
+      [evidence_json] json NOT NULL,
       [item_count] int NOT NULL,
       [byte_count] int NOT NULL,
       [captured_at] datetime2(3) NOT NULL,
       CONSTRAINT [pk_ai_forensic_evidence_events] PRIMARY KEY ([id]),
       CONSTRAINT [chk_ai_forensic_evidence_events_rule_ids_json]
-        CHECK (ISJSON([rule_ids_json]) = 1),
+        CHECK (ISJSON([rule_ids_json]) = 1 AND DATALENGTH(CONVERT(nvarchar(max), [rule_ids_json])) <= 2048),
       CONSTRAINT [chk_ai_forensic_evidence_events_evidence_json]
         CHECK (ISJSON([evidence_json]) = 1),
       CONSTRAINT [chk_ai_forensic_evidence_events_item_count]
         CHECK ([item_count] BETWEEN 1 AND 8),
       CONSTRAINT [chk_ai_forensic_evidence_events_byte_count]
-        CHECK ([byte_count] BETWEEN 2 AND 8192 AND DATALENGTH([evidence_json]) = [byte_count])
+        CHECK ([byte_count] BETWEEN 2 AND 8192 AND DATALENGTH(CONVERT(nvarchar(max), [evidence_json])) = [byte_count])
     );`,
   `IF OBJECT_ID(N'ai_forensic_evidence_events', N'U') IS NOT NULL
     AND NOT EXISTS (

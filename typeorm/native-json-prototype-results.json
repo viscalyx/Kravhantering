@@ -1,0 +1,502 @@
+[
+  {
+    "label": "native entity initialization",
+    "error": "DataTypeNotSupportedError",
+    "message": "Data type \"json\" in \"NativeProbe.doc\" is not supported by \"mssql\" database."
+  },
+  {
+    "label": "engine",
+    "result": [
+      {
+        "engine": "Microsoft SQL Server 2025 (RTM-CU11) (KB5129223) - 17.0.5065.9 (X64) \n\tNov  4 2026 14:59:40 \n\tCopyright (C) 2025 Microsoft Corporation\n\tEnterprise Developer Edition (64-bit) on Linux (Ubuntu 24.04.5 LTS) <X64>",
+        "compatibility_level": 170,
+        "collation_name": "SQL_Latin1_General_CP1_CI_AS",
+        "previewFeatures": false
+      }
+    ]
+  },
+  {
+    "tbl": "action_audit_events",
+    "col": "details_json",
+    "is_nullable": true,
+    "seeded_rows": 6,
+    "populated": 4
+  },
+  {
+    "tbl": "ai_connection_attestations",
+    "col": "processing_regions_json",
+    "is_nullable": true,
+    "seeded_rows": 1,
+    "populated": 1
+  },
+  {
+    "tbl": "ai_connection_attestations",
+    "col": "subprocessors_json",
+    "is_nullable": true,
+    "seeded_rows": 1,
+    "populated": 1
+  },
+  {
+    "tbl": "ai_connection_model_revisions",
+    "col": "declared_capabilities_json",
+    "is_nullable": false,
+    "seeded_rows": 0,
+    "populated": 0
+  },
+  {
+    "tbl": "ai_connection_model_revisions",
+    "col": "discovered_capabilities_json",
+    "is_nullable": true,
+    "seeded_rows": 0,
+    "populated": 0
+  },
+  {
+    "tbl": "ai_connection_model_revisions",
+    "col": "reasoning_json",
+    "is_nullable": true,
+    "seeded_rows": 0,
+    "populated": 0
+  },
+  {
+    "tbl": "ai_connection_model_revisions",
+    "col": "verified_capabilities_json",
+    "is_nullable": true,
+    "seeded_rows": 0,
+    "populated": 0
+  },
+  {
+    "tbl": "ai_connection_model_verification_evidence",
+    "col": "details_json",
+    "is_nullable": false,
+    "seeded_rows": 0,
+    "populated": 0
+  },
+  {
+    "tbl": "ai_connection_model_verification_evidence",
+    "col": "profile_compatibility_json",
+    "is_nullable": false,
+    "seeded_rows": 0,
+    "populated": 0
+  },
+  {
+    "tbl": "ai_connection_model_verification_evidence",
+    "col": "verified_capabilities_json",
+    "is_nullable": false,
+    "seeded_rows": 0,
+    "populated": 0
+  },
+  {
+    "tbl": "ai_connection_verification_evidence",
+    "col": "details_json",
+    "is_nullable": false,
+    "seeded_rows": 0,
+    "populated": 0
+  },
+  {
+    "tbl": "ai_forensic_evidence_events",
+    "col": "evidence_json",
+    "is_nullable": false,
+    "seeded_rows": 1,
+    "populated": 1
+  },
+  {
+    "tbl": "ai_forensic_evidence_events",
+    "col": "rule_ids_json",
+    "is_nullable": false,
+    "seeded_rows": 1,
+    "populated": 1
+  },
+  {
+    "tbl": "ai_model_verification_attempts",
+    "col": "payload_json",
+    "is_nullable": false,
+    "seeded_rows": 0,
+    "populated": 0
+  },
+  {
+    "tbl": "requirement_import_validation_sessions",
+    "col": "destination_snapshot_json",
+    "is_nullable": false,
+    "seeded_rows": 1,
+    "populated": 1
+  },
+  {
+    "tbl": "requirement_import_validation_sessions",
+    "col": "execution_result_json",
+    "is_nullable": true,
+    "seeded_rows": 1,
+    "populated": 0
+  },
+  {
+    "tbl": "requirement_import_validation_sessions",
+    "col": "submitted_payload_json",
+    "is_nullable": false,
+    "seeded_rows": 1,
+    "populated": 1
+  },
+  {
+    "tbl": "requirement_import_validation_sessions",
+    "col": "validation_result_json",
+    "is_nullable": false,
+    "seeded_rows": 1,
+    "populated": 1
+  },
+  {
+    "tbl": "specification_agreement_items",
+    "col": "deviation_state_json",
+    "is_nullable": true,
+    "seeded_rows": 25,
+    "populated": 7
+  },
+  {
+    "label": "TypeORM getTable",
+    "result": [
+      {
+        "name": "id",
+        "type": "int",
+        "length": ""
+      },
+      {
+        "name": "doc",
+        "type": "json",
+        "length": ""
+      }
+    ]
+  },
+  {
+    "label": "read-only schema diff with nvarchar mapping",
+    "result": [
+      "ALTER TABLE \"prototype_native_json\" DROP COLUMN \"doc\"",
+      "ALTER TABLE \"prototype_native_json\" ADD \"doc\" nvarchar(MAX)"
+    ]
+  },
+  {
+    "label": "repository insert",
+    "result": [
+      {
+        "id": 1
+      }
+    ]
+  },
+  {
+    "label": "repository hydrate",
+    "result": {
+      "id": 1,
+      "doc": "{\"name\":\"Räka☀\",\"list\":[2,1],\"n\":1.20,\"escaped\":\"a\"}"
+    }
+  },
+  {
+    "label": "repository update",
+    "result": 1
+  },
+  {
+    "label": "repository hydrate after update",
+    "result": {
+      "id": 1,
+      "doc": "[\"andra\",\"första\"]"
+    }
+  },
+  {
+    "label": "explicit cast write and projection",
+    "result": [
+      {
+        "direct": "{\"name\":\"Räka☀\",\"list\":[2,1],\"n\":1.20,\"escaped\":\"a\"}",
+        "projected": "{\"name\":\"Räka☀\",\"list\":[2,1],\"n\":1.20,\"escaped\":\"a\"}"
+      }
+    ]
+  },
+  {
+    "label": "partial entity and parameterized SQL in one transaction",
+    "result": {
+      "roundTrip": {
+        "id": 8,
+        "doc": "[\"first\",\"second\"]"
+      },
+      "schemaDiff": [],
+      "mappedColumns": [
+        "id"
+      ]
+    }
+  },
+  {
+    "label": "SQL null and empty documents",
+    "result": [
+      {
+        "id": 3,
+        "doc": null
+      },
+      {
+        "id": 4,
+        "doc": "[]"
+      },
+      {
+        "id": 5,
+        "doc": "{}"
+      }
+    ]
+  },
+  {
+    "label": "reject null",
+    "error": 13609,
+    "message": "Error: JSON text is not properly formatted. Unexpected character 'n' is found at position 0."
+  },
+  {
+    "label": "reject 7",
+    "error": 13609,
+    "message": "Error: JSON text is not properly formatted. Unexpected character '7' is found at position 0."
+  },
+  {
+    "label": "reject \"string\"",
+    "error": 13609,
+    "message": "Error: JSON text is not properly formatted. Unexpected character '\"' is found at position 0."
+  },
+  {
+    "label": "reject [invalid",
+    "error": 13609,
+    "message": "Error: JSON text is not properly formatted. Unexpected character 'i' is found at position 1."
+  },
+  {
+    "label": "direct comparison",
+    "error": 13636,
+    "message": "Error: The JSON data type cannot be compared or sorted, except when using the IS NULL operator."
+  },
+  {
+    "label": "direct HASHBYTES",
+    "error": 8116,
+    "message": "Error: Argument data type json is invalid for argument 2 of hashbytes function."
+  },
+  {
+    "label": "stored bytes, projected bytes and digest",
+    "result": {
+      "stored": 140,
+      "projected": "104",
+      "digest": "3D33B804DCFAFE57CF9A6297742F5C20A7D3D9D86340A6AAE2D62431F5EE8F73",
+      "sourceUtf16": 142,
+      "sourceDigest": "9588B56A2626CDACE2531B397F627458F5A40A9D6907B03194AE9FF262133507"
+    }
+  },
+  {
+    "label": "review digest stable until content changes",
+    "result": {
+      "unchanged": true,
+      "changeDetected": true
+    }
+  },
+  {
+    "label": "reasoning UTF-16 code-unit limit",
+    "result": [
+      {
+        "submitted": "400",
+        "projected": "400",
+        "stored": 421,
+        "submittedOK": true,
+        "projectedOK": true
+      },
+      {
+        "submitted": "402",
+        "projected": "402",
+        "stored": 423,
+        "submittedOK": false,
+        "projectedOK": false
+      },
+      {
+        "submitted": "402",
+        "projected": "400",
+        "stored": 421,
+        "submittedOK": false,
+        "projectedOK": true
+      }
+    ]
+  },
+  {
+    "label": "rule IDs UTF-16 code-unit limit",
+    "result": [
+      {
+        "submitted": "2048",
+        "projected": "2048",
+        "stored": 2069,
+        "submittedOK": true,
+        "projectedOK": true
+      },
+      {
+        "submitted": "2050",
+        "projected": "2050",
+        "stored": 2071,
+        "submittedOK": false,
+        "projectedOK": false
+      },
+      {
+        "submitted": "2050",
+        "projected": "2048",
+        "stored": 2069,
+        "submittedOK": false,
+        "projectedOK": true
+      }
+    ]
+  },
+  {
+    "label": "forensic evidence UTF-16 code-unit limit",
+    "result": [
+      {
+        "submitted": "8192",
+        "projected": "8192",
+        "stored": 8213,
+        "submittedOK": true,
+        "projectedOK": true
+      },
+      {
+        "submitted": "8194",
+        "projected": "8194",
+        "stored": 8215,
+        "submittedOK": false,
+        "projectedOK": false
+      },
+      {
+        "submitted": "8194",
+        "projected": "8192",
+        "stored": 8213,
+        "submittedOK": false,
+        "projectedOK": true
+      }
+    ]
+  },
+  {
+    "label": "attempt UTF-16 code-unit limit",
+    "result": [
+      {
+        "submitted": "65536",
+        "projected": "65536",
+        "stored": 65558,
+        "submittedOK": true,
+        "projectedOK": true
+      },
+      {
+        "submitted": "65538",
+        "projected": "65538",
+        "stored": 65560,
+        "submittedOK": false,
+        "projectedOK": false
+      },
+      {
+        "submitted": "65538",
+        "projected": "65536",
+        "stored": 65558,
+        "submittedOK": false,
+        "projectedOK": true
+      }
+    ]
+  },
+  {
+    "label": "case-sensitive keys, duplicates, null and array order",
+    "result": [
+      {
+        "projected": "{\"A\":1,\"a\":2,\"list\":[true,null,\"å😀\"]}",
+        "upperValue": "1",
+        "lowerValue": "1",
+        "hasMissing": 0,
+        "arrayEntries": "[{\"key\":\"0\",\"value\":\"true\",\"type\":3},{\"key\":\"1\",\"value\":null,\"type\":0},{\"key\":\"2\",\"value\":\"å😀\",\"type\":1}]"
+      }
+    ]
+  },
+  {
+    "label": "text and native path lookup under the install collation",
+    "result": [
+      {
+        "textLower": "lower",
+        "nativeLower": "lower",
+        "textMissing": null,
+        "nativeMissing": null
+      }
+    ]
+  },
+  {
+    "label": "defaults and omitted nullable column",
+    "result": [
+      {
+        "id": 1,
+        "optional": null,
+        "required": "{}"
+      }
+    ]
+  },
+  {
+    "label": "compact input at the attempt limit expands beyond a projected-text check",
+    "result": [
+      {
+        "submitted": "65536",
+        "projected": "65592"
+      }
+    ]
+  },
+  {
+    "label": "agreement snapshot from FOR JSON PATH",
+    "result": {
+      "source": "[{\"id\":1,\"motivation\":\"A\\/B\",\"isReviewRequested\":0}]",
+      "projected": "[{\"id\":1,\"motivation\":\"A/B\",\"isReviewRequested\":0}]",
+      "exact": false
+    }
+  },
+  {
+    "label": "numeric fidelity 1e-11",
+    "result": {
+      "input": "{\"value\":1e-11}",
+      "output": "{\"value\":0.0000000000}",
+      "valuePreserved": false
+    }
+  },
+  {
+    "label": "numeric fidelity 1e-15",
+    "result": {
+      "input": "{\"value\":1e-15}",
+      "output": "{\"value\":0.0000000000}",
+      "valuePreserved": false
+    }
+  },
+  {
+    "label": "numeric fidelity 1e+29",
+    "error": 1007,
+    "message": "Error: The number '1e+29' is out of the range for numeric representation (maximum precision 38)."
+  },
+  {
+    "label": "numeric fidelity 1e+100",
+    "error": 1007,
+    "message": "Error: The number '1e+100' is out of the range for numeric representation (maximum precision 38)."
+  },
+  {
+    "label": "numeric fidelity 1.2345678901234567",
+    "result": {
+      "input": "{\"value\":1.2345678901234567}",
+      "output": "{\"value\":1.2345678901234567}",
+      "valuePreserved": true
+    }
+  },
+  {
+    "label": "JSON.stringify output and application hashes",
+    "result": [
+      {
+        "input": "{\"decimal\":1e-7,\"big\":1e+21,\"escaped\":\"line\\n\\t\\\"\\\\\",\"unicode\":\"å😀\"}",
+        "output": "{\"decimal\":0.0000001000,\"big\":1000000000000000000000.0000000000,\"escaped\":\"line\\n\\t\\\"\\\\\",\"unicode\":\"å😀\"}",
+        "unchangedDigest": false,
+        "parsedEqual": true
+      },
+      {
+        "input": "{\"tag\":\"a/b\"}",
+        "output": "{\"tag\":\"a/b\"}",
+        "unchangedDigest": true,
+        "parsedEqual": true
+      },
+      {
+        "input": "{\"value\":0}",
+        "output": "{\"value\":0}",
+        "unchangedDigest": true,
+        "parsedEqual": true
+      },
+      {
+        "input": "[\"second\",\"first\"]",
+        "output": "[\"second\",\"first\"]",
+        "unchangedDigest": true,
+        "parsedEqual": true
+      }
+    ]
+  }
+]
