@@ -218,9 +218,8 @@ complete scanner reports and the Grype policy decision remain available
 separately.
 
 `.github/container-vulnerability-exceptions.json` is the reviewed,
-machine-readable override source. The default document contains no records.
-Each record identifies one advisory, image scope, package name and installed
-version exactly. It also requires:
+machine-readable override source. Each record identifies one advisory,
+image scope, package name and installed version exactly. It also requires:
 
 - a unique exception ID, owner and rationale;
 - creation, next-review and hard-expiry dates;
@@ -242,7 +241,9 @@ without exempting a finding. Scoped overrides can match High or Critical
 Grype or Trivy findings, including findings without a reported fix. Trivy
 findings remain supplemental. The decision lists matching scoped overrides
 in `overrides`, and the grouped summary shows the `overrideId` on each
-matching scanner entry. Complete scanner evidence stays unchanged.
+matching scanner entry. A scoped override must identify a single Trivy finding
+when Trivy reports multiple targets or package IDs for the same advisory and
+component. Complete scanner evidence stays unchanged.
 
 The policy decision suppresses a matching finding only from the blocking
 decision. It does not filter the Grype report. Each decision records hashes of
@@ -317,6 +318,22 @@ already approved set, reconcile the scan in one command:
 npm run container:vulnerability:override -- reconcile \
   --evidence /path/to/scan-output --repository viscalyx/Kravhantering \
   --evidence-url '<retained-scan-url>'
+```
+
+For a multi-image release scan, add `--release-metadata` to either command
+when the release metadata file is outside
+`<evidence>/metadata/release-metadata.json`:
+
+```sh
+npm run container:vulnerability:override -- \
+  --approval /path/to/approved.json --evidence /path/to/scan-output \
+  --repository viscalyx/Kravhantering --evidence-url '<retained-scan-url>' \
+  --release-metadata /path/to/release-metadata.json
+
+npm run container:vulnerability:override -- reconcile \
+  --evidence /path/to/scan-output --repository viscalyx/Kravhantering \
+  --evidence-url '<retained-scan-url>' \
+  --release-metadata /path/to/release-metadata.json
 ```
 
 Reconciliation reruns the evaluator once for the supplied scan and updates

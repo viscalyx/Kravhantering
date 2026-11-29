@@ -1,4 +1,5 @@
 import childProcess from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +14,7 @@ import {
 } from '../keycloak-demo-users.mjs'
 import { generateHsaPersonLookupSwaggerUi } from '../openapi/generate-hsa-person-lookup-swagger-ui.mjs'
 import { verifyCleanupCompatibilityContract } from './cleanup-compatibility-contract.mjs'
+import { MANIFEST_DIGEST_PATTERN } from './container-vulnerability-contract.mjs'
 import { parseOperatorUpgradeNotes } from './operator-upgrade-notes.mjs'
 import { readCommittedOperatorNotes } from './publication.mjs'
 import { collectSelectionInput } from './select-validation.mjs'
@@ -570,6 +572,13 @@ function descriptorBlobPath(digest) {
   return `blobs/${match.groups.algorithm}/${match.groups.value}`
 }
 
+export function isImageIndex(mediaType) {
+  return (
+    mediaType === 'application/vnd.oci.image.index.v1+json' ||
+    mediaType === 'application/vnd.docker.distribution.manifest.list.v2+json'
+  )
+}
+
 export function extractOciArchiveIdentity(index, readDescriptorJson) {
   if (
     index?.schemaVersion !== 2 ||
@@ -581,8 +590,7 @@ export function extractOciArchiveIdentity(index, readDescriptorJson) {
     )
   }
   const root = index.manifests[0]
-  const isIndex = String(root.mediaType ?? '').includes('.image.index.')
-  const platformDescriptors = isIndex
+  const platformDescriptors = isImageIndex(root.mediaType)
     ? readDescriptorJson(root).manifests
     : [root]
   if (!Array.isArray(platformDescriptors) || platformDescriptors.length === 0) {
@@ -623,16 +631,13 @@ export function extractOciArchiveIdentity(index, readDescriptorJson) {
   }
 }
 
-function readTarJson(archivePath, member, execFileSync) {
+function readTarMember(archivePath, member, execFileSync) {
   let lastError
   for (const candidate of [member, `./${member}`]) {
     try {
-      return JSON.parse(
-        execFileSync('tar', ['-xOf', archivePath, candidate], {
-          encoding: 'utf8',
-          stdio: ['ignore', 'pipe', 'pipe'],
-        }),
-      )
+      return execFileSync('tar', ['-xOf', archivePath, candidate], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
     } catch (error) {
       lastError = error
       // Archives may include or omit a leading "./".
@@ -648,14 +653,49 @@ function readTarJson(archivePath, member, execFileSync) {
 
 export function readOciArchiveIdentity(archivePath, options = {}) {
   const execFileSync = options.execFileSync ?? childProcess.execFileSync
-  const index = readTarJson(archivePath, 'index.json', execFileSync)
-  return extractOciArchiveIdentity(index, descriptor =>
-    readTarJson(
-      archivePath,
-      descriptorBlobPath(descriptor.digest),
-      execFileSync,
-    ),
+  const index = JSON.parse(
+    readTarMember(archivePath, 'index.json', execFileSync),
   )
+  const readManifest = ({ digest }) => {
+    if (typeof digest !== 'string' || !MANIFEST_DIGEST_PATTERN.test(digest)) {
+      throw new Error(`OCI descriptor has an invalid digest: ${digest}.`)
+    }
+    const bytes = readTarMember(
+      archivePath,
+      descriptorBlobPath(digest),
+      execFileSync,
+    )
+    const actual = `sha256:${createHash('sha256').update(bytes).digest('hex')}`
+    if (actual !== digest) {
+      throw new Error(
+        `OCI candidate archive ${archivePath} manifest does not match digest ${digest}.`,
+      )
+    }
+    return bytes
+  }
+  const readIdentity = layout =>
+    extractOciArchiveIdentity(layout, descriptor =>
+      JSON.parse(readManifest(descriptor)),
+    )
+  const identity = readIdentity(index)
+  const remaining = [...identity.platformManifests]
+  const verified = new Set()
+  while (remaining.length) {
+    const descriptor = remaining.pop()
+    const key = `${descriptor.mediaType} ${descriptor.digest}`
+    if (verified.has(key)) continue
+    verified.add(key)
+    if (isImageIndex(descriptor.mediaType)) {
+      const nested = readIdentity({
+        schemaVersion: 2,
+        manifests: [descriptor],
+      })
+      remaining.push(...nested.platformManifests)
+    } else {
+      readManifest(descriptor)
+    }
+  }
+  return identity
 }
 
 function createImageMetadata(image, tags, buildxMetadata, candidateIdentity) {
