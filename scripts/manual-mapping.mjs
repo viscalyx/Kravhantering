@@ -6,7 +6,8 @@ const idsInTitle = /\b[A-Z][A-Z0-9]*-\d+[a-zA-Z]?\b/g
 const hiddenMapping = /^<!--\n```manual-mapping\n([\s\S]*?)\n```\n-->$/gm
 const text = value => typeof value === 'string' && value.trim().length > 0
 const normalized = value => value.replace(/\s+/g, ' ').trim()
-const visible = source => source.replace(/<!--[\s\S]*?-->/g, '')
+// Keep a separator so removing a comment cannot join the surrounding text.
+const visible = source => source.replace(/<!--[\s\S]*?-->/g, ' ')
 
 export function playwrightScenarios(
   environment,

@@ -117,6 +117,13 @@ function check(content, options = {}) {
 it('resolves unique scenario IDs, supporting evidence and a manual observation', () => {
   expect(check(area())).toEqual([])
 })
+it('keeps adjacent words separate when masking an inline comment', () => {
+  const content = area().replace(
+    human.observation,
+    'Lyssna<!-- Intern kommentar -->på radens namn.',
+  )
+  expect(check(content)).toEqual([])
+})
 it('accepts the unextended counterpart from the area template', () => {
   const counterpart = {
     runner: 'playwright',
