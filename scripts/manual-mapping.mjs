@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 const idPattern = /^[A-Z][A-Z0-9]*-\d+[a-zA-Z]?$/
@@ -32,6 +33,21 @@ export function playwrightScenarios(environment, report) {
   }
   for (const group of report.suites) visit(group, [])
   return scenarios
+}
+
+export function loadManualAreas() {
+  const directory = 'docs/manual-tests'
+  const areas = new Map()
+  for (const name of readdirSync(directory)) {
+    if (
+      name.endsWith('.md') &&
+      !['README.md', 'forberedelser.md'].includes(name)
+    ) {
+      const file = path.posix.join(directory, name)
+      areas.set(file, readFileSync(file, 'utf8'))
+    }
+  }
+  return areas
 }
 
 export function readManualCases(areas) {

@@ -15,7 +15,7 @@ import {
   newRoleContext,
   ROLE_STORAGE_STATE,
   type RoleContext,
-  referenceManualCases,
+  referenceManualCase,
 } from '@/tests/support/authorization-test-helpers'
 import { resolveIntegrationBaseUrl } from '@/tests/support/base-url'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
@@ -341,7 +341,7 @@ for (const viewport of viewports) {
         page,
         request,
       }, testInfo) => {
-        referenceManualCases(testInfo, deviationCase.caseId)
+        referenceManualCase(testInfo)
         const fixture = deviationCase.fixtures[viewport.name]
         const motivation = `${fixture.uniqueId} ${viewport.name} ${deviationCase.action} deviation`
         const decisionMotivation = `${fixture.uniqueId} ${viewport.name} ${deviationCase.action} decision`
@@ -560,7 +560,7 @@ for (const viewport of viewports) {
     test('DEV-07: specification coauthors can request review but only reviewers can decide deviations', async ({
       browser,
     }, testInfo) => {
-      referenceManualCases(testInfo, 'DEV-07')
+      referenceManualCase(testInfo)
       const fixture = {
         itemRef: 'lib:920001',
         uniqueId: 'PWT-SPEC-EDIT-SOURCE',

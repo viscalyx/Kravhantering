@@ -10,7 +10,7 @@ import {
   newRoleContext,
   type RequirementPackageResponse,
   ROLE_STORAGE_STATE,
-  referenceManualCases,
+  referenceManualCase,
 } from '@/tests/support/authorization-test-helpers'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
@@ -29,7 +29,7 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
 test('AUTHZ-07: requirement package co-authors are exported but cannot manage packages', async ({
   page,
 }, testInfo) => {
-  referenceManualCases(testInfo, 'AUTHZ-07')
+  referenceManualCase(testInfo)
   const packageCoauthor = await newRoleContext(testInfo, 'packageCoauthor')
 
   try {

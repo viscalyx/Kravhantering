@@ -16,7 +16,7 @@ import {
   expectStatus,
   newRoleContext,
   type RequirementListResponse,
-  referenceManualCases,
+  referenceManualCase,
 } from '@/tests/support/authorization-test-helpers'
 
 const RESPONSE_BODY_EXCERPT_LENGTH = 2_000
@@ -224,7 +224,7 @@ async function getAfterReportRouteReady(
 test('SPEC-10d: report PDFs enforce published and history boundaries', async ({
   browserName: _browserName,
 }, testInfo) => {
-  referenceManualCases(testInfo, 'SPEC-10d')
+  referenceManualCase(testInfo)
   const noRoles = await newRoleContext(testInfo, 'noRoles')
 
   try {
@@ -292,7 +292,7 @@ test('REQ-106: actual SQL renders and exports exactly 1,000 requirements', async
   request,
 }, testInfo) => {
   test.setTimeout(240_000)
-  referenceManualCases(testInfo, 'REQ-106')
+  referenceManualCase(testInfo)
 
   const dataSource = await openSqlServer()
 

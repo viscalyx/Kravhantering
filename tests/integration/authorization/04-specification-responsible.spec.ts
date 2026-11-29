@@ -8,7 +8,7 @@ import {
   HSA,
   newRoleContext,
   ROLE_STORAGE_STATE,
-  referenceManualCases,
+  referenceManualCase,
   type SpecificationResponse,
   seedAuthorizationResponsibilityPeople,
   verifyResponsibilityPerson,
@@ -30,7 +30,7 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
 test('AUTHZ-04: specification responsible users can manage assignments', async ({
   page,
 }, testInfo) => {
-  referenceManualCases(testInfo, 'AUTHZ-04')
+  referenceManualCase(testInfo)
   const specificationResponsible = await newRoleContext(
     testInfo,
     'specificationResponsible',

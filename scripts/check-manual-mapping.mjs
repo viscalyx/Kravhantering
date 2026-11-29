@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import {
+  loadManualAreas,
   playwrightScenarios,
   readManualCases,
   selectAreas,
@@ -17,7 +18,6 @@ const configs = {
   mcp: 'playwright.security-mcp.config.ts',
 }
 const read = file => readFileSync(file, 'utf8')
-const directory = 'docs/manual-tests'
 
 function list(environment, cli, args) {
   const run = spawnSync(process.execPath, [cli, ...args], {
@@ -42,18 +42,9 @@ function list(environment, cli, args) {
 }
 
 try {
-  const areas = readdirSync(directory)
-    .filter(
-      name =>
-        name.endsWith('.md') &&
-        !['README.md', 'forberedelser.md'].includes(name),
-    )
-    .map(name => {
-      const file = path.posix.join(directory, name)
-      return [file, read(file)]
-    })
+  const areas = loadManualAreas()
   const cases = readManualCases(areas)
-  const selectedAreas = selectAreas(process.argv.slice(2), new Map(areas))
+  const selectedAreas = selectAreas(process.argv.slice(2), areas)
   const scenarios = Object.entries(configs).flatMap(([environment, config]) => {
     const report = list(environment, resolve('@playwright/test/cli'), [
       'test',
@@ -98,7 +89,7 @@ try {
     {
       cases,
       selectedAreas,
-      register: read(path.join(directory, 'README.md')),
+      register: read('docs/manual-tests/README.md'),
     },
     scenarios,
   )

@@ -9,7 +9,7 @@ import {
   HSA,
   newRoleContext,
   ROLE_STORAGE_STATE,
-  referenceManualCases,
+  referenceManualCase,
 } from '@/tests/support/authorization-test-helpers'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
@@ -28,7 +28,7 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
 test('AUTHZ-03: requirement area co-authors can create requirements in assigned areas', async ({
   page,
 }, testInfo) => {
-  referenceManualCases(testInfo, 'AUTHZ-03')
+  referenceManualCase(testInfo)
   const areaCoauthor = await newRoleContext(testInfo, 'areaCoauthor')
   const timestamp = Date.now()
   const apiRequirementText = `Area co-author API requirement ${timestamp}`
@@ -99,7 +99,7 @@ test('AUTHZ-03: requirement area co-authors can create requirements in assigned 
 test('AUTHZ-12: requirement area co-authors cannot delegate area access', async ({
   page,
 }, testInfo) => {
-  referenceManualCases(testInfo, 'AUTHZ-12')
+  referenceManualCase(testInfo)
   const areaCoauthor = await newRoleContext(testInfo, 'areaCoauthor')
 
   try {

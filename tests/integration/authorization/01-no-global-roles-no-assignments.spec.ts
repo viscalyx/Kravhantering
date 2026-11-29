@@ -18,7 +18,7 @@ import {
   newRoleContext,
   type RequirementListResponse,
   ROLE_STORAGE_STATE,
-  referenceManualCases,
+  referenceManualCase,
 } from '@/tests/support/authorization-test-helpers'
 import { resolveIntegrationBaseUrl } from '@/tests/support/base-url'
 import { test, withVariantPage } from '@/tests/support/variant-page'
@@ -45,7 +45,7 @@ test.describe('authorization fixture seed', () => {
   test('AUTHZ-00: seeded AUTHZ objects and identities are visible', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-00')
+    referenceManualCase(testInfo)
 
     await test.step('verify the admin page is visible', async () => {
       await page.goto('/sv/admin')
@@ -249,7 +249,7 @@ test.describe('forbidden requirement specification surface', () => {
   test('AUTHZ-01: shows responsible contact without content on desktop', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-01')
+    referenceManualCase(testInfo)
 
     await page.goto('/sv/specifications')
     await expect(
@@ -263,7 +263,7 @@ test.describe('forbidden requirement specification surface', () => {
   test('AUTHZ-20: shows published requirement detail as read-only without lifecycle controls', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-20')
+    referenceManualCase(testInfo)
 
     await assertReadOnlyRequirementDetail(page)
   })
@@ -271,7 +271,7 @@ test.describe('forbidden requirement specification surface', () => {
   test('AUTH-08: denies Admin Center to users without global roles', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTH-08')
+    referenceManualCase(testInfo)
 
     await page.goto('/sv/admin?tab=actionAuditLog')
 
@@ -379,7 +379,7 @@ for (const [caseId, phase] of [
   versionTest(
     `${caseId}: version controls enforce access during ${phase}`,
     async ({ browser, reader, request }, testInfo) => {
-      referenceManualCases(testInfo, caseId)
+      referenceManualCase(testInfo)
       const { requirement, publishedText, draftText } =
         await prepareVersionHistory(request, testInfo, phase)
 
@@ -445,7 +445,7 @@ for (const [caseId, phase] of [
 versionTest(
   'NAV-05: version controls follow the published successor and draft deletion',
   async ({ page, reader, request }, testInfo) => {
-    referenceManualCases(testInfo, 'NAV-05')
+    referenceManualCase(testInfo)
     const { requirement, path, publishedText, draftText } =
       await prepareVersionHistory(request, testInfo, 'published')
 
@@ -509,7 +509,7 @@ versionTest(
 test('NAV-06: unavailable records have generic tab titles in both languages', async ({
   browser,
 }, testInfo) => {
-  referenceManualCases(testInfo, 'NAV-06')
+  referenceManualCase(testInfo)
   for (const locale of ['sv', 'en'] as const) {
     await withVariantPage(
       browser,

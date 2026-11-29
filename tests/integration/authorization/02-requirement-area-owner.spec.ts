@@ -9,7 +9,7 @@ import {
   newRoleContext,
   type RequirementAreaResponse,
   ROLE_STORAGE_STATE,
-  referenceManualCases,
+  referenceManualCase,
   seedAuthorizationResponsibilityPeople,
   verifyResponsibilityPerson,
 } from '@/tests/support/authorization-test-helpers'
@@ -30,7 +30,7 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
 test('AUTHZ-02: requirement area owners can manage their area and co-authors', async ({
   page,
 }, testInfo) => {
-  referenceManualCases(testInfo, 'AUTHZ-02')
+  referenceManualCase(testInfo)
   const areaOwner = await newRoleContext(testInfo, 'areaOwner')
   const updatedDescription = `Updated by area owner ${Date.now()}`
   const originalCoAuthors = [HSA.areaCoauthor]

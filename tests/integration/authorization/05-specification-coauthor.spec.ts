@@ -7,7 +7,7 @@ import {
   HSA,
   newRoleContext,
   ROLE_STORAGE_STATE,
-  referenceManualCases,
+  referenceManualCase,
   type SpecificationResponse,
 } from '@/tests/support/authorization-test-helpers'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
@@ -27,7 +27,7 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
 test('AUTHZ-05: specification co-authors can edit content but not delegate access', async ({
   page,
 }, testInfo) => {
-  referenceManualCases(testInfo, 'AUTHZ-05')
+  referenceManualCase(testInfo)
   const specificationCoauthor = await newRoleContext(
     testInfo,
     'specificationCoauthor',

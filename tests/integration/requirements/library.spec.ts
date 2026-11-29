@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { build } from 'esbuild'
 import { delay, escapeRegExp } from '@/tests/helpers/common'
-import { referenceManualCases } from '@/tests/support/authorization-test-helpers'
+import { referenceManualCase } from '@/tests/support/authorization-test-helpers'
 import { deferRoute } from '@/tests/support/deferred-route'
 import { countDetailRequests } from '@/tests/support/detail-request-counter'
 import {
@@ -1413,7 +1413,7 @@ test.describe('Requirements library', () => {
   test('REQ-10: complete list PDF download uses the server filename and restores report focus', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'REQ-10')
+    referenceManualCase(testInfo)
     const pdfBody = '%PDF-1.4\n%%EOF'
     const pdfRoute = await deferRoute(
       page,
@@ -1478,7 +1478,7 @@ test.describe('Requirements library', () => {
   test('REQ-10a: cancelling list PDF generation aborts the request without a download', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'REQ-10a')
+    referenceManualCase(testInfo)
     let cancellationError: string | undefined
     let downloadCount = 0
     page.on('download', () => {
@@ -1540,7 +1540,7 @@ test.describe('Requirements library', () => {
   test('REQ-18: complete CSV export uses the dedicated unpaged endpoint', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'REQ-18')
+    referenceManualCase(testInfo)
     const exportedIds = Array.from(
       { length: 205 },
       (_, index) => `EXP${String(index + 1).padStart(4, '0')}`,
@@ -1620,7 +1620,7 @@ test.describe('Requirements library', () => {
   test('REQ-18a: cancelling CSV preparation aborts the request without a download', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'REQ-18a')
+    referenceManualCase(testInfo)
     let cancellationError: string | undefined
     let downloadCount = 0
     page.on('download', () => {

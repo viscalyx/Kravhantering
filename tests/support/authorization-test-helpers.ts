@@ -18,6 +18,7 @@ import {
   getSqlServerDatabaseUrl,
   type SqlServerRuntimeEnv,
 } from '@/lib/typeorm/sqlserver-config'
+import { loadManualAreas, readManualCases } from '@/scripts/manual-mapping.mjs'
 import {
   expectApiResponseOk,
   expectApiResponseStatus,
@@ -108,54 +109,6 @@ const AUTHORIZATION_RESPONSIBILITY_PEOPLE: Record<
   },
 }
 
-const MANUAL_CASE_LINKS = {
-  'AUTH-03': 'docs/manual-tests/behorighet.md#auth-03',
-  'AUTH-06': 'docs/manual-tests/behorighet.md#auth-06',
-  'AUTH-07': 'docs/manual-tests/behorighet.md#auth-07',
-  'AUTH-08': 'docs/manual-tests/behorighet.md#auth-08',
-  'AUTH-10': 'docs/manual-tests/behorighet.md#auth-10',
-  'AUTH-11': 'docs/manual-tests/behorighet.md#auth-11',
-  'AUTHZ-00': 'docs/manual-tests/behorighet.md#authz-00',
-  'AUTHZ-01': 'docs/manual-tests/behorighet.md#authz-01',
-  'AUTHZ-02': 'docs/manual-tests/behorighet.md#authz-02',
-  'AUTHZ-03': 'docs/manual-tests/behorighet.md#authz-03',
-  'AUTHZ-04': 'docs/manual-tests/behorighet.md#authz-04',
-  'AUTHZ-05': 'docs/manual-tests/behorighet.md#authz-05',
-  'AUTHZ-06': 'docs/manual-tests/behorighet.md#authz-06',
-  'AUTHZ-07': 'docs/manual-tests/behorighet.md#authz-07',
-  'AUTHZ-08': 'docs/manual-tests/behorighet.md#authz-08',
-  'AUTHZ-09': 'docs/manual-tests/behorighet.md#authz-09',
-  'AUTHZ-10': 'docs/manual-tests/behorighet.md#authz-10',
-  'AUTHZ-11': 'docs/manual-tests/behorighet.md#authz-11',
-  'AUTHZ-12': 'docs/manual-tests/behorighet.md#authz-12',
-  'AUTHZ-13': 'docs/manual-tests/behorighet.md#authz-13',
-  'AUTHZ-14': 'docs/manual-tests/behorighet.md#authz-14',
-  'AUTHZ-20': 'docs/manual-tests/behorighet.md#authz-20',
-  'ADMIN-10': 'docs/manual-tests/admincenter.md#admin-10',
-  'ADMIN-13': 'docs/manual-tests/admincenter.md#admin-13',
-  'DEV-04': 'docs/manual-tests/avsteg.md#dev-04',
-  'DEV-05': 'docs/manual-tests/avsteg.md#dev-05',
-  'DEV-07': 'docs/manual-tests/avsteg.md#dev-07',
-  'DEV-50': 'docs/manual-tests/avsteg.md#dev-50',
-  'LIFE-04': 'docs/manual-tests/livscykel.md#life-04',
-  'LIFE-11': 'docs/manual-tests/livscykel.md#life-11',
-  'LIFE-21': 'docs/manual-tests/livscykel.md#life-21',
-  'NAV-02': 'docs/manual-tests/navigering.md#nav-02',
-  'NAV-03': 'docs/manual-tests/navigering.md#nav-03',
-  'NAV-04': 'docs/manual-tests/navigering.md#nav-04',
-  'NAV-05': 'docs/manual-tests/navigering.md#nav-05',
-  'NAV-06': 'docs/manual-tests/navigering.md#nav-06',
-  'REQ-10': 'docs/manual-tests/kravbibliotek.md#req-10',
-  'REQ-10a': 'docs/manual-tests/kravbibliotek.md#req-10a',
-  'REQ-18': 'docs/manual-tests/kravbibliotek.md#req-18',
-  'REQ-18a': 'docs/manual-tests/kravbibliotek.md#req-18a',
-  'REQ-106': 'docs/manual-tests/kravbibliotek.md#req-106',
-  'SPEC-10': 'docs/manual-tests/kravunderlag.md#spec-10',
-  'SPEC-10d': 'docs/manual-tests/kravunderlag.md#spec-10d',
-} as const
-
-export type ManualCaseId = keyof typeof MANUAL_CASE_LINKS
-
 export interface AuthorizationFixture {
   areaId: number
   areaPrefix: string
@@ -239,16 +192,17 @@ export interface DataSubjectExportResponse {
   }
 }
 
-export function referenceManualCases(
-  testInfo: TestInfo,
-  ...caseIds: ManualCaseId[]
-): void {
-  for (const caseId of caseIds) {
-    testInfo.annotations.push({
-      description: `${caseId}: ${MANUAL_CASE_LINKS[caseId]}`,
-      type: 'manual-test-case',
-    })
-  }
+let catalog: ReturnType<typeof readManualCases> | undefined
+
+export function referenceManualCase(testInfo: TestInfo): void {
+  catalog ??= readManualCases(loadManualAreas())
+  const id = testInfo.title.split(':', 1)[0]
+  const entry = catalog.get(id)
+  if (!entry?.hasAnchor) throw new Error(`Missing manual case link for ${id}`)
+  testInfo.annotations.push({
+    type: 'manual-test-case',
+    description: `${id}: ${entry.file}#${id.toLowerCase()}`,
+  })
 }
 
 function baseUrlFor(testInfo: TestInfo): string {

@@ -15,7 +15,7 @@ import {
   newRoleContext,
   ROLE_STORAGE_STATE,
   type RoleContext,
-  referenceManualCases,
+  referenceManualCase,
 } from '@/tests/support/authorization-test-helpers'
 import { resolveIntegrationBaseUrl } from '@/tests/support/base-url'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
@@ -451,7 +451,7 @@ test.describe('Requirement lifecycle manual cases', () => {
     browser,
     request,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'LIFE-04')
+    referenceManualCase(testInfo)
     const requirement = await createRequirementInStatus(
       request,
       STATUS_REVIEW,
@@ -478,7 +478,7 @@ test.describe('Requirement lifecycle manual cases', () => {
     browser,
     request,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'LIFE-21')
+    referenceManualCase(testInfo)
     const requirement = await createRequirementInStatus(
       request,
       STATUS_REVIEW,
