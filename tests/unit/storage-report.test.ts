@@ -199,8 +199,12 @@ describe('storage-report', () => {
     const { result } = runReport()
 
     expect(result.status).toBe(0)
-    expect(result.stdout).toContain('docker system df -v or podman system df -v')
-    expect(result.stdout).toContain('docker image prune -a or podman image prune -a')
+    expect(result.stdout).toContain(
+      'docker system df -v or podman system df -v',
+    )
+    expect(result.stdout).toContain(
+      'docker image prune -a or podman image prune -a',
+    )
     expect(result.stdout).toContain('docker builder prune')
     expect(result.stdout).toContain('docker rm or podman rm')
     expect(result.stdout).toContain('Do not prune container volumes')
