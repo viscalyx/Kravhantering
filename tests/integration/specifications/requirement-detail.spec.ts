@@ -15,7 +15,7 @@ import {
   REQUIREMENTS_IMPORT_SCHEMA_VERSION,
   requirementsImportPayloadSchema,
 } from '@/lib/requirements/import-schema'
-import { delay } from '@/tests/helpers/common'
+import { delay, escapeRegExp } from '@/tests/helpers/common'
 import { requireTestValue } from '@/tests/helpers/require-test-value'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
 import {
@@ -989,8 +989,12 @@ test.describe('Specification reports from the user interface', () => {
         await expect(
           panel.getByRole('columnheader', { name: /Krav-ID/u }),
         ).toHaveAttribute('aria-sort', 'descending')
+        const firstRow = panel
+          .locator('[data-requirements-data-table] > tbody > tr')
+          .filter({ visible: true })
+          .first()
         await expect(
-          panel.getByRole('button', { name: /^PWT-TRACE-200\b/u }),
+          firstRow.getByRole('button', { name: 'PWT-TRACE-200', exact: true }),
         ).toBeVisible()
       })
 
@@ -1014,18 +1018,23 @@ test.describe('Specification reports from the user interface', () => {
         expect(report).not.toContain(excluded.uniqueId)
 
         const summary = report.slice(0, report.indexOf(expectedIds[0]))
-        for (const line of [
-          'Tillämpningsspårbarhet',
-          'Kravtillämpningar 201',
-          'Bibliotekskrav 200',
-          'Lokala krav 1',
-          'Saknade behovsreferenser 201',
-          'Inkluderad 201',
-          'Väntande 0',
-          'Godkänd 0',
-          'Avslagen 0',
-        ]) {
-          expect(summary).toContain(line)
+        expect(summary).toContain('Tillämpningsspårbarhet')
+        const counts = {
+          Kravtillämpningar: 201,
+          Bibliotekskrav: 200,
+          'Lokala krav': 1,
+          'Saknade behovsreferenser': 201,
+          Inkluderad: 201,
+          Väntande: 0,
+          Godkänd: 0,
+          Avslagen: 0,
+        }
+        for (const [label, count] of Object.entries(counts)) {
+          const field = new RegExp(
+            `(?:^|\\s)${escapeRegExp(label)}\\s+(\\d+)(?=\\s|$)`,
+            'u',
+          )
+          expect(Number(summary.match(field)?.[1]), label).toBe(count)
         }
         const rows = report.split(/\b(?:PWT-TRACE-\d{3}|KRAV\d+)\b/gu).slice(1)
         for (const row of rows.slice(0, 200)) {

@@ -485,10 +485,16 @@ test('SPEC-73: preserves search and readable geometry across list views', async 
   for (const width of [320, 768, 1440, 1920]) {
     const variant = `${width}px`
     await withVariantPage(browser, variant, {}, async page => {
-      await page.setViewportSize({ width, height: width === 1920 ? 1080 : 900 })
+      const viewport = { width, height: width === 1920 ? 1080 : 900 }
+      await page.setViewportSize(viewport)
       await page.goto('/sv/specifications')
       const nameFilter = page.getByRole('textbox', { name: 'Filtrera på namn' })
       const viewLabels = ['Tabellvy', 'Tvåradersvy', 'Kortvy']
+      const searchTerm = 'e-tjänst'
+      const viewSurface = (index: number) =>
+        index === 0
+          ? page.getByRole('table')
+          : page.locator('article').first().locator('..')
       for (const dark of [false, true]) {
         for (const expanded of width < 1024 ? [false] : [false, true]) {
           await test.step(`${dark ? 'dark' : 'light'}, navigation ${expanded ? 'expanded' : 'collapsed'}`, async () => {
@@ -521,6 +527,10 @@ test('SPEC-73: preserves search and readable geometry across list views', async 
                 a.localeCompare(b, 'sv', { sensitivity: 'base' }),
               ),
             )
+            const filteredNames = names.filter(name =>
+              name.toLocaleLowerCase('sv').includes(searchTerm),
+            )
+            expect(filteredNames).toContain('Upphandling av e-tjänstplattform')
             for (const [index, label] of viewLabels.entries()) {
               const selected = page.getByRole('button', {
                 name: label,
@@ -528,10 +538,7 @@ test('SPEC-73: preserves search and readable geometry across list views', async 
               })
               await selected.click()
               await expect(selected).toHaveAttribute('aria-pressed', 'true')
-              const surface =
-                index === 0
-                  ? page.getByRole('table')
-                  : page.locator('article').first().locator('..')
+              const surface = viewSurface(index)
               await expect(surface.getByRole('link')).toHaveText(names)
               if (index === 0) {
                 await expect(surface.getByRole('columnheader')).toHaveText([
@@ -543,13 +550,8 @@ test('SPEC-73: preserves search and readable geometry across list views', async 
                   'Åtgärder',
                 ])
               }
-              await nameFilter.fill('e-tjänst')
-              await expect(
-                surface.getByRole('link', {
-                  name: 'Upphandling av e-tjänstplattform',
-                  exact: true,
-                }),
-              ).toHaveCount(1)
+              await nameFilter.fill(searchTerm)
+              await expect(surface.getByRole('link')).toHaveText(filteredNames)
               await nameFilter.focus()
               const searchSurface = nameFilter.locator('..')
               await expect(searchSurface).toHaveAttribute(
@@ -611,14 +613,34 @@ test('SPEC-73: preserves search and readable geometry across list views', async 
               })
               await selected.focus()
               await page.keyboard.press('ArrowRight')
+              const nextIndex = (index + 1) % viewLabels.length
               await expect(
                 page.getByRole('button', {
-                  name: viewLabels[(index + 1) % 3],
+                  name: viewLabels[nextIndex],
                   exact: true,
                 }),
               ).toHaveAttribute('aria-pressed', 'true')
-              await expect(nameFilter).toHaveValue('e-tjänst')
-              await selected.click()
+              await expect(nameFilter).toHaveValue(searchTerm)
+              const nextViewLinks = viewSurface(nextIndex).getByRole('link')
+              await expect(nextViewLinks).toHaveText(filteredNames)
+              if (index === 0) {
+                await test.step('keep the active search across the navigation breakpoint', async () => {
+                  await page.setViewportSize({
+                    ...viewport,
+                    width: width < 1024 ? DESKTOP_VIEWPORT.width : 768,
+                  })
+                  await expect(nameFilter).toHaveValue(searchTerm)
+                  await expect(nextViewLinks).toHaveText(filteredNames)
+                  await selected.click()
+                  await expect(nameFilter).toHaveValue(searchTerm)
+                  await expect(surface.getByRole('link')).toHaveText(
+                    filteredNames,
+                  )
+                  await page.setViewportSize(viewport)
+                })
+              } else {
+                await selected.click()
+              }
               await nameFilter.fill('no-matching-specification-name-1350')
               await expect(
                 page.getByRole('status').filter({ hasText: 'Inga resultat' }),

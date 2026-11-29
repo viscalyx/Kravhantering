@@ -843,6 +843,10 @@ test.describe('Requirement lifecycle manual cases', () => {
             `/${locale}/requirements/${requirement.uniqueId}/${reviewVersionNumber}$`,
           ),
         )
+        const priorityRow =
+          locale === 'sv'
+            ? 'Prioritet P3 – Medelhög P4 – Hög'
+            : 'Priority P3 – Medium high P4 – High'
 
         for (const report of [
           {
@@ -862,10 +866,16 @@ test.describe('Requirement lifecycle manual cases', () => {
             pdfText[report.label === labels.review ? 'review' : 'history'],
             pdfText.unexpected,
           )
-          if (report.label === labels.history) {
-            const versions = (
-              await getRequirement(request, requirement.uniqueId)
-            ).versions
+          if (report.label === labels.review) {
+            expect(downloaded.replace(/\s+/gu, ' ')).toContain(priorityRow)
+          } else {
+            const detail = await getRequirement(request, requirement.uniqueId)
+            const headings = [...downloaded.matchAll(/^v(\d+)\b/gmu)]
+            expect(headings.map(heading => Number(heading[1]))).toEqual(
+              detail.versions
+                .map(version => version.versionNumber)
+                .sort((a, b) => b - a),
+            )
             const dates =
               locale === 'sv'
                 ? {
@@ -880,7 +890,12 @@ test.describe('Requirement lifecycle manual cases', () => {
                     editedAt: 'Edited',
                     createdAt: 'Created',
                   }
-            for (const version of versions) {
+            for (const [index, heading] of headings.entries()) {
+              const version = findVersion(detail, Number(heading[1]))
+              const section = downloaded.slice(
+                heading.index,
+                headings[index + 1]?.index,
+              )
               const keys = (
                 ['publishedAt', 'archivedAt', 'editedAt'] as const
               ).filter(key => version[key])
@@ -890,7 +905,7 @@ test.describe('Requirement lifecycle manual cases', () => {
                   throw new Error(
                     `Version ${version.versionNumber} lacks ${key}`,
                   )
-                expect(downloaded).toContain(
+                expect(section, `version ${version.versionNumber}`).toContain(
                   `${dates[key]}: ${new Date(value).toLocaleDateString(locale)}`,
                 )
               }
@@ -905,13 +920,14 @@ test.describe('Requirement lifecycle manual cases', () => {
           })
           .check()
         await page.locator('[data-floating-action-id="reports"]').click()
-        await verifyPdfDownload(
+        const combined = await verifyPdfDownload(
           page,
           page.getByRole('menuitem', { name: labels.combined }),
           `/${locale}/requirements/reports/pdf/review-combined`,
           pdfText.combined,
           pdfText.unexpected,
         )
+        expect(combined.replace(/\s+/gu, ' ')).toContain(priorityRow)
       }
 
       await test.step('select English and download each report through the browser', async () => {

@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { expect, type Route, test } from '@playwright/test'
 import { buildRequirementsImportJsonSchema } from '@/lib/requirements/import-schema'
+import type { RequirementListItem } from '@/lib/requirements/service-requirements'
 import { escapeRegExp } from '@/tests/helpers/common'
 import { requireTestValue } from '@/tests/helpers/require-test-value'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
@@ -90,6 +92,8 @@ test.describe('Requirements import', () => {
       mcpImportMaxRows: number
     }
     const settings = await page.context().newPage()
+    const importedDraftIds: string[] = []
+    const errors: unknown[] = []
     const input = (name: string) =>
       settings.getByRole('spinbutton', { name, exact: true })
     const saveSetting = async (label: string, value: number) => {
@@ -142,7 +146,9 @@ test.describe('Requirements import', () => {
       const dialog = page.getByRole('dialog', {
         name: /^Importera krav(?: för .+)?$/u,
       })
-      await dialog.getByLabel('Kravområde').selectOption({ index: 1 })
+      const area = dialog.getByLabel('Kravområde')
+      await area.selectOption({ index: 1 })
+      const selectedArea = await area.inputValue()
       await test.step('download the schema and compare the effective limits', async () => {
         await dialog
           .getByRole('button', {
@@ -177,7 +183,7 @@ test.describe('Requirements import', () => {
         name: 'Förhandsgranska krav',
       })
       const row = {
-        description: `Krav för kontroll av importgränser ${Date.now()}`,
+        description: `Krav för kontroll av importgränser ${randomUUID()}`,
       }
       const norm = validImportPayload.proposedNormReferences[0]
       const need = {
@@ -251,7 +257,33 @@ test.describe('Requirements import', () => {
         const execute = page.getByRole('button', { name: 'Importera valda' })
         await expect(execute).toBeEnabled()
         await saveSetting(fields[0][1], 1)
-        await execute.click()
+        await Promise.all([
+          page.waitForResponse(
+            response =>
+              response.request().method() === 'POST' &&
+              new URL(response.url()).pathname ===
+                '/api/requirements/import/execute',
+          ),
+          execute.click(),
+        ])
+        const list = await expectApiResponseOk(
+          await request.get('/api/requirements', {
+            params: {
+              areaIds: selectedArea,
+              descriptionSearch: row.description,
+            },
+          }),
+          'read the selected area after submitting the stale import',
+        )
+        const { requirements } = (await list.json()) as {
+          requirements: RequirementListItem[]
+        }
+        for (const requirement of requirements) {
+          if (requirement.version.description === row.description) {
+            importedDraftIds.push(requirement.uniqueId)
+          }
+        }
+        expect(importedDraftIds, 'stale imports create no drafts').toEqual([])
         await expect(
           page
             .getByRole('alert')
@@ -277,21 +309,47 @@ test.describe('Requirements import', () => {
         }
         await expect(rowLimit).toHaveValue(String(mcpImportMaxRows))
       })
+    } catch (error) {
+      errors.push(error)
     } finally {
       // Restore global settings even when an assertion fails in the middle of the flow.
-      for (const [key, label] of fields) {
-        await expectApiResponseOk(
-          await request.patch(applicationSettings, {
-            data: { [key]: original[key] },
-          }),
-          `restore ${label}`,
-        )
+      const cleanup = [
+        ...fields.map(([key, label]) => async () => {
+          await expectApiResponseOk(
+            await request.patch(applicationSettings, {
+              data: { [key]: original[key] },
+            }),
+            `restore ${label}`,
+          )
+        }),
+        async () => {
+          await expectApiResponseOk(
+            await request.patch(aiSettings, { data: { mcpImportMaxRows } }),
+            'restore the MCP import setting after the test',
+          )
+        },
+        () => settings.close(),
+        ...importedDraftIds.map(id => async () => {
+          await expectApiResponseOk(
+            await request.post(`/api/requirements/${id}/delete-draft`),
+            `remove unexpected import draft ${id}`,
+          )
+        }),
+      ]
+      for (const attempt of cleanup) {
+        try {
+          await attempt()
+        } catch (error) {
+          errors.push(error)
+        }
       }
-      await expectApiResponseOk(
-        await request.patch(aiSettings, { data: { mcpImportMaxRows } }),
-        'restore the MCP import setting after the test',
+    }
+    if (errors.length === 1) throw errors[0]
+    if (errors.length > 1) {
+      throw new AggregateError(
+        errors,
+        `Stale import test or cleanup failed\n${errors.join('\n')}`,
       )
-      await settings.close()
     }
   })
 

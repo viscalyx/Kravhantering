@@ -1568,8 +1568,8 @@ exposes redacted evidence only to its parties”.
 
 4. Kontrollera att AI-säkerhetsregeln blockerar begäran innan något kravförslag
    skapas.
-5. Logga in som `disa.privacy` igen. Sätt `captureWindowId` till rätt id och
-   stoppa insamlingsperioden i Console:
+5. Logga in som `disa.privacy` igen. Byt ut `47` mot id:t från steg 2 och kör
+   följande i webbläsarens konsol för att stoppa insamlingsperioden:
 
    ```js
    fetch('/api/admin/ai-forensic-captures', {
@@ -1578,7 +1578,7 @@ exposes redacted evidence only to its parties”.
        'Content-Type': 'application/json',
        'X-Requested-With': 'XMLHttpRequest',
      },
-     body: JSON.stringify({ action: 'stop', captureWindowId }),
+     body: JSON.stringify({ action: 'stop', captureWindowId: 47 }),
    }).then(response => response.json()).then(console.log)
    ```
 
@@ -1586,19 +1586,21 @@ exposes redacted evidence only to its parties”.
    `Läs in insamlingar`. Kontrollera att insamlingsperioden är avslutad och har
    en händelse, men att tabellen inte visar evidensinnehåll eller
    aktörsidentitet.
-7. Läs den behörighetsstyrda evidensen i Console:
+7. Läs underlaget i webbläsarens konsol. Byt ut `47` i adressen mot id:t
+   från steg 2 varje gång du kör anropet:
 
    ```js
-   fetch(
-     `/api/admin/ai-forensic-captures?captureWindowId=${captureWindowId}`,
-   ).then(response => response.json()).then(console.log)
+   fetch('/api/admin/ai-forensic-captures?captureWindowId=47').then(
+     async response => console.log(response.status, await response.json()),
+   )
    ```
 
 8. Logga ut, logga in som den ursprungliga begäraren `only.admin` och upprepa
-   läsbegäran i steg 7. Kontrollera att samma avslutade insamling kan läsas.
+   läsbegäran i steg 7 med samma id. Kontrollera att samma avslutade
+   insamling kan läsas.
 9. Logga ut, logga in som den orelaterade användaren `noah.noroles` och upprepa
-   läsbegäran. Kontrollera att svaret har HTTP-status `403` och inte innehåller
-   evidens.
+   läsbegäran i steg 7 med samma id. Kontrollera att svaret har HTTP-status
+   `403` och saknar underlaget.
 
 **Förväntat resultat:**
 

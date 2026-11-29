@@ -650,13 +650,13 @@ För en inloggning som avbrutits vid byte av kakans namn, följ
 
 ### AUTH-12: muterande REST-anrop kräver skydd mot CSRF
 
-**Syfte:** Bekräfta att muterande REST-anrop kräver både korrekt
-`X-Requested-With` -header och samma ursprung.
+**Syfte:** Kontrollera att en ändring kräver samma ursprung som
+applikationen och HTTP-huvudet `X-Requested-With: XMLHttpRequest`.
 
 **Användare:** `ada.admin`.
 
-**Förutsättningar:** Använd testkontonas förberedda tilldelningar. Kontrollera
-kontot i varje session före rollbytet.
+**Förutsättningar:** Använd en lokal testmiljö och ett tillfälligt kravområde
+som administratören får ändra. Anteckna områdets namn före provet.
 
 **Kräver mänsklig observation:** Kontrollera utfallet efter både nekad och
 tillåten ändring i den förberedda testmiljön och läs det sparade värdet på
@@ -670,9 +670,9 @@ nytt.
     "kind": "manual-check",
     "observation": "Kontrollera utfallet efter både nekad och tillåten ändring i den förberedda testmiljön och läs det sparade värdet på nytt."
   },
-  "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
+  "reference": "Använd en lokal testmiljö och ett tillfälligt kravområde. Prova båda avvisade anropen och spara en tillåten ändring från applikationens sida.",
   "outcomes": [
-    "Båda anropen nekas med HTTP 403 och JSON-body. Det första svaret anger att `X-Requested-With` saknas, och det andra anger att cross-origin-anropet avvisas."
+    "Båda ogiltiga anropen nekas med HTTP 403 och ett JSON-svar. Ändringen från applikationens sida lyckas med rätt HTTP-huvud och finns kvar efter omladdning."
   ],
   "evidence": [
     {
@@ -723,12 +723,24 @@ nytt.
    `/api/requirement-areas`.
 1. Upprepa kontrollen med `X-Requested-With: XMLHttpRequest` men med
    `Origin: https://evil.example`.
+1. Öppna **Kravområden** via **Taxonomi** i Admincenter. Öppna fliken
+   **Nätverk** i webbläsarens utvecklarverktyg.
+1. Välj **Redigera** för testområdet. Ändra **Namn** till
+   `Test av tillåten ändring` och välj **Spara**.
+1. Öppna sparanropet i **Nätverk**. Kontrollera att adressen har samma
+   ursprung som applikationens sida och att HTTP-huvudet
+   `X-Requested-With: XMLHttpRequest` finns med. Kontrollera svarets status.
+1. Ladda om och läs områdets namn igen. Återställ sedan det ursprungliga
+   namnet.
 
 **Förväntat resultat:**
 
-- Båda anropen nekas med HTTP 403 och JSON-body. Det
-  första svaret anger att `X-Requested-With` saknas, och det andra anger att
-  cross-origin-anropet avvisas.
+- Båda ogiltiga anropen nekas med HTTP 403 och ett JSON-svar. Det första
+  svaret anger att `X-Requested-With` saknas. Det andra anger att begäran
+  från ett annat ursprung avvisas.
+- Formulärets sparanrop har rätt ursprung och
+  `X-Requested-With: XMLHttpRequest`. Svaret har en lyckad HTTP-status och
+  `Test av tillåten ändring` visas efter omladdning.
 
 <a id="authz-00"></a>
 

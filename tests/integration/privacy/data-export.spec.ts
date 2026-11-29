@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, type Page, type Route, test } from '@playwright/test'
@@ -191,14 +192,28 @@ async function refreshPrivacyPreview(page: Page) {
 }
 
 function privacyFixtureFingerprintSecret(): string {
-  const env = {
-    ...readEnvFile('.env'),
-    ...readEnvFile('.env.development'),
-    ...readEnvFile('.env.local'),
-    ...readEnvFile('.env.development.local'),
-    ...process.env,
+  // Next's loader expands references and changes process.env. Isolate it from
+  // the test worker so the SQL fixture retains its own environment.
+  const resolved = spawnSync(
+    process.execPath,
+    [
+      '-e',
+      `const { createRequire } = require('node:module')
+       const requireFromNext = createRequire(require.resolve('next/package.json'))
+       const { loadEnvConfig } = requireFromNext('@next/env')
+       const { combinedEnv } = loadEnvConfig(process.cwd(), true)
+       process.stdout.write(combinedEnv.AUTH_SESSION_COOKIE_PASSWORD ?? '')`,
+    ],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, NODE_ENV: 'development' },
+      stdio: ['ignore', 'pipe', 'ignore'],
+    },
+  )
+  if (resolved.status !== 0 || !resolved.stdout) {
+    throw new Error('Could not resolve the development session cookie password')
   }
-  return requireTestValue(env.AUTH_SESSION_COOKIE_PASSWORD)
+  return resolved.stdout
 }
 
 async function downloadSubjectExport(page: Page): Promise<DataSubjectExportV1> {
@@ -208,6 +223,14 @@ async function downloadSubjectExport(page: Page): Promise<DataSubjectExportV1> {
   ])
   const file = readFileSync(requireTestValue(await download.path()))
   return JSON.parse(new TextDecoder().decode(file))
+}
+
+function exportedSource(downloaded: DataSubjectExportV1, key: string) {
+  const sources = downloaded.sources.filter(source => source.key === key)
+  expect(sources, `export includes exactly one source for ${key}`).toHaveLength(
+    1,
+  )
+  return sources[0]
 }
 
 test.describe('Privacy officer previews and executes erasure', () => {
@@ -293,13 +316,7 @@ test.describe('Privacy officer previews and executes erasure', () => {
         }
         const downloaded = await downloadSubjectExport(page)
         expect(downloaded.subject.hsaId).toBe(targetHsaId)
-        const sourceFields = Object.fromEntries(
-          downloaded.sources.map(source => [
-            source.key,
-            source.items.map(item => item.fieldName).sort(),
-          ]),
-        )
-        expect(sourceFields).toMatchObject({
+        const expectedFields = {
           'requirement_import_validation_sessions.creator': [
             'created_at',
             'destination_kind',
@@ -311,7 +328,13 @@ test.describe('Privacy officer previews and executes erasure', () => {
             'successful_creations',
             'window_started_at',
           ],
-        })
+        }
+        for (const [key, fields] of Object.entries(expectedFields)) {
+          const source = exportedSource(downloaded, key)
+          expect(source.items.map(item => item.fieldName).sort()).toEqual(
+            fields,
+          )
+        }
         const json = JSON.stringify(downloaded)
         for (const protectedValue of [
           tokenHash,
@@ -879,85 +902,33 @@ test('PRIV-08: privacy erasure anonymizes a disposable row and records the actio
   })
 })
 
-test('PRIV-09: export includes the orphaned responsibility person target only', async ({
-  page,
-}) => {
-  const exportRequests: unknown[] = []
-  let exportedPayload: unknown = null
+test.describe(() => {
+  test.use({ storageState: PRIVACY_OFFICER_STORAGE_STATE })
 
-  await test.step('set up orphan preview and export routes', async () => {
-    await page.route('**/api/privacy/erasure-preview', async route => {
-      await fulfillJson(
-        route,
-        privacyPreview('SE5560000001-retentionorphan', [], 'orphan-preview'),
-      )
-    })
-    await page.route('**/api/privacy/data-subject-export', async route => {
-      const body = route.request().postDataJSON()
-      exportRequests.push(body)
-      exportedPayload = {
-        ...exportPayload('SE5560000001-retentionorphan'),
-        sources: [
-          {
-            items: [
-              {
-                fields: [
-                  {
-                    label: 'HSA-id',
-                    value: 'SE5560000001-retentionorphan',
-                  },
-                ],
-                title: 'Lokal kravansvarsperson utan tilldelning',
-              },
-            ],
-            source: 'requirement_responsibility_people',
-          },
-        ],
-      }
-      await fulfillJson(route, exportedPayload)
-    })
-  })
-
-  await test.step('preview and export the orphaned target', async () => {
+  test('PRIV-09: export includes the orphaned responsibility person target only', async ({
+    page,
+  }) => {
+    const target = 'SE5560000001-retentionorphan'
     await page.goto('/sv/admin?tab=privacy')
     await waitForPrivacyPanelHydration(page)
     await page
       .getByRole('textbox', { name: 'HSA-id att söka efter' })
-      .fill('SE5560000001-retentionorphan')
+      .fill(target)
     await page.getByRole('button', { name: 'Förhandsgranska' }).click()
-    await page.getByRole('button', { name: 'Exportera JSON' }).click()
-  })
 
-  await test.step('verify only the orphaned target was exported', async () => {
-    await expect.poll(() => exportRequests.length).toBe(1)
-    expect(exportRequests[0]).toMatchObject({
-      delivery: 'json',
-      target: { hsaId: 'SE5560000001-retentionorphan' },
-    })
-    expect(exportedPayload).toMatchObject({
-      subject: { hsaId: 'SE5560000001-retentionorphan' },
-      sources: [
-        expect.objectContaining({
-          items: [
-            expect.objectContaining({
-              fields: expect.arrayContaining([
-                {
-                  label: 'HSA-id',
-                  value: 'SE5560000001-retentionorphan',
-                },
-              ]),
-            }),
-          ],
-          source: 'requirement_responsibility_people',
-        }),
-      ],
-    })
-    expect(JSON.stringify(exportedPayload)).toContain(
-      'SE5560000001-retentionorphan',
+    const exported = await downloadSubjectExport(page)
+    expect(exported.subject.hsaId).toBe(target)
+    const source = exportedSource(
+      exported,
+      'requirement_responsibility_people.identity',
     )
-    const unrelatedOrphanIdentity = 'SE5560000001-unused' + 'orphan'
-    expect(JSON.stringify(exportedPayload)).not.toContain(
-      unrelatedOrphanIdentity,
+    expect(
+      source.items
+        .filter(item => item.fieldName === 'hsa_id')
+        .map(item => item.value),
+    ).toEqual([target])
+    expect(JSON.stringify(exported)).not.toContain(
+      'SE5560000001-retentionfresh',
     )
   })
 })
@@ -1002,19 +973,16 @@ test.describe('Privacy officer manages HSA verification quotas', () => {
 
       const downloaded = await downloadSubjectExport(page)
       expect(downloaded.subject.hsaId).toBe(targetHsaId)
-      const quota = requireTestValue(
-        downloaded.sources.find(source => source.key === sourceKey),
-      )
-      expect(
-        Object.fromEntries(
-          quota.items.map(item => [item.fieldName, item.value]),
-        ),
-      ).toEqual({
-        bucket_kind: 'target',
-        request_count: 4,
-        window_started_at: windowStart.toISOString(),
-        expires_at: windowEnd.toISOString(),
-      })
+      const quota = exportedSource(downloaded, sourceKey)
+      const fields = quota.items
+        .map(item => [item.fieldName, item.value] as const)
+        .sort(([left], [right]) => left.localeCompare(right))
+      expect(fields).toEqual([
+        ['bucket_kind', 'target'],
+        ['expires_at', windowEnd.toISOString()],
+        ['request_count', 4],
+        ['window_started_at', windowStart.toISOString()],
+      ])
       for (const item of quota.items) {
         expect(item.relatedObject).toBeUndefined()
       }

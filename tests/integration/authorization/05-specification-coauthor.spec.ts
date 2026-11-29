@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { stockholmDate } from '@/lib/specifications/agreement-dates'
 import { escapeRegExp } from '@/tests/helpers/common'
+import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
 import {
   type AuthorizationFixture,
   createAuthorizationFixture,
@@ -136,7 +137,6 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
     `/api/requirements-specifications/${id}/agreement`
   const agreementRef = (id: number) => `Rollprov ${id}`
   const draftReference = 'Rollprov arbetskopia'
-  const today = stockholmDate(new Date())
   let cleanupErrors: unknown[] = []
 
   try {
@@ -228,15 +228,25 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
     const adaNote = 'Adas testanteckning'
     const foreignNote = 'Testanteckning i det andra underlaget'
     const changes = [
-      ['specificationResponsible', foreign, foreignNote, secondOption],
       [
         'specificationResponsible',
-        primary,
+        fixture.foreignSpecificationId,
+        foreignNote,
+        secondOption,
+      ],
+      [
+        'specificationResponsible',
+        fixture.specificationId,
         'Petras testanteckning',
         firstOption,
       ],
-      ['specificationCoauthor', primary, 'Signes testanteckning', secondOption],
-      ['admin', primary, adaNote, firstOption],
+      [
+        'specificationCoauthor',
+        fixture.specificationId,
+        'Signes testanteckning',
+        secondOption,
+      ],
+      ['admin', fixture.specificationId, adaNote, firstOption],
     ] as const
     async function expectSavedContent(
       page: Page,
@@ -249,13 +259,13 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
       await expect(answer(page, option)).toBeChecked()
     }
 
-    for (const [role, path, note, option] of changes) {
+    for (const [role, specificationId, note, option] of changes) {
       await withVariantPage(
         browser,
         `save ${note}`,
         { storageState: ROLE_STORAGE_STATE[role] },
         async page => {
-          await page.goto(path)
+          await page.goto(`/sv/specifications/${specificationId}`)
           await openLibraryRow(page)
           await editNote(page).click()
           const dialog = page.getByRole('dialog', {
@@ -268,8 +278,17 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
           await expect(dialog).toHaveCount(0)
           await openQuestions(page)
           const choice = answer(page, option)
-          await choice.check()
-          await expect(choice).toBeEnabled()
+          const [saved] = await Promise.all([
+            page.waitForResponse(
+              response =>
+                response.request().method() === 'PUT' &&
+                new URL(response.url()).pathname.startsWith(
+                  `/api/requirements-specifications/${specificationId}/requirement-selection-answers/`,
+                ),
+            ),
+            choice.check(),
+          ])
+          await expectApiResponseOk(saved, 'save the selection answer')
 
           await page.reload()
           await expectSavedContent(page, note, option)
@@ -277,12 +296,14 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
       )
     }
 
+    const futureDate = new Date()
+    futureDate.setUTCDate(futureDate.getUTCDate() + 2)
     await expectOk(
       await owner.post(agreementEndpoint(fixture.specificationId), {
         data: {
           operation: 'create_draft',
           agreementReference: draftReference,
-          effectiveDate: today,
+          effectiveDate: stockholmDate(futureDate),
         },
       }),
       'create a removable working copy of the first agreement',
@@ -398,7 +419,7 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
                 data: {
                   operation: 'end',
                   agreementId: current.id,
-                  endDate: today,
+                  endDate: stockholmDate(new Date()),
                   reason: 'Städning efter Playwright',
                 },
               }),

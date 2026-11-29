@@ -56,6 +56,7 @@ export function loadManualAreas() {
 
 export function readManualCases(areas) {
   const cases = new Map()
+  const anchors = new Map()
   for (const [file, source] of areas) {
     const sections = source.replace(/\r\n/g, '\n')
     // Preserve offsets so each heading can be paired with its original metadata.
@@ -71,6 +72,12 @@ export function readManualCases(areas) {
         throw Error(
           `${id}: dubbelt manuellt ID i ${file} och ${cases.get(id).file}`,
         )
+      const anchor = id.toLowerCase()
+      if (anchors.has(anchor))
+        throw Error(
+          `${id}: ankaret ${anchor} används också av ${anchors.get(anchor)}`,
+        )
+      anchors.set(anchor, id)
       const section = sections.slice(heading.index, headings[i + 1]?.index)
       const blocks = [...section.matchAll(hiddenMapping)]
       if (blocks.length !== 1)
@@ -86,7 +93,7 @@ export function readManualCases(areas) {
           hasAnchor: rendered
             .slice(0, heading.index)
             .trimEnd()
-            .endsWith(`<a id="${id.toLowerCase()}"></a>`),
+            .endsWith(`<a id="${anchor}"></a>`),
         })
       } catch (error) {
         throw Error(`${id}: ogiltig metadata: ${error.message}`)
@@ -168,19 +175,6 @@ function checkReference(id, entry, ref, scenarios, errors, primary = false) {
   }
   const [test] = matches
   const link = path.posix.relative(path.posix.dirname(entry.file), ref.spec)
-  // A stable ID survives a rename. If the catalog also quotes the test name,
-  // that displayed name must still identify the discovered test.
-  if (ref.caseId) {
-    for (const citation of entry.prose.split(`](${link})`).slice(1)) {
-      const name = /^\s*”([^”]+)”/.exec(citation)?.[1]
-      if (
-        name?.split(' > ').at(-1).startsWith(`${selector}: `) &&
-        name !== test.title &&
-        name !== test.qualified
-      )
-        errors.push(`${id}: föråldrat scenarionamn ”${name}” för ${selector}`)
-    }
-  }
   if (
     !entry.prose.includes(`](${link})`) ||
     !entry.prose.includes(selector) ||
@@ -196,6 +190,28 @@ function checkReference(id, entry, ref, scenarios, errors, primary = false) {
   if (test.linked.has(id))
     errors.push(`${id}: dubbel koppling till ${test.qualified}`)
   test.linked.add(id)
+  return test
+}
+
+function checkQuotedCases(id, entry, mapped, errors) {
+  for (const [, link, name] of entry.prose.matchAll(
+    /\]\(([^)]+)\)\s*”([^”]+)”/g,
+  )) {
+    const citedId = name.split(' > ').at(-1).split(':', 1)[0]
+    if (!idPattern.test(citedId)) continue
+    const file = path.posix.join(path.posix.dirname(entry.file), link)
+    if (!file.startsWith('tests/')) continue
+    const current = mapped.filter(
+      test => test?.file === file && test.id === citedId,
+    )
+    if (!current.length)
+      errors.push(`${id}: citerat fall ${citedId} saknar koppling till ${file}`)
+    else if (
+      name !== citedId &&
+      !current.some(test => name === test.title || name === test.qualified)
+    )
+      errors.push(`${id}: föråldrat scenarionamn ”${name}” för ${citedId}`)
+  }
 }
 
 export function validateManualMapping(
@@ -244,10 +260,14 @@ export function validateManualMapping(
       errors.push(`${id}: evidence måste vara en lista`)
       continue
     }
+    const mapped = []
     if (counterpart)
-      checkReference(id, entry, counterpart, scenarios, errors, true)
+      mapped.push(
+        checkReference(id, entry, counterpart, scenarios, errors, true),
+      )
     for (const ref of evidence)
-      checkReference(id, entry, ref, scenarios, errors)
+      mapped.push(checkReference(id, entry, ref, scenarios, errors))
+    checkQuotedCases(id, entry, mapped, errors)
   }
   const owners = new Map()
   for (const test of scenarios.filter(test => test.suite === 'integration')) {

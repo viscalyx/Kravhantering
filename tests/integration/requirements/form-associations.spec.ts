@@ -61,6 +61,7 @@ test('LIFE-22: removes archived associations without allowing them to be added a
   let packageId: number | undefined
   let normId: number | undefined
   let draftId: string | undefined
+  const errors: unknown[] = []
   try {
     const area = await request.get('/api/requirement-areas')
     await expectApiResponseOk(area, 'load requirement areas')
@@ -150,25 +151,46 @@ test('LIFE-22: removes archived associations without allowing them to be added a
     await expect(page.getByText('Inga val ännu.', { exact: true })).toHaveCount(
       2,
     )
+  } catch (error) {
+    errors.push(error)
   } finally {
     if (draftId) {
-      await expectApiResponseOk(
-        await request.post(`/api/requirements/${draftId}/delete-draft`),
-        'delete the test draft',
-      )
+      try {
+        await expectApiResponseOk(
+          await request.post(`/api/requirements/${draftId}/delete-draft`),
+          'delete the test draft',
+        )
+      } catch (error) {
+        errors.push(error)
+      }
     }
     if (normId) {
-      await expectApiResponseOk(
-        await request.delete(`/api/norm-references/${normId}`),
-        'delete the test norm reference',
-      )
+      try {
+        await expectApiResponseOk(
+          await request.delete(`/api/norm-references/${normId}`),
+          'delete the test norm reference',
+        )
+      } catch (error) {
+        errors.push(error)
+      }
     }
     if (packageId) {
-      await expectApiResponseOk(
-        await request.delete(`/api/requirement-packages/${packageId}`),
-        'delete the test package',
-      )
+      try {
+        await expectApiResponseOk(
+          await request.delete(`/api/requirement-packages/${packageId}`),
+          'delete the test package',
+        )
+      } catch (error) {
+        errors.push(error)
+      }
     }
+  }
+  if (errors.length === 1) throw errors[0]
+  if (errors.length > 1) {
+    throw new AggregateError(
+      errors,
+      `Archived association test or cleanup failed\n${errors.join('\n')}`,
+    )
   }
 })
 

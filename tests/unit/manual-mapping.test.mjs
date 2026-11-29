@@ -287,6 +287,20 @@ it('rejects the same active manual ID in two area files', () => {
     ]),
   ).toThrow(`EX-03: dubbelt manuellt ID i ${anotherArea} och ${file}`)
 })
+it('rejects a lowercase anchor collision but accepts distinct suffixes', () => {
+  const cases = id => section(id, { humanObservation: human })
+  const areas = [
+    [file, cases('EX-01a')],
+    ['docs/manual-tests/annat.md', cases('EX-01b')],
+  ]
+  expect([...readManualCases(areas).keys()]).toEqual(['EX-01a', 'EX-01b'])
+  expect(() =>
+    readManualCases([
+      ...areas,
+      ['docs/manual-tests/tredje.md', cases('EX-01A')],
+    ]),
+  ).toThrow(/EX-01A.*ex-01a.*EX-01a/)
+})
 it('flags missing and unknown title IDs on discovered Playwright scenarios', () => {
   const cases = readManualCases([[file, area()]])
   const errors = validateManualMapping({ cases, register }, [
@@ -335,6 +349,34 @@ it('detects a stale quoted title even when metadata selects the stable ID', () =
   expect(check(current)).toEqual([])
   const outdated = current.replace('”EX-01a”', '”sv > EX-01a: gammalt namn”')
   expect(check(outdated).join('\n')).toMatch(/EX-01a: föråldrat scenarionamn/)
+})
+
+it('checks every quoted case against the scenarios mapped to the linked file', () => {
+  const content = area(first, { ...second, evidence: [api] })
+  const addCitation = name =>
+    content.replace(
+      '### EX-02: prov',
+      `### EX-02: prov\n\n[Testfil](../../${english.spec}) ”${name}”.`,
+    )
+  expect(check(addCitation(english.title))).toEqual([])
+  // This scenario exists in the linked file, but only the first case maps it.
+  expect(check(addCitation(swedish.title)).join('\n')).toMatch(
+    /EX-02: .*EX-01a/,
+  )
+  expect(check(addCitation('EX-99')).join('\n')).toMatch(/EX-02: .*EX-99/)
+  const otherMapped = content.replace(
+    '### EX-01a: prov',
+    `### EX-01a: prov\n\n[Testfil](../../${english.spec}) ”EX-02”.`,
+  )
+  expect(check(otherMapped)).toEqual([])
+  expect(
+    check(
+      content.replace(
+        '### EX-02: prov',
+        '### EX-02: prov\n\n[Se manualen](./prov.md#ex-01a) ”EX-01a”.',
+      ),
+    ),
+  ).toEqual([])
 })
 
 let root

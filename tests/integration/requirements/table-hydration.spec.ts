@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { deferRoute } from '@/tests/support/deferred-route'
 import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
@@ -90,20 +91,27 @@ test('REQ-06: saved table preferences appear at first render and can be reset', 
           },
         )
 
-        await page.route('**/api/requirements?*', async route => {
-          await new Promise(resolve => setTimeout(resolve, 700))
-          await route.continue()
-        })
-
-        await page.goto('/sv/requirements')
-
-        await expectInitialLoadingState(page)
-        await expectHydratedTable(page)
-
-        await page.reload()
-
-        await expectInitialLoadingState(page)
-        await expectHydratedTable(page)
+        for (const [name, load] of [
+          ['initial load', () => page.goto('/sv/requirements')],
+          ['reload', () => page.reload()],
+        ] as const) {
+          await test.step(`check table loading and saved columns on ${name}`, async () => {
+            const requirements = await deferRoute(
+              page,
+              '**/api/requirements?*',
+              route => route.continue(),
+            )
+            try {
+              await load()
+              await requirements.requestStarted
+              await expectInitialLoadingState(page)
+              requirements.fulfill()
+              await expectHydratedTable(page)
+            } finally {
+              await requirements.cleanup()
+            }
+          })
+        }
 
         await page.locator('[data-column-picker-trigger="true"]').click()
         await page.getByRole('button', { name: 'Återställ standardvy' }).click()

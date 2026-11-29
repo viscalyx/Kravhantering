@@ -1587,18 +1587,38 @@ test('DEV-10: returns deviations to draft and ends them without decisions', asyn
           exact: true,
         })
         await expect(cancel).toContainText('retained in history as cancelled')
-        await expect(
-          cancel.getByRole('button', {
-            name: 'End without a decision',
-            exact: true,
-          }),
-        ).toBeDisabled()
-        await cancel
-          .getByLabel(/^Reason/)
-          .fill('The request is no longer needed')
-        await cancel
-          .getByRole('button', { name: 'End without a decision', exact: true })
-          .click()
+        const endWithoutDecision = cancel.getByRole('button', {
+          name: 'End without a decision',
+          exact: true,
+        })
+        await expect(endWithoutDecision).toBeDisabled()
+        const reason = cancel.getByLabel(/^Reason/)
+        const cancellationReason = 'The request is no longer needed'
+        await reason.fill(cancellationReason)
+
+        const cancellationRequest = `**${data.endpoint}`
+        await page.route(cancellationRequest, async route => {
+          const request = route.request()
+          if (
+            request.method() === 'POST' &&
+            request.postDataJSON()?.operation === 'cancel_deviation'
+          ) {
+            await route.abort('failed')
+          } else {
+            await route.continue()
+          }
+        })
+        try {
+          await endWithoutDecision.click()
+          await expect(cancel.getByRole('alert')).toHaveText(
+            'Could not save the deviation.',
+          )
+          await expect(reason).toHaveValue(cancellationReason)
+        } finally {
+          await page.unroute(cancellationRequest)
+        }
+
+        await endWithoutDecision.click()
         await expect(cancel).toBeHidden()
         await expect(box.getByRole('status')).toContainText('Cancelled')
         await expect(create).toBeVisible()
@@ -2221,6 +2241,16 @@ test('DEV-12: follows up closed and expired permissions without changing history
         const listMarker = row.locator(
           '[data-developer-mode-name="deviation follow-up"]',
         )
+        const endedMessage = 'Deviation permission has ended – action required'
+        const listMessage = row.getByText(endedMessage, { exact: true })
+        const detailMessage = leftPanel
+          .getByRole('region', { name: 'Deviations', exact: true })
+          .getByText(
+            state === 'closed'
+              ? 'Deviation approval was closed – action required'
+              : endedMessage,
+            { exact: true },
+          )
         const status = row.getByRole('combobox', {
           name: 'Usage status',
           exact: true,
@@ -2229,6 +2259,8 @@ test('DEV-12: follows up closed and expired permissions without changing history
         await expect(listMarker).toBeVisible()
         await expand(page, data.local.uniqueId)
         await expect(marker).toHaveCount(2)
+        await expect(listMessage).toBeVisible()
+        await expect(detailMessage).toBeVisible()
         if (state === 'expired') {
           await expect(
             page.getByRole('article', {
@@ -2240,8 +2272,12 @@ test('DEV-12: follows up closed and expired permissions without changing history
 
         await status.selectOption('4')
         await expect(marker).toHaveCount(0)
+        await expect(listMessage).toHaveCount(0)
+        await expect(detailMessage).toHaveCount(0)
         await status.selectOption('3')
         await expect(marker).toHaveCount(2)
+        await expect(listMessage).toBeVisible()
+        await expect(detailMessage).toBeVisible()
         await expect(
           status.getByRole('option', { name: 'Deviated', exact: true }),
         ).toHaveCount(0)

@@ -1935,7 +1935,7 @@ avvisar en granskning som gjordes före gränsändringen.
   },
   "reference": "Använd separata flikar för Admincenter och kravimport. Sätt gränserna till två krav, ett förslag av vardera typen, en underpost per krav och JSON-djup fyra.",
   "outcomes": [
-    "Fältens värden finns kvar efter omladdning. Schemat visar de nya gränserna. Förhandsgranskning är tillgänglig vid gränsen och spärras när en lista är för lång. En granskning som öppnades före gränsändringen kan inte sparas. Ursprungliga inställningar återställs."
+    "Fältens värden finns kvar efter omladdning. Schemat visar de nya gränserna. Förhandsgranskning är tillgänglig vid gränsen och spärras när en lista är för lång. En granskning som öppnades före gränsändringen kan inte sparas och skapar inget utkast. Ursprungliga inställningar återställs."
   ]
 }
 ```
@@ -1949,6 +1949,7 @@ avvisar en granskning som gjordes före gränsändringen.
    1 underpost per krav och JSON-djup 4. Lämna varje fält med Tab.
    Ladda om och kontrollera värdena och **Radgräns för MCP-import**.
 2. I kravbiblioteket väljer du **Importera krav** och ett kravområde.
+   Anteckna vilket kravområde du valde.
    Öppna **Egen prompt eller validering**, välj **Ladda ner schema** och
    jämför gränserna i filen med inställningarna.
 3. Klistra in provet nedan i **Import-JSON**. Kontrollera om
@@ -1980,12 +1981,18 @@ avvisar en granskning som gjordes före gränsändringen.
    `proposedNeedsReferences` och `normReferenceIds`. Ge nya förslag en
    egen `key`. Kontrollera meddelandet och återställ provet mellan varje
    ändring. Prova också att byta `["ISO-TEST"]` mot `[["ISO-TEST"]]`.
-5. Använd bara kravet **Gränsprov B** och ta bort båda förslagslistorna.
+5. Behåll bara kravet **Gränsprov B** och ta bort båda förslagslistorna.
+   Lägg till datum och klockslag i kravtexten så att den är unik.
+   Anteckna hela kravtexten.
    Välj **Förhandsgranska krav** och lämna granskningen öppen. I Admincenter
    sänker du **Högsta antal krav per import** till 1.
 6. Gå tillbaka till granskningen och välj **Importera valda**. Läs
    felmeddelandet.
-7. Återställ värdena i **Importer**. Kontrollera MCP-gränsen innan du
+7. Stäng importdialogen. Rensa tidigare filter i kravbiblioteket. Filtrera
+   på kravområdet från steg 2 och kravtexten från steg 5. Se till att filtret
+   för status visar utkast. Om du hittar ett utkast med texten, anteckna
+   dess krav-ID och ta bort utkastet.
+8. Återställ värdena i **Importer**. Kontrollera MCP-gränsen innan du
    återställer den separat. Ladda om Admincenter och jämför alla värden
    med dina anteckningar. Ta bort den hämtade schemafilen.
 
@@ -1999,8 +2006,8 @@ avvisar en granskning som gjordes före gränsändringen.
   post gör knappen otillgänglig och visar vilken lista som är för lång.
   En extra nästlad lista ger fel för fältet med normreferenser.
 - Det gamla granskningsresultatet avvisas med **Import preview is stale**.
-  Ingen import bekräftas. Efter återställningen visar Admincenter de
-  ursprungliga värdena.
+  Ingen import bekräftas. Kravtexten finns inte i det valda kravområdet.
+  Efter återställningen visar Admincenter de ursprungliga värdena.
 
 <a id="req-17"></a>
 

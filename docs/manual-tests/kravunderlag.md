@@ -1067,13 +1067,19 @@ genererar en Genomföranderapport där alla kravrader kan stämmas av.
 
 **Syfte:** Jämför avstegssignalen och kvarstående arbete för tre krav.
 
-**Användare:** `petra.specresp` (ansvarig för kravunderlaget). Använd `rita.reviewer`
-för att godkänna avsteget under förberedelsen.
+**Användare:** `petra.specresp` (ansvarig för kravunderlaget).
+`ada.admin` registrerar avsteget och `rita.reviewer` godkänner det.
 
-**Förutsättningar:** Använd ett eget kravunderlag i **Förvaltning**. Skapa tre
-lokala krav med statusarna **Avviken**, **Pågående** och **Implementerad**.
-Följ [DEV-50](./avsteg.md#dev-50) för att få ett gällande godkänt avsteg
-på det första kravet. Anteckna kravens ID:n.
+**Förutsättningar:** Använd ett eget kravunderlag i **Förvaltning**.
+
+**Separat förberedelse:**
+
+1. Skapa det första lokala kravet. Följ stegen i [DEV-50](./avsteg.md#dev-50)
+   för att registrera avsteget och få det godkänt på samma krav.
+2. Sätt det första kravets **Användningsstatus** till **Avviken** när
+   avsteget är godkänt. Skapa två lokala krav till och sätt deras
+   **Användningsstatus** till **Pågående** respektive **Implementerad**.
+3. Anteckna alla tre kravens ID:n och vilken status varje krav fick.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -1096,7 +1102,7 @@ kravet och rätt värde för rest från införande för alla tre kraven.
     "coverage": "partial",
     "purpose": "PDF-filen visar avstegssignalen för det avvikna kravet och rätt värde för rest från införande för alla tre kraven."
   },
-  "reference": "Använd ett eget kravunderlag i **Förvaltning**. Skapa tre lokala krav med statusarna **Avviken**, **Pågående** och **Implementerad**. Följ [DEV-50](./avsteg.md#dev-50) för att få ett gällande godkänt avsteg på det första kravet. Anteckna kravens ID:n.",
+  "reference": "Använd ett eget kravunderlag i Förvaltning. Följ DEV-50 för att få det första kravets avsteg godkänt innan du sätter statusen Avviken. Sätt de två andra kraven till Pågående respektive Implementerad och anteckna alla tre kravens ID:n.",
   "outcomes": [
     "Avviken visar Gällande godkänt avsteg och Ja. Pågående visar Ja i Rest från införande. Implementerad visar Nej."
   ]
@@ -1478,7 +1484,8 @@ relevansbedömning finns kvar efter omladdning och visas både i CSV och PDF.
 - Både CSV- och PDF-filen anger **Relevant** och
   **Kontroll av RFI-urvalet** för `PWM-RFI001`.
 
-För bedömningshistorik över flera frågeversioner, följ [SPEC-15](#spec-15).
+Prova bedömningshistorik över flera frågeversioner separat i
+[SPEC-15](#spec-15).
 
 <a id="spec-15"></a>
 
@@ -1489,9 +1496,26 @@ För bedömningshistorik över flera frågeversioner, följ [SPEC-15](#spec-15).
 **Användare:** `ada.admin` för förvaltningen av frågorna och `petra.specresp`
 för underlaget.
 
-**Förutsättningar:** RFI-listan är låst efter SPEC-14 och har sparade
-bedömningar. Vid separat körning, lås listan innan den första bedömningen
-sparas.
+**Förutsättningar:** Använd ett eget testunderlag som `petra.specresp` ansvarar
+för och har rätt att ändra.
+
+**Separat förberedelse:**
+
+1. Logga in som `ada.admin`. Öppna **RFI-frågor** i
+   **Kravbiblioteksförvaltning**. Välj **Ny RFI-fråga**, välj ett
+   kravområde och skriv `Vilka driftavtal finns?` i **Frågetext**.
+   Välj **Spara RFI-fråga**. Skapa en andra fråga i samma område med texten
+   `Vilka kontaktvägar finns?`. Anteckna frågornas koder.
+2. Logga in som `petra.specresp`. Öppna **RFI-frågelista** i testunderlaget.
+   Kontrollera att båda frågorna ingår och slå på **Låst**.
+3. Välj **Inte relevant** för den första frågan. Ange
+   `Driften omfattas av befintligt avtal` i **Relevansmotivering**,
+   `Driftavtal 2026-14, avsnitt 3` i **Dokumenthänvisning** och
+   `https://example.org/agreement` i **Dokumentlänk**.
+   Välj **Spara bedömning**.
+4. Välj **Relevant** för den andra frågan och välj **Spara bedömning**.
+   Ladda om. Kontrollera att listan fortfarande är låst och att båda
+   bedömningarna finns kvar.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -1515,9 +1539,9 @@ saves RFI evidence and confirms a changed version with preserved history”.
     "purpose": "Ändrad version kan bekräftas och tidigare uppgifter finns i historiken.",
     "caseId": "SPEC-15"
   },
-  "reference": "RFI-listan är låst efter SPEC-14 och har sparade bedömningar. Vid separat körning, lås listan innan den första bedömningen sparas.",
+  "reference": "Använd ett eget testunderlag. Lås RFI-listan med två aktiva frågor och spara bedömningar på båda. Ändra sedan den ena frågan i frågebanken medan listan är låst.",
   "outcomes": [
-    "Relevans behålls för oförändrade frågeversioner men rensas för den fråga vars version ändrats."
+    "Den ändrade frågan kräver ny bekräftelse när den nyare versionen låses in. Den ursprungliga bedömningen finns kvar i historiken. Den andra frågans bedömning finns kvar."
   ]
 }
 ```
@@ -1526,26 +1550,35 @@ saves RFI evidence and confirms a changed version with preserved history”.
 
 **Steg:**
 
-1. Lås upp RFI-listan, ändra en RFI-fråga i förvaltningen så att en ny version
-   skapas och lås listan igen.
+1. Logga in som `ada.admin` och öppna **RFI-frågor**. Redigera den första
+   frågan och lägg till ordet `uppdaterad` i frågetexten. Spara och
+   kontrollera att frågan fått en ny version.
+2. Logga in som `petra.specresp` och öppna den låsta **RFI-frågelista**.
+   Kontrollera den första frågans version och sparade bedömning.
+3. Slå av **Låst** och kontrollera att den uppdaterade frågetexten visas.
+   Slå på **Låst** igen. Kontrollera att den första frågan behöver en ny
+   bekräftelse och att dess dokumentlänk går att öppna.
+4. Hämta **CSV** och **PDF**. Jämför den första frågans nuvarande bedömningsläge
+   med avsnittet **Bedömningshistorik** i filerna.
+5. Välj **Bekräfta bedömning för denna version**. Läs bedömningen och öppna
+   dokumentlänken i **Bedömningshistorik**.
+6. Välj **Relevant**, töm de tre frivilliga fälten och välj
+   **Spara bedömning**. Ladda om. Kontrollera aktuell bedömning och
+   historik för båda frågorna.
+7. Ta bort testunderlaget och de hämtade filerna. Logga in som `ada.admin`
+   och arkivera testfrågorna i **RFI-frågor**.
 
 **Förväntat resultat:**
 
-- Relevans behålls för oförändrade frågeversioner men
-  rensas för den fråga vars version ändrats.
-
-Spara först Inte relevant med motiveringen ”Driften omfattas av befintligt
-avtal”, dokumenthänvisningen ”Driftavtal 2026-14, avsnitt 3” och en
-HTTP(S)-länk till dokumentet. Ändra frågan i banken medan listan är låst: den
-bevarade versionens bedömning ska gälla tills en annan version faktiskt låses
-in. Efter versionsbytet ska den tidigare bedömningen visas som stöd med
-tydligt behov av ny bekräftelse. Kontrollera att dokumentlänken kan öppnas
-även i väntande bedömning och bedömningshistorik. Bekräfta utan omskrivning
-och kontrollera att den nya versionen får en egen bedömning medan originalet
-finns kvar i historiken. Spara därefter Relevant med tomma frivilliga fält,
-ladda om och kontrollera både aktuell bedömning och bevarad historik för
-just den ändrade frågan. Andra frågors historik ska finnas kvar. CSV/PDF ska
-skilja väntande bekräftelse och historik från aktuella utfall.
+- Den låsta listan visar den ursprungliga frågeversionen och dess sparade
+  bedömning tills du låser in den nya versionen.
+- Den nya versionen behöver en ny bekräftelse. Den tidigare bedömningen
+  och dokumentlänken finns kvar som stöd. CSV och PDF skiljer den väntande
+  bekräftelsen från den ursprungliga bedömningen i historiken.
+- Efter bekräftelsen har den nya versionen en egen bedömning. Efter
+  omladdning visas **Relevant** och de tre frivilliga fälten är tomma.
+  Den ursprungliga bedömningen finns kvar i historiken. Den andra frågans
+  bedömning och historik finns kvar.
 
 <a id="spec-16"></a>
 
@@ -4268,7 +4301,7 @@ views”.
   },
   "reference": "Öppna den seedade kravunderlagslistan. Välj en sökterm som ger minst ett känt kravunderlag. Prova ljust och mörkt tema vid cirka 320, 768, 1440 och 1920 pixlars bredd. Prova även expanderad navigation vid skrivbordsbredderna.",
   "outcomes": [
-    "Söktermen och träffarna finns kvar vid vybyte. Namn, kod och status går att läsa i varje vy och kontrollerna förblir åtkomliga."
+    "Söktermen och träffarna finns kvar när listans vy eller fönstrets bredd ändras. Namn, kod och status går att läsa i varje vy och kontrollerna förblir åtkomliga."
   ]
 }
 ```
@@ -4280,13 +4313,15 @@ views”.
 1. Sök på kravunderlagets namn och anteckna vilka träffar som visas.
 1. Växla mellan Tabellvy, Tvåradersvy och Kortvy. Leta efter namnet, koden och
    statusen i varje vy.
-1. Ändra fönsterbredden och upprepa bytet mellan vyer med samma sökterm.
-   Återställ till slut tidigare vy, tema och bredd.
+1. Låt sökningen vara kvar. Ändra fönsterbredden från cirka 768 till
+   1440 pixlar eller åt andra hållet. Kontrollera sökfältet och träffarna
+   innan du byter vy igen. Återställ sedan tidigare vy, tema och bredd.
 
 **Förväntat resultat:**
 
-- Söktermen och träffarna finns kvar vid vybyte. Namn, kod och status går att
-  läsa i varje vy och kontrollerna förblir åtkomliga.
+- Söktermen och träffarna finns kvar när du byter vy eller ändrar bredd.
+  Namn, kod och status går att läsa i varje vy. Du kan fortfarande använda
+  kontrollerna.
 
 <a id="spec-77"></a>
 

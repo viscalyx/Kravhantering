@@ -20,6 +20,7 @@ type Recording = {
 
 type VariantState = {
   timeout?: number
+  failures: string[]
   recordVideo?: NonNullable<BrowserContextOptions['recordVideo']> & {
     dir: string
   }
@@ -58,6 +59,7 @@ export const test = base.extend<{ variantState: undefined }>({
     async ({ video }, use, testInfo) => {
       const keepVideo = videoRetention(video, testInfo.retry)
       const state: VariantState = {
+        failures: [],
         recordings: [],
         finished: false,
       }
@@ -80,7 +82,9 @@ export const test = base.extend<{ variantState: undefined }>({
           await recording.context?.close().catch(() => {})
           const retain =
             keepVideo === 'always' ||
-            (!recording.passed && testInfo.status !== testInfo.expectedStatus)
+            (!recording.passed &&
+              (state.failures.length > 0 ||
+                testInfo.status !== testInfo.expectedStatus))
           if (!state.recordVideo || !retain) continue
           for (const [pageIndex, video] of recording.videos.entries()) {
             const file = path.join(
@@ -103,6 +107,7 @@ export const test = base.extend<{ variantState: undefined }>({
           await rm(state.recordVideo.dir, { recursive: true, force: true })
         }
       }
+      if (state.failures.length) throw new Error(state.failures.join('\n\n'))
     },
     { auto: true, box: true },
   ],
@@ -117,11 +122,23 @@ export async function withVariantStep(
   if (!state) throw new Error('Variant steps require the variant test fixture')
   state.timeout ??= testInfo.timeout
   const timeout = state.timeout
+  const originalTimeout = testInfo.timeout
   const start = performance.now()
-  await test.step(name, run, { timeout })
-  // Give the next variant the original budget by returning only elapsed time.
-  if (timeout)
-    testInfo.setTimeout(testInfo.timeout + Math.ceil(performance.now() - start))
+  // Let the step's timeout fire before the outer test's timeout.
+  if (timeout) testInfo.setTimeout(originalTimeout + timeout)
+  try {
+    await test.step(name, run, { timeout })
+  } catch (error) {
+    if (testInfo.expectedStatus === 'skipped' || state.finished) throw error
+    const detail =
+      error instanceof Error ? (error.stack ?? error.message) : String(error)
+    state.failures.push(`${name}: ${detail}`)
+  } finally {
+    if (timeout)
+      testInfo.setTimeout(
+        originalTimeout + Math.ceil(performance.now() - start),
+      )
+  }
 }
 
 /** Give each variant its own cookies, storage, routes and page. */
@@ -137,13 +154,14 @@ export async function withVariantPage(
   const recording: Recording = { name, videos: [], passed: false }
   state.recordings.push(recording)
   const originalErrors = testInfo.errors.length
+  let ended = false
   await withVariantStep(name, async () => {
     const context = await browser.newContext({
       recordVideo: state.recordVideo,
       ...options,
     })
     recording.context = context
-    if (state.finished) {
+    if (ended || state.finished) {
       await context.close()
       return
     }
@@ -161,6 +179,9 @@ export async function withVariantPage(
     }
     await context.close()
     recording.context = undefined
+    recording.passed = !ended && testInfo.errors.length === originalErrors
   })
-  recording.passed = testInfo.errors.length === originalErrors
+  ended = true
+  // A step timeout can leave a browser operation running in the background.
+  await recording.context?.close().catch(() => {})
 }

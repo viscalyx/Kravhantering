@@ -458,8 +458,10 @@ upphört.
 
 **Användare:** `disa.privacy` (dataskyddshandläggare).
 
-**Förutsättningar:** Använd lokala testpersoner. Anteckna personens HSA-id så
-att du kan jämföra målpersonen med exporten eller loggen.
+**Förutsättningar:** Använd den lokala testdatabasen med de förberedda
+testpersonerna `SE5560000001-retentionorphan` och
+`SE5560000001-retentionfresh`. Båda är lokalt lagrade kravansvarspersoner
+utan tilldelning.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -483,9 +485,9 @@ only”.
     "coverage": "partial",
     "purpose": "Exporten innehåller uppgifterna för den valda ansvarspersonen utan tilldelning."
   },
-  "reference": "Använd lokala testpersoner. Anteckna personens HSA-id så att du kan jämföra målpersonen med exporten eller loggen.",
+  "reference": "Prova med den lokalt lagrade kravansvarspersonen retentionorphan. Använd retentionfresh som jämförelse för en annan person utan tilldelning.",
   "outcomes": [
-    "Exporten innehåller lokal kravansvarsperson men inte otilldelade personer som inte matchar målet."
+    "JSON-filen har samma målperson som förhandsgranskningen. Källan för lokalt lagrade kravansvarspersoner innehåller målpersonens HSA-id och saknar den andra testpersonens HSA-id."
   ]
 }
 ```
@@ -494,12 +496,19 @@ only”.
 
 **Steg:**
 
-1. Förhandsgranska `SE5560000001-retentionorphan`.
+1. Öppna **Dataskydd** i Admincenter. Skriv
+   `SE5560000001-retentionorphan` i **HSA-id att söka efter** och välj
+   **Förhandsgranska**.
+2. Välj **Exportera JSON** och öppna filen som laddas ned.
+3. Jämför `subject.hsaId` med det HSA-id du sökte efter. Hitta källan
+   `requirement_responsibility_people.identity` i `sources` och läs
+   HSA-id i dess poster. Sök efter `SE5560000001-retentionfresh` i filen.
 
 **Förväntat resultat:**
 
-- Exporten innehåller lokal kravansvarsperson men inte
-  otilldelade personer som inte matchar målet.
+- Målpersonens HSA-id finns både i `subject.hsaId` och bland källans
+  poster. Källan innehåller bara uppgifter om målpersonen. Den andra
+  testpersonens HSA-id saknas i filen.
 
 <a id="priv-10"></a>
 

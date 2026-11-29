@@ -585,10 +585,17 @@ requests review”.
 **Förutsättningar:** Förbered ett eget underlag enligt områdets anvisningar.
 Använd skilda webbläsarprofiler för författaren och granskaren.
 
+**Separat förberedelse:** Öppna webbläsarens utvecklarverktyg. Förbered en
+regel för att blockera `/api/requirements-specifications/<id>/agreement` i
+nätverksverktyget. Ersätt `<id>` med kravunderlagets ID i den begäran till
+`/agreement` som läser in avtalet. Låt regeln vara avstängd tills dialogen
+för att avsluta avsteget är öppen. Ta bort regeln efter provet.
+
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
 Utveckling · användarflöde. Avsteget kan avslutas utan beslut. Testet provar
-både bibliotekskrav och kravunderlagslokalt krav.
+både bibliotekskrav och kravunderlagslokalt krav samt ett nätverksfel när
+avsteget ska avslutas.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
 ”chromium > DEV-10: returns deviations to draft and ends them without
 decisions”.
@@ -604,10 +611,10 @@ decisions”.
     "spec": "tests/integration/specifications/agreements.spec.ts",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Avsteget kan avslutas utan beslut. Testet provar både bibliotekskrav och kravunderlagslokalt krav.",
+    "purpose": "Avsteget kan avslutas utan beslut. Testet provar både bibliotekskrav och kravunderlagslokalt krav samt ett nätverksfel när avsteget ska avslutas.",
     "caseId": "DEV-10"
   },
-  "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren.",
+  "reference": "Prova både bibliotekskrav och kravunderlagslokalt krav. Blockera POST-begäran som avslutar avsteget. Släpp fram den vid nästa försök.",
   "outcomes": [
     "Ärendet visas som **Avbrutet** med orsak, aktör och tidpunkt. Det går inte längre att begära granskning för samma avsteg. Ett nytt avsteg kan öppnas.",
     "Fel visas vid den valda åtgärden och dialogen behåller inmatningen."
@@ -622,16 +629,23 @@ decisions”.
 1. Öppna ett avsteg som väntar på granskning. Återför ärendet till **Utkast**
    och bekräfta.
 2. Välj **Avsluta utan beslut**. Läs eventuella berörda avtalsreferenser, ange
-   en orsak och bekräfta.
-3. Ladda om. Läs ärendet i **Tidigare avsteg** och kontrollera att en ny
+   en orsak och slå på nätverksregeln. Välj **Avsluta utan beslut** i
+   dialogen. Kontrollera att verktyget blockerar POST-begäran till
+   `/agreement`. Läs felmeddelandet och jämför fältet **Orsak** med texten
+   du skrev.
+3. Stäng av nätverksregeln. Välj **Avsluta utan beslut** igen i samma
+   dialog och kontrollera att den stängs.
+4. Ladda om. Läs ärendet i **Tidigare avsteg** och kontrollera att en ny
    ansökan går att öppna för samma krav.
-4. Upprepa för båda kravtyperna.
+5. Upprepa för den andra kravtypen.
 
 **Förväntat resultat:**
 
 - Ärendet visas som **Avbrutet** med orsak, aktör och tidpunkt. Det går inte
   längre att begära granskning för samma avsteg. Ett nytt avsteg kan öppnas.
-- Fel visas vid den valda åtgärden och dialogen behåller inmatningen.
+- Vid nätverksfelet visas **Kunde inte spara avsteget.** i dialogen.
+  Dialogen är fortfarande öppen och hela orsaken står kvar i fältet.
+  Nästa försök avslutar avsteget med samma orsak.
 
 För ett kommande avtal i smal vy, följ [DEV-08](#dev-08).
 
@@ -766,8 +780,11 @@ DEV-12.
 
 **Förväntat resultat:**
 
-- Statusen är **Avviken** när tillåtelsen upphör. Både listan och
-  kravdetaljen visar att kravet behöver följas upp.
+- Statusen är **Avviken** när tillåtelsen upphör. Listan visar **Avstegets
+  giltighet har upphört – åtgärd krävs** i båda fallen. Kravdetaljen visar
+  samma meddelande när giltighetstiden har gått ut. Efter ett manuellt
+  avslut visar kravdetaljen **Det godkända avsteget har avslutats –
+  åtgärd krävs**.
 - Meddelandet försvinner när du väljer **Verifierad** och återkommer när
   du väljer **Implementerad**. En obeslutad förnyelse ger ingen ny
   tillåtelse att välja **Avviken**.

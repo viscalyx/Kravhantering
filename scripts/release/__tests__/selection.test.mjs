@@ -194,6 +194,16 @@ describe('event and collection boundaries', () => {
   })
 })
 
+it('selects all integration jobs for a helper-only variant-page change', () => {
+  const result = selectValidation({
+    ...input,
+    workflow: 'integration-tests',
+    collection: { complete: true, files: ['tests/support/variant-page.ts'] },
+  })
+  expect(result.owners).toEqual(['browser', 'runtime', 'sql', 'developer'])
+  expect(result.releaseEligible).toBe(false)
+})
+
 it.each([
   ['tests/integration/developer-mode/overlay.spec.ts', 'developer'],
   ['tests/technical-browser/selection-filter-dialog.spec.ts', 'browser'],

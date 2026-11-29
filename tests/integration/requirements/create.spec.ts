@@ -75,11 +75,17 @@ test('LIFE-01A: retry a failed catalog and save the original draft', async ({
   page.on('request', req => {
     const path = new URL(req.url()).pathname
     if (req.method() === 'GET' && catalogPaths.has(path)) requests.push(path)
-    if (req.method() === 'POST' && path === '/api/requirements')
-      createAttempts++
   })
   let categoriesUnavailable = true
+  let blockCreate = true
   let created: string | undefined
+  await page.route('**/api/requirements', route => {
+    if (route.request().method() === 'POST' && blockCreate) {
+      createAttempts++
+      return route.abort()
+    }
+    return route.continue()
+  })
   await page.route('**/api/requirement-categories', route =>
     categoriesUnavailable
       ? route.fulfill({
@@ -124,7 +130,6 @@ test('LIFE-01A: retry a failed catalog and save the original draft', async ({
         '/api/requirement-categories',
         '/api/requirement-categories',
       ])
-      expect(createAttempts).toBe(0)
     })
 
     await test.step('wait for the selected type and save the draft', async () => {
@@ -143,6 +148,8 @@ test('LIFE-01A: retry a failed catalog and save the original draft', async ({
       } finally {
         await catalog.cleanup()
       }
+      expect(createAttempts).toBe(0)
+      blockCreate = false
       const saved = page.waitForResponse(
         response =>
           response.request().method() === 'POST' &&

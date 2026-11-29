@@ -1468,10 +1468,12 @@ och historiken följer det valda språket.
 
 **Förväntat resultat:**
 
-- Båda språken visar samma krav-ID och version. Prioriteten ändras från P3
-  till P4. På engelska står det bland annat ”Metadata Changes”, ”Category” och
-  ”P4 – High”. På svenska står det ”Metadataändringar”, ”Kategori” och ”P4 –
-  Hög”.
+- Båda språken visar samma krav-ID och version. I båda granskningsrapporterna
+  ska samma rad visa fältet Prioritet, P3 under **Tidigare** och P4 under
+  **Nytt**. På engelska står det **Priority**, **Previous** och **New**.
+  På engelska står det också **Metadata Changes**, **Category** och
+  **P4 – High**. På svenska står det **Metadataändringar**, **Kategori**
+  och **P4 – Hög**.
 - Historiken skiljer den publicerade versionen från versionen som granskas.
   Jämför publicerat, arkiverat och redigerat datum för varje version. Skapat
   datum visas när de andra datumen saknas.

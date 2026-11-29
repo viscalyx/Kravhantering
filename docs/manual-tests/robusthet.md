@@ -302,7 +302,9 @@ admin”.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Använd skrivbordsvyn där Developer Mode är tillgängligt.
+**Förutsättningar:** Använd en dator med mus och tangentbord. Kör alla steg
+med ett webbläsarfönster på **375 × 812** pixlar och sedan på
+**1440 × 1200** pixlar. Stäng av Developer Mode inför varje körning.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -326,7 +328,7 @@ mode”.
     "purpose": "Rapportkontrollerna i kravunderlaget visar märken i Developer Mode.",
     "caseId": "DEVTOOLS-03"
   },
-  "reference": "Använd skrivbordsvyn där Developer Mode är tillgängligt.",
+  "reference": "Kör rapportkontrollen på dator i 375 × 812 och 1440 × 1200 pixlar för att kontrollera att märket går att läsa även i ett smalt fönster.",
   "outcomes": [
     "Rapportkontrollen visar en kopierbar referens med etiketten `table action: report`."
   ]
@@ -871,8 +873,9 @@ säkerhetsloggen. Det automatiska provet använder Chromium.
 
 **Användare:** `ada.admin`.
 
-**Förutsättningar:** Använd en dator med mus och öppna kravbiblioteket med
-utvecklarläget avstängt.
+**Förutsättningar:** Använd en dator med mus och tangentbord. Kör alla steg
+med ett webbläsarfönster på **375 × 812** pixlar och sedan på
+**1440 × 1200** pixlar. Stäng av Developer Mode inför varje körning.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -896,7 +899,7 @@ requirement reference”.
     "coverage": "partial",
     "purpose": "Märket vid kravtexten visar och kopierar referensen till rätt avsnitt."
   },
-  "reference": "Använd en dator med mus och öppna kravbiblioteket med utvecklarläget avstängt.",
+  "reference": "Kör med mus och tangentbord på dator i 375 × 812 och 1440 × 1200 pixlar. Den smala vyn ska också gå att använda för att kopiera referensen.",
   "outcomes": [
     "Bekräftelsen innehåller både INT0001 och texten `detail section: requirement text`."
   ]
@@ -907,7 +910,8 @@ requirement reference”.
 
 **Steg:**
 
-1. Öppna INT0001 i tabellen. Sätt fokus på raden och tryck Ctrl+Alt+Skift+H.
+1. Öppna INT0001 i kravbiblioteket. Sätt fokus på raden och tryck
+   Ctrl+Alt+Skift+H.
 1. För pekaren över kravtexten. Klicka på etiketten som visas och läs
    bekräftelsen.
 
@@ -924,8 +928,9 @@ requirement reference”.
 
 **Användare:** `ada.admin`.
 
-**Förutsättningar:** Använd en dator med mus och öppna kravbiblioteket med
-utvecklarläget avstängt.
+**Förutsättningar:** Använd en dator med mus och tangentbord. Kör alla steg
+med ett webbläsarfönster på **375 × 812** pixlar och sedan på
+**1440 × 1200** pixlar. Stäng av Developer Mode inför varje körning.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -948,7 +953,7 @@ krav-ID.
     "coverage": "partial",
     "purpose": "Kolumnrubrikens märke kopierar referensen till krav-ID."
   },
-  "reference": "Använd en dator med mus och öppna kravbiblioteket med utvecklarläget avstängt.",
+  "reference": "Kör med mus och tangentbord på dator i 375 × 812 och 1440 × 1200 pixlar. Den smala vyn ska också gå att använda för att kopiera referensen.",
   "outcomes": [
     "Bekräftelsen visar `requirements table > column header: requirement id`."
   ]
@@ -959,7 +964,7 @@ krav-ID.
 
 **Steg:**
 
-1. Öppna INT0001 i tabellen och tryck Ctrl+Alt+Skift+H.
+1. Öppna INT0001 i kravbiblioteket och tryck Ctrl+Alt+Skift+H.
 1. För pekaren över kanten på kolumnrubriken **Krav-ID**. Klicka på etiketten
    som visas och läs bekräftelsen.
 

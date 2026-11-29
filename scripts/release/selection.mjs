@@ -135,6 +135,7 @@ function classifyPath(file) {
   if (file.startsWith('tests/powershell/'))
     return rule('PowerShell tests', ['static', 'powershell'])
   if (
+    file === 'tests/support/variant-page.ts' ||
     /^tests\/(?:helpers|fixtures)\/|^tests\/(?:global-|auth\.)|^playwright\.|^tests\/integration-chunks/u.test(
       file,
     )

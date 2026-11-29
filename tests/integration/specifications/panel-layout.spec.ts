@@ -1398,10 +1398,11 @@ test('SPEC-94: keeps compact headers and independent lists readable', async ({
               const before = await bounds(chrome)
               const otherScroll = await other.evaluate(node => node.scrollTop)
               await panel.hover()
+              const targetScroll = await panel.evaluate(node => node.scrollTop)
               await page.mouse.wheel(0, 450)
               await expect
                 .poll(() => panel.evaluate(node => node.scrollTop))
-                .toBeGreaterThan(0)
+                .toBeGreaterThan(targetScroll)
               expect((await bounds(chrome)).y).toBeCloseTo(before.y, 0)
               expect(await other.evaluate(node => node.scrollTop)).toBe(
                 otherScroll,

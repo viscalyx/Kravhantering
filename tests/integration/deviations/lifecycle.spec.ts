@@ -355,9 +355,12 @@ async function newRolePage(
     timezoneId,
     viewport: { height: viewport.height, width: viewport.width },
   })
-  const page = await context.newPage()
-
-  return { context, page }
+  try {
+    return { context, page: await context.newPage() }
+  } catch (error) {
+    await context.close().catch(() => {})
+    throw error
+  }
 }
 
 async function assertDeviationStatus(container: Locator, expectedText: string) {
@@ -543,15 +546,20 @@ for (const viewport of viewports) {
     test('DEV-06: preserves original decisions when a separate renewal is added', async ({
       browser,
     }, testInfo) => {
-      const owner = await newRoleContext(testInfo, 'specificationResponsible')
-      const reviewerRequest = await newRoleContext(testInfo, 'reviewer')
-      const reviewer = await newRolePage(
-        browser,
-        testInfo,
-        'reviewer',
-        viewport,
-      )
+      const disposals: (() => Promise<void>)[] = []
+      const errors: unknown[] = []
       try {
+        const owner = await newRoleContext(testInfo, 'specificationResponsible')
+        disposals.push(() => owner.dispose())
+        const reviewerRequest = await newRoleContext(testInfo, 'reviewer')
+        disposals.push(() => reviewerRequest.dispose())
+        const reviewer = await newRolePage(
+          browser,
+          testInfo,
+          'reviewer',
+          viewport,
+        )
+        disposals.push(() => reviewer.context.close())
         await withTemporarySpecification(owner, async specification => {
           for (const kind of ['library', 'local'] as const) {
             await test.step(kind, async () => {
@@ -631,10 +639,22 @@ for (const viewport of viewports) {
             })
           }
         })
+      } catch (error) {
+        errors.push(error)
       } finally {
-        await reviewer.context.close()
-        await reviewerRequest.dispose()
-        await owner.dispose()
+        const results = await Promise.allSettled(
+          disposals.map(async dispose => dispose()),
+        )
+        for (const result of results) {
+          if (result.status === 'rejected') errors.push(result.reason)
+        }
+      }
+      if (errors.length === 1) throw errors[0]
+      if (errors.length > 1) {
+        throw new AggregateError(
+          errors,
+          `Deviation test or context disposal failed\n${errors.join('\n')}`,
+        )
       }
     })
 
