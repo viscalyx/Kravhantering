@@ -96,3 +96,75 @@ The experiment establishes driver behavior and reproduces contract failures.
 A passing workflow with representative fixtures gives evidence for those
 fixtures. It cannot establish equivalent admission, numeric fidelity, exact
 exports, or hash reproducibility for every accepted input of all 19 columns.
+
+## Where the numeric examples apply
+
+The numbers `1e-11` and `1e29` come from the probe. A search of the application
+and fixtures at the baseline commit found neither numeric literal. A control
+installation at that commit used the original text schema. Recursively reading
+all populated documents in the 19 columns found 18 documents containing a
+total of 10 numeric occurrences. All were safe integers between 0 and 132520.
+They were status, resource, or area IDs, agreement deviation IDs, and integer
+review flags. These are observations of the repository seeds.
+
+The action-log helper accepts JavaScript numbers. The prototype supplies the
+two edge cases to that helper directly. Examples of real callers record counts,
+policy IDs, and bounded integer setting values. The requirement import schema
+restricts numeric IDs to SQL integers. No current feature requiring either
+edge value was identified. The two examples alone give no reason to retain
+text in a column. Revisit the representation if a writer starts accepting
+precision-sensitive numeric data. Agreement snapshot text already has an
+independent exact-export requirement.
+
+- [Action-log input and writer](../../lib/audit/action-audit.ts)
+- [Archiving action-log caller](../../app/api/admin/archiving/runs/route.ts)
+- [Application settings validation and audit](../../app/api/admin/application-settings/route.ts)
+- [Requirement import schema](../../lib/requirements/import-schema.ts)
+- [Agreement snapshot writer](../../lib/specifications/agreement-activation.ts)
+
+## Workaround when original JSON text is required
+
+Use an object with one string property, for example
+`{"source":"{\"value\":1e-11}"}`. Serialize the original object once. Encode
+that string with a JSON serializer and bind the envelope as a Unicode SQL
+parameter. A writer that already has source text can wrap it directly. Store
+an absent document as SQL NULL.
+
+Project `JSON_VALUE(envelope, '$.source' RETURNING nvarchar(max))` on read.
+Use that projection for existing string APIs, exports, UTF-16 size checks,
+and SQL review hashes. The application can hash the recovered text in UTF-8
+or parse it when it needs the original fields. This preserves what entered
+the envelope, including any precision limits already imposed by its producer.
+
+A database constraint must also validate the extracted string and reject a
+missing source. Use an object or array root check appropriate to the column.
+Existing predicates on inner fields must extract the source before applying
+`JSON_VALUE` to it. This extra validation and projection are costs of the
+encoding. A decision to use it on a real column also needs to identify all
+seed writers and readers for that column.
+
+The parameterized probe recovered the numeric examples, whitespace, escapes,
+duplicate keys, and the SQL-generated agreement snapshot byte for byte. SQL
+and JavaScript readers agreed. The SQL UTF-16 digest and application UTF-8
+digest matched their respective inputs, including a 65,536-byte document.
+The SQL check accepted that size and rejected 65,538 bytes. A SQL seed writer
+using `FOR JSON PATH, WITHOUT_ARRAY_WRAPPER` preserved the snapshot spelling.
+Six malformed or incomplete envelope shapes failed the inner-document check.
+
+### Application-side timings
+
+Each cell below is median write / read time in milliseconds. Each mode used a
+separate row, 10 warmups and 100 measured updates and reads per fixture. The
+run rotated mode order, alternated field values, and used a warm local
+TypeORM connection pool. Write time includes application serialization, SQL
+execution and the loopback round trip. Read time includes SQL projection,
+transport and application parsing.
+
+| Input | Text | Direct native JSON | Envelope |
+| --- | --- | --- | --- |
+| 102-byte audit document | 2.012 / 0.865 | 2.044 / 0.865 | 2.089 / 0.887 |
+| 8 KiB document | 2.140 / 0.787 | 2.252 / 0.905 | 2.360 / 0.869 |
+
+These timings describe one local run with one caller. The captured results
+include the 95th percentiles and stored value sizes.
+[Envelope results](../../typeorm/native-json-envelope-results.json)

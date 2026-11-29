@@ -1,0 +1,180 @@
+[
+  {
+    "label": "SQL NULL",
+    "sourceBytes": null,
+    "decodedBytes": null,
+    "nativeBytes": null,
+    "exactSql": true,
+    "exactJs": true,
+    "hashesEqual": true
+  },
+  {
+    "label": "empty array",
+    "sourceBytes": 4,
+    "decodedBytes": "4",
+    "nativeBytes": 52,
+    "exactSql": true,
+    "exactJs": true,
+    "hashesEqual": true
+  },
+  {
+    "label": "empty object",
+    "sourceBytes": 4,
+    "decodedBytes": "4",
+    "nativeBytes": 52,
+    "exactSql": true,
+    "exactJs": true,
+    "hashesEqual": true
+  },
+  {
+    "label": "numeric edge cases",
+    "sourceBytes": 66,
+    "decodedBytes": "66",
+    "nativeBytes": 83,
+    "exactSql": true,
+    "exactJs": true,
+    "hashesEqual": true
+  },
+  {
+    "label": "SQL-generated agreement",
+    "sourceBytes": 104,
+    "decodedBytes": "104",
+    "nativeBytes": 102,
+    "exactSql": true,
+    "exactJs": true,
+    "hashesEqual": true
+  },
+  {
+    "label": "escapes and duplicate keys",
+    "sourceBytes": 96,
+    "decodedBytes": "96",
+    "nativeBytes": 101,
+    "exactSql": true,
+    "exactJs": true,
+    "hashesEqual": true
+  },
+  {
+    "label": "65,536-byte attempt",
+    "sourceBytes": 65536,
+    "decodedBytes": "65536",
+    "nativeBytes": 65580,
+    "exactSql": true,
+    "exactJs": true,
+    "hashesEqual": true
+  },
+  {
+    "label": "65,538-byte attempt",
+    "sourceBytes": 65538,
+    "decodedBytes": "65538",
+    "nativeBytes": 65582,
+    "exactSql": true,
+    "exactJs": true,
+    "hashesEqual": true
+  },
+  {
+    "label": "document paths",
+    "directPath": null,
+    "decodedPath": "1e-11",
+    "large": "1e29"
+  },
+  {
+    "label": "SQL seed envelope and malformed inner documents",
+    "seedExact": true,
+    "rejectedInvalidForms": 6
+  },
+  {
+    "label": "decoded SQL byte cap",
+    "acceptedBytes": 65536,
+    "rejectedBytes": 65538
+  },
+  {
+    "label": "application elapsed milliseconds",
+    "fixture": "audit",
+    "mode": "text",
+    "samples": 100,
+    "write": {
+      "p50": 2.012,
+      "p95": 3.22
+    },
+    "read": {
+      "p50": 0.865,
+      "p95": 1.412
+    },
+    "storedValueBytes": 102
+  },
+  {
+    "label": "application elapsed milliseconds",
+    "fixture": "audit",
+    "mode": "native",
+    "samples": 100,
+    "write": {
+      "p50": 2.044,
+      "p95": 3.047
+    },
+    "read": {
+      "p50": 0.865,
+      "p95": 1.484
+    },
+    "storedValueBytes": 111
+  },
+  {
+    "label": "application elapsed milliseconds",
+    "fixture": "audit",
+    "mode": "envelope",
+    "samples": 100,
+    "write": {
+      "p50": 2.089,
+      "p95": 3.338
+    },
+    "read": {
+      "p50": 0.887,
+      "p95": 1.278
+    },
+    "storedValueBytes": 102
+  },
+  {
+    "label": "application elapsed milliseconds",
+    "fixture": "8 KiB text",
+    "mode": "text",
+    "samples": 100,
+    "write": {
+      "p50": 2.14,
+      "p95": 3.178
+    },
+    "read": {
+      "p50": 0.787,
+      "p95": 1.084
+    },
+    "storedValueBytes": 8192
+  },
+  {
+    "label": "application elapsed milliseconds",
+    "fixture": "8 KiB text",
+    "mode": "native",
+    "samples": 100,
+    "write": {
+      "p50": 2.252,
+      "p95": 2.79
+    },
+    "read": {
+      "p50": 0.905,
+      "p95": 1.094
+    },
+    "storedValueBytes": 8221
+  },
+  {
+    "label": "application elapsed milliseconds",
+    "fixture": "8 KiB text",
+    "mode": "envelope",
+    "samples": 100,
+    "write": {
+      "p50": 2.36,
+      "p95": 3.015
+    },
+    "read": {
+      "p50": 0.869,
+      "p95": 1.078
+    },
+    "storedValueBytes": 8234
+  }
+]

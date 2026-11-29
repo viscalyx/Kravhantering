@@ -26,6 +26,7 @@ export DATABASE_URL="mssql://$DB_USER:$DB_PASSWORD@$DB_HOST:$DB_PORT/$DB_NAME?$o
 export DATABASE_READONLY_URL="mssql://$DB_READONLY_USER:$DB_READONLY_PASSWORD@$DB_HOST:$DB_PORT/$DB_NAME?$options"
 npm run db:setup
 node typeorm/native-json-prototype.mjs
+node typeorm/native-json-envelope-prototype.mjs
 
 # The SQL test harness resets a second database and creates its own principals.
 export SQLSERVER_INTEGRATION_TESTS_URL="mssql://sa:$MSSQL_SA_PASSWORD@$DB_HOST:$DB_PORT/cleanup_compat_prototype_sqltests?$options"
