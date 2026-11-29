@@ -137,8 +137,6 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
   const agreementRef = (id: number) => `Rollprov ${id}`
   const draftReference = 'Rollprov arbetskopia'
   const today = stockholmDate(new Date())
-  const agreements = new Map<number, number>()
-  let draftAgreementId: number | undefined
   let cleanupErrors: unknown[] = []
 
   try {
@@ -156,7 +154,7 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
         }),
         'link the library requirement',
       )
-      const current = await expectOk(
+      await expectOk(
         await owner.post(agreementEndpoint(id), {
           data: {
             operation: 'establish',
@@ -166,8 +164,6 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
         }),
         'establish the agreement for follow-up',
       )
-      const { agreementId } = (await current.json()) as { agreementId: number }
-      agreements.set(id, agreementId)
     }
 
     const row = (page: Page) =>
@@ -281,7 +277,7 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
       )
     }
 
-    const draft = await expectOk(
+    await expectOk(
       await owner.post(agreementEndpoint(fixture.specificationId), {
         data: {
           operation: 'create_draft',
@@ -291,8 +287,6 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
       }),
       'create a removable working copy of the first agreement',
     )
-    draftAgreementId = ((await draft.json()) as { agreementId: number })
-      .agreementId
 
     for (const [role, path] of [
       ['noRoles', primary],
@@ -369,21 +363,41 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
       const cleanupResults = await Promise.allSettled(
         targetIds.map(async id => {
           const endpoint = agreementEndpoint(id)
-          if (id === fixture.specificationId && draftAgreementId) {
+          const response = await expectOk(
+            await owner.get(endpoint),
+            'read the temporary agreements before cleanup',
+          )
+          const { agreements } = (await response.json()) as {
+            agreements: Array<{
+              agreementReference: string
+              id: number
+              state: string
+            }>
+          }
+          const draft = agreements.find(
+            agreement =>
+              agreement.agreementReference === draftReference &&
+              agreement.state === 'draft',
+          )
+          if (draft) {
             await expectOk(
               await owner.post(endpoint, {
-                data: { operation: 'discard', agreementId: draftAgreementId },
+                data: { operation: 'discard', agreementId: draft.id },
               }),
               'discard the temporary agreement draft',
             )
           }
-          const agreementId = agreements.get(id)
-          if (agreementId) {
+          const current = agreements.find(
+            agreement =>
+              agreement.agreementReference === agreementRef(id) &&
+              agreement.state === 'current',
+          )
+          if (current) {
             await expectOk(
               await owner.post(endpoint, {
                 data: {
                   operation: 'end',
-                  agreementId,
+                  agreementId: current.id,
                   endDate: today,
                   reason: 'Städning efter Playwright',
                 },
