@@ -183,6 +183,8 @@ export function normalizeImageRepository(reference) {
   const parts = repository.split('/')
 
   if (parts.length === 1) return `docker.io/library/${repository}`
+  if (parts.length === 2 && parts[0] === 'docker.io' && parts[1])
+    return `docker.io/library/${parts[1]}`
   if (
     !parts[0].includes('.') &&
     !parts[0].includes(':') &&

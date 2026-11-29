@@ -161,6 +161,43 @@ maintainer to update. Dependency policy continues to validate package,
 installer, image-lock, and Dependabot configuration; it does not infer active
 GitHub Actions dependencies from workflow source when reviewing exclusions.
 
+## Container Image Maintenance Workflow
+
+Start a container update by giving the Dependency Drift issue to
+[$resolve-dependency-drift](../../.agents/skills/resolve-dependency-drift/SKILL.md).
+The skill checks for a newer compatible upstream image before scanning. If
+one is available beyond the version you named or the ticket specifies, it
+asks which image to check. It checks open remediation issues against the
+unmodified candidate and verifies the selected image and consumers with
+`npm run container:vulnerability:check`. It also reports the read-only
+detector result.
+
+To review an existing finding or exception, give the same skill the labeled
+remediation ticket, scan results, or PR or release job. The skill follows
+the [remediation sequence](trusted-container-publishing.md#remediation-and-last-resort-exceptions)
+for affected components. Verified evidence that the installed copy is
+unaffected or already mitigated can support an override directly. Approve
+the exact override and its tracking ticket together. See
+the [override workflow](trusted-container-publishing.md#remediation-and-last-resort-exceptions).
+
+The scan summary gives counts by severity for each scanner, including
+findings below High, and reports the promotion decision separately. The
+remediation report recommends fixes for High and Critical findings and cites
+prior tickets when a remedy may apply again. Select the findings you want
+remediated. The skill gives the recommendation, gate and test results, next
+decision, and complete finding report in chat. An explicit request for a
+summary gives a shorter reply with a link to the full findings. The skill
+prepares selected changes locally and reports checks still needed. Open or
+update the PR in a separate step.
+
+Track every vulnerability-driven change to the base image's packages in a
+ticket labeled `remediation:container-vulnerability` after applying it. Record
+what changed, which images and advisories it affects, and what evidence would
+permit cleanup. Use `Relates to #<ticket>` when the PR adds or keeps a
+workaround or covers only part of the case. Use `Closes #<ticket>` once the
+cleanup PR's exact commit passes checks for every affected image and advisory.
+Keep the ticket open while any workaround or check remains.
+
 ## Development Service Image References
 
 The image locks under `containers/` are canonical for both the reviewed tag and

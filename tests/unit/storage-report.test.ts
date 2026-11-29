@@ -195,6 +195,27 @@ describe('storage-report', () => {
     expect(result.stdout).not.toContain(`${workspace}/.worktrees`)
   })
 
+  it('maps container reclaimable categories to manual cleanup commands', () => {
+    const { result } = runReport()
+
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain(
+      '  docker system df -v && docker image prune -a && docker builder prune\n',
+    )
+    expect(result.stdout).toContain(
+      '  podman system df -v && podman system prune --all\n',
+    )
+    expect(result.stdout).toContain('  docker system df -v\n')
+    expect(result.stdout).toContain('  podman system df -v\n')
+    expect(result.stdout).toContain('  docker image prune -a\n')
+    expect(result.stdout).toContain('  podman image prune -a\n')
+    expect(result.stdout).toContain('docker builder prune')
+    expect(result.stdout).toContain('  podman system prune --all\n')
+    expect(result.stdout).toContain('  docker rm <container>\n')
+    expect(result.stdout).toContain('  podman rm <container>\n')
+    expect(result.stdout).toContain('Do not prune container volumes')
+  })
+
   it('reports registered external worktrees by their actual paths', () => {
     let linkedWorktree = ''
     const { result } = runReport(({ workspace, worktreeRoot }) => {
