@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -595,7 +596,7 @@ describe('trusted container release helpers', () => {
     })
   })
 
-  it('validates OCI layout roots and reads archives with optional leading paths', () => {
+  it('review regression: verifies OCI manifest bytes and accepts optional leading paths', () => {
     const singleManifest = {
       digest: `sha256:${'c'.repeat(64)}`,
       mediaType: 'application/vnd.oci.image.manifest.v1+json',
@@ -666,35 +667,81 @@ describe('trusted container release helpers', () => {
       ).toThrow(`invalid ${field}`)
     }
 
-    const digestValue = 'a'.repeat(64)
-    const rootDigest = `sha256:${digestValue}`
+    const digest = bytes =>
+      `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`
+    const manifestBytes = Buffer.from('{ "schemaVersion": 2 }\n')
+    const platformManifest = {
+      ...singleManifest,
+      digest: digest(manifestBytes),
+      size: manifestBytes.length,
+    }
+    const secondManifestBytes = Buffer.from('{"schemaVersion":2}')
+    const secondPlatformManifest = {
+      ...singleManifest,
+      digest: digest(secondManifestBytes),
+      size: secondManifestBytes.length,
+    }
+    const nestedBytes = Buffer.from(
+      JSON.stringify({ manifests: [platformManifest, secondPlatformManifest] }),
+    )
+    const nestedIndex = {
+      digest: digest(nestedBytes),
+      mediaType: 'application/vnd.docker.distribution.manifest.list.v2+json',
+      size: nestedBytes.length,
+    }
+    const rootBytes = Buffer.from(
+      JSON.stringify({ manifests: [platformManifest, nestedIndex] }),
+    )
+    const rootDigest = digest(rootBytes)
+    const members = new Map([
+      [
+        './index.json',
+        Buffer.from(
+          JSON.stringify({
+            manifests: [
+              {
+                digest: rootDigest,
+                mediaType: 'application/vnd.oci.image.index.v1+json',
+                size: rootBytes.length,
+              },
+            ],
+            schemaVersion: 2,
+          }),
+        ),
+      ],
+      [`./blobs/${rootDigest.replace(':', '/')}`, rootBytes],
+      [`./blobs/${platformManifest.digest.replace(':', '/')}`, manifestBytes],
+      [`./blobs/${nestedIndex.digest.replace(':', '/')}`, nestedBytes],
+      [
+        `./blobs/${secondPlatformManifest.digest.replace(':', '/')}`,
+        secondManifestBytes,
+      ],
+    ])
     const execFileSync = vi.fn((_command, args) => {
       const member = args.at(-1)
-      if (!member.startsWith('./')) throw new Error('leading path required')
-      if (member === './index.json') {
-        return JSON.stringify({
-          manifests: [
-            {
-              digest: rootDigest,
-              mediaType: 'application/vnd.oci.image.index.v1+json',
-              size: 200,
-            },
-          ],
-          schemaVersion: 2,
-        })
-      }
-      if (member === `./blobs/sha256/${digestValue}`) {
-        return JSON.stringify({ manifests: [singleManifest] })
-      }
-      throw new Error(`Unexpected member: ${member}`)
+      if (!members.has(member)) throw new Error(`Unexpected member: ${member}`)
+      return members.get(member)
     })
     expect(
       readOciArchiveIdentity('candidate.oci.tar', { execFileSync }),
     ).toMatchObject({
       manifestDigest: rootDigest,
-      platformManifests: [singleManifest],
+      platformManifests: [platformManifest, nestedIndex],
     })
-    expect(execFileSync).toHaveBeenCalledTimes(4)
+    for (const expected of [
+      rootDigest,
+      platformManifest.digest,
+      nestedIndex.digest,
+      secondPlatformManifest.digest,
+    ]) {
+      const member = `./blobs/${expected.replace(':', '/')}`
+      const original = members.get(member)
+      members.set(member, Buffer.concat([original, Buffer.from('\n')]))
+      expect(() =>
+        readOciArchiveIdentity('candidate.oci.tar', { execFileSync }),
+      ).toThrow(`does not match digest ${expected}`)
+      members.set(member, original)
+    }
 
     expect(() =>
       readOciArchiveIdentity('invalid.oci.tar', {

@@ -87,6 +87,20 @@ afterEach(() => {
 })
 
 describe('dependency maintenance discovery', () => {
+  it('review regression: canonicalizes Docker Hub official image references', () => {
+    for (const reference of [
+      'docker.io/alpine:3',
+      'docker.io/library/alpine',
+    ]) {
+      expect(normalizeImageRepository(reference)).toBe(
+        'docker.io/library/alpine',
+      )
+    }
+    expect(normalizeImageRepository('registry.example.test/alpine:3')).toBe(
+      'registry.example.test/alpine',
+    )
+  })
+
   it('normalizes registry names and ignores variables', () => {
     expect(normalizeImageRepository('alpine:3.22.1')).toBe(
       'docker.io/library/alpine',

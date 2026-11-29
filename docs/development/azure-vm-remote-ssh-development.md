@@ -786,8 +786,16 @@ fully measured, its size is shown as unknown and the report continues through
 the cleanup suggestions. The report classifies worktrees
 with uncommitted or unverified detached work as needing review and prints
 candidate removal commands only for clean worktrees whose commits remain on a
-branch. Cleanup stays manual. Never prune container volumes; they may contain
-the active development database.
+branch. Cleanup stays manual. For container reclaimable figures, inspect
+`docker system df -v` or `podman system df -v` as the same user that ran the
+report. Review stopped containers with `docker ps -a` or `podman ps -a` and
+remove only those no longer needed with `docker rm <container>` or
+`podman rm <container>`. To remove unused images including tagged images, use
+`docker image prune -a` or `podman image prune -a`; they may need to be pulled
+or built again. `docker builder prune` removes unused Docker build cache and
+may make later builds slower. Reclaimable figures are estimates: shared image
+layers and containers still using images can limit actual savings. Never prune
+container volumes; they may contain the active development database.
 
 ### Git worktrees
 

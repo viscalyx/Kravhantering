@@ -154,8 +154,11 @@ cleanup_suggestions() {
   printf '\nCleanup suggestions (never run automatically)\n'
   printf '%s\n' \
     '- Remove only worktrees classified as clean above.' \
-    '- Review docker system df before running docker image prune or docker builder prune.' \
-    '- Review podman system df before running podman image prune.' \
+    '- Inspect details with docker system df -v or podman system df -v, using the same user as this report.' \
+    '- Stopped containers: review with docker ps -a or podman ps -a; remove selected containers with docker rm or podman rm.' \
+    '- Unused images (including tagged images): docker image prune -a or podman image prune -a; images may need to be pulled or built again.' \
+    '- Docker build cache: docker builder prune; builds may take longer afterwards.' \
+    '- Reclaimable values are estimates; shared image layers and containers still using images can limit actual savings.' \
     '- Reprovision the temporary environment if several tool caches are disposable.' \
     '- Do not prune container volumes; they may contain the active development database.'
 }
