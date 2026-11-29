@@ -201,6 +201,15 @@ function privacyFixtureFingerprintSecret(): string {
   return requireTestValue(env.AUTH_SESSION_COOKIE_PASSWORD)
 }
 
+async function downloadSubjectExport(page: Page): Promise<DataSubjectExportV1> {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exportera JSON' }).click(),
+  ])
+  const file = readFileSync(requireTestValue(await download.path()))
+  return JSON.parse(new TextDecoder().decode(file))
+}
+
 test.describe('Privacy officer previews and executes erasure', () => {
   test.use({ storageState: PRIVACY_OFFICER_STORAGE_STATE })
 
@@ -282,12 +291,7 @@ test.describe('Privacy officer previews and executes erasure', () => {
           await expect(row).not.toContainText(syntheticContent)
           await expect(row).not.toContainText(fingerprint)
         }
-        const download = page.waitForEvent('download')
-        await page.getByRole('button', { name: 'Exportera JSON' }).click()
-        const path = requireTestValue(await (await download).path())
-        const downloaded = JSON.parse(
-          readFileSync(path, 'utf8'),
-        ) as DataSubjectExportV1
+        const downloaded = await downloadSubjectExport(page)
         expect(downloaded.subject.hsaId).toBe(targetHsaId)
         const sourceFields = Object.fromEntries(
           downloaded.sources.map(source => [
@@ -996,11 +1000,7 @@ test.describe('Privacy officer manages HSA verification quotas', () => {
       await expect(quotaRow.getByRole('cell').nth(1)).toHaveText('1')
       await expect(quotaRow).not.toContainText(fingerprint)
 
-      const download = page.waitForEvent('download')
-      await page.getByRole('button', { name: 'Exportera JSON' }).click()
-      const downloaded = JSON.parse(
-        readFileSync(requireTestValue(await (await download).path()), 'utf8'),
-      ) as DataSubjectExportV1
+      const downloaded = await downloadSubjectExport(page)
       expect(downloaded.subject.hsaId).toBe(targetHsaId)
       const quota = requireTestValue(
         downloaded.sources.find(source => source.key === sourceKey),
