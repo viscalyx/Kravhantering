@@ -51,11 +51,11 @@ within the viewport; there is no prototype switcher covering the page.
 These are comparison measurements, not fixed row-height requirements. Longer
 text, additional facts and different data can increase row height.
 
-Run the focused browser checks with the existing development SQL Server and
-Keycloak services:
+Use the [Playwright setup](testing.md#kör-ett-användarflöde-med-playwright)
+and run the selection question tests:
 
 ```sh
-npx playwright test \
+npm run test:integration -- \
   tests/integration/requirement-selection/questions-detail.spec.ts \
   tests/integration/requirement-selection/answer-dnd.spec.ts
 ```

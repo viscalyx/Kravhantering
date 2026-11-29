@@ -200,8 +200,9 @@ to the client.
    types, field profiles, CSV/export contracts, authorization, filenames, or
    output behavior.
 7. Add automated coverage and matching manual cases for the report behavior,
-   including authorization and output limits. Run `npm run check`; use the
-   production endpoint gate above when changing worker packaging.
+   including authorization and output limits. Run the
+   [project checks](testing.md#kontrollera-ändringen-inför-en-pull-request).
+   Use the production endpoint gate above when changing worker packaging.
 
 ## Shared actor admission
 

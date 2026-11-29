@@ -13,9 +13,8 @@ The final browser result fails if any chunk fails. Services use bounded
 readiness polling; both integration results and PR assembly use zero test
 retries and retain traces, screenshots, and video from the first failure.
 
-The browser job also runs `npm run test:technical-browser`. This suite mounts
-components in Chromium to check keyboard behavior that requires a dedicated
-test page.
+The browser job also checks keyboard behavior on a dedicated Chromium test
+page.
 
 ## Required results
 
@@ -61,9 +60,9 @@ SQL Server, and real Keycloak. Stored sessions are limited to admin and
 no-role users; anonymous login exercises the real OIDC redirect chain.
 The real bounded PDF and CSV export path belongs to this owner.
 
-`Browser Functional Integration` uses `npm run test:integration` in development
-mode. It owns browser navigation, downloads, focus, keyboard and pointer
-behavior, layout, and mutations spanning UI, authorization, and persistence.
+`Browser Functional Integration` owns browser navigation, downloads, focus,
+keyboard and pointer behavior, layout, and mutations spanning UI,
+authorization, and persistence.
 The visible role matrix remains here. Ordinary business journeys use desktop
 Chromium at 1440 × 1200 once. Use `DESKTOP_VIEWPORT` from
 `tests/helpers/desktop-viewport.ts` for desktop scenarios. Keep explicit mobile
@@ -91,19 +90,10 @@ Focused tests run in `quality-checks` (the Quality Checks workflow) or
 constraints, transactions, rollback, and concurrency. Use these suites for
 those risks while keeping user-visible workflows in browser coverage.
 
-Run `npm run test:manual-mapping` to list development, prodlike and MCP
-scenarios with Playwright. Each discovered scenario must have a unique case
-ID across all three configurations. The command also checks links between the
-cases, scenarios and supporting evidence. Listing requires installed npm
-dependencies and runs no test
-steps. Quality Checks records the duration with a cold and warm Playwright
-transform cache. Compare the durations in the workflow step summary.
-
-When adding, moving, renaming or deleting spec files, regenerate the chunk
-manifest with `npm run test:integration:chunks:generate`. Run the owning
-suite when assertions, steps or runtime behavior change.
-Desktop executions own functional coverage; responsive checks own the
-separate viewport risks.
+The Quality Checks workflow verifies case IDs across the dev, prodlike, and MCP
+configurations. Each scenario must have a unique ID. The workflow step
+summary reports mapping times with a cold and a warm Playwright transform
+cache.
 
 ## Candidate and assembly boundaries
 
@@ -138,29 +128,10 @@ for release validation.
 
 ## Local runs and ownership changes
 
-`npm run test:integration`
-selects browser-functional chunks; `npm run test:integration:prodlike` selects
-the fixed runtime contract. Targeted development tests use the same command
-with Playwright arguments.
-
-Use `node tests/integration-chunks.mjs list --suite dev` to find chunk IDs,
-then `npm run test:integration -- --chunk dev-navigation` to run one chunk.
-Passing a spec path or other Playwright arguments runs Playwright directly,
-without chunk restarts or report merging. See the
-[SQL Server workflow](sql-server-developer-workflow.md) and
-[authentication workflow](auth-developer-workflow.md) for local service setup.
-
-For a focused failure investigation, pass `--trace=retain-on-failure --retries=0`
-after the spec path to retain the first failure trace. The development
-configuration otherwise records traces on retry, while local retries default
-to zero. Preserve existing failure artifacts before another run replaces them.
-
-Select affected scenarios and runtime variants for local repairs. Run a full
-suite when that scope is requested. After a repair, rerun affected tests and
-reuse earlier passes only when subsequent changes cannot affect them. When
-verifying selected chunks, existing passing results remain usable under the
-same rule; a failure that depends on chunk order needs verification in that
-chunk. CI keeps its configured coverage.
+Use the [testing guide](testing.md) to run a scenario or chunk and inspect a
+failure trace. If a failure depends on test order, rerun the affected chunk.
+Reuse a passing result only if later changes cannot affect it. CI keeps its
+configured coverage.
 
 When adding, moving, renaming, or removing a specification, update the ownership
 rules in `tests/integration-chunks.mjs` if needed, then run

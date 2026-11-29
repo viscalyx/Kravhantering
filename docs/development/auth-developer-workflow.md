@@ -569,6 +569,9 @@ Production values are set per environment by ops on the real IdP.
 
 ## Tests
 
+To start and stop Keycloak for local browser tests, follow the
+[service setup in the testing guide](testing.md#förbered-tjänsterna).
+
 ### Integration-test CI dependency
 
 CI starts the same local Keycloak realm before running browser tests. See
@@ -581,22 +584,15 @@ changes to local realm clients, users, roles, redirect URIs, protocol
 mappers, and claim names affect CI as well as local runs. Recreate or reset
 the local IdP after realm JSON changes before debugging failures.
 
-Before running integration tests locally outside a devcontainer, start
-Keycloak with `npm run idp:up`; stop it with `npm run idp:down` when
-finished. The startup command blocks until Keycloak is ready for OIDC
-login and token validation. This applies to both the default dev Playwright
-config and the prodlike config. Devcontainer users get the same IdP from
-the compose stack, but still need the current realm imported.
-
 Unit tests stub the resolved actor at the request boundary via
 `attachVerifiedActor()` (see `lib/requirements/auth.ts`); no OIDC round
 trip required. Auth-flow specifics (config validation, session helpers,
 callback / logout audit, MCP bearer verification, proxy enforcement) are
 exercised by the dedicated unit tests in `tests/unit/auth-*.test.ts`.
 
-Playwright integration tests run against the real Keycloak. The shared
-`tests/integration/global-setup.ts` performs one HTTP login per role and
-stores the resulting iron-session cookie under `test-results/auth/<role>.json`.
+The shared `tests/integration/global-setup.ts` performs one HTTP login per
+role and stores the resulting iron-session cookie under
+`test-results/auth/<role>.json`.
 Every spec then loads that storageState by default (configured in
 `playwright.config.ts` and `playwright.prodlike.config.ts`). The dedicated
 `tests/integration/authentication/login.spec.ts` exercises the full redirect

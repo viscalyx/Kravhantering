@@ -127,13 +127,8 @@ Följande verktyg installeras via projektets npm-beroenden:
 - Pyright.
 - Tailwind CSS kanonisk klass-lint.
 
-`npm run check` kör projektets samlade kontroller. Det kräver även externa
-verktyg som `dotenv-linter` och Lychee; `npm install` installerar inte dessa.
-Använd den förberedda utvecklingsmiljön om verktygen saknas lokalt.
-
-Playwright behöver egna webbläsare. Devcontainer och Codespaces installerar dem
-som en del av miljön. Vid host-baserad utveckling behöver utvecklaren kunna köra
-Playwrights installationssteg.
+Se [testguiden](testing.md) för att välja test och se vilka verktyg du
+behöver för att köra det.
 
 `npm run lint` kör även Tailwind-kontrollen för kanoniska klassnamn. När
 kontrollen rapporterar en klass ska utvecklaren normalt ersätta den med den
@@ -189,8 +184,6 @@ Följ [bidragschecklistan](../../CONTRIBUTING.md#contributor-checklist) innan
 du öppnar eller uppdaterar en PR. Redovisa vilka kontroller som körts och
 uppdatera tester och dokumentation för ändrat beteende.
 
-För att välja rätt integrationstestflöde, se
-[CI integration ownership](ci-integration-ownership.md). När ett CI-jobb
-inte körs, kontrollera
-[urval av CI-kontroller](ci-selection.md): flera workflows väljer jobb
-utifrån vilka filer som ändrats.
+[Guiden till CI-jobben](ci-integration-ownership.md) visar vilket jobb som
+ansvarar för ett test. Om ett jobb uteblir, se hur
+[CI väljer kontroller](ci-selection.md) utifrån vilka filer som ändrats.

@@ -57,11 +57,11 @@ active-badge background, foreground, padding, corner radius, font size, font
 weight and icon match the original in both themes. These measurements describe
 this dataset, not fixed row-height requirements.
 
-Run the focused checks using the existing development SQL Server and Keycloak
-services:
+Use the [Playwright setup](testing.md#kör-ett-användarflöde-med-playwright)
+and run the RFI and selection question tests:
 
 ```sh
-npx playwright test \
+npm run test:integration -- \
   tests/integration/stewardship/rfi-layout.spec.ts \
   tests/integration/stewardship/navigation.spec.ts \
   tests/integration/requirement-selection/questions-detail.spec.ts \

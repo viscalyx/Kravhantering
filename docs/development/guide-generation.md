@@ -92,17 +92,17 @@ npm run generate:guide:report
 
 ## Verify Discovery
 
-These commands list scenarios without starting browsers or resetting data:
+List the guide scenario and the files Vitest collects:
 
 ```sh
 npx playwright test --config playwright.guide.config.ts --list
 npx vitest list --filesOnly
-npx playwright test --config playwright.config.ts --list
-npx playwright test --config playwright.prodlike.config.ts --list
 ```
 
 The guide configuration must list exactly the existing `Generera användarguide`
-scenario. A neighboring helper module must not be discovered. Unit and
-integration discovery must exclude the generator. When changing the generator
+scenario. A neighboring helper module must not be discovered. Use the
+[testing guide](testing.md#kör-ett-användarflöde-med-playwright) to list both
+integration suites. The generator must be absent from the Vitest and
+integration lists. When changing the generator
 location or configuration, also run `npm run generate:guide` on the seeded
 development environment to verify authentication and generated artifacts.
