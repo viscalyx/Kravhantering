@@ -1,14 +1,12 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import path from 'node:path'
 import {
   loadManualAreas,
   playwrightScenarios,
   readManualCases,
   selectAreas,
   validateManualMapping,
-  vitestScenarios,
 } from './manual-mapping.mjs'
 
 const resolve = createRequire(import.meta.url).resolve
@@ -58,32 +56,25 @@ try {
     console.log(`${environment}: ${items.length}`)
     return items
   })
-  const playwrightCount = scenarios.length
   const checked = [...cases.values()].filter(
     entry => !selectedAreas.size || selectedAreas.has(entry.file),
   )
-  const supporting = checked.flatMap(({ mapping }) =>
-    Array.isArray(mapping.evidence) ? mapping.evidence : [],
-  )
-  for (const suite of ['unit', 'sql-integration']) {
-    const files = [
-      ...new Set(
-        supporting
-          .filter(ref => ref?.runner === 'vitest' && ref.suite === suite)
-          .map(ref => ref.spec),
-      ),
-    ]
-    if (!files.length) continue
-    const config =
-      suite === 'unit'
-        ? 'vitest.config.mts'
-        : 'vitest.sql-integration.config.mts'
-    const tests = list(
-      suite,
-      path.join(path.dirname(resolve('vitest/package.json')), 'vitest.mjs'),
-      ['list', '--staticParse', '--json', '--config', config, ...files],
+  const integrationCount = scenarios.length
+  if (
+    checked.some(
+      ({ mapping }) =>
+        Array.isArray(mapping.evidence) &&
+        mapping.evidence.some(ref => ref?.suite === 'technical-browser'),
     )
-    scenarios.push(...vitestScenarios(suite, tests))
+  ) {
+    const report = list('technical-browser', resolve('@playwright/test/cli'), [
+      'test',
+      '--list',
+      '--reporter=json',
+      '--config',
+      'playwright.technical-browser.config.ts',
+    ])
+    scenarios.push(...playwrightScenarios('dev', report, 'technical-browser'))
   }
   const errors = validateManualMapping(
     {
@@ -95,7 +86,7 @@ try {
   )
   if (errors.length) throw Error(errors.join('\n'))
   console.log(
-    `${checked.length} fall, ${playwrightCount} Playwright-scenarier.`,
+    `${checked.length} fall, ${integrationCount} Playwright-scenarier.`,
   )
 } catch (error) {
   console.error(error.message)

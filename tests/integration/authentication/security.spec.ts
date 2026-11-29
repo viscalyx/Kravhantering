@@ -272,6 +272,37 @@ test.describe('signed-in auth boundary', () => {
     expect(contentSecurityPolicy).toContain("frame-ancestors 'none'")
   })
 
+  test('LIFE-24: signing out in a second tab requires sign-in in the open requirement form', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/sv/requirements/new')
+    await page.locator('#description').fill('Osparat prov för utgången session')
+    await expect(page.locator('#typeId')).toBeEnabled()
+    const otherTab = await context.newPage()
+    await test.step('sign out in the other tab', async () => {
+      await otherTab.goto('/sv/requirements')
+      await otherTab.getByRole('button', { name: /^Inloggad som / }).hover()
+      await otherTab
+        .getByRole('dialog', { name: 'Kontouppgifter' })
+        .getByRole('button', { name: 'Logga ut' })
+        .click()
+      await expect(otherTab).toHaveURL(/\/protocol\/openid-connect\/auth/)
+    })
+    await test.step('request a catalog in the open draft and return to sign-in', async () => {
+      await page.bringToFront()
+      await page.locator('#typeId').selectOption({ index: 1 })
+      const expired = page.getByRole('alertdialog', {
+        name: 'Autentiseringen har gått ut',
+      })
+      await expect(expired).toContainText('Du behöver autentisera dig igen')
+      // Accept the browser's leave-page prompt for the unsaved draft.
+      page.on('dialog', dialog => dialog.accept())
+      await expired.getByRole('button', { name: 'Autentisera igen' }).click()
+      await expect(page).toHaveURL(/\/protocol\/openid-connect\/auth/)
+    })
+  })
+
   test('AUTH-02: logout from Admincenter removes access before reopening protected pages', async ({
     page,
   }) => {

@@ -8,6 +8,7 @@ import {
   test,
 } from '@playwright/test'
 import { extractText } from 'unpdf'
+import type { RequirementVersionDetail } from '@/lib/requirements/types'
 import { delay, escapeRegExp } from '@/tests/helpers/common'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
 import { expectApiResponseOkWithRetry } from '@/tests/support/api-retry-helpers'
@@ -32,20 +33,25 @@ interface RequirementDetail {
   id: number
   isArchived: boolean
   uniqueId: string
-  versions: Array<{
-    archiveInitiatedAt?: string | null
-    description: string
-    id: number
-    revisionToken: string
-    status: number
-    versionRequirementPackages?: Array<{
-      requirementPackage: {
-        id: number
-        name: string | null
-      }
-    }>
-    versionNumber: number
-  }>
+  versions: Array<
+    Pick<
+      RequirementVersionDetail,
+      'createdAt' | 'editedAt' | 'publishedAt' | 'archivedAt'
+    > & {
+      archiveInitiatedAt?: string | null
+      description: string
+      id: number
+      revisionToken: string
+      status: number
+      versionRequirementPackages?: Array<{
+        requirementPackage: {
+          id: number
+          name: string | null
+        }
+      }>
+      versionNumber: number
+    }
+  >
 }
 
 function latestVersion(detail: RequirementDetail) {
@@ -87,6 +93,7 @@ function requirementPackageNames(
 async function createDraftRequirement(
   request: APIRequestContext,
   description: string,
+  priorityLevelId?: number,
 ): Promise<RequirementDetail> {
   const areasResponse = await expectApiResponseOkWithRetry(
     'GET requirement areas',
@@ -102,6 +109,7 @@ async function createDraftRequirement(
     data: {
       areaId: area.id,
       description,
+      priorityLevelId,
       verifiable: false,
     },
     timeout: 30_000,
@@ -185,8 +193,13 @@ async function createRequirementInStatus(
   statusId: number,
   description: string,
   reviewerRequest?: APIRequestContext,
+  priorityLevelId?: number,
 ): Promise<RequirementDetail> {
-  const requirement = await createDraftRequirement(request, description)
+  const requirement = await createDraftRequirement(
+    request,
+    description,
+    priorityLevelId,
+  )
   if (statusId >= STATUS_REVIEW) {
     await transitionRequirement(request, requirement.uniqueId, STATUS_REVIEW)
   }
@@ -295,6 +308,7 @@ async function verifyPdfDownload(
   for (const text of unexpectedText) {
     expect(pdfText).not.toContain(text)
   }
+  return pdfText
 }
 
 async function openRequirementStandalone(
@@ -727,8 +741,9 @@ test.describe('Requirement lifecycle manual cases', () => {
       const requirement = await createRequirementInStatus(
         request,
         STATUS_PUBLISHED,
-        'Playwright LIFE-14/LIFE-15 localized report structure',
+        'Playwright LIFE-14 localized report structure',
         reviewerRequest,
+        3,
       )
 
       const reviewVersionNumber =
@@ -840,13 +855,47 @@ test.describe('Requirement lifecycle manual cases', () => {
           },
         ]) {
           await detailPane.getByRole('button', { name: labels.reports }).click()
-          await verifyPdfDownload(
+          const downloaded = await verifyPdfDownload(
             page,
             page.getByRole('menuitem', { name: report.label }),
             report.path,
             pdfText[report.label === labels.review ? 'review' : 'history'],
             pdfText.unexpected,
           )
+          if (report.label === labels.history) {
+            const versions = (
+              await getRequirement(request, requirement.uniqueId)
+            ).versions
+            const dates =
+              locale === 'sv'
+                ? {
+                    publishedAt: 'Publicerad',
+                    archivedAt: 'Arkiverad',
+                    editedAt: 'Redigerad',
+                    createdAt: 'Skapad',
+                  }
+                : {
+                    publishedAt: 'Published',
+                    archivedAt: 'Archived',
+                    editedAt: 'Edited',
+                    createdAt: 'Created',
+                  }
+            for (const version of versions) {
+              const keys = (
+                ['publishedAt', 'archivedAt', 'editedAt'] as const
+              ).filter(key => version[key])
+              for (const key of keys.length ? keys : (['createdAt'] as const)) {
+                const value = version[key]
+                if (!value)
+                  throw new Error(
+                    `Version ${version.versionNumber} lacks ${key}`,
+                  )
+                expect(downloaded).toContain(
+                  `${dates[key]}: ${new Date(value).toLocaleDateString(locale)}`,
+                )
+              }
+            }
+          }
         }
 
         await openRequirement(page, requirement.uniqueId, locale)
@@ -885,6 +934,10 @@ test.describe('Requirement lifecycle manual cases', () => {
               'Review Report',
               requirement.uniqueId,
               'Metadata Changes',
+              'Field',
+              'Previous',
+              'New',
+              'P3 – Medium high',
               'Category',
               'P4 – High',
               'Review',
@@ -904,12 +957,16 @@ test.describe('Requirement lifecycle manual cases', () => {
               'Review Report',
               requirement.uniqueId,
               'Metadata Changes',
+              'Field',
+              'Previous',
+              'New',
+              'P3 – Medium high',
               'Category',
               'IT requirement',
               'P4 – High',
               'Review',
             ],
-            unexpected: [],
+            unexpected: ['Metadataändringar', 'Kategori', 'Granskningsrapport'],
           },
         )
       })
@@ -934,6 +991,10 @@ test.describe('Requirement lifecycle manual cases', () => {
               'Granskningsrapport',
               requirement.uniqueId,
               'Metadataändringar',
+              'Fält',
+              'Tidigare',
+              'Nytt',
+              'P3 – Medelhög',
               'Kategori',
               'P4 – Hög',
               'Granskning',
@@ -953,6 +1014,10 @@ test.describe('Requirement lifecycle manual cases', () => {
               'Granskningsrapport',
               requirement.uniqueId,
               'Metadataändringar',
+              'Fält',
+              'Tidigare',
+              'Nytt',
+              'P3 – Medelhög',
               'Kategori',
               'IT-krav',
               'P4 – Hög',
@@ -963,6 +1028,10 @@ test.describe('Requirement lifecycle manual cases', () => {
               'History Report',
               'Review Report',
               'Metadata Changes',
+              'Field',
+              'Previous',
+              'New',
+              'P3 – Medium high',
               'Category',
               'Published',
               'Review',

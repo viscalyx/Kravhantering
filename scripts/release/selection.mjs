@@ -109,6 +109,11 @@ function classifyPath(file) {
   }
   if (/^containers\/hsa-[^/]+\/test\//u.test(file))
     return rule('package tests', ['static', 'packages'])
+  if (
+    file.startsWith('tests/technical-browser/') ||
+    file === 'playwright.technical-browser.config.ts'
+  )
+    return rule('technical browser tests', ['static', 'browser'])
   if (file.startsWith('tests/integration/')) {
     if (file.startsWith('tests/integration/developer-mode/'))
       return rule('developer tests', ['static', 'developer'])

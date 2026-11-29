@@ -8,7 +8,11 @@ const text = value => typeof value === 'string' && value.trim().length > 0
 const normalized = value => value.replace(/\s+/g, ' ').trim()
 const visible = source => source.replace(/<!--[\s\S]*?-->/g, '')
 
-export function playwrightScenarios(environment, report) {
+export function playwrightScenarios(
+  environment,
+  report,
+  suite = 'integration',
+) {
   const scenarios = []
   function visit(group, parents) {
     for (const spec of group.specs) {
@@ -18,7 +22,7 @@ export function playwrightScenarios(environment, report) {
         .join('/')
       for (const test of spec.tests) {
         scenarios.push({
-          suite: 'integration',
+          suite,
           environment,
           file,
           title: spec.title,
@@ -114,37 +118,42 @@ function checkRegister(cases, register, errors) {
 function checkReference(id, entry, ref, scenarios, errors, primary = false) {
   if (
     !ref ||
-    !text(ref.purpose) ||
+    ((!primary || ref.purpose !== undefined) && !text(ref.purpose)) ||
     !text(ref.spec) ||
     text(ref.title) === text(ref.caseId)
   ) {
     errors.push(`${id}: ange testfil, delresultat och en scenarioväljare`)
     return
   }
-  const pw = ref.runner === 'playwright'
-  const validSuite = pw
-    ? ref.suite === 'integration' &&
-      ['dev', 'prodlike', 'mcp'].includes(ref.environment)
-    : ref.runner === 'vitest' && ['unit', 'sql-integration'].includes(ref.suite)
-  if (!validSuite || !['overlap', 'technical', 'api'].includes(ref.kind)) {
+  const suite = ref.suite ?? 'integration'
+  const kind = ref.kind ?? (primary ? 'overlap' : undefined)
+  const implicitRunner = ref.runner === undefined && ref.suite === undefined
+  const technicalBrowser = suite === 'technical-browser'
+  if (
+    (!implicitRunner && (ref.runner !== 'playwright' || !ref.suite)) ||
+    (!technicalBrowser && suite !== 'integration') ||
+    (ref.environment !== undefined &&
+      !['dev', 'prodlike', 'mcp'].includes(ref.environment)) ||
+    !['overlap', 'technical', 'api'].includes(kind)
+  ) {
     errors.push(`${id}: ogiltig typ eller miljö för ${ref.spec}`)
     return
   }
   const selector = ref.title ?? ref.caseId
-  if (primary && (!pw || ref.kind !== 'overlap'))
+  if (primary && (kind !== 'overlap' || technicalBrowser))
     errors.push(
       `${id}: ange ett användarflöde som motsvarande test och lägg tekniska kontroller under ytterligare underlag: ${selector}`,
     )
-  if ((ref.kind !== 'overlap' || !pw) && ref.coverage === 'full')
+  if ((kind !== 'overlap' || technicalBrowser) && ref.coverage === 'full')
     errors.push(
       `${id}: tekniskt underlag kan bara styrka ett delresultat: ${selector}`,
     )
-  if (pw && !['partial', 'full'].includes(ref.coverage))
+  if (ref.coverage !== undefined && !['partial', 'full'].includes(ref.coverage))
     errors.push(`${id}: ange täckning för ${selector}`)
   const matches = scenarios.filter(
     test =>
-      test.suite === ref.suite &&
-      test.environment === ref.environment &&
+      test.suite === suite &&
+      (ref.environment === undefined || test.environment === ref.environment) &&
       test.file === ref.spec &&
       (ref.title
         ? test.qualified === selector || test.title === selector
@@ -174,13 +183,14 @@ function checkReference(id, entry, ref, scenarios, errors, primary = false) {
   if (
     !entry.prose.includes(`](${link})`) ||
     !entry.prose.includes(selector) ||
-    !entry.prose.includes(normalized(ref.purpose))
+    (ref.purpose !== undefined &&
+      !entry.prose.includes(normalized(ref.purpose)))
   ) {
     errors.push(
       `${id}: hänvisning eller delresultat saknas i visad text för ${selector}`,
     )
   }
-  if (pw && primary && test.id !== id)
+  if (primary && test.id !== id)
     errors.push(`${id}: ID saknas i scenariot ${test.qualified}`)
   if (test.linked.has(id))
     errors.push(`${id}: dubbel koppling till ${test.qualified}`)
@@ -282,13 +292,4 @@ export function selectAreas(args, areas) {
     selected.add(file)
   }
   return selected
-}
-
-export function vitestScenarios(suite, tests) {
-  return tests.map(test => ({
-    suite,
-    file: path.relative('.', test.file).split(path.sep).join('/'),
-    qualified: test.name,
-    title: test.name.split(' > ').at(-1),
-  }))
 }

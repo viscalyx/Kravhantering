@@ -430,7 +430,68 @@ test.describe('Admin settings', () => {
     }
   })
 
-  test('ADMIN-17: Admin Center controls MCP request and session limits', async ({
+  test('ADMIN-17: Admin Center saves the principal session quota', async ({
+    page,
+    request,
+  }) => {
+    const original = await getAiSettings(request)
+    try {
+      await page.goto('/sv/admin?tab=settings')
+      const aiPanel = page.locator('#admin-settings-ai-section')
+      await expect(
+        aiPanel.getByRole('spinbutton', {
+          name: 'Aktiva sessioner per principal',
+        }),
+      ).toHaveValue(String(original.mcpImportMaxActiveSessionsPerPrincipal))
+      await expect(
+        aiPanel.getByRole('spinbutton', {
+          name: 'Aktiva sessioner per mål',
+        }),
+      ).toHaveValue(String(original.mcpImportMaxActiveSessionsPerDestination))
+      await expect(
+        aiPanel.getByRole('spinbutton', {
+          name: 'Sessionsskapanden per 10 minuter',
+        }),
+      ).toHaveValue(String(original.mcpImportMaxCreationsPerWindow))
+      await expect(
+        aiPanel.getByRole('spinbutton', {
+          name: 'Reserverad lagring för valideringssessioner',
+        }),
+      ).toHaveValue(String(original.mcpImportMaxReservedBytes / 1024 / 1024))
+      await test.step('direct-saves a principal session quota', async () => {
+        const quotaInput = page.getByRole('spinbutton', {
+          name: 'Aktiva sessioner per principal',
+        })
+        const nextQuota =
+          original.mcpImportMaxActiveSessionsPerPrincipal === 100
+            ? 99
+            : original.mcpImportMaxActiveSessionsPerPrincipal + 1
+        await quotaInput.fill(String(nextQuota))
+        await quotaInput.blur()
+        await expect
+          .poll(
+            async () =>
+              (await getAiSettings(request))
+                .mcpImportMaxActiveSessionsPerPrincipal,
+          )
+          .toBe(nextQuota)
+        await page.reload()
+        await expect(quotaInput).toHaveValue(String(nextQuota))
+      })
+    } finally {
+      await putAiSettings(request, {
+        aiSafetyRuleCacheTtlSeconds: original.aiSafetyRuleCacheTtlSeconds,
+        mcpImportMaxActiveSessionsPerPrincipal:
+          original.mcpImportMaxActiveSessionsPerPrincipal,
+        mcpImportMaxRows: original.mcpImportMaxRows,
+        mcpImportValidationTtlMinutes: original.mcpImportValidationTtlMinutes,
+        mcpMaxRequestBytes: original.mcpMaxRequestBytes,
+        requirementGenerationEnabled: original.requirementGenerationEnabled,
+      })
+    }
+  })
+
+  test('REQ-16B: Admin Center saves the MCP request size limit', async ({
     page,
     request,
   }) => {
@@ -483,26 +544,6 @@ test.describe('Admin settings', () => {
         await expect(
           aiPanel.getByRole('spinbutton', { name: 'MCP-anropsgräns' }),
         ).toHaveCount(1)
-        await expect(
-          aiPanel.getByRole('spinbutton', {
-            name: 'Aktiva sessioner per principal',
-          }),
-        ).toHaveValue(String(original.mcpImportMaxActiveSessionsPerPrincipal))
-        await expect(
-          aiPanel.getByRole('spinbutton', {
-            name: 'Aktiva sessioner per mål',
-          }),
-        ).toHaveValue(String(original.mcpImportMaxActiveSessionsPerDestination))
-        await expect(
-          aiPanel.getByRole('spinbutton', {
-            name: 'Sessionsskapanden per 10 minuter',
-          }),
-        ).toHaveValue(String(original.mcpImportMaxCreationsPerWindow))
-        await expect(
-          aiPanel.getByRole('spinbutton', {
-            name: 'Reserverad lagring för valideringssessioner',
-          }),
-        ).toHaveValue(String(original.mcpImportMaxReservedBytes / 1024 / 1024))
         await expect(
           aiPanel.getByText(
             'Tillåtet intervall: 1 MiB till 10 MiB. Steg: 1 MiB.',
@@ -587,25 +628,6 @@ test.describe('Admin settings', () => {
         ).toHaveCount(1)
       })
 
-      await test.step('direct-saves a principal session quota', async () => {
-        const quotaInput = page.getByRole('spinbutton', {
-          name: 'Aktiva sessioner per principal',
-        })
-        const nextQuota =
-          original.mcpImportMaxActiveSessionsPerPrincipal === 100
-            ? 99
-            : original.mcpImportMaxActiveSessionsPerPrincipal + 1
-        await quotaInput.fill(String(nextQuota))
-        await quotaInput.blur()
-        await expect
-          .poll(
-            async () =>
-              (await getAiSettings(request))
-                .mcpImportMaxActiveSessionsPerPrincipal,
-          )
-          .toBe(nextQuota)
-      })
-
       const mcpLimitInput = page.locator('#admin-ai-mcp-max-request-kib')
       const increaseButton = page.getByRole('button', {
         name: 'Höj MCP-anropsgränsen',
@@ -633,13 +655,13 @@ test.describe('Admin settings', () => {
         await expect
           .poll(async () => (await getAiSettings(request)).mcpMaxRequestBytes)
           .toBe(MCP_REQUEST_PAYLOAD_MAX_BYTES)
+        await page.reload()
+        await expect(mcpLimitInput).toHaveValue('10240')
       })
     } finally {
       if (shouldRestoreSettings) {
         await putAiSettings(request, {
           aiSafetyRuleCacheTtlSeconds: original.aiSafetyRuleCacheTtlSeconds,
-          mcpImportMaxActiveSessionsPerPrincipal:
-            original.mcpImportMaxActiveSessionsPerPrincipal,
           mcpImportMaxRows: original.mcpImportMaxRows,
           mcpImportValidationTtlMinutes: original.mcpImportValidationTtlMinutes,
           mcpMaxRequestBytes: original.mcpMaxRequestBytes,

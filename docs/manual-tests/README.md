@@ -40,7 +40,8 @@ efter det i mappen `docs/manual-tests/`.
 ## Så läser du testunderlaget
 
 Börja med fallets syfte, konto och förutsättningar. Följ sedan stegen och
-jämför med det förväntade resultatet. Vid **Kräver mänsklig observation**
+jämför med det förväntade resultatet. Det motsvarande integrationstestet
+utför samma handlingar automatiskt. Vid **Kräver mänsklig observation**
 står vad du behöver göra eller observera själv och vilken utrustning du
 behöver. En **känd lucka** anger vad som återstår att prova.
 
@@ -58,7 +59,7 @@ annat fall. Vid varje länk står vilket resultat just det testet kontrollerar.
   exempelvis jämföra rapportdata eller mäta en knapp i webbläsaren.
 - **Utveckling** och **Produktionslik miljö** använder olika byggen av
   applikationen. **MCP-säkerhet** provar tjänstens åtkomst i en separat
-  svit. Enhetstester och SQL Server-tester ger ytterligare delunderlag.
+  svit.
 
 Listningen visar vilka tester som finns. För att se om de har körts och
 lyckats, läs testrapporten för den aktuella versionen. Anteckna din egen

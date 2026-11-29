@@ -29,193 +29,112 @@ Se [testkonton och roller](./forberedelser.md#konfigurerade-användare).
 
 <a id="dev-01"></a>
 
-### DEV-01: skapa avstegsutkast
+### DEV-01: spara och öppna avstegsutkast
 
-**Syfte:** Spara ett motiverat utkast före granskning.
+**Syfte:** Kontrollera att ett avstegsutkast behåller sin motivering när du
+öppnar kravet igen.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Förbered ett eget underlag enligt områdets anvisningar.
-Använd skilda webbläsarprofiler för författaren och granskaren. För
-medförfattarens behörighet, följ även [DEV-07](#dev-07).
+**Förutsättningar:** Använd ett eget kravunderlag med ett bibliotekskrav och ett
+lokalt krav. Kontrollera att kraven saknar pågående avsteg.
 
-**Kräver mänsklig observation:** Öppna det sparade avsteget på nytt för både
-bibliotekskrav och lokalt krav. Kontrollera att statusen är Utkast och att
-motiveringen är oförändrad.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Både biblioteks- och lokalkrav visar sparad status och motivering efter
+omladdning.
+[lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts),
+DEV-01.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Öppna det sparade avsteget på nytt för både bibliotekskrav och lokalt krav. Kontrollera att statusen är Utkast och att motiveringen är oförändrad."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/deviations/lifecycle.spec.ts",
+    "caseId": "DEV-01",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Både biblioteks- och lokalkrav visar sparad status och motivering efter omladdning."
   },
-  "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren. För medförfattarens behörighet, följ även [DEV-07](#dev-07). Skapa avsteg för både ett bibliotekskrav och ett lokalt krav. Kontrollera att motiveringen finns i respektive utkast.",
+  "reference": "Använd ett eget kravunderlag med ett bibliotekskrav och ett lokalt krav. Kontrollera att kraven saknar pågående avsteg.",
   "outcomes": [
-    "Avsteget har statusen **Utkast** och visar den motivering du sparade."
-  ],
-  "gap": "Öppna det sparade avsteget på nytt för både bibliotekskrav och lokalt krav. Kontrollera att statusen är Utkast och att motiveringen är oförändrad.",
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Utkastet sparas med administratörens motivering.",
-      "caseId": "DEV-04"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Utkastet sparas med administratörens motivering.",
-      "caseId": "DEV-05"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Utkastet sparas med administratörens motivering.",
-      "caseId": "DEV-50"
-    }
+    "På båda kraven har avsteget statusen Utkast och visar samma motivering som när du sparade."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Utkastet sparas med administratörens motivering.
-  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-04: can approve
-  a library requirement deviation after review is requested”.
-- Utveckling · användarflöde. Utkastet sparas med administratörens motivering.
-  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-05: can reject a
-  library requirement deviation after review is requested”.
-- Utveckling · användarflöde. Utkastet sparas med administratörens motivering.
-  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-50: can approve
-  a specification-local requirement deviation after review is requested”.
-
 **Steg:**
 
-1. Logga in som Ada.
-1. Öppna ett bibliotekskrav i det förberedda kravunderlaget.
-1. Skapa ett avsteg, skriv en motivering och spara.
-1. Öppna kravet igen.
-1. Upprepa med ett lokalt krav.
+1. Öppna bibliotekskravet i kravunderlaget. Välj **Begär ett avsteg**.
+2. Fyll i **Motivering** och välj **Registrera avsteg**.
+3. Ladda om sidan. Öppna samma krav och läs avstegets status och motivering.
+4. Upprepa med det lokala kravet.
 
 **Förväntat resultat:**
 
-- Avsteget har statusen **Utkast** och visar den
-  motivering du sparade.
+- På båda kraven har avsteget statusen **Utkast** och visar samma motivering
+  som när du sparade.
 
 <a id="dev-02"></a>
 
-### DEV-02: begär avstegsgranskning
+### DEV-02: begär granskning och kontrollera rollerna
 
-**Syfte:** Följ hur författarens och granskarens åtgärder ändras vid begäran.
+**Syfte:** Kontrollera vilka åtgärder författaren och granskaren får när
+granskningsbegäran är sparad.
 
-**Användare:** `ada.admin` för avsteget. Byt till `rita.reviewer` när du
-kontrollerar granskarens åtgärder.
+**Användare:** `ada.admin` (Admin) och `rita.reviewer` (granskare).
 
-**Förutsättningar:** Förbered ett eget underlag enligt områdets anvisningar.
-Använd skilda webbläsarprofiler för författaren och granskaren. För
-medförfattarens behörighet, följ även [DEV-07](#dev-07).
+**Förutsättningar:** Förbered ett avstegsutkast för ett bibliotekskrav enligt
+[DEV-01](#dev-01). Använd separata webbläsarprofiler för Ada och Rita.
 
-**Kräver mänsklig observation:** Jämför åtgärderna i Adas och Ritas separata
-sessioner för samma avsteg. Kontrollera att Rita kan besluta och att Ada kan
-återta begäran.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Samma granskningsbegäran ger rätt åtgärder för Ada och Rita i separata
+sessioner.
+[lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts),
+DEV-02.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Jämför åtgärderna i Adas och Ritas separata sessioner för samma avsteg. Kontrollera att Rita kan besluta och att Ada kan återta begäran."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/deviations/lifecycle.spec.ts",
+    "caseId": "DEV-02",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Samma granskningsbegäran ger rätt åtgärder för Ada och Rita i separata sessioner."
   },
-  "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren. För medförfattarens behörighet, följ även [DEV-07](#dev-07). Ada begär granskning. Rita kontrollerar vilka åtgärder granskaren därefter ser.",
+  "reference": "Förbered ett avstegsutkast för ett bibliotekskrav enligt [DEV-01](#dev-01). Använd separata webbläsarprofiler för Ada och Rita.",
   "outcomes": [
-    "Granskning har begärts. Ada kan återta begäran. Rita kan registrera beslut. Ada saknar beslutsknappen."
-  ],
-  "gap": "Jämför åtgärderna i Adas och Ritas separata sessioner för samma avsteg. Kontrollera att Rita kan besluta och att Ada kan återta begäran.",
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Begäran om granskning sparas. Administratören får ingen beslutsknapp.",
-      "caseId": "DEV-04"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Begäran om granskning sparas. Administratören får ingen beslutsknapp.",
-      "caseId": "DEV-05"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Begäran om granskning sparas. Administratören får ingen beslutsknapp.",
-      "caseId": "DEV-50"
-    }
+    "Båda ser Granskning begärd.",
+    "Ada ser ← Utkast och saknar Registrera beslut. Rita ser Registrera beslut och saknar ← Utkast."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Begäran om granskning sparas. Administratören
-  får ingen beslutsknapp.
-  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-04: can approve
-  a library requirement deviation after review is requested”.
-- Utveckling · användarflöde. Begäran om granskning sparas. Administratören
-  får ingen beslutsknapp.
-  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-05: can reject a
-  library requirement deviation after review is requested”.
-- Utveckling · användarflöde. Begäran om granskning sparas. Administratören
-  får ingen beslutsknapp.
-  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-50: can approve
-  a specification-local requirement deviation after review is requested”.
-
 **Steg:**
 
-1. Öppna ett avstegsutkast som Ada.
-1. Välj **Granskning ↗**.
-1. Kontrollera åtgärderna både som Ada och som Rita i en separat session.
+1. Öppna utkastet som Ada och välj **Granskning ↗**.
+2. Kontrollera statusen och vilka åtgärder Ada kan välja i avsteget.
+3. Öppna samma krav och avsteg som Rita. Kontrollera hennes åtgärder.
 
 **Förväntat resultat:**
 
-- Granskning har begärts. Ada kan återta begäran.
-  Rita kan registrera beslut. Ada saknar beslutsknappen.
+- Båda ser **Granskning begärd**.
+- Ada ser **← Utkast** och saknar **Registrera beslut**. Rita ser
+  **Registrera beslut** och saknar **← Utkast**.
 
 <a id="dev-03"></a>
 
@@ -397,116 +316,88 @@ För att granska spärren mot att ändra ett registrerat beslut, följ
 
 <a id="dev-06"></a>
 
-### DEV-06: registrerade avstegsbeslut är oföränderliga
+### DEV-06: behåll originalbeslut när avsteget följs upp
 
-**Syfte:** Skydda ett redan registrerat beslut från en ny ändring.
+**Syfte:** Kontrollera att granskaren kan läsa ett registrerat beslut efter
+en förnyelse och att beslutet är låst.
 
-**Användare:** `rita.reviewer` (granskare). Förbered avsteget som
-`petra.specresp`.
+**Användare:** `petra.specresp` (ansvarig) och `rita.reviewer` (granskare).
 
-**Förutsättningar:** Förbered ett eget underlag enligt områdets anvisningar.
-Använd skilda webbläsarprofiler för författaren och granskaren.
+**Förutsättningar:** Förbered ett avslag för ett bibliotekskrav och ett
+godkännande för ett lokalt krav. Anteckna båda beslutsmotiveringarna.
+Förbered sedan ett separat förnyelseutkast för det godkända avsteget som
+Petra enligt [DEV-11](#dev-11). Lämna förnyelsen i **Utkast**.
 
-**Kräver mänsklig observation:** Öppna det ursprungliga beslutet efter en
-förnyelse eller ett avslut. Jämför beslut och motivering med uppgifterna före
-ändringen.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Granskaren ser de låsta originalbesluten när ett separat förnyelseutkast har
+sparats.
+[lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts),
+DEV-06.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Öppna det ursprungliga beslutet efter en förnyelse eller ett avslut. Jämför beslut och motivering med uppgifterna före ändringen."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/deviations/lifecycle.spec.ts",
+    "caseId": "DEV-06",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Granskaren ser de låsta originalbesluten när ett separat förnyelseutkast har sparats."
   },
-  "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren.",
+  "reference": "Förbered ett avslag för ett bibliotekskrav och ett godkännande för ett lokalt krav. Anteckna båda beslutsmotiveringarna. Förbered sedan ett separat förnyelseutkast för det godkända avsteget som Petra enligt [DEV-11](#dev-11). Lämna förnyelsen i Utkast.",
   "outcomes": [
-    "Originalbeslutet kan inte ändras eller tas bort. Förnyelse skapar ett nytt länkat avsteg. Avslut bevaras separat."
-  ],
-  "gap": "Öppna det ursprungliga beslutet efter en förnyelse eller ett avslut. Jämför beslut och motivering med uppgifterna före ändringen.",
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter beslutet saknas åtgärder för att besluta igen, ändra eller ta bort avsteget.",
-      "caseId": "DEV-04"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter beslutet saknas åtgärder för att besluta igen, ändra eller ta bort avsteget.",
-      "caseId": "DEV-05"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/deviations/lifecycle.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter beslutet saknas åtgärder för att besluta igen, ändra eller ta bort avsteget.",
-      "caseId": "DEV-50"
-    }
+    "Granskaren hittar samma beslut och motiveringar som före förnyelsen. De färdiga beslutens kort saknar knappar för att besluta igen, redigera eller ta bort.",
+    "Förnyelsen visas som ett separat avsteg och hänvisar till det ursprungliga godkännandet."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Efter beslutet saknas åtgärder för att besluta
-  igen, ändra eller ta bort avsteget.
-  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-04: can approve
-  a library requirement deviation after review is requested”.
-- Utveckling · användarflöde. Efter beslutet saknas åtgärder för att besluta
-  igen, ändra eller ta bort avsteget.
-  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-05: can reject a
-  library requirement deviation after review is requested”.
-- Utveckling · användarflöde. Efter beslutet saknas åtgärder för att besluta
-  igen, ändra eller ta bort avsteget.
-  [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
-  ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-50: can approve
-  a specification-local requirement deviation after review is requested”.
-
 **Steg:**
 
-1. Öppna godkänt eller avslaget avsteg för både bibliotekskrav och
-   kravunderlagslokalt krav.
-1. Försök fatta ett andra beslut, redigera eller ta bort avsteget.
+1. Öppna det avslagna avsteget som Rita. Kontrollera beslutet, motiveringen
+   och vilka åtgärder som finns.
+2. Öppna det lokala kravet som Rita. Kontrollera vilket godkännande förnyelsen
+   hänvisar till. Läs originalbeslutet och motiveringen igen.
 
 **Förväntat resultat:**
 
-- Originalbeslutet kan inte ändras eller tas bort.
-  Förnyelse skapar ett nytt länkat avsteg. Avslut bevaras separat.
+- Granskaren hittar samma beslut och motiveringar som före förnyelsen.
+  De färdiga beslutens kort saknar knappar för att besluta igen, redigera
+  eller ta bort.
+- Förnyelsen visas som ett separat avsteg och hänvisar till det
+  ursprungliga godkännandet.
+
+Följ [DEV-12](#dev-12) för att kontrollera att ett avslut sparas som en
+separat händelse i historiken.
 
 <a id="dev-07"></a>
 
 ### DEV-07: endast kravgranskare kan besluta avsteg
 
-**Syfte:** Kontrollera behörigheten att begära granskning och att fatta
-beslut.
+**Syfte:** Kontrollera vem som kan begära granskning och vem som får fatta
+beslut om avsteget.
 
 **Användare:** `signe.speccoauthor`, `noah.noroles` och `rita.reviewer` i
 skilda sessioner.
 
-**Förutsättningar:** Förbered ett eget underlag enligt områdets anvisningar.
-Använd skilda webbläsarprofiler för författaren och granskaren.
+**Förutsättningar:** Förbered ett eget underlag med ett bibliotekskrav utan
+pågående avsteg
+enligt områdets anvisningar. Använd tre separata webbläsarprofiler för
+Signe, Noah och Rita.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · användarflöde. Medförfattaren kan begära granskning. Beslut
-kräver en granskare.
+Utveckling · användarflöde och API-kontroll. Medförfattaren kan begära
+granskning i gränssnittet. API-kontrollen
+nekar beslut för medförfattaren och användaren utan roll samt sparar
+granskarens beslut.
 [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
 ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-07: specification
 coauthors can request review but only reviewers can decide deviations”.
@@ -522,12 +413,14 @@ coauthors can request review but only reviewers can decide deviations”.
     "spec": "tests/integration/deviations/lifecycle.spec.ts",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Medförfattaren kan begära granskning. Beslut kräver en granskare.",
+    "purpose": "Medförfattaren kan begära granskning i gränssnittet. API-kontrollen nekar beslut för medförfattaren och användaren utan roll samt sparar granskarens beslut.",
     "caseId": "DEV-07"
   },
-  "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren.",
+  "reference": "Förbered ett eget underlag med ett bibliotekskrav utan pågående avsteg enligt områdets anvisningar. Använd tre separata webbläsarprofiler för Signe, Noah och Rita.",
   "outcomes": [
-    "Kravunderlagsmedförfattaren kan skapa, redigera, begära granskning och återta avsteg i sitt kravunderlag men saknar beslutsåtgärd och får 403 vid besluts-API. `noah.noroles` får också 403. `rita.reviewer` kan läsa kravunderlaget, ser beslutsåtgärden och kan godkänna eller avslå avsteget med beslutsmotivering."
+    "Signe kan begära granskning, återgå till Utkast och begära granskning igen. Signe saknar åtgärden Registrera beslut.",
+    "Noah kan inte öppna avsteget eller fatta beslut. Rita kan välja Registrera beslut och spara ett godkännande med beslutsmotivering.",
+    "API-kontrollen ger HTTP 403 för både Signe och Noah, och sparar Ritas beslut."
   ]
 }
 ```
@@ -536,25 +429,26 @@ coauthors can request review but only reviewers can decide deviations”.
 
 **Steg:**
 
-1. Logga in som kravunderlagsmedförfattare `signe.speccoauthor`, öppna ett
-   kravunderlag där användaren är medförfattare och skapa ett avsteg på ett
-   krav.
-1. Redigera avsteget vid behov, begär granskning och kontrollera att
-   återtagning till utkast är möjlig.
-1. Begär granskning igen om du har återtagit avsteget. Öppna det som Signe
-   och kontrollera vilka åtgärder som syns.
-1. Läs resultatet för DEV-07 i integrationsrapporten. Kontrollera att både
-   Signes och Noahs beslutsförsök fick HTTP-status 403 (nekad åtkomst).
-1. Logga till sist in som `rita.reviewer`, öppna samma kravunderlag och besluta
-   avsteget.
+1. Logga in som Signe. Öppna bibliotekskravet i underlaget där hon är
+   medförfattare. Välj **Begär ett avsteg**, fyll i **Motivering** och välj
+   **Registrera avsteg**. Öppna avsteget igen och välj **Granskning ↗**.
+2. Välj **← Utkast** och bekräfta. Begär granskning igen. Kontrollera om
+   åtgärden **Registrera beslut** finns i vyn för det väntande avsteget.
+3. Öppna samma kravunderlag i Noahs webbläsarprofil med länken till
+   underlaget. Kontrollera om han kommer åt avsteget.
+4. Öppna samma krav som Rita. Välj **Registrera beslut**, **Godkänn** och
+   fyll i **Beslutsmotivering**. Registrera beslutet. Öppna avsteget igen
+   och jämför den sparade motiveringen med texten du angav.
 
 **Förväntat resultat:**
 
-- Kravunderlagsmedförfattaren kan skapa, redigera,
-  begära granskning och återta avsteg i sitt kravunderlag men saknar
-  beslutsåtgärd och får 403 vid besluts-API. `noah.noroles` får också 403.
-  `rita.reviewer` kan läsa kravunderlaget, ser beslutsåtgärden och kan godkänna
-  eller avslå avsteget med beslutsmotivering.
+- Signe kan begära granskning, återgå till Utkast och begära granskning igen.
+  Signe saknar åtgärden Registrera beslut.
+- Noah kan inte öppna avsteget eller fatta beslut. Rita kan välja Registrera
+  beslut och spara ett godkännande med beslutsmotivering.
+
+Det automatiska API-provet kontrollerar dessutom att tjänsten avvisar
+beslutsförsök från Signe och Noah med HTTP 403 och sparar granskarens beslut.
 
 <a id="dev-08"></a>
 
@@ -759,7 +653,7 @@ Utveckling · användarflöde. Förnyelse och ansvarigs avslut finns kvar när e
 utkast tas bort.
 [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
 ”chromium > DEV-11: shared renewal and responsible closure survive draft
-discard and use Verified for follow-up”.
+discard”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -816,73 +710,69 @@ discard and use Verified for follow-up”.
 
 ### DEV-12: följ upp upphörd tillåtelse
 
-**Syfte:** Avgör vilka krav som behöver följas upp efter att ett godkännande
-upphört.
+**Syfte:** Kontrollera hur listan och kravdetaljen visar ett krav som
+använder ett avsteg vars tillåtelse har upphört.
 
-**Användare:** `petra.specresp` (ansvarig), `signe.speccoauthor`
-(medförfattare) och `rita.reviewer` (granskare).
+**Användare:** `petra.specresp` (ansvarig). Använd `rita.reviewer` när du
+förbereder godkännandet.
 
-**Förutsättningar:** Förbered ett eget underlag enligt områdets anvisningar.
-Använd skilda webbläsarprofiler för författaren och granskaren.
+**Förutsättningar:** Förbered två lokala krav med användningsstatus Avviken.
+Använd ett manuellt avslutat godkännande efter ett tidigare avtal i det
+första fallet. Använd ett utgånget godkännande med en förnyelse som ännu
+inte har beslutats i det andra fallet.
 
-**Kräver mänsklig observation:** Följ varningen i både lista och kravdetalj
-när tillåtelsen upphör och användningsstatus ändras från och tillbaka till
-Verifierad. Kontrollera att historiken finns kvar.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Status, åtgärdsmeddelande och historik kontrolleras efter avslut eller
+utgången giltighet.
+[agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts),
+DEV-12.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Följ varningen i både lista och kravdetalj när tillåtelsen upphör och användningsstatus ändras från och tillbaka till Verifierad. Kontrollera att historiken finns kvar."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/agreements.spec.ts",
+    "caseId": "DEV-12",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Status, åtgärdsmeddelande och historik kontrolleras efter avslut eller utgången giltighet."
   },
-  "reference": "Förbered ett eget underlag enligt områdets anvisningar. Använd skilda webbläsarprofiler för författaren och granskaren.",
+  "reference": "Förbered två lokala krav med användningsstatus Avviken. Använd ett manuellt avslutat godkännande efter ett tidigare avtal i det första fallet. Använd ett utgånget godkännande med en förnyelse som ännu inte har beslutats i det andra fallet.",
   "outcomes": [
-    "Avviken behålls när tillåtelsen upphör. Åtgärdsflaggan visas i lista och detalj, släcks av Verifierad och återkommer efter ändring från Verifierad. Avviken kan inte väljas på nytt utan gällande tillåtelse. En obeslutad förnyelse förlänger inte tillåtelsen. Fryst historik behålls."
-  ],
-  "gap": "Följ varningen i både lista och kravdetalj när tillåtelsen upphör och användningsstatus ändras från och tillbaka till Verifierad. Kontrollera att historiken finns kvar.",
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Uppföljningen av ett upphört godkännande använder kravets status Verifierat.",
-      "caseId": "DEV-11"
-    }
+    "Statusen är Avviken när tillåtelsen upphör. Både listan och kravdetaljen visar att kravet behöver följas upp.",
+    "Meddelandet försvinner när du väljer Verifierad och återkommer när du väljer Implementerad. En obeslutad förnyelse ger ingen ny tillåtelse att välja Avviken.",
+    "Historiken visar det ursprungliga beslutet. Avslutets motivering visas under Senare händelser."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Uppföljningen av ett upphört godkännande
-  använder kravets status Verifierat.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > DEV-11: shared renewal and responsible closure survive draft
-  discard and use Verified for follow-up”.
-
 **Steg:**
 
-1. Öppna ett krav med utgånget eller manuellt avslutat godkännande och
-   användningsstatus Avviken.
-1. Kontrollera listan och detaljen.
-1. Sätt Verifierad, ändra sedan till Implementerad.
-1. Försök välja Avviken igen.
-1. Öppna ett fryst historiskt avtal och kontrollera beslutet samt Senare
-   händelser.
+1. Öppna kravet där godkännandet har avslutats. Kontrollera
+   användningsstatus och meddelandet i kravlistan och i kravdetaljen.
+2. Välj **Verifierad** under **Användningsstatus**. Välj därefter
+   **Implementerad** och kontrollera om **Avviken** går att välja igen.
+3. Öppna det tidigare avtalet. Kontrollera det ursprungliga beslutet.
+   Öppna **Senare händelser** och läs avslutets motivering.
+4. Upprepa steg 1 och 2 för kravet med utgånget godkännande. Kontrollera
+   att förnyelsen finns kvar och väntar på beslut.
 
 **Förväntat resultat:**
 
-- Avviken behålls när tillåtelsen upphör. Åtgärdsflaggan
-  visas i lista och detalj, släcks av Verifierad och återkommer efter ändring
-  från Verifierad. Avviken kan inte väljas på nytt utan gällande tillåtelse.
-  En obeslutad förnyelse förlänger inte tillåtelsen. Fryst historik behålls.
+- Statusen är **Avviken** när tillåtelsen upphör. Både listan och
+  kravdetaljen visar att kravet behöver följas upp.
+- Meddelandet försvinner när du väljer **Verifierad** och återkommer när
+  du väljer **Implementerad**. En obeslutad förnyelse ger ingen ny
+  tillåtelse att välja **Avviken**.
+- Historiken visar det ursprungliga beslutet. Avslutets motivering visas
+  under **Senare händelser**.
 
 <a id="dev-50"></a>
 

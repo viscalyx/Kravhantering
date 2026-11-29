@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import {
   type APIRequestContext,
   type Browser,
@@ -12,12 +13,15 @@ import { requireTestValue } from '@/tests/helpers/require-test-value'
 import { expectApiResponseStatus } from '@/tests/support/api-response-assertions'
 import { expectApiResponseOkWithRetry } from '@/tests/support/api-retry-helpers'
 import {
+  expectOk,
   newRoleContext,
+  type RequirementListResponse,
   ROLE_STORAGE_STATE,
   type RoleContext,
   referenceManualCase,
 } from '@/tests/support/authorization-test-helpers'
 import { resolveIntegrationBaseUrl } from '@/tests/support/base-url'
+import { tabTo } from '@/tests/support/keyboard-focus'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
 interface DeviationData {
@@ -176,6 +180,84 @@ async function createDeviationInReview(
   return created.id
 }
 
+async function withTemporarySpecification<T>(
+  owner: APIRequestContext,
+  run: (specification: {
+    heading: string
+    specificationId: number
+  }) => Promise<T>,
+) {
+  const code = `DEV-${randomUUID().slice(0, 8).toUpperCase()}`
+  const heading = `Avsteg ${code}`
+  const response = await expectOk(
+    await owner.post('/api/requirements-specifications', {
+      data: {
+        name: heading,
+        specificationCode: code,
+        specificationLifecycleStatusId: 4,
+      },
+    }),
+    'create temporary deviation specification',
+  )
+  const { id: specificationId } = (await response.json()) as { id: number }
+  try {
+    return await run({ heading, specificationId })
+  } finally {
+    await expectOk(
+      await owner.delete(`/api/requirements-specifications/${specificationId}`),
+      'remove temporary deviation specification',
+    )
+  }
+}
+
+async function addTemporaryRequirement(
+  owner: APIRequestContext,
+  specificationId: number,
+  kind: 'library' | 'local',
+) {
+  const base = `/api/requirements-specifications/${specificationId}`
+  if (kind === 'local') {
+    const response = await expectOk(
+      await owner.post(`${base}/local-requirements`, {
+        data: { description: 'Tillfälligt avstegskrav', verifiable: false },
+      }),
+      'create temporary local requirement',
+    )
+    const { localRequirement } = (await response.json()) as {
+      localRequirement: { id: number; uniqueId: string }
+    }
+    return {
+      itemRef: `local:${localRequirement.id}`,
+      uniqueId: localRequirement.uniqueId,
+    }
+  }
+
+  const response = await expectOk(
+    await owner.get('/api/requirements?limit=1&statuses=3'),
+    'find a published library requirement',
+  )
+  const { requirements } = (await response.json()) as RequirementListResponse
+  const requirement = requireTestValue(requirements[0])
+  await expectOk(
+    await owner.post(`${base}/items`, {
+      data: { requirementIds: [requirement.id] },
+    }),
+    'link a published library requirement',
+  )
+  const items = await expectOk(
+    await owner.get(`${base}/items`),
+    'read the linked application',
+  )
+  const { items: applications } = (await items.json()) as {
+    items: Array<{ itemRef: string; uniqueId: string }>
+  }
+  return requireTestValue(
+    applications.find(
+      application => application.uniqueId === requirement.uniqueId,
+    ),
+  )
+}
+
 async function expectLatestDeviationState(
   request: APIRequestContext,
   itemRef: string,
@@ -288,9 +370,273 @@ async function assertDeviationStatus(container: Locator, expectedText: string) {
   ).toBeVisible()
 }
 
+test('A11Y-01: opens and closes field help by keyboard in a form and a dialog', async ({
+  page,
+}) => {
+  async function checkFieldHelp(name: string, content: string) {
+    const button = page.getByRole('button', { name: `Hjälp: ${name}` })
+    const help = page.getByText(content, { exact: false })
+    await tabTo(page, button)
+    await expect(button).toHaveAttribute('aria-expanded', 'false')
+    await page.keyboard.press('Enter')
+    await expect(button).toHaveAttribute('aria-expanded', 'true')
+    await expect(help).toBeVisible()
+    await expect(button).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(button).toHaveAttribute('aria-expanded', 'false')
+    await expect(help).toBeHidden()
+    await expect(button).toBeFocused()
+  }
+
+  await page.goto('/sv/requirements/new')
+  await checkFieldHelp('Kravtext', 'Formulera kravet tydligt')
+
+  const detail = await openSpecificationFixtureRow(page, 'PWT0001')
+  await detail
+    .getByRole('button', {
+      name: /^Begär (ett avsteg|förnyelse)$|^Redigera avsteg$/,
+    })
+    .click()
+  const dialog = page.getByRole('dialog')
+  await checkFieldHelp('Motivering', 'Motivera vad skälet är')
+  await dialog.getByRole('button', { name: 'Avbryt', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+})
+
 for (const viewport of viewports) {
   test.describe(`Deviation lifecycle — ${viewport.name} (${viewport.width}×${viewport.height})`, () => {
     test.use({ viewport: { height: viewport.height, width: viewport.width } })
+
+    test('DEV-01: saves and reopens a draft for library and local requirements', async ({
+      page,
+      request,
+    }) => {
+      await withTemporarySpecification(request, async specification => {
+        for (const kind of ['library', 'local'] as const) {
+          await test.step(kind, async () => {
+            const { uniqueId } = await addTemporaryRequirement(
+              request,
+              specification.specificationId,
+              kind,
+            )
+            const motivation = `Motivering för ${uniqueId}`
+            const detail = await openSpecificationFixtureRow(
+              page,
+              uniqueId,
+              specification,
+            )
+            await detail
+              .getByRole('button', { name: 'Begär ett avsteg', exact: true })
+              .click()
+            const dialog = page.getByRole('dialog', {
+              name: 'Begär ett avsteg',
+            })
+            await dialog.locator('#deviation-motivation').fill(motivation)
+            await dialog
+              .getByRole('button', { name: 'Registrera avsteg' })
+              .click()
+            await expect(dialog).toBeHidden()
+
+            const reopened = await openSpecificationFixtureRow(
+              page,
+              uniqueId,
+              specification,
+            )
+            const draft = reopened.getByRole('article', {
+              name: motivation,
+              exact: true,
+            })
+            await expect(
+              draft.getByRole('status').filter({ hasText: 'Utkast' }),
+            ).toBeVisible()
+            await expect(draft).toContainText(motivation)
+          })
+        }
+      })
+    })
+
+    test('DEV-02: shows different review actions to the author and reviewer', async ({
+      browser,
+      page,
+      request,
+    }, testInfo) => {
+      const reviewer = await newRolePage(
+        browser,
+        testInfo,
+        'reviewer',
+        viewport,
+      )
+      try {
+        await withTemporarySpecification(request, async specification => {
+          const { itemRef, uniqueId } = await addTemporaryRequirement(
+            request,
+            specification.specificationId,
+            'library',
+          )
+          const motivation = 'Kontrollera avsteget före beslut'
+          await expectOk(
+            await request.post(
+              `/api/specification-item-deviations/${encodeURIComponent(itemRef)}`,
+              {
+                data: { motivation },
+              },
+            ),
+            'prepare a draft for review',
+          )
+
+          const authorDetail = await openSpecificationFixtureRow(
+            page,
+            uniqueId,
+            specification,
+          )
+          const authorCard = authorDetail.getByRole('article', {
+            name: motivation,
+            exact: true,
+          })
+          await authorCard
+            .getByRole('button', { name: 'Granskning ↗', exact: true })
+            .click()
+          await expect(
+            authorCard
+              .getByRole('status')
+              .filter({ hasText: 'Granskning begärd' }),
+          ).toBeVisible()
+          await expect(
+            authorCard.getByRole('button', { name: '← Utkast', exact: true }),
+          ).toBeEnabled()
+          await expect(
+            authorCard.getByRole('button', {
+              name: 'Registrera beslut',
+              exact: true,
+            }),
+          ).toHaveCount(0)
+
+          const reviewerDetail = await openSpecificationFixtureRow(
+            reviewer.page,
+            uniqueId,
+            specification,
+          )
+          const reviewerCard = reviewerDetail.getByRole('article', {
+            name: motivation,
+            exact: true,
+          })
+          await expect(
+            reviewerCard
+              .getByRole('status')
+              .filter({ hasText: 'Granskning begärd' }),
+          ).toBeVisible()
+          await expect(
+            reviewerCard.getByRole('button', {
+              name: 'Registrera beslut',
+              exact: true,
+            }),
+          ).toBeEnabled()
+          await expect(
+            reviewerCard.getByRole('button', { name: '← Utkast', exact: true }),
+          ).toHaveCount(0)
+        })
+      } finally {
+        await reviewer.context.close()
+      }
+    })
+
+    test('DEV-06: preserves original decisions when a separate renewal is added', async ({
+      browser,
+    }, testInfo) => {
+      const owner = await newRoleContext(testInfo, 'specificationResponsible')
+      const reviewerRequest = await newRoleContext(testInfo, 'reviewer')
+      const reviewer = await newRolePage(
+        browser,
+        testInfo,
+        'reviewer',
+        viewport,
+      )
+      try {
+        await withTemporarySpecification(owner, async specification => {
+          for (const kind of ['library', 'local'] as const) {
+            await test.step(kind, async () => {
+              const { itemRef, uniqueId } = await addTemporaryRequirement(
+                owner,
+                specification.specificationId,
+                kind,
+              )
+              const motivation = `Ursprungligt avsteg för ${uniqueId}`
+              const originalId = await createDeviationInReview(
+                owner,
+                reviewerRequest,
+                itemRef,
+                motivation,
+              )
+              const decision = kind === 'local' ? 1 : 2
+              const decisionMotivation = `Ursprunglig beslutsmotivering för ${uniqueId}`
+              const decisionPath =
+                kind === 'local'
+                  ? `/api/specification-local-deviations/${originalId}/decision`
+                  : `/api/deviations/${originalId}/decision`
+              await expectOk(
+                await reviewerRequest.post(decisionPath, {
+                  data: { decision, decisionMotivation },
+                }),
+                'record the original decision',
+              )
+
+              if (kind === 'local') {
+                await expectOk(
+                  await owner.post(
+                    `/api/specification-item-deviations/${encodeURIComponent(itemRef)}`,
+                    {
+                      data: {
+                        motivation: 'Separat förnyelse av godkännandet',
+                        renewsDeviationId: originalId,
+                      },
+                    },
+                  ),
+                  'prepare a separate linked renewal',
+                )
+              }
+
+              const detail = await openSpecificationFixtureRow(
+                reviewer.page,
+                uniqueId,
+                specification,
+              )
+              const original = detail.getByRole('article', {
+                name: motivation,
+                exact: true,
+              })
+              await expect(
+                original
+                  .getByRole('status')
+                  .filter({ hasText: decision === 1 ? 'Godkänd' : 'Avslaget' }),
+              ).toBeVisible()
+              await expect(original).toContainText(decisionMotivation)
+              for (const action of [
+                'Registrera beslut',
+                'Redigera avsteg',
+                'Ta bort avsteg',
+              ]) {
+                await expect(
+                  original.getByRole('button', { name: action, exact: true }),
+                ).toHaveCount(0)
+              }
+              if (kind === 'local') {
+                const renewal = detail.getByRole('article', {
+                  name: 'Separat förnyelse av godkännandet',
+                  exact: true,
+                })
+                await expect(renewal).toContainText(
+                  `Förnyelse av godkännande #${originalId}`,
+                )
+              }
+            })
+          }
+        })
+      } finally {
+        await reviewer.context.close()
+        await reviewerRequest.dispose()
+        await owner.dispose()
+      }
+    })
 
     test('DEV-03: cancels returning a deviation review to draft', async ({
       page,

@@ -119,89 +119,150 @@ fokusmarkeringen med ögonen. Webbläsartesten använder simulerade paletter.
 
 ### A11Y-01: enhetliga hjälpkontroller är åtkomliga
 
-**Syfte:** Öppna hjälpen med tangentbordet och identifiera vilket fält den hör
-till.
+**Syfte:** Identifiera fältets hjälpknapp, öppna hjälptexten och stäng den
+med tangentbordet i ett formulär och i en dialog.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Ha ett tangentbord tillgängligt och förbered en
-hjälpknapp i både ett formulär och en dialog.
+**Förutsättningar:** Använd svenska i applikationen och ha ett tangentbord
+tillgängligt. Förbered ett eget kravunderlag med ett krav utan pågående
+avsteg enligt områdets anvisningar.
+Se [förberedelser för avsteg](./avsteg.md#allmän-förberedelse).
 
-**Kräver mänsklig observation:** Prova hjälpknappen med tangentbordet i både
-formuläret och dialogen.
+**Automatiskt motsvarande test (integration eller webbläsare):**
 
-**Känd lucka:** Det sammanhängande provet saknar ett eget automatiskt scenario.
+Utveckling · användarflöde. Hjälpknapparna för Kravtext och Motivering öppnas
+och stängs med tangentbordet och behåller fokus.
+[lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts) (`A11Y-01`).
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Prova hjälpknappen med tangentbordet i både formuläret och dialogen."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/deviations/lifecycle.spec.ts",
+    "caseId": "A11Y-01",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Hjälpknapparna för Kravtext och Motivering öppnas och stängs med tangentbordet och behåller fokus."
   },
-  "gap": "Prova hjälpknappen med tangentbordet i både formuläret och dialogen.",
-  "reference": "Ha ett tangentbord tillgängligt och förbered en hjälpknapp i både ett formulär och en dialog.",
+  "reference": "Använd svenska i applikationen och ha ett tangentbord tillgängligt. Förbered ett eget kravunderlag med ett krav utan pågående avsteg enligt områdets anvisningar.",
   "outcomes": [
-    "Hjälpknappen har ett begripligt tillgänglighetsnamn, synlig tangentbordsfokus och växlar hjälppanelen. När panelen är öppen är den kopplad till knappen för hjälpmedel."
-  ],
-  "evidence": [
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/field-help-button.test.tsx",
-      "title": "FieldHelpButton > uses the shared target, ARIA, focus, and icon treatment",
-      "purpose": "Komponenten ger hjälpknappen namn, fokus och koppling till hjälpen."
-    }
+    "Varje knapp har synligt tangentbordsfokus. Enter eller mellanslag öppnar respektive stänger hjälptexten vid fältet, och fokus stannar på hjälpknappen."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Enhetstest · teknisk kontroll. Komponenten ger hjälpknappen namn, fokus och
-  koppling till hjälpen.
-  [field-help-button.test.tsx](../../tests/unit/field-help-button.test.tsx)
-  ”FieldHelpButton > uses the shared target, ARIA, focus, and icon treatment”.
+För uppläsning, följ delprovet **Hjälpknappar** i [A11Y-17](#a11y-17).
 
 **Steg:**
 
-1. Öppna ett formulär med en hjälpknapp, till exempel ett nytt krav, och flytta
-   fokus till hjälpknappen med tangentbordet.
-1. Aktivera den med Enter och kontrollera hjälppanelen.
-1. Upprepa i en avstegs- eller förbättringsförslagsmodal.
+1. Öppna **Kravbibliotek** och välj **Nytt krav**. Tryck Tab till
+   hjälpknappen vid **Kravtext**.
+2. Tryck Enter och läs hjälptexten om hur du formulerar ett krav. Tryck
+   mellanslag för att stänga hjälpen.
+3. Lämna kravformuläret utan att spara. Öppna det förberedda kravet i
+   kravunderlaget och välj **Begär ett avsteg**.
+4. Tryck Tab till hjälpknappen vid **Motivering**. Öppna hjälpen, läs
+   anvisningen om vad en motivering ska innehålla och stäng hjälpen på samma
+   sätt. Stäng sedan dialogen med **Avbryt**.
 
 **Förväntat resultat:**
 
-- Hjälpknappen har ett begripligt tillgänglighetsnamn,
-  synlig tangentbordsfokus och växlar hjälppanelen. När panelen är öppen är den
-  kopplad till knappen för hjälpmedel.
+- Varje knapp har synligt tangentbordsfokus. Enter eller mellanslag öppnar
+  respektive stänger hjälptexten vid fältet, och fokus stannar på
+  hjälpknappen.
 
 <a id="a11y-02"></a>
 
 ### A11Y-02: fokus och bakgrund i staplade dialoger
 
-**Syfte:** Kontrollera tangentbordsfokus, bakgrundsskydd och återgång när
-flera dialoger öppnas ovanpå varandra.
+**Syfte:** Kontrollera tangentbordsfokus när flera dialoger öppnas ovanpå
+varandra.
 
-**Användare:** `ada.admin` för kravpaket och kravformulär; `petra.specresp`
-för avtal.
+**Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Kravpaketet Mobil användning och ett kravunderlag med
-avtal och en senare arbetskopia med jämförbart kravinnehåll.
+**Förutsättningar:** Öppna ett nytt krav i kravbiblioteket som Ada. Använd
+tangentbordet i hela
+provet.
 
-**Separat förberedelse:** Pausa nästa `POST /api/requirement-packages` när du
-skapar ett paket. För en normreferens, pausa `POST /api/norm-references`.
-Använd testmiljöns lokala proxy och lägg brytpunkten på begäran. Låt den
-vänta medan du provar tangentbordet. Släpp sedan fram begäran och ta bort
-brytpunkten. [Motsvarande förberedelse i Playwright](../../tests/integration/requirements/form-associations.spec.ts)
+**Automatiskt motsvarande test (integration eller webbläsare):**
 
-**Kräver mänsklig observation:** Använd skärmläsaren i de staplade dialogerna.
-Lyssna efter dialogens namn och kontrollera att du bara kan läsa innehållet i
-den översta dialogen.
+Utveckling · användarflöde. Tangentbordsfokus stannar i den översta
+kravpaketsdialogen och återgår till öppningskontrollen när den stängs.
+[form-associations.spec.ts](../../tests/integration/requirements/form-associations.spec.ts)
+(`A11Y-02`).
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/form-associations.spec.ts",
+    "caseId": "A11Y-02",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Tangentbordsfokus stannar i den översta kravpaketsdialogen och återgår till öppningskontrollen när den stängs."
+  },
+  "reference": "Öppna ett nytt krav i kravbiblioteket som Ada. Använd tangentbordet i hela provet.",
+  "outcomes": [
+    "Fokus stannar i den översta dialogen vid Tab och Skift+Tab. Escape från bekräftelsen återgår till formulärets Avbryt och behåller det inskrivna namnet.",
+    "Bekräftad kassering återför fokus till Nytt kravpaket. Escape i väljaren återför fokus till Välj kravpaket."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Tryck Tab till **Välj kravpaket** och Enter. Gå till **Nytt kravpaket**
+   i väljaren och tryck Enter igen.
+2. Använd Tab och Skift+Tab runt formuläret. Fyll i **Namn**, gå till
+   **Avbryt** och tryck Enter.
+3. Kontrollera att bekräftelsens **Avbryt** har fokus. Prova Tab och
+   Skift+Tab igen. Tryck Escape och läs namnet i formuläret.
+4. Öppna bekräftelsen igen och välj **Bekräfta**. Kontrollera vilken knapp
+   som har fokus i väljaren. Tryck Escape igen och kontrollera fokus i
+   kravformuläret.
+
+**Förväntat resultat:**
+
+- Fokus stannar i den översta dialogen vid Tab och Skift+Tab. Escape från
+  bekräftelsen återgår till formulärets Avbryt och behåller det inskrivna
+  namnet.
+- Bekräftad kassering återför fokus till Nytt kravpaket. Escape i väljaren
+  återför fokus till Välj kravpaket.
+
+För fokus under sparande, följ [LIFE-01B](./livscykel.md#life-01b).
+För byte av kravpaketsansvarig, följ [REQ-110](./kravbibliotek.md#req-110).
+För jämförelse med föregående avtal, följ [SPEC-28](./kravunderlag.md#spec-28).
+För uppläsning med skärmläsare, följ [A11Y-17](#a11y-17).
+
+<a id="a11y-17"></a>
+
+### A11Y-17: skärmläsaren läser dialoger och hjälpknappar
+
+**Syfte:** Höra vilken dialog som är öppen, vilka kontroller du når och
+vilket fält en hjälpknapp hör till.
+
+**Användare:** `ada.admin` (Admin). Använd `petra.specresp` för
+avtalsjämförelsen.
+
+**Förutsättningar:** Använd en skärmläsare och data från A11Y-01, A11Y-02,
+REQ-110 och SPEC-28.
+
+**Kräver mänsklig observation:** Lyssna efter den översta dialogens namn och
+prova att läsa bakgrundens kontroller med skärmläsarens egen navigering.
+Lyssna efter hjälpknapparnas namn och om hjälpen är infälld eller utfälld.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -209,94 +270,49 @@ den översta dialogen.
 {
   "humanObservation": {
     "kind": "screen-reader",
-    "observation": "Använd skärmläsaren i de staplade dialogerna. Lyssna efter dialogens namn och kontrollera att du bara kan läsa innehållet i den översta dialogen."
+    "observation": "Lyssna efter den översta dialogens namn och prova att läsa bakgrundens kontroller med skärmläsarens egen navigering. Lyssna efter hjälpknapparnas namn och om hjälpen är infälld eller utfälld."
   },
-  "reference": "Kravpaketet Mobil användning och ett kravunderlag med avtal och en senare arbetskopia med jämförbart kravinnehåll.",
+  "reference": "Använd en skärmläsare och data från A11Y-01, A11Y-02, REQ-110 och SPEC-28.",
   "outcomes": [
-    "Fokus går direkt till dialogens rubrik eller avsedda kontroll. Bakgrunden kan varken nås, läsas eller aktiveras medan den översta dialogen är öppen. Escape stänger bara den översta dialogen när stängning är tillåten. Under sparande stannar fokus i dialogen och Escape stänger inte. Efter stängning återfår föregående dialog fokus och funktion; efter sista stängningen återfår sidan fokus och rullning. Inmatning bevaras när kassering nekas. Den manuella skärmläsarkontrollen redovisas separat från Playwright."
-  ],
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirement-packages/list.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Efter stängning återgår fokus till kontrollen som öppnade dialogen.",
-      "caseId": "REQ-110"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/form-associations.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Nästlade dialoger behåller fokus och lämnar tillbaka det vid stängning.",
-      "caseId": "LIFE-01B"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/agreements.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Fokus hålls i den öppna dialogen och återgår när den stängs.",
-      "caseId": "SPEC-28"
-    }
+    "Skärmläsaren läser den översta dialogens namn och kontroller. Föregående dialog och kravformuläret går inte att läsa medan den översta dialogen är öppen.",
+    "Skärmläsaren anger Hjälp: Kravtext i kravformuläret och Hjälp: Motivering i avstegsdialogen. Den anger om hjälpen är infälld eller utfälld. Hjälptexten kan läsas när den är öppen."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Efter stängning återgår fokus till kontrollen
-  som öppnade dialogen.
-  [list.spec.ts](../../tests/integration/requirement-packages/list.spec.ts)
-  ”chromium > HSA lookup capability — desktop (1440×1200) > REQ-110: keeps
-  local responsibility data visible when external lookup is unavailable”.
-- Utveckling · användarflöde. Nästlade dialoger behåller fokus och lämnar
-  tillbaka det vid stängning.
-  [form-associations.spec.ts](../../tests/integration/requirements/form-associations.spec.ts)
-  ”chromium > LIFE-01B: association drafts, fixed groups and nested creation
-  persist through requirement save”.
-- Utveckling · användarflöde. Fokus hålls i den öppna dialogen och återgår när
-  den stängs.
-  [agreements.spec.ts](../../tests/integration/specifications/agreements.spec.ts)
-  ”chromium > SPEC-28: edit the complete agreement in the requirement list and
-  retain historical content and output”.
-
 **Steg:**
 
-1. Öppna kravpaketets redigering. Nå **Byt kravpaketsansvarig** med
-   tangentbordet och tryck Enter. Kontrollera fokus direkt efter öppning.
-2. Använd Tab och Shift+Tab runt hela dialogen. Tryck Escape och kontrollera
-   att fokus återgår till öppningsknappen i redigeringen.
-3. Öppna kravunderlagets arbetskopia, visa ett krav och öppna jämförelsen
-   med föregående avtal med Enter. Upprepa fokus- och stängningskontrollen.
-4. Öppna ett nytt krav och välj kravpaket. Öppna **Nytt kravpaket**, skriv
-   ett namn och välj **Avbryt**. Kontrollera att bekräftelsens säkra val har
-   fokus och att Tab och Shift+Tab stannar i bekräftelsen. Tryck Escape.
-5. Fyll obligatoriska fält och spara. Medan sparandet pågår, prova Tab,
-   Shift+Tab och Escape. Upprepa för en ny normreferens.
-6. Upprepa navigeringen med skärmläsare, exempelvis NVDA med Firefox.
-   Läs rubriker och kontroller i den översta dialogen. Försök läsa och
-   aktivera bakgrundens kontroller. Anteckna webbläsarens och skärmläsarens
-   versioner samt resultat; automatiska DOM-kontroller ersätter inte detta.
+#### Staplade dialoger
+
+1. Öppna **Välj kravpaket** och sedan **Nytt kravpaket** enligt
+   [A11Y-02](#a11y-02). Lyssna efter dialogens namn.
+2. Använd skärmläsarens funktioner för att läsa rubriker och kontroller. Försök
+   gå till kravpaketsväljaren och kravformuläret medan dialogen är öppen.
+3. Skriv ett namn och välj **Avbryt**. Upprepa provet med
+   bekräftelsedialogen överst.
+4. Upprepa i dialogen **Byt kravpaketsansvarig** enligt
+   [REQ-110](./kravbibliotek.md#req-110) och i jämförelsen med föregående
+   avtal enligt [SPEC-28](./kravunderlag.md#spec-28).
+
+#### Hjälpknappar
+
+1. Följ [A11Y-01](#a11y-01) med skärmläsaren på. Lyssna vid hjälpknappen
+   intill **Kravtext** och sedan vid **Motivering** i avstegsdialogen.
+2. Aktivera varje knapp. Lyssna efter tillståndet och läs hjälptexten med
+   skärmläsaren. Gå tillbaka till knappen och stäng hjälpen. Lyssna igen.
+3. Anteckna vilken skärmläsare och webbläsare du använde och vad som
+   lästes upp i respektive delprov.
 
 **Förväntat resultat:**
 
-- Fokus går direkt till dialogens rubrik eller avsedda
-  kontroll. Bakgrunden kan varken nås, läsas eller aktiveras medan den översta
-  dialogen är öppen. Escape stänger bara den översta dialogen när stängning
-  är tillåten. Under sparande stannar fokus i dialogen och Escape stänger inte.
-  Efter stängning återfår föregående dialog fokus och funktion; efter sista
-  stängningen återfår sidan fokus och rullning. Inmatning bevaras när kassering
-  nekas. Den manuella skärmläsarkontrollen redovisas separat från Playwright.
+- Skärmläsaren läser den översta dialogens namn och kontroller. Föregående
+  dialog och kravformuläret går inte att läsa medan den översta dialogen är
+  öppen.
+- Skärmläsaren anger **Hjälp: Kravtext** i kravformuläret och
+  **Hjälp: Motivering** i avstegsdialogen. Den anger om hjälpen är infälld
+  eller utfälld. Hjälptexten kan läsas när den är öppen.
 
 <a id="a11y-05"></a>
 

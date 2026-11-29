@@ -196,6 +196,8 @@ describe('event and collection boundaries', () => {
 
 it.each([
   ['tests/integration/developer-mode/overlay.spec.ts', 'developer'],
+  ['tests/technical-browser/selection-filter-dialog.spec.ts', 'browser'],
+  ['playwright.technical-browser.config.ts', 'browser'],
   ['tests/integration/mcp/seeded-scan.spec.ts', 'mcp'],
   ['tests/container-integration/nginx-client-ip.test.mjs', 'trusted'],
   ['vitest.config.mts', 'unit'],

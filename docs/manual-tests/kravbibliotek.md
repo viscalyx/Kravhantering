@@ -222,6 +222,14 @@ läge med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
   "evidence": [
     {
       "runner": "playwright",
+      "suite": "technical-browser",
+      "spec": "tests/technical-browser/selection-filter-dialog.spec.ts",
+      "title": "a selection filter keeps keyboard navigation inside its dialog",
+      "kind": "technical",
+      "purpose": "I en separat testdialog stänger Escape först kolumnfiltret och sedan dialogen."
+    },
+    {
+      "runner": "playwright",
       "suite": "integration",
       "environment": "dev",
       "spec": "tests/integration/requirements/library.spec.ts",
@@ -239,16 +247,6 @@ läge med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
       "coverage": "partial",
       "purpose": "Tangentbordsöppning flyttar fokus till ett filteralternativ i kravbiblioteket.",
       "caseId": "REQ-69"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/library.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Tangentbordsfokus stannar i den öppna filterdialogen.",
-      "caseId": "REQ-70"
     },
     {
       "runner": "playwright",
@@ -288,6 +286,11 @@ läge med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
 
 **Ytterligare underlag:**
 
+- I en separat testdialog stänger Escape först kolumnfiltret och sedan
+  dialogen.
+  [Tekniskt webbläsartest](../../tests/technical-browser/selection-filter-dialog.spec.ts)
+  ”a selection filter keeps keyboard navigation inside its dialog”.
+
 - Utveckling · användarflöde. Filtrering och val av flera paket bevarar fokus
   och söker efter träffar i något av de valda paketen.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
@@ -298,11 +301,6 @@ läge med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
   ”chromium > Requirements library > REQ-69: keyboard opening focuses a filter
   option in the library”.
-- Utveckling · användarflöde. Tangentbordsfokus stannar i den öppna
-  filterdialogen.
-  [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-  ”chromium > Requirements library > REQ-70: a selection filter keeps keyboard
-  navigation inside its dialog”.
 - Utveckling · teknisk kontroll. Rensningsknappens uppmätta träffyta håller
   minsta bredd och höjd.
   [library.spec.ts](../../tests/integration/requirements/library.spec.ts)
@@ -1843,187 +1841,166 @@ generation across requirements UI and open dialogs”.
 
 <a id="req-16b"></a>
 
-### REQ-16B: Admin Center styr MCP-anropsgräns
+### REQ-16B: Ändra storleksgränsen för ett MCP-anrop
 
-**Syfte:** Följ ändrade MCP-gränser från inställningarna till tjänsten.
+**Syfte:** Kontrollera hur gränsen avrundas och vilket värde som sparas.
 
-**Användare:** `ada.admin` (Admin).
+**Användare:** `ada.admin` (administratör).
 
-**Förutsättningar:** Anteckna de sparade inställningarna i Admincenter. Använd
-dem för att återställa tjänsten efter provet.
+**Förutsättningar:** Anteckna den ursprungliga MCP-anropsgränsen i
+Admincenter. Ställ den på 1024 KiB före provet.
 
-**Kräver mänsklig observation:** Ändra anropsgränsen i Admincenter, ladda om
-och kontrollera det sparade värdet. Öppna återställningen och jämför med andra
-importgränser före bekräftelse.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Storleksgränsen avrundas till ett helt MiB och kan
+höjas till 10 MiB.
+[ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
+”REQ-16B”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Ändra anropsgränsen i Admincenter, ladda om och kontrollera det sparade värdet. Öppna återställningen och jämför med andra importgränser före bekräftelse."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/ai-settings.spec.ts",
+    "caseId": "REQ-16B",
+    "kind": "overlap",
+    "coverage": "full",
+    "purpose": "Storleksgränsen avrundas till ett helt MiB och kan höjas till 10 MiB."
   },
-  "reference": "Anteckna de sparade inställningarna i Admincenter. Använd dem för att återställa tjänsten efter provet.",
+  "reference": "Anteckna den ursprungliga MCP-anropsgränsen i Admincenter. Ställ den på 1024 KiB före provet.",
   "outcomes": [
-    "Gränsen sparas i Admincenter och visas som aktuell gräns. Det tillåtna intervallet visas som `1 MiB` till `10 MiB` med steg `1 MiB`. Standardvärdet är `10 MiB`; den sparade teständringen visar `2 MiB` efter ett steg upp från minimum. Återställningen visar en varningsdialog innan någon ändring skickas. Inställningen påverkar inte reglaget för kravgenerering om reglaget inte ändras separat."
-  ],
-  "gap": "Ändra anropsgränsen i Admincenter, ladda om och kontrollera det sparade värdet. Öppna återställningen och jämför med andra importgränser före bekräftelse.",
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/ai-settings.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Sparade gränser gäller för begäranden och aktiva importsessioner i MCP.",
-      "caseId": "ADMIN-17"
-    }
+    "Du får bekräfta innan standardorden återställs. Hjälpen beskriver vad gränsen gäller.",
+    "Fältet visar 2048 KiB när du lämnar det. Efter åtta höjningar visar det 10240 KiB, även efter omladdning."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Sparade gränser gäller för begäranden och aktiva
-  importsessioner i MCP.
-  [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
-  ”chromium > Admin settings > ADMIN-17: Admin Center controls MCP request and
-  session limits”.
-
 **Steg:**
 
-1. Logga in som `Admin`, öppna `/sv/admin?tab=settings` och kontrollera att
-   sektionen `AI-assistering` innehåller `Kravgenerering`.
-1. Kontrollera att sektionen `AI-säkerhet` visas efter `AI-assistering`,
-   innehåller `Cachetid för säkerhetsregler` och `AI-säkerhetsregler`, och
-   saknar en global inställning för AI-forensisk evidensinsamling.
-1. Kontrollera att sektionen `MCP-gränssnitt` visas därefter med
-   `MCP-anropsgräns` med synligt tillåtet intervall och steg.
-1. Notera aktuell gräns, ange `1024` i KiB-fältet för `1 MiB` och lämna fältet
-   för att spara.
-1. Expandera en AI-säkerhetsregel, välj `Återställ standard`, kontrollera
-   bekräftelsedialogen och avbryt.
-1. Höj därefter gränsen ett steg med plusknappen och invänta sparbekräftelsen.
-1. Kontrollera att fältet visar `2048` KiB och aktuell gräns `2 MiB`.
-1. Återställ därefter ursprungligt värde och invänta sparbekräftelsen.
+1. Öppna **Admincenter** och välj **Inställningar**. Läs rubrikerna
+   **AI-assistering**, **AI-säkerhet** och **MCP-gränssnitt** i den ordningen.
+1. Öppna säkerhetsregeln **Promptinjektion: instruktionsövertagande**.
+   Kontrollera att du kan skilja kryssrutorna åt. Välj **Återställ standard**
+   och avbryt i dialogen.
+1. Öppna hjälpen för **MCP-anropsgräns**. Läs intervallet och steglängden.
+1. Skriv 1800 i gränsfältet. Tryck på Tabb och läs värdet. Höj sedan gränsen
+   åtta gånger med plusknappen. Ladda om sidan.
+1. Kontrollera värdet och återställ den ursprungliga gränsen.
 
 **Förväntat resultat:**
 
-- Gränsen sparas i Admincenter och visas som aktuell
-  gräns. Det tillåtna intervallet visas som `1 MiB` till `10 MiB` med steg
-  `1 MiB`. Standardvärdet är `10 MiB`; den sparade teständringen visar `2 MiB`
-  efter ett steg upp från minimum. Återställningen visar en varningsdialog innan
-  någon ändring skickas. Inställningen påverkar inte reglaget för kravgenerering
-  om reglaget inte ändras separat.
+- Du får bekräfta innan standardorden återställs. Hjälpen beskriver vad
+  gränsen gäller.
+- Fältet visar 2048 KiB när du lämnar det. Efter åtta höjningar visar det
+  10240 KiB, även efter omladdning.
 
 <a id="req-16c"></a>
 
-### REQ-16C: Admincenter styr gemensam kravimportbudget
+### REQ-16C: ändra importgränser och prova en tidigare granskning
 
-**Syfte:** Prova samma importgräns i inställningarna, vid validering och vid
-sparande.
+**Syfte:** Kontrollera att sparade gränser gäller för schema och granskning.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Anteckna de sparade inställningarna i Admincenter. Använd
-dem för att återställa tjänsten efter provet.
+**Förutsättningar:** Använd en egen testmiljö. Öppna Admincenter och
+kravbiblioteket i varsin flik. Under **Inställningar**, anteckna alla värden i
+**Importer** och **Radgräns för MCP-import** innan du ändrar något.
 
-**Kräver mänsklig observation:** Prova ändringen från Admincenter till import
-och återställ gränserna.
+**Automatiskt motsvarande test (integration eller webbläsare):**
 
-**Känd lucka:** Det sammanhängande provet saknar ett eget automatiskt scenario.
+Utveckling · användarflöde. Sparade gränser syns i schemat och importen
+avvisar en granskning som gjordes före gränsändringen.
+[import.spec.ts](../../tests/integration/requirements/import.spec.ts)
+· REQ-16C.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Prova ändringen från Admincenter till import och återställ gränserna."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/import.spec.ts",
+    "caseId": "REQ-16C",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Sparade gränser syns i schemat och importen avvisar en granskning som gjordes före gränsändringen."
   },
-  "gap": "Prova ändringen från Admincenter till import och återställ gränserna.",
-  "reference": "Anteckna de sparade inställningarna i Admincenter. Använd dem för att återställa tjänsten efter provet.",
+  "reference": "Använd separata flikar för Admincenter och kravimport. Sätt gränserna till två krav, ett förslag av vardera typen, en underpost per krav och JSON-djup fyra.",
   "outcomes": [
-    "Sektionen och alla fält är lokaliserade och visar tillåtna intervall: krav `1–500`, vardera förslagstyp `0–500`, underposter `0–200` och JSON-djup `4–8`. MCP:s radgräns sänks atomärt till den globala kravgränsen men höjs inte när den globala gränsen återställs. Det hämtade schemat innehåller de effektiva gränserna. Exakta gränsvärden godtas, medan gränsen plus ett krav, en föreslagen normreferens, en föreslagen behovsreferens, en underpost eller en nivå i JSON-djupet avvisas före referensuppslag eller databasskrivning med stabil felkod. En tidigare förhandsgranskning eller MCP-validering avvisas som inaktuell efter att budgeten har ändrats."
-  ],
-  "evidence": [
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/requirement-import-budget.test.ts",
-      "title": "requirement import budget > accepts exact structural boundaries",
-      "purpose": "Import vid exakt tillåten gräns godtas."
-    },
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/requirements-import-service.test.ts",
-      "title": "requirements import service > rejects MCP execute when the budget changes after the transaction lock is acquired",
-      "purpose": "Ändrad gräns hindrar att importen genomförs med en inaktuell validering."
-    },
-    {
-      "runner": "vitest",
-      "suite": "sql-integration",
-      "kind": "technical",
-      "spec": "tests/sql-integration/mcp-import-validation-quota.sqlserver.test.ts",
-      "title": "MCP import-validation quotas against SQL Server > orders execution after concurrent admission without inverting session and budget locks",
-      "purpose": "SQL Server ordnar skrivningarna och avvisar en inaktuell import efter en samtidig gränsändring."
-    }
+    "Fältens värden finns kvar efter omladdning. Schemat visar de nya gränserna. Förhandsgranskning är tillgänglig vid gränsen och spärras när en lista är för lång. En granskning som öppnades före gränsändringen kan inte sparas. Ursprungliga inställningar återställs."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Enhetstest · teknisk kontroll. Import vid exakt tillåten gräns godtas.
-  [requirement-import-budget.test.ts](../../tests/unit/requirement-import-budget.test.ts)
-  ”requirement import budget > accepts exact structural boundaries”.
-- Enhetstest · teknisk kontroll. Ändrad gräns hindrar att importen genomförs
-  med en inaktuell validering.
-  [requirements-import-service.test.ts](../../tests/unit/requirements-import-service.test.ts)
-  ”requirements import service > rejects MCP execute when the budget changes
-  after the transaction lock is acquired”.
-- SQL Server · teknisk kontroll. SQL Server ordnar skrivningarna och avvisar
-  en inaktuell import efter en samtidig gränsändring.
-  [mcp-import-validation-quota.sqlserver.test.ts](../../tests/sql-integration/mcp-import-validation-quota.sqlserver.test.ts)
-  ”MCP import-validation quotas against SQL Server > orders execution after
-  concurrent admission without inverting session and budget locks”.
-
 **Steg:**
 
-1. Logga in som `Admin`, öppna `/sv/admin?tab=settings` och kontrollera att
-   sektionen `Importer` visas efter AI-inställningarna men före `Exporter` och
-   `Rapporter`.
-1. Kontrollera fälten för högsta antal krav, föreslagna normreferenser,
-   föreslagna behovsreferenser, underposter per krav och JSON-djup.
-1. Sänk kravgränsen under den aktuella MCP-gränsen, hämta importschema och
-   försök sedan förhandsgranska en `requirement-import.v4` -fil med exakt
-   gränsen respektive gränsen plus en rad.
-1. Förhandsgranska också filer med exakt gränsen respektive gränsen plus en
-   post i `proposedNormReferences` och `proposedNeedsReferences`.
-1. Upprepa en gränskontroll för en nästlad referenslista och för JSON-djup.
-1. Återställ samtliga värden.
+1. Öppna **Inställningar** i Admincenter. Under **Importer** anger du
+   2 krav per import, 1 föreslagen normreferens, 1 föreslagen behovsreferens,
+   1 underpost per krav och JSON-djup 4. Lämna varje fält med Tab.
+   Ladda om och kontrollera värdena och **Radgräns för MCP-import**.
+2. I kravbiblioteket väljer du **Importera krav** och ett kravområde.
+   Öppna **Egen prompt eller validering**, välj **Ladda ner schema** och
+   jämför gränserna i filen med inställningarna.
+3. Klistra in provet nedan i **Import-JSON**. Kontrollera om
+   **Förhandsgranska krav** är tillgänglig.
+
+   ```json
+   {
+     "schemaVersion": "requirement-import.v4",
+     "requirements": [
+       {"description": "Gränsprov A", "normReferenceIds": ["ISO-TEST"]},
+       {"description": "Gränsprov B"}
+     ],
+     "proposedNormReferences": [
+       {
+         "key": "NORM-1",
+         "name": "Provnorm",
+         "type": "Standard",
+         "reference": "Avsnitt 1",
+         "issuer": "Provorganisation"
+       }
+     ],
+     "proposedNeedsReferences": [
+       {"key": "BEHOV-1", "text": "Provbehov"}
+     ]
+   }
+   ```
+
+4. Lägg till en post i taget i `requirements`, `proposedNormReferences`,
+   `proposedNeedsReferences` och `normReferenceIds`. Ge nya förslag en
+   egen `key`. Kontrollera meddelandet och återställ provet mellan varje
+   ändring. Prova också att byta `["ISO-TEST"]` mot `[["ISO-TEST"]]`.
+5. Använd bara kravet **Gränsprov B** och ta bort båda förslagslistorna.
+   Välj **Förhandsgranska krav** och lämna granskningen öppen. I Admincenter
+   sänker du **Högsta antal krav per import** till 1.
+6. Gå tillbaka till granskningen och välj **Importera valda**. Läs
+   felmeddelandet.
+7. Återställ värdena i **Importer**. Kontrollera MCP-gränsen innan du
+   återställer den separat. Ladda om Admincenter och jämför alla värden
+   med dina anteckningar. Ta bort den hämtade schemafilen.
 
 **Förväntat resultat:**
 
-- Sektionen och alla fält är lokaliserade och visar
-  tillåtna intervall: krav `1–500`, vardera förslagstyp `0–500`, underposter
-  `0–200` och JSON-djup `4–8`. MCP:s radgräns sänks atomärt till den globala
-  kravgränsen men höjs inte när den globala gränsen återställs. Det hämtade
-  schemat innehåller de effektiva gränserna. Exakta gränsvärden godtas, medan
-  gränsen plus ett krav, en föreslagen normreferens, en föreslagen
-  behovsreferens, en underpost eller en nivå i JSON-djupet avvisas före
-  referensuppslag eller databasskrivning med stabil felkod. En tidigare
-  förhandsgranskning eller MCP-validering avvisas som inaktuell efter att budgeten
-  har ändrats.
+- Värdena finns kvar efter omladdning. MCP-gränsen sänks vid behov till
+  kravgränsen och ligger kvar tills du själv återställer den.
+- I schemat visar `maxItems` respektive gräns för krav, förslag och
+  underposter. `x-import-content-max-depth` är 4.
+- Vid gränsen går det att välja **Förhandsgranska krav**. Varje tillagd
+  post gör knappen otillgänglig och visar vilken lista som är för lång.
+  En extra nästlad lista ger fel för fältet med normreferenser.
+- Det gamla granskningsresultatet avvisas med **Import preview is stale**.
+  Ingen import bekräftas. Efter återställningen visar Admincenter de
+  ursprungliga värdena.
 
 <a id="req-17"></a>
 
@@ -2391,20 +2368,22 @@ sina befintliga åtgärder och ger ingen reparationsprompt.
 
 <a id="req-17d"></a>
 
-### REQ-17d: ta fram krav med en extern AI-assistent i riktiga klienter
+### REQ-17d: Ta fram krav i de två externa Copilot-klienterna
 
-**Syfte:** Jämför hur de två externa klienterna använder mallen och
-referensfilen.
+**Syfte:** Kontrollera att båda klienterna kan läsa Kravhanterings mall och
+referensdata och ge ett svar som går att granska.
 
-**Användare:** `petra.specresp` och organisationens godkända testkonton i
-Microsoft 365 Copilot Chat och GitHub Copilot Chat.
+**Användare:** `petra.specresp` för kravunderlaget och `olle.areaowner` för
+kravbiblioteket.
 
-**Förutsättningar:** Ha godkända konton för båda externa klienterna. Använd
-ett eget kravunderlag och enbart testdata.
+**Förutsättningar:** Använd ett eget kravunderlag och ett eget kravområde.
+Använd enbart testdata som organisationen har godkänt för båda externa
+klienterna.
 
-**Kräver mänsklig observation:** Utför hela provet i båda externa klienterna.
-Det kräver godkända konton i de verkliga klienterna. Anteckna klientens namn
-och om svaret gick att granska och importera.
+**Kräver mänsklig observation:** Använd organisationens godkända konton i
+Microsoft 365 Copilot Chat och GitHub Copilot Chat i Visual Studio Code.
+Jämför vad varje klient faktiskt kan läsa från bilagan och vilket svar den
+lämnar.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -2412,11 +2391,14 @@ och om svaret gick att granska och importera.
 {
   "humanObservation": {
     "kind": "external-client",
-    "observation": "Utför hela provet i båda externa klienterna. Det kräver godkända konton i de verkliga klienterna. Anteckna klientens namn och om svaret gick att granska och importera."
+    "observation": "Använd organisationens godkända konton i Microsoft 365 Copilot Chat och GitHub Copilot Chat i Visual Studio Code. Jämför vad varje klient faktiskt kan läsa från bilagan och vilket svar den lämnar."
   },
-  "reference": "Ha godkända konton för båda externa klienterna. Använd ett eget kravunderlag och enbart testdata.",
+  "reference": "Använd ett eget kravunderlag och ett eget kravområde. Använd enbart testdata som organisationen har godkänt för båda externa klienterna.",
   "outcomes": [
-    "Microsoft 365 Copilot Chat anger samma antal och samma sista objekt som referensdatafilen, vilket visar att hela bilagan har lästs. Hela mallen fram till slutmarkören ryms i meddelandet, eller så är gränsen noterad. Svaren med behov och referensdatafil innehåller JSON som dialogen läser in, direkt eller ur ett enda kodblock, eventuellt efter en reparationsprompt i samma samtal. Granskningen visar det begärda antalet kravkandidater för Microsoft 365 Copilot Chat och 8 kravkandidater för GitHub Copilot Chat. Kategorier, kravtyper, kvalitetsegenskaper, prioriteter och kravpaket i svaren finns i referensdatafilen. Normreferenser och behovsreferenser finns i referensdatafilen eller är förslag på nya referenser. Utan behov och utan referensdatafil svarar AI-assistenten kort utan JSON och förklarar vad som saknas. När ett sådant svar klistras in visar dialogen `Svaret innehåller ingen JSON. Läs AI-assistentens svar. Behovet eller referensdatafilen kan saknas.` Anteckna klient, datum, filstorlek, antal tecken som ryms och varje avvikelse i testrapporten. Om en klient inte läser hela bilagan eller inte rymmer mallen, uppdatera tipsen i användarguidens avsnitt `Låt en extern AI ta fram krav`."
+    "Microsoft 365 Copilot Chat anger rätt antal och sista objekt för alla tre listorna. Anteckna om hela mallen får plats. Om den kapas, skriv hur många tecken som ryms.",
+    "Med behov och referensdata går svaret att förhandsgranska som JSON, direkt eller efter en reparationsprompt. Microsoft 365-fallet ger fem krav och GitHub-fallet utan angivet antal ger åtta.",
+    "Kategorier, kravtyper, kvalitetsegenskaper, prioriteter och kravpaket som används i svaret finns i referensdatafilen. Normreferenser och behovsreferenser finns i filen eller visas som nya förslag.",
+    "När behovet eller bilagan saknas förklarar assistenten vad som saknas. Om du klistrar in det svaret i importdialogen visas ”Svaret innehåller ingen JSON. Läs AI-assistentens svar. Behovet eller referensdatafilen kan saknas.”"
   ]
 }
 ```
@@ -2425,61 +2407,47 @@ och om svaret gick att granska och importera.
 
 **Steg:**
 
-1. Använd Microsoft 365 Copilot Chat och GitHub Copilot Chat i Visual Studio
-   Code med konton som organisationen har godkänt för testdata.
-1. Använd bara seedad testdata och skriv inga verkliga uppgifter i behoven.
-
-1. Logga in som `petra.specresp`, öppna ett kravunderlag där användaren är
-   ansvarig, välj `Fler åtgärder` och sedan `Importera unika krav`. Hämta
-   `AI-anropsmall` och `Referensdatafil` i steg 1 i stödytan `Låt en extern AI
-   ta fram krav`. Notera referensdatafilens storlek, antalet objekt i listorna
-   `normReferences`, `requirementPackages` och `needsReferences` och det sista
-   objektet i varje lista.
-1. Starta ett nytt samtal i Microsoft 365 Copilot Chat, bifoga bara
-   referensdatafilen och fråga hur många objekt listorna har och vilket det
-   sista objektet i varje lista är.
-1. Starta ett nytt samtal i Microsoft 365 Copilot Chat. Skriv ett behov med
-   ett begärt antal krav, till exempel
-   `Ta fram 5 krav för inloggning med e-legitimation.`, klistra in hela
-   AI-anropsmallen i samma meddelande och bifoga referensdatafilen. Notera om
-   hela mallen fram till slutmarkören ryms i meddelandet. Om den inte ryms,
-   notera hur många tecken som ryms.
-1. Spara svaret som JSON-fil, släpp filen i fältet `Import-JSON` i
-   importdialogen och välj `Förhandsgranska krav`. Om dialogen visar
-   `Kopiera reparationsprompt`, kopiera prompten, klistra in den i samma samtal
-   och lägg in det nya svaret.
-1. Starta ett nytt samtal i Microsoft 365 Copilot Chat. Klistra in
-   AI-anropsmallen och bifoga referensdatafilen utan att skriva något behov.
-   Öppna importdialogen på nytt och klistra in svaret i fältet `Import-JSON`.
-1. Starta ett nytt samtal i Microsoft 365 Copilot Chat. Skriv ett behov och
-   klistra in AI-anropsmallen utan att bifoga referensdatafilen.
-1. Logga in som `olle.areaowner`, öppna `/sv/requirements`, välj
-   `Importera krav` och ett kravområde och hämta båda filerna i steg 1. Spara
-   filerna i en arbetsyta i Visual Studio Code. Lägg till båda filerna som
-   kontext i GitHub Copilot Chat och skriv ett behov utan antal. Lägg in
-   svaret i importdialogen och välj `Förhandsgranska krav`.
-1. Starta ett nytt samtal i GitHub Copilot Chat, lägg till bara
-   AI-anropsmallen som kontext och skriv ett behov.
+1. Logga in som Petra. Öppna ditt kravunderlag och välj **Fler åtgärder** och
+   **Importera unika krav**. Hämta **AI-anropsmall** och **Referensdatafil**
+   under **Låt en extern AI ta fram krav**. Anteckna filstorleken. Räkna
+   objekten i `normReferences`, `requirementPackages` och `needsReferences`
+   och anteckna sista objektet i varje lista.
+1. Öppna ett nytt samtal i Microsoft 365 Copilot Chat. Bifoga bara
+   referensdatafilen. Be klienten ange antalet objekt i varje lista och det
+   sista objektet. Jämför med dina anteckningar.
+1. Öppna ett nytt samtal i samma klient. Skriv ”Ta fram 5 krav för inloggning
+   med e-legitimation.” Lägg till hela AI-anropsmallen och bifoga
+   referensdatafilen. Kontrollera att mallens slutmarkör ryms.
+1. Spara svaret som en JSON-fil. Släpp filen i **Import-JSON** och välj
+   **Förhandsgranska krav**. Om **Kopiera reparationsprompt** visas, klistra
+   in den i samma samtal. Förhandsgranska det nya svaret. Jämför antalet krav
+   och deras referenser med underlaget.
+1. Prova två nya samtal. Skicka mallen och filen utan något behov i det
+   första. Skicka behov och mall utan fil i det andra. Öppna importdialogen på
+   nytt och klistra in svaret för att se hur den förklarar felet.
+1. Logga in som Olle i kravbiblioteket. Välj **Importera krav**, välj ditt
+   kravområde och hämta båda filerna. Lägg dem i en arbetsyta i Visual Studio
+   Code. Bifoga båda som kontext i GitHub Copilot Chat och skriv ett behov
+   utan att ange antal. Förhandsgranska svaret i Kravhantering.
+1. Starta ett nytt samtal i GitHub Copilot Chat. Bifoga bara mallen, skriv
+   behovet och läs svaret. Anteckna klient, datum, filstorlek, antal tecken
+   som ryms och eventuella avvikelser. Om klienten kapar mallen eller bilagan,
+   ange vad som behöver ändras i användarguidens tips.
 
 **Förväntat resultat:**
 
-- Microsoft 365 Copilot Chat anger samma antal och samma
-  sista objekt som referensdatafilen, vilket visar att hela bilagan har lästs.
-  Hela mallen fram till slutmarkören ryms i meddelandet, eller så är gränsen
-  noterad. Svaren med behov och referensdatafil innehåller JSON som dialogen
-  läser in, direkt eller ur ett enda kodblock, eventuellt efter en
-  reparationsprompt i samma samtal. Granskningen visar det begärda antalet
-  kravkandidater för Microsoft 365 Copilot Chat och 8 kravkandidater för GitHub
-  Copilot Chat. Kategorier, kravtyper, kvalitetsegenskaper, prioriteter och
-  kravpaket i svaren finns i referensdatafilen. Normreferenser och
-  behovsreferenser finns i referensdatafilen eller är förslag på nya referenser.
-  Utan behov och utan referensdatafil svarar AI-assistenten kort utan JSON och
-  förklarar vad som saknas. När ett sådant svar klistras in visar dialogen
-  `Svaret innehåller ingen JSON. Läs AI-assistentens svar. Behovet eller
-  referensdatafilen kan saknas.` Anteckna klient, datum, filstorlek, antal tecken
-  som ryms och varje avvikelse i testrapporten. Om en klient inte läser hela
-  bilagan eller inte rymmer mallen, uppdatera tipsen i användarguidens avsnitt
-  `Låt en extern AI ta fram krav`.
+- Microsoft 365 Copilot Chat anger rätt antal och sista objekt för alla tre
+  listorna. Anteckna om hela mallen får plats. Om den kapas, skriv hur många
+  tecken som ryms.
+- Med behov och referensdata går svaret att förhandsgranska som JSON, direkt
+  eller efter en reparationsprompt. Microsoft 365-fallet ger fem krav och
+  GitHub-fallet utan angivet antal ger åtta.
+- Kategorier, kravtyper, kvalitetsegenskaper, prioriteter och kravpaket som
+  används i svaret finns i referensdatafilen. Normreferenser och
+  behovsreferenser finns i filen eller visas som nya förslag.
+- När behovet eller bilagan saknas förklarar assistenten vad som saknas. Om du
+  klistrar in det svaret i importdialogen visas ”Svaret innehåller ingen JSON.
+  Läs AI-assistentens svar. Behovet eller referensdatafilen kan saknas.”
 
 <a id="req-17e"></a>
 
@@ -4205,63 +4173,12 @@ option in the library”.
 
 <a id="req-70"></a>
 
-### REQ-70: Behåll tangentbordsnavigeringen i dialogen med kolumnfilter
+REQ-70 provade en dialog på en särskild testsida. Där kontrolleras fortfarande
+hur Escape stänger filtret före dialogen och hur fokus flyttas när listan är
+tom. [Teknisk tangentbordskontroll](../../tests/technical-browser/selection-filter-dialog.spec.ts)
 
-**Syfte:** Behåll tangentbordsnavigeringen i dialogen med kolumnfilter.
-
-**Användare:** `ada.admin`.
-
-**Förutsättningar:** Kör scenariot med den lokala testytan för kolumnfilter i
-dialog. Den kan öppnas från artefakten filter-dialog.html efter körning av
-detta integrationstest tillsammans med filter-dialog.js i samma katalog.
-
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · användarflöde. Tangentbordsfokus stannar i den öppna
-filterdialogen.
-[library.spec.ts](../../tests/integration/requirements/library.spec.ts)
-”chromium > Requirements library > REQ-70: a selection filter keeps keyboard
-navigation inside its dialog”.
-
-<!-- markdownlint-disable MD013 -->
-<!--
-```manual-mapping
-{
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/requirements/library.spec.ts",
-    "caseId": "REQ-70",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Tangentbordsfokus stannar i den öppna filterdialogen."
-  },
-  "reference": "Kör scenariot med den lokala testytan för kolumnfilter i dialog. Den kan öppnas från artefakten filter-dialog.html efter körning av detta integrationstest tillsammans med filter-dialog.js i samma katalog.",
-  "outcomes": [
-    "Tangentbordet kan röra sig mellan panelen och dialogens kontroller. Första Escape stänger filtret, nästa stänger dialogen. När listan är tom får Rensa fokus om det finns ett kvarvarande val."
-  ]
-}
-```
--->
-<!-- markdownlint-enable MD013 -->
-
-**Steg:**
-
-1. Öppna testsidan och välj **Öppna dialog**. Gå till **Filtrera efter
-   Kvalitetsegenskap** och öppna med Enter.
-1. Använd Skift+Tab och Tab för att växla mellan filterknappen, **Svarstid**
-   och **Stäng**. Markera alternativet och tryck Escape två gånger.
-1. Öppna dialogen på nytt. Välj **Dölj alternativ**, öppna filtret och
-   aktivera **Rensa**. Prova därefter att öppna filtret utan alternativ eller
-   ett kvarvarande val.
-1. Upprepa med **Gruppera alternativ** både markerad och avmarkerad.
-
-**Förväntat resultat:**
-
-- Tangentbordet kan röra sig mellan panelen och dialogens kontroller. Första
-  Escape stänger filtret, nästa stänger dialogen. När listan är tom får Rensa
-  fokus om det finns ett kvarvarande val.
+För att prova kolumnfiltren på sidan i kravbiblioteket, följ
+[REQ-69](#req-69).
 
 <a id="req-71"></a>
 

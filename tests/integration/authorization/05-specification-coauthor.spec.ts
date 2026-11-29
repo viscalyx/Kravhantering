@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { stockholmDate } from '@/lib/specifications/agreement-dates'
+import { escapeRegExp } from '@/tests/helpers/common'
 import {
   type AuthorizationFixture,
   createAuthorizationFixture,
@@ -10,6 +12,7 @@ import {
   referenceManualCase,
   type SpecificationResponse,
 } from '@/tests/support/authorization-test-helpers'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
 let fixture: AuthorizationFixture
@@ -120,4 +123,295 @@ test('AUTHZ-05: specification co-authors can edit content but not delegate acces
   } finally {
     await specificationCoauthor.dispose()
   }
+})
+
+test('AUTHZ-11: a specification assignment governs editing notes and saving selection answers', async ({
+  browser,
+}, testInfo) => {
+  referenceManualCase(testInfo)
+  const owner = await newRoleContext(testInfo, 'specificationResponsible')
+  const targetIds = [fixture.specificationId, fixture.foreignSpecificationId]
+  const [primary, foreign] = targetIds.map(id => `/sv/specifications/${id}`)
+  const agreementEndpoint = (id: number) =>
+    `/api/requirements-specifications/${id}/agreement`
+  const agreementRef = (id: number) => `Rollprov ${id}`
+  const draftReference = 'Rollprov arbetskopia'
+  const today = stockholmDate(new Date())
+  const agreements = new Map<number, number>()
+  let draftAgreementId: number | undefined
+  let cleanupErrors: unknown[] = []
+
+  try {
+    const requirement = await owner.get(
+      `/api/requirements/${fixture.publishedRequirementId}`,
+    )
+    await expectOk(requirement, 'load the published library requirement')
+    const { uniqueId: libraryId } = (await requirement.json()) as {
+      uniqueId: string
+    }
+    for (const id of targetIds) {
+      await expectOk(
+        await owner.post(`/api/requirements-specifications/${id}/items`, {
+          data: { requirementIds: [fixture.publishedRequirementId] },
+        }),
+        'link the library requirement',
+      )
+      const current = await expectOk(
+        await owner.post(agreementEndpoint(id), {
+          data: {
+            operation: 'establish',
+            agreementReference: agreementRef(id),
+            effectiveDate: '2020-01-01',
+          },
+        }),
+        'establish the agreement for follow-up',
+      )
+      const { agreementId } = (await current.json()) as { agreementId: number }
+      agreements.set(id, agreementId)
+    }
+
+    const row = (page: Page) =>
+      page
+        .locator('[data-specification-detail-list-panel="items"]')
+        .getByRole('button', {
+          name: new RegExp(`^${escapeRegExp(libraryId)}\\b`),
+        })
+    async function openLibraryRow(page: Page) {
+      const button = row(page)
+      await expect(async () => {
+        if ((await button.getAttribute('aria-expanded')) !== 'true')
+          await button.click()
+        await expect(button).toHaveAttribute('aria-expanded', 'true', {
+          timeout: 1_500,
+        })
+      }).toPass({ timeout: 15_000 })
+    }
+    async function chooseAgreement(page: Page, reference: string) {
+      await page
+        .getByRole('button', { name: 'Fäll ut sidhuvud', exact: true })
+        .click()
+      await page
+        .getByRole('button', { name: 'Välj avtal', exact: true })
+        .click()
+      const selector = page.getByRole('dialog', {
+        name: 'Välj avtal',
+        exact: true,
+      })
+      await selector
+        .getByRole('button', {
+          name: new RegExp(`^${escapeRegExp(reference)} ·`),
+        })
+        .click()
+      await expect(selector).toHaveCount(0)
+      await expect(
+        page.locator('[data-developer-mode-value="agreement selector"]'),
+      ).toContainText(reference)
+    }
+    async function openQuestions(page: Page) {
+      const tab = page.getByRole('tab', {
+        name: 'Kravurvalsfrågor',
+        exact: true,
+      })
+      const expand = page.getByRole('button', {
+        name: 'Öppna Kravbibliotek',
+        exact: true,
+      })
+      await expect(tab.or(expand).first()).toBeVisible()
+      if (await expand.isVisible()) await expand.click()
+      await tab.click()
+    }
+    const editNote = (page: Page) =>
+      page.getByRole('button', { name: 'Redigera anteckning', exact: true })
+    const answer = (page: Page, label: RegExp) =>
+      page
+        .locator('[id^="selection-question-"]')
+        .filter({ hasText: 'DRF-KUF001' })
+        .getByRole('radio', { name: label })
+    const firstOption = /^Egen drift\/on-premises/u
+    const secondOption = /^Molndrift/u
+    const adaNote = 'Adas testanteckning'
+    const foreignNote = 'Testanteckning i det andra underlaget'
+    const changes = [
+      ['specificationResponsible', foreign, foreignNote, secondOption],
+      [
+        'specificationResponsible',
+        primary,
+        'Petras testanteckning',
+        firstOption,
+      ],
+      ['specificationCoauthor', primary, 'Signes testanteckning', secondOption],
+      ['admin', primary, adaNote, firstOption],
+    ] as const
+    async function expectSavedContent(
+      page: Page,
+      note: string,
+      option: RegExp,
+    ) {
+      await openLibraryRow(page)
+      await expect(page.getByText(note, { exact: true })).toHaveCount(1)
+      await openQuestions(page)
+      await expect(answer(page, option)).toBeChecked()
+    }
+
+    for (const [role, path, note, option] of changes) {
+      await withVariantPage(
+        browser,
+        `save ${note}`,
+        { storageState: ROLE_STORAGE_STATE[role] },
+        async page => {
+          await page.goto(path)
+          await openLibraryRow(page)
+          await editNote(page).click()
+          const dialog = page.getByRole('dialog', {
+            name: 'Redigera anteckning',
+          })
+          await dialog.getByRole('textbox', { name: 'Anteckning' }).fill(note)
+          await dialog
+            .getByRole('button', { name: 'Spara', exact: true })
+            .click()
+          await expect(dialog).toHaveCount(0)
+          await openQuestions(page)
+          const choice = answer(page, option)
+          await choice.check()
+          await expect(choice).toBeEnabled()
+
+          await page.reload()
+          await expectSavedContent(page, note, option)
+        },
+      )
+    }
+
+    const draft = await expectOk(
+      await owner.post(agreementEndpoint(fixture.specificationId), {
+        data: {
+          operation: 'create_draft',
+          agreementReference: draftReference,
+          effectiveDate: today,
+        },
+      }),
+      'create a removable working copy of the first agreement',
+    )
+    draftAgreementId = ((await draft.json()) as { agreementId: number })
+      .agreementId
+
+    for (const [role, path] of [
+      ['noRoles', primary],
+      ['areaOwner', primary],
+      ['specificationCoauthor', foreign],
+    ] as const) {
+      await withVariantPage(
+        browser,
+        `${role} cannot open the specification`,
+        {
+          storageState: ROLE_STORAGE_STATE[role],
+        },
+        async page => {
+          await page.goto(path)
+          await expect(
+            page.getByText('Du har inte åtkomst till detta kravunderlag'),
+          ).toHaveCount(1)
+          await expect(editNote(page)).toHaveCount(0)
+        },
+      )
+    }
+
+    const markLibraryRow = (page: Page) =>
+      page.getByRole('checkbox', { name: `Markera ${libraryId}`, exact: true })
+    const removeSelection = (page: Page) =>
+      page.getByRole('button', { name: 'Ta bort valda (1)', exact: true })
+    await withVariantPage(
+      browser,
+      'reviewer cannot change or remove content',
+      {
+        storageState: ROLE_STORAGE_STATE.reviewer,
+      },
+      async page => {
+        await page.goto(primary)
+        await chooseAgreement(page, agreementRef(fixture.specificationId))
+        await expectSavedContent(page, adaNote, firstOption)
+        await expect(editNote(page)).toHaveCount(0)
+        await answer(page, secondOption).click()
+        await expect(
+          page
+            .getByRole('tabpanel', { name: 'Kravurvalsfrågor' })
+            .getByRole('alert'),
+        ).toHaveCount(1)
+        await page.reload()
+        await chooseAgreement(page, draftReference)
+        await expect(row(page)).toHaveCount(1)
+        await expect(markLibraryRow(page)).toHaveCount(0)
+        await expect(removeSelection(page)).toHaveCount(0)
+      },
+    )
+
+    await withVariantPage(
+      browser,
+      'administrator verifies the saved content of both specifications',
+      {
+        storageState: ROLE_STORAGE_STATE.admin,
+      },
+      async page => {
+        await page.goto(primary)
+        await chooseAgreement(page, draftReference)
+        await markLibraryRow(page).check()
+        await expect(removeSelection(page)).toBeEnabled()
+        await markLibraryRow(page).uncheck()
+        await page.goto(primary)
+        await chooseAgreement(page, agreementRef(fixture.specificationId))
+        await expectSavedContent(page, adaNote, firstOption)
+        await page.goto(foreign)
+        await expectSavedContent(page, foreignNote, secondOption)
+      },
+    )
+  } finally {
+    try {
+      // The serial suite owns these generated specifications and has completed its other case.
+      const cleanupResults = await Promise.allSettled(
+        targetIds.map(async id => {
+          const endpoint = agreementEndpoint(id)
+          if (id === fixture.specificationId && draftAgreementId) {
+            await expectOk(
+              await owner.post(endpoint, {
+                data: { operation: 'discard', agreementId: draftAgreementId },
+              }),
+              'discard the temporary agreement draft',
+            )
+          }
+          const agreementId = agreements.get(id)
+          if (agreementId) {
+            await expectOk(
+              await owner.post(endpoint, {
+                data: {
+                  operation: 'end',
+                  agreementId,
+                  endDate: today,
+                  reason: 'Städning efter Playwright',
+                },
+              }),
+              'end the temporary agreement',
+            )
+          }
+          await expectOk(
+            await owner.delete(`/api/requirements-specifications/${id}`),
+            'delete the temporary specification',
+          )
+        }),
+      )
+      cleanupErrors = cleanupResults.flatMap(result =>
+        result.status === 'rejected' ? [result.reason] : [],
+      )
+      if (cleanupErrors.length) {
+        await testInfo.attach('Fixture cleanup errors', {
+          body: cleanupErrors.map(String).join('\n'),
+        })
+      }
+    } finally {
+      await owner.dispose()
+    }
+  }
+  if (cleanupErrors.length)
+    throw new AggregateError(
+      cleanupErrors,
+      'Could not clean up the authorization fixtures',
+    )
 })

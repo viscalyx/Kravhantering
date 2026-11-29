@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
+import { deferRoute } from '@/tests/support/deferred-route'
 import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
@@ -49,6 +50,120 @@ test('ADMIN-55: required catalog SQL failures keep safe references and form edit
   )
   expect(attempts).toBe(initialAttempts + 1)
   expect(saveAttempts).toBe(0)
+})
+
+test('LIFE-01A: retry a failed catalog and save the original draft', async ({
+  page,
+  request,
+}) => {
+  const text = `Playwright LIFE-01A ${Date.now()}`
+  const category = page.locator('#categoryId')
+  const save = page.getByRole('button', { name: 'Spara', exact: true })
+  const description = page.locator('#description')
+  const area = page.locator('#areaId')
+  const requests: string[] = []
+  const catalogPaths = new Set([
+    '/api/requirement-categories',
+    '/api/requirement-areas',
+    '/api/requirement-types',
+    '/api/requirement-packages',
+    '/api/norm-references',
+    '/api/needs-references',
+    '/api/priority-levels',
+  ])
+  let createAttempts = 0
+  page.on('request', req => {
+    const path = new URL(req.url()).pathname
+    if (req.method() === 'GET' && catalogPaths.has(path)) requests.push(path)
+    if (req.method() === 'POST' && path === '/api/requirements')
+      createAttempts++
+  })
+  let categoriesUnavailable = true
+  let created: string | undefined
+  await page.route('**/api/requirement-categories', route =>
+    categoriesUnavailable
+      ? route.fulfill({
+          status: 503,
+          json: { error: 'Kategorierna är otillgängliga' },
+        })
+      : route.continue(),
+  )
+  try {
+    await page.goto('/sv/requirements/new')
+    await description.fill(text)
+    await area.selectOption({ index: 1 })
+    const selectedArea = await area.inputValue()
+
+    await test.step('retry while the catalog is still unavailable', async () => {
+      const error = page.getByRole('alert').filter({ hasText: /kategorier/i })
+      await expect(category).toBeDisabled()
+      await expect(save).toBeDisabled()
+      // Also exercise the form handler when a client submits without the disabled button.
+      await page
+        .locator('form')
+        .evaluate(form => (form as HTMLFormElement).requestSubmit())
+      const retriesStart = requests.length
+      const retry = error.getByRole('button', { name: 'Försök igen' })
+      await Promise.all([
+        page.waitForResponse(
+          res =>
+            new URL(res.url()).pathname === '/api/requirement-categories' &&
+            res.status() === 503,
+        ),
+        retry.click(),
+      ])
+      await expect(retry).toBeFocused()
+      await expect(save).toBeDisabled()
+      categoriesUnavailable = false
+      await retry.click()
+      await expect(error).toHaveCount(0)
+      await expect(category).toBeEnabled()
+      await expect(description).toHaveValue(text)
+      await expect(area).toHaveValue(selectedArea)
+      expect(requests.slice(retriesStart)).toEqual([
+        '/api/requirement-categories',
+        '/api/requirement-categories',
+      ])
+      expect(createAttempts).toBe(0)
+    })
+
+    await test.step('wait for the selected type and save the draft', async () => {
+      const catalog = await deferRoute(
+        page,
+        '**/api/quality-characteristics?*',
+        route => route.continue(),
+      )
+      try {
+        await page.locator('#typeId').selectOption({ index: 1 })
+        await catalog.requestStarted
+        await expect(save).toBeDisabled()
+        await expect(page.locator('#qualityCharacteristicId')).toBeDisabled()
+        catalog.fulfill()
+        await expect(save).toBeEnabled()
+      } finally {
+        await catalog.cleanup()
+      }
+      const saved = page.waitForResponse(
+        response =>
+          response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/api/requirements',
+      )
+      await save.click()
+      const response = await saved
+      await expectApiResponseOk(response, 'save recovered draft')
+      created = (await response.json()).requirement.uniqueId
+      await expect(
+        page.locator('[data-expanded-detail-cell="true"]').first(),
+      ).toContainText(text)
+    })
+  } finally {
+    if (created) {
+      await expectApiResponseOk(
+        await request.post(`/api/requirements/${created}/delete-draft`),
+        'delete recovered test draft',
+      )
+    }
+  }
 })
 
 test.describe('Requirement creation', () => {

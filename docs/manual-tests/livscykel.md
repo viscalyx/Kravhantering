@@ -479,92 +479,74 @@ navigation and reload guarded”.
 
 <a id="life-01a"></a>
 
-### LIFE-01A: referensdata återhämtas i kravbibliotekets kravformulär
+### LIFE-01A: Spara ett påbörjat krav när en katalog blir tillgänglig igen
 
-**Syfte:** Återhämta ett kravformulär med osparad text efter ett katalogfel.
+**Syfte:** Behåll text och val medan du försöker läsa in kategorierna på nytt.
 
-**Användare:** `ada.admin` (Admin).
+**Användare:** `ada.admin` (administratör).
 
-**Förutsättningar:** Öppna formuläret för ett nytt krav i ett område där du
-får skapa krav.
+**Förutsättningar:** Använd ett testområde där du får skapa och ta bort egna
+utkast. Börja med ett tomt kravformulär.
 
-**Kräver mänsklig observation:** Prova formuläret i webbläsaren medan
-katalogen är otillgänglig och när sessionen går ut. Detta formulär har ett
-manuellt undantag.
+**Separat förberedelse:** Blockera `/api/requirement-categories` i
+webbläsarens utvecklarverktyg. Använd testmiljöns proxy för att kunna pausa
+och sedan släppa fram svaret från `/api/quality-characteristics` när du väljer
+kravtyp. Ta bort båda reglerna efter provet.
 
-**Känd lucka:** Det sammanhängande provet saknar ett eget automatiskt scenario.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Kravtexten och området finns kvar efter ett nytt
+försök och utkastet går att spara.
+[create.spec.ts](../../tests/integration/requirements/create.spec.ts)
+”LIFE-01A”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Prova formuläret i webbläsaren medan katalogen är otillgänglig och när sessionen går ut. Detta formulär har ett manuellt undantag."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/create.spec.ts",
+    "caseId": "LIFE-01A",
+    "kind": "overlap",
+    "coverage": "full",
+    "purpose": "Kravtexten och området finns kvar efter ett nytt försök och utkastet går att spara."
   },
-  "gap": "Prova formuläret i webbläsaren medan katalogen är otillgänglig och när sessionen går ut. Detta formulär har ett manuellt undantag.",
-  "reference": "Öppna formuläret för ett nytt krav i ett område där du får skapa krav.",
+  "reference": "Använd ett testområde där du får skapa och ta bort egna utkast. Börja med ett tomt kravformulär.",
   "outcomes": [
-    "Formuläret öppnas direkt och oberoende fält kan redigeras. Misslyckad inläsning blockerar både vanlig och programmatisk sändning utan att rensa formuläret. Endast misslyckade kataloger läses in på nytt. Fokus återgår till `Försök igen` efter ännu ett fel. En lyckad uppdatering gör formuläret sparbart. Arkiverade val kan tas bort men inte läggas till igen, och varje associationsfält stoppar ett 201:a val utan att låsa val som behöver tas bort. Efter utloggningen visar flik A den befintliga dialogen för utgången session och skickar sedan användaren till inloggningen."
-  ],
-  "evidence": [
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/requirement-form.test.tsx",
-      "title": "RequirementForm > preserves edits, blocks programmatic submit, and retries only failed reference data",
-      "purpose": "Osparade värden finns kvar och endast katalogen som fallerade hämtas igen."
-    }
+    "Formuläret anger vilken katalog som saknas. Kategori och Spara är spärrade. Fokus återgår till Försök igen om nästa försök också misslyckas.",
+    "När kategorierna går att läsa finns text och område kvar. Spara blir tillgänglig när egenskaperna för vald kravtyp har lästs in. Det sparade utkastet visar din kravtext."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Enhetstest · teknisk kontroll. Osparade värden finns kvar och endast
-  katalogen som fallerade hämtas igen.
-  [requirement-form.test.tsx](../../tests/unit/requirement-form.test.tsx)
-  ”RequirementForm > preserves edits, blocks programmatic submit, and retries
-  only failed reference data”.
-
 **Steg:**
 
-1. Blockera en av formulärets katalogförfrågningar i webbläsarens
-   utvecklarverktyg och öppna `/sv/requirements/new`.
-1. Skriv kravtext medan katalogerna läses in. Kontrollera statusen, det
-   berörda inaktiverade valet och förklaringen vid `Spara`.
-1. Låt förfrågningen misslyckas, kontrollera den översatta katalogbenämningen
-   och försök skicka formuläret programmatiskt.
-1. Ta bort blockeringen och välj `Försök igen`. Kontrollera att kravtext och
-   gjorda val finns kvar och spara sedan.
-1. Redigera ett krav med en vald arkiverad normreferens och ett valt arkiverat
-   kravpaket. Kontrollera märkningarna och ta bort båda. Kontrollera att de
-   försvinner direkt, inte kan läggas till igen och att inget nytt
-   kataloganrop görs. Kontrollera att aktiva värden fortfarande kan väljas.
-1. Använd testdata med 201 aktiva normreferenser och 201 aktiva kravpaket.
-   Välj 200 värden i vardera fältet. Kontrollera den lokaliserade
-   fältvägledningen, att ett 201:a värde inte kan väljas och att ett valt värde
-   fortfarande kan tas bort. Upprepa gränsen oberoende för båda fälten.
-1. Byt kravtyp och kontrollera att `Spara` är inaktiverad tills matchande
-   kvalitetsegenskaper har lästs in.
-1. Behåll formuläret öppet med en osparad ändring i flik A. Öppna
-   applikationen i flik B i samma webbläsarsession och logga ut genom
-   användarmenyn. Gå tillbaka till flik A och ändra kravtyp så att
-   kvalitetsegenskaper begärs.
+1. Öppna **Nytt krav** i kravbiblioteket. Skriv en igenkännbar kravtext och
+   välj ett kravområde.
+1. Läs felmeddelandet om kategorier. Kontrollera om du kan välja kategori
+   eller spara. Välj **Försök igen** medan blockeringen är kvar.
+1. Ta bort blockeringen och välj **Försök igen**. Kontrollera kategorifältet,
+   texten och det valda området.
+1. Pausa svaret för kvalitetsegenskaper enligt förberedelsen. Välj en kravtyp
+   och kontrollera **Spara**. Släpp fram svaret. Välj **Spara** och läs
+   kravtexten i den öppna detaljvyn. Ta bort testutkastet.
 
 **Förväntat resultat:**
 
-- Formuläret öppnas direkt och oberoende fält kan
-  redigeras. Misslyckad inläsning blockerar både vanlig och programmatisk
-  sändning utan att rensa formuläret. Endast misslyckade kataloger läses in på
-  nytt. Fokus återgår till `Försök igen` efter ännu ett fel. En lyckad
-  uppdatering gör formuläret sparbart. Arkiverade val kan tas bort men inte
-  läggas till igen, och varje associationsfält stoppar ett 201:a val utan att
-  låsa val som behöver tas bort. Efter utloggningen visar flik A den befintliga
-  dialogen för utgången session och skickar sedan användaren till inloggningen.
+- Formuläret anger vilken katalog som saknas. Kategori och Spara är spärrade.
+  Fokus återgår till Försök igen om nästa försök också misslyckas.
+- När kategorierna går att läsa finns text och område kvar. Spara blir
+  tillgänglig när egenskaperna för vald kravtyp har lästs in. Det sparade
+  utkastet visar din kravtext.
+
+De andra formulärproven från LIFE-01A finns i [LIFE-22](#life-22) för
+arkiverade val, [LIFE-23](#life-23) för högsta antal val och
+[LIFE-24](#life-24) för utgången session.
 
 <a id="life-01b"></a>
 
@@ -1431,22 +1413,22 @@ remains visible for the archived package-history fixture”.
 
 <a id="life-14"></a>
 
-### LIFE-14: svenska gransknings- och historikrapporter är lokaliserade
+### LIFE-14: Läs granskningsrapport och historik på engelska och svenska
 
-**Syfte:** Läs versionsändringar och datum på svenska i PDF-rapporterna.
+**Syfte:** Kontrollera att samma krav och version visas med rätt språk i de
+tre PDF-rapporterna.
 
-**Användare:** `ada.admin` (Admin).
+**Användare:** `ada.admin` (administratör).
 
-**Förutsättningar:** Förbered krav med versionshistorik och minst en genomförd
-granskning.
+**Förutsättningar:** Använd ett publicerat testkrav med prioritet P3 som får
+redigeras. Börja i svensk vy.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · användarflöde. Gransknings- och historikrapporterna använder
-svenska texter.
+Utveckling · användarflöde. Granskningsrapporten, den kombinerade rapporten
+och historiken följer det valda språket.
 [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
-”chromium > Requirement lifecycle manual cases > LIFE-14: report PDFs support
-Swedish and English locales”.
+”LIFE-14”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1457,14 +1439,15 @@ Swedish and English locales”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/lifecycle.spec.ts",
+    "caseId": "LIFE-14",
     "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Gransknings- och historikrapporterna använder svenska texter.",
-    "caseId": "LIFE-14"
+    "coverage": "full",
+    "purpose": "Granskningsrapporten, den kombinerade rapporten och historiken följer det valda språket."
   },
-  "reference": "Förbered krav med versionshistorik och minst en genomförd granskning.",
+  "reference": "Använd ett publicerat testkrav med prioritet P3 som får redigeras. Börja i svensk vy.",
   "outcomes": [
-    "Metadataändringarnas rubrik och kolumner samt tidslinjens datumetiketter visas på svenska. Skapat datum visas endast när inget publicerat, arkiverat eller redigerat datum finns för tidslinjeposten. Tidigare och ny prioritet visas separat som P-kod, tankstreck och svenskt namn."
+    "Båda språken visar samma krav-ID och version. Prioriteten ändras från P3 till P4. På engelska står det bland annat ”Metadata Changes”, ”Category” och ”P4 – High”. På svenska står det ”Metadataändringar”, ”Kategori” och ”P4 – Hög”.",
+    "Historiken skiljer den publicerade versionen från versionen som granskas. Jämför publicerat, arkiverat och redigerat datum för varje version. Skapat datum visas när de andra datumen saknas."
   ]
 }
 ```
@@ -1473,83 +1456,185 @@ Swedish and English locales”.
 
 **Steg:**
 
-1. Välj svenska och skapa PDF för granskningsrapport, kombinerad
-   granskningsrapport och historikrapport.
-1. Använd kravversioner som visar metadataändringar, en ändrad prioritet samt
-   publicerat, arkiverat, redigerat och skapat datum.
+1. Öppna kravet och välj **Redigera**. Ändra kravtexten, välj kategorin
+   **IT-krav** och prioritet P4. Spara och skicka den nya versionen till
+   **Granskning**.
+1. Byt språk till engelska. Öppna **Reports** i kravdetaljen och ladda ned
+   **Review Report** och **History Report**. Markera samma krav i biblioteket
+   och hämta **Combined Review Report**.
+1. Öppna filerna. Jämför krav-ID, kategori, prioritet och versionshistorik.
+   Byt tillbaka till svenska och hämta **Granskningsrapport**,
+   **Historikrapport** och **Kombinerad granskningsrapport** för samma krav.
 
 **Förväntat resultat:**
 
-- Metadataändringarnas rubrik och kolumner samt
-  tidslinjens datumetiketter visas på svenska. Skapat datum visas endast när
-  inget publicerat, arkiverat eller redigerat datum finns för tidslinjeposten.
-  Tidigare och ny prioritet visas separat som P-kod, tankstreck och svenskt namn.
+- Båda språken visar samma krav-ID och version. Prioriteten ändras från P3
+  till P4. På engelska står det bland annat ”Metadata Changes”, ”Category” och
+  ”P4 – High”. På svenska står det ”Metadataändringar”, ”Kategori” och ”P4 –
+  Hög”.
+- Historiken skiljer den publicerade versionen från versionen som granskas.
+  Jämför publicerat, arkiverat och redigerat datum för varje version. Skapat
+  datum visas när de andra datumen saknas.
 
 <a id="life-15"></a>
 
-### LIFE-15: engelska gransknings- och historikrapporter förblir engelska
+Det engelska rapportprovet som tidigare hette LIFE-15 ingår i
+[LIFE-14](#life-14).
 
-**Syfte:** Läs versionsändringar och datum på engelska i PDF-rapporterna.
+<a id="life-22"></a>
+
+### LIFE-22: ta bort arkiverade val från ett krav
+
+**Syfte:** Ta bort ett arkiverat kravpaket och en arkiverad normreferens från
+ett befintligt kravutkast.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Förbered krav med versionshistorik och minst en genomförd
-granskning.
+**Förutsättningar:** Skapa ett eget kravutkast med ett tillfälligt kravpaket
+och en tillfällig normreferens. Lägg till båda medan de är aktiva. Arkivera
+sedan paketet och normreferensen i Kravbiblioteksförvaltning.
 
-**Kräver mänsklig observation:** Granska båda rapporterna i engelsk vy. Jämför
-rubriker, kolumnnamn, datumurval, tidslinje och prioritet med det svenska
-provet.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Arkiverade val kan tas bort från det sparade
+kravet och erbjuds inte vid nästa val.
+[form-associations.spec.ts](../../tests/integration/requirements/form-associations.spec.ts)
+(`LIFE-22`).
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Granska båda rapporterna i engelsk vy. Jämför rubriker, kolumnnamn, datumurval, tidslinje och prioritet med det svenska provet."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/form-associations.spec.ts",
+    "caseId": "LIFE-22",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Arkiverade val kan tas bort från det sparade kravet och erbjuds inte vid nästa val."
   },
-  "reference": "Förbered krav med versionshistorik och minst en genomförd granskning.",
+  "reference": "Skapa ett eget kravutkast med ett tillfälligt kravpaket och en tillfällig normreferens. Lägg till båda medan de är aktiva. Arkivera sedan paketet och normreferensen i Kravbiblioteksförvaltning.",
   "outcomes": [
-    "Metadataändringarnas rubrik och kolumner samt tidslinjens datumetiketter visas på engelska. Datumurvalet är oförändrat från det svenska testfallet och inga svenska strukturetiketter visas. Prioriteten visas med samma P-kod och sitt engelska namn."
-  ],
-  "gap": "Granska båda rapporterna i engelsk vy. Jämför rubriker, kolumnnamn, datumurval, tidslinje och prioritet med det svenska provet.",
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/requirements/lifecycle.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Gransknings- och historikrapporterna använder engelska texter.",
-      "caseId": "LIFE-14"
-    }
+    "Båda valen visas som Arkiverad före borttagningen. De visas inte bland valen efteråt.",
+    "Aktiva kravpaket och normreferenser kan fortfarande väljas. Kravutkastet sparas utan de arkiverade valen."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Gransknings- och historikrapporterna använder
-  engelska texter.
-  [lifecycle.spec.ts](../../tests/integration/requirements/lifecycle.spec.ts)
-  ”chromium > Requirement lifecycle manual cases > LIFE-14: report PDFs
-  support Swedish and English locales”.
-
 **Steg:**
 
-1. Välj engelska och skapa PDF för review report, combined review report och
-   history report med samma slags metadataändringar och livscykeldatum som i
-   LIFE-14.
+1. Öppna kravets redigering och välj **Välj kravpaket**. Hitta det arkiverade
+   paketet i **Redan valda**. Avmarkera det och välj **Välj**.
+2. Öppna paketväljaren igen. Sök efter paketets namn. Rensa sökningen och
+   kontrollera att minst ett aktivt paket går att välja. Stäng väljaren med
+   **Avbryt**.
+3. Upprepa för den arkiverade normreferensen med **Välj normreferenser**.
+   Spara kravet och öppna redigeringen igen.
+4. Ta bort det tillfälliga kravutkastet och de två testposterna efter provet.
 
 **Förväntat resultat:**
 
-- Metadataändringarnas rubrik och kolumner samt
-  tidslinjens datumetiketter visas på engelska. Datumurvalet är oförändrat från
-  det svenska testfallet och inga svenska strukturetiketter visas. Prioriteten
-  visas med samma P-kod och sitt engelska namn.
+- Båda valen visas som Arkiverad före borttagningen. De visas inte bland valen
+  efteråt.
+- Aktiva kravpaket och normreferenser kan fortfarande väljas. Kravutkastet
+  sparas utan de arkiverade valen.
+
+<a id="life-23"></a>
+
+### LIFE-23: byt ett val när fältet redan har 200 val
+
+**Syfte:** Kontrollera att båda väljarna stoppar ett 201:a val och tillåter
+att du byter ett redan valt värde.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Förbered 201 aktiva kravpaket och 201 aktiva
+normreferenser med ett gemensamt sökprefix. Öppna ett nytt krav.
+
+**Separat förberedelse:** Använd en lokal testmiljö på `localhost:3000`
+med en engångsdatabas. Kör kommandot från repots rot. Det skapar 201 aktiva
+poster av varje slag. Sök efter det prefix som skrivs ut. Kommandot behöver
+kunna logga in med `ada.admin` enligt [API-anvisningarna](./forberedelser.md).
+
+<!-- markdownlint-disable MD013 -->
+```bash
+(
+  set -eu
+  prefix="Valgrans-$(date +%s)"
+  for i in $(seq -w 1 201); do
+    name="$prefix-$i"
+    package=$(printf '{"name":"%s","purposeAndScope":"Test av urvalsgräns"}' \
+      "$name")
+    norm=$(printf \
+      '{"name":"%s","normReferenceId":"%s","type":"Standard","issuer":"PWT","reference":"PWT %s"}' \
+      "$name" "$name" "$i")
+    DEV_LOGIN_USER=ada.admin scripts/dev-curl.sh /api/requirement-packages \
+      --fail --silent --show-error --json "$package" \
+      -H 'X-Requested-With: XMLHttpRequest' -H 'Origin: http://localhost:3000' \
+      > /dev/null
+    DEV_LOGIN_USER=ada.admin scripts/dev-curl.sh /api/norm-references \
+      --fail --silent --show-error --json "$norm" \
+      -H 'X-Requested-With: XMLHttpRequest' -H 'Origin: http://localhost:3000' \
+      > /dev/null
+  done
+  printf 'Sökprefix: %s\n' "$prefix"
+)
+```
+<!-- markdownlint-enable MD013 -->
+
+Det automatiska webbläsartestet tillhandahåller 201 testposter direkt till
+väljaren. Provet gäller urvalet i formuläret och gör ingen sparning i databasen.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Väljaren stoppar ett 201:a värde och låter
+användaren ta bort ett val för att ge plats åt ett nytt.
+[form-associations.spec.ts](../../tests/integration/requirements/form-associations.spec.ts)
+(`LIFE-23`).
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/requirements/form-associations.spec.ts",
+    "caseId": "LIFE-23",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Väljaren stoppar ett 201:a värde och låter användaren ta bort ett val för att ge plats åt ett nytt."
+  },
+  "reference": "Förbered 201 aktiva kravpaket och 201 aktiva normreferenser med ett gemensamt sökprefix. Öppna ett nytt krav.",
+  "outcomes": [
+    "Vid 200 val visas gränsen. Det sista värdet är inaktiverat och de redan valda värdena kan avmarkeras.",
+    "När du avmarkerar ett värde kan du välja det sista värdet. Antalet blir 200 igen när ersättningen är vald."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Välj **Välj kravpaket**. Sök med prefixet för testposterna och markera de
+   första 200 värdena. Se efter att det sista värdet är inaktiverat.
+2. Avmarkera det första värdet och markera det sista. Välj **Välj**. Läs
+   vägledningen vid kravpaketsfältet.
+3. Upprepa i **Välj normreferenser**. De två fälten har var sin gräns.
+4. Lämna formuläret utan att spara. Återställ engångsdatabasen efter provet.
+
+**Förväntat resultat:**
+
+- Vid 200 val visas gränsen. Det sista värdet är inaktiverat och de redan
+  valda värdena kan avmarkeras.
+- När du avmarkerar ett värde kan du välja det sista värdet. Antalet blir 200
+  igen när ersättningen är vald.
 
 <a id="life-21"></a>
 
@@ -1603,3 +1688,60 @@ review can be published from the UI by a Reviewer”.
 
 - Kravversionens aktuella steg blir Publicerad och statusen finns kvar när du
   öppnar kravet igen.
+
+<a id="life-24"></a>
+
+### LIFE-24: Återgå till inloggningen när ett öppet kravformulär förlorar sin session
+
+**Syfte:** Upptäck att du har loggat ut när du fortsätter i en annan flik.
+
+**Användare:** `ada.admin` (administratör).
+
+**Förutsättningar:** Använd två flikar i samma inloggade webbläsarfönster.
+Skriv bara tillfällig testtext i utkastet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Produktionslik miljö · användarflöde. Det öppna formuläret visar att
+inloggningen gått ut och leder tillbaka till inloggningssidan.
+[security.spec.ts](../../tests/integration/authentication/security.spec.ts)
+”LIFE-24”.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "prodlike",
+    "spec": "tests/integration/authentication/security.spec.ts",
+    "caseId": "LIFE-24",
+    "kind": "overlap",
+    "coverage": "full",
+    "purpose": "Det öppna formuläret visar att inloggningen gått ut och leder tillbaka till inloggningssidan."
+  },
+  "reference": "Använd två flikar i samma inloggade webbläsarfönster. Skriv bara tillfällig testtext i utkastet.",
+  "outcomes": [
+    "Dialogen visar ”Autentiseringen har gått ut” och förklarar att du behöver logga in igen. När du fortsätter visas inloggningssidan också i den första fliken."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Nytt krav** i den första fliken och skriv en kravtext. Lämna
+   formuläret öppet.
+1. Öppna kravbiblioteket i den andra fliken. Öppna kontouppgifterna och välj
+   **Logga ut**. Vänta tills inloggningssidan visas.
+1. Gå tillbaka till den första fliken och välj en kravtyp. Läs dialogen och
+   välj **Autentisera igen**. Om webbläsaren frågar om du vill lämna utkastet,
+   bekräfta.
+
+**Förväntat resultat:**
+
+- Dialogen visar ”Autentiseringen har gått ut” och förklarar att du behöver
+  logga in igen. När du fortsätter visas inloggningssidan också i den första
+  fliken.

@@ -688,92 +688,86 @@ graduates a real specification-local requirement as a copy-only draft”.
 
 <a id="spec-07a"></a>
 
-### SPEC-07A: referensdata återhämtas för unikt krav
+### SPEC-07A: försök igen när referensdata saknas för ett unikt krav
 
-**Syfte:** Fortsätt redigera när referenser tar tid att läsa in och slutför
-sparandet.
+**Syfte:** Behåll formulärets innehåll när referensdata läses in på nytt.
 
 **Användare:** `petra.specresp` (ansvarig för kravunderlaget).
 
-**Förutsättningar:** Öppna ett redigerbart underlag med både ett
-bibliotekskrav och ett lokalt krav.
+**Förutsättningar:** Använd `PWT-SPEC-EDIT-2026`. Kontrollera att
+**Behovsreferenser** visar `PWT-MANUAL ursprungligt behov`.
 
-**Kräver mänsklig observation:** Prova återhämtningen från inläsningsfel till
-nytt försök i dialogen för ett unikt krav. Använd
-[LIFE-01A](./livscykel.md#life-01a) för att prova en utgången session.
+**Separat förberedelse:** Låt en lokal testproxy hålla första
+`GET /api/requirement-types` när du öppnar formuläret. Låt första
+inläsningen och ett nytt försök misslyckas. Släpp sedan igenom anropen.
+Upprepa felregeln när du öppnar redigering av kravet du nyss sparade.
+För den andra varianten låter du katalogen vara inläst och stoppar nästa
+`GET /api/requirements-specifications/920001/needs-references`.
+Ta bort felreglerna efter provet. För utgången session, följ
+[LIFE-24](./livscykel.md#life-24).
 
-**Känd lucka:** Det sammanhängande provet saknar ett eget automatiskt scenario.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Ny och tidigare inläst referensdata kan hämtas
+igen medan ändringarna i formuläret finns kvar.
+[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+· SPEC-07A.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Prova återhämtningen från inläsningsfel till nytt försök i dialogen för ett unikt krav. Använd [LIFE-01A](./livscykel.md#life-01a) för att prova en utgången session."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+    "caseId": "SPEC-07A",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Ny och tidigare inläst referensdata kan hämtas igen medan ändringarna i formuläret finns kvar."
   },
-  "gap": "Prova återhämtningen från inläsningsfel till nytt försök i dialogen för ett unikt krav. Använd [LIFE-01A](./livscykel.md#life-01a) för att prova en utgången session.",
-  "reference": "Öppna ett redigerbart underlag med både ett bibliotekskrav och ett lokalt krav.",
+  "reference": "Använd `PWT-SPEC-EDIT-2026`. Kontrollera att **Behovsreferenser** visar `PWT-MANUAL ursprungligt behov`.",
   "outcomes": [
-    "Dialogen, redigering och `Avbryt` är tillgängliga under inläsningen. `Spara` och programmatisk sändning blockeras utan att kravtext, verifierbarhet eller val försvinner. Endast misslyckade kataloger försöks igen, fokus återgår efter ett nytt fel och kravet kan sparas när alla obligatoriska kataloger är tillförlitliga. Inga anrop görs till kravområden eller kravpaket för det unika kravformuläret. En misslyckad omläsning behåller den senast tillförlitliga behovsreferenslistan, visar uppdateringsvarningen och blockerar inte `Spara`. Det krävs inte att testaren hinner se en kort laddningsindikator."
-  ],
-  "evidence": [
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/specification-local-requirement-form.test.tsx",
-      "title": "SpecificationLocalRequirementForm > keeps independent fields editable but blocks save while needs references load",
-      "purpose": "Oberoende fält kan ändras medan behovsreferenser läses in. Sparandet är spärrat."
-    }
+    "Kravtext, verifierbarhet och verifieringsmetod finns kvar när du skapar och redigerar ett unikt krav. När typerna saknas är Spara spärrad. Efter en lyckad inläsning kan kravet eller ändringen sparas.",
+    "Vid misslyckad uppdatering av behovsreferenser visas en varning. Den tidigare inlästa behovsreferensen går att välja och Spara går att använda."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Enhetstest · teknisk kontroll. Oberoende fält kan ändras medan
-  behovsreferenser läses in. Sparandet är spärrat.
-  [specification-local-requirement-form.test.tsx](../../tests/unit/specification-local-requirement-form.test.tsx)
-  ”SpecificationLocalRequirementForm > keeps independent fields editable but
-  blocks save while needs references load”.
-
 **Steg:**
 
-1. Blockera behovsreferenser i webbläsarens utvecklarverktyg.
-1. Öppna `Nytt unikt krav` och kontrollera att dialogen visas direkt.
-1. Skriv kravtext, ändra verifierbarhet och gör tillgängliga val medan
-   referensdata läses in.
-1. Låt förfrågningen misslyckas och kontrollera status, varning, inaktiverade
-   beroende val och förklaringen vid `Spara`.
-1. Ta bort blockeringen och välj `Försök igen`. Upprepa först med ett nytt fel
-   för att kontrollera fokus och låt sedan försöket lyckas.
-1. Spara kravet och upprepa återhämtningen vid redigering av det unika kravet.
-1. Ladda om kravunderlagssidan utan blockering och vänta tills
-   behovsreferenser har lästs in. Blockera därefter
-   `/api/requirements-specifications/{specificationId}/needs-references`.
-1. Öppna `Lägg till markerade krav` för att utlösa åtgärdens ordinarie
-   omläsning av behovsreferenser och låt omläsningen misslyckas. Öppna sedan
-   `Nytt unikt krav`.
-1. Kontrollera att tidigare tillförlitliga val finns kvar, att varningen om
-   misslyckad uppdatering visas och att `Spara` kan användas efter en ändring.
-   Välj `Försök igen` medan blockeringen finns kvar och kontrollera att
-   redigeringarna finns kvar. Ta bort blockeringen och låt nästa försök lyckas.
-1. Utför kontrollen av utgången session enligt `LIFE-01A`; upprepa inte
-   flödet separat här.
+1. Öppna **Nytt unikt krav** medan inläsningen av typer väntar. Skriv en
+   unik **Kravtext**, slå på **Verifierbar** och ange en verifieringsmetod.
+   Kontrollera **Avbryt** och **Spara**.
+2. Låt inläsningen misslyckas. Välj **Försök igen** medan felet kvarstår
+   och kontrollera fokus. Återställ inläsningen och välj **Försök igen**
+   en gång till. Spara och leta upp kravet i listan.
+3. Öppna det sparade kravet och välj **Redigera**. Upprepa de två första
+   stegen. Ändra kravtexten och verifieringsmetoden medan inläsningen
+   väntar. Kontrollera att de ändrade värdena visas när du öppnar
+   det sparade kravet igen.
+4. Prova en misslyckad uppdatering av redan inlästa behovsreferenser.
+   Markera ett krav i **Kravbibliotek** och välj **Lägg till valda (1)**.
+   Välj **Avbryt** i dialogen.
+5. Öppna **Nytt unikt krav**, välj det tidigare behovet och skriv en
+   kravtext. Välj **Försök igen** med felet kvar. Återställ inläsningen och
+   försök igen. Kontrollera behovsvalet och texten.
+6. Avbryt den sista dialogen och ta bort kravet som du skapade i provet.
 
 **Förväntat resultat:**
 
-- Dialogen, redigering och `Avbryt` är tillgängliga under
-  inläsningen. `Spara` och programmatisk sändning blockeras utan att kravtext,
-  verifierbarhet eller val försvinner. Endast misslyckade kataloger försöks igen,
-  fokus återgår efter ett nytt fel och kravet kan sparas när alla obligatoriska
-  kataloger är tillförlitliga. Inga anrop görs till kravområden eller kravpaket
-  för det unika kravformuläret. En misslyckad omläsning behåller den senast
-  tillförlitliga behovsreferenslistan, visar uppdateringsvarningen och blockerar
-  inte `Spara`. Det krävs inte att testaren hinner se en kort laddningsindikator.
+- **Avbryt** går att använda när inläsningen väntar. **Spara** är spärrad
+  medan typerna saknas, både vid skapande och redigering. Efter ett
+  misslyckat nytt försök återgår fokus till **Försök igen**.
+- En lyckad inläsning återställer **Spara**. Kravtext, verifierbarhet och
+  verifieringsmetod finns kvar och kravet visas i listan efter sparandet.
+- En misslyckad uppdatering varnar om att de senast inlästa alternativen
+  fortfarande visas. Du kan välja det tidigare behovet och **Spara** är
+  tillgänglig efter en ändring. Valet och texten finns kvar när varningen
+  försvinner efter nästa lyckade försök.
 
 <a id="spec-08"></a>
 
@@ -1000,134 +994,132 @@ generates procurement report and CSV exports for a procurement specification”.
 
 <a id="spec-10b"></a>
 
-### SPEC-10b: generera genomföranderapport för införande och utveckling
+### SPEC-10b: hämta genomföranderapport i Införande och Utveckling
 
-**Syfte:** Granska rapporten och exportmenyn i två olika livscykelstatusar.
+**Syfte:** Kontrollera att båda livscykelstatusarna ger samma rapportprofil.
 
 **Användare:** `petra.specresp` (ansvarig för kravunderlaget).
 
-**Förutsättningar:** Förbered ett underlag i Införande och ett i Utveckling
-med kända krav och användningsstatusar.
+**Förutsättningar:** Använd `PWT-SPEC-REPORT-INFOR` och `PWT-SPEC-REPORT-UTV`.
+Båda har de publicerade kraven `PWT-REPORT-A` och `PWT-REPORT-B`.
+Skapa behovet **Behov för rapportprovet** i båda underlagen och lägg till
+**Lokalt krav med behov och norm**. Välj **Verksamhetskrav**,
+**Icke-funktionellt**, **Tidsbeteende**, **P4 – Hög**, behovet du skapade
+och normreferensen **ISO/IEC 27001:2022**. Lämna **Verifierbar** avstängd.
 
-**Kräver mänsklig observation:** Granska den färdiga rapporten och exportmenyn
-i både Införande och Utveckling.
+**Automatiskt motsvarande test (integration eller webbläsare):**
 
-**Känd lucka:** Det sammanhängande provet saknar ett eget automatiskt scenario.
+Utveckling · användarflöde. Båda underlagen erbjuder Full CSV-export och
+genererar en Genomföranderapport där alla kravrader kan stämmas av.
+[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+· SPEC-10b.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Granska den färdiga rapporten och exportmenyn i både Införande och Utveckling."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+    "caseId": "SPEC-10b",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Båda underlagen erbjuder Full CSV-export och genererar en Genomföranderapport där alla kravrader kan stämmas av."
   },
-  "gap": "Granska den färdiga rapporten och exportmenyn i både Införande och Utveckling.",
-  "reference": "Förbered ett underlag i Införande och ett i Utveckling med kända krav och användningsstatusar.",
+  "reference": "Använd PWT-SPEC-REPORT-INFOR och PWT-SPEC-REPORT-UTV. Jämför två bibliotekskrav med tomma referenser och ett lokalt krav med behov och norm i båda underlagen.",
   "outcomes": [
-    "Rapporten genereras för hela kravunderlaget och innehåller intern uppföljningsmetadata, kravversion, kravområde, kategori, typ, kvalitetsegenskap, prioritet som P-kod och lokaliserat namn, kravversionsstatus, verifierbarhet, behovsreferens, användningsstatus och normreferenser. `Anbuds-CSV` visas inte. `Full CSV-export` visas."
-  ],
-  "evidence": [
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/specification-report-profiles.test.ts",
-      "title": "specification report profiles > maps lifecycle statuses to the available report and export profiles",
-      "purpose": "Livscykelstatusen styr valet av rapportprofil och exportformat."
-    }
+    "Genomföranderapporten visar rätt kravunderlag och livscykelstatus. Alla tre krav visar förväntade värden för version, klassificering, prioritet, verifierbarhet, status och referenser. Full CSV-export finns i menyn."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Enhetstest · teknisk kontroll. Livscykelstatusen styr valet av rapportprofil
-  och exportformat.
-  [specification-report-profiles.test.ts](../../tests/unit/specification-report-profiles.test.ts)
-  ”specification report profiles > maps lifecycle statuses to the available
-  report and export profiles”.
-
 **Steg:**
 
-1. Öppna kravunderlag med livscykelstatus `Införande` respektive `Utveckling`,
-   öppna rapportmenyn och välj `Genomföranderapport`.
-1. Kontrollera även exportmenyn.
+1. Öppna underlaget i **Införande**. Välj **Fler åtgärder** och kontrollera
+   vilka CSV-alternativ menyn visar.
+2. Välj **Genomföranderapport**. Öppna den hämtade PDF-filen och jämför
+   kravunderlagskod, livscykelstatus och kravtabell med underlaget.
+3. Upprepa i underlaget med status **Utveckling**. Ta bort de lokala
+   testkraven, de tillhörande behoven och de hämtade rapporterna.
 
 **Förväntat resultat:**
 
-- Rapporten genereras för hela kravunderlaget och
-  innehåller intern uppföljningsmetadata, kravversion, kravområde, kategori, typ,
-  kvalitetsegenskap, prioritet som P-kod och lokaliserat namn,
-  kravversionsstatus, verifierbarhet, behovsreferens, användningsstatus och
-  normreferenser. `Anbuds-CSV` visas inte.
-  `Full CSV-export` visas.
+- **Full CSV-export** visas. **Anbuds-CSV** saknas i båda underlagen.
+- PDF-filen visar rubriken **Genomföranderapport**, rätt kravunderlagskod och
+  livscykelstatus. Alla tre krav visar rätt kravtext, version **1** och
+  användningsstatus **Inkluderad**.
+- A och B visas med området **PWT-MANUAL Playwright manual cases**,
+  **IT-krav**, **Funktionellt**, **Funktionell lämplighet** med ISO-kapitel
+  **3.1**, **P2 – Låg**, **Publicerad** och **Ja** för **Verifierbar**.
+  Deras celler för behovsreferens och normreferenser är tomma.
+- Det lokala kravet visar **Unikt krav** som kravområde, de val du gjorde
+  för kategori, typ, kvalitetsegenskap och prioritet samt **Nej** för
+  **Verifierbar**. Behovsreferensen och normen du valde finns på raden.
 
 <a id="spec-10c"></a>
 
-### SPEC-10c: generera förvaltningsrapport
+### SPEC-10c: hämta förvaltningsrapport för avsteg och kvarstående arbete
 
-**Syfte:** Skilj kvarstående införandearbete från avsteg i
-förvaltningsrapporten.
+**Syfte:** Jämför avstegssignalen och kvarstående arbete för tre krav.
 
-**Användare:** `petra.specresp` (ansvarig för kravunderlaget).
+**Användare:** `petra.specresp` (ansvarig för kravunderlaget). Använd `rita.reviewer`
+för att godkänna avsteget under förberedelsen.
 
-**Förutsättningar:** Öppna ett underlag i Förvaltning med ett avviket krav och
-ett krav med kvarstående arbete från införandet.
+**Förutsättningar:** Använd ett eget kravunderlag i **Förvaltning**. Skapa tre
+lokala krav med statusarna **Avviken**, **Pågående** och **Implementerad**.
+Följ [DEV-50](./avsteg.md#dev-50) för att få ett gällande godkänt avsteg
+på det första kravet. Anteckna kravens ID:n.
 
-**Kräver mänsklig observation:** Jämför avstegssignalen och kvarstående arbete
-från införandet var för sig i den färdiga rapporten.
+**Automatiskt motsvarande test (integration eller webbläsare):**
 
-**Känd lucka:** Det sammanhängande provet saknar ett eget automatiskt scenario.
+Utveckling · användarflöde. PDF-filen visar avstegssignalen för det avvikna
+kravet och rätt värde för rest från införande för alla tre kraven.
+[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+· SPEC-10c.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Jämför avstegssignalen och kvarstående arbete från införandet var för sig i den färdiga rapporten."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+    "caseId": "SPEC-10c",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "PDF-filen visar avstegssignalen för det avvikna kravet och rätt värde för rest från införande för alla tre kraven."
   },
-  "gap": "Jämför avstegssignalen och kvarstående arbete från införandet var för sig i den färdiga rapporten.",
-  "reference": "Öppna ett underlag i Förvaltning med ett avviket krav och ett krav med kvarstående arbete från införandet.",
+  "reference": "Använd ett eget kravunderlag i **Förvaltning**. Skapa tre lokala krav med statusarna **Avviken**, **Pågående** och **Implementerad**. Följ [DEV-50](./avsteg.md#dev-50) för att få ett gällande godkänt avsteg på det första kravet. Anteckna kravens ID:n.",
   "outcomes": [
-    "Rapporten återanvänder genomföranderapportens fält och visar dessutom avstegssignal och rest från införande. Avvikna krav flaggas via avstegssignalen, inte genom att räknas som implementerad rest."
-  ],
-  "evidence": [
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/specification-report-profiles.test.ts",
-      "title": "specification report profiles > adds management residual and deviation signals without free-text details",
-      "purpose": "Förvaltningsprofilen skiljer kvarstående arbete från avsteg."
-    }
+    "Avviken visar Gällande godkänt avsteg och Ja. Pågående visar Ja i Rest från införande. Implementerad visar Nej."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Enhetstest · teknisk kontroll. Förvaltningsprofilen skiljer kvarstående
-  arbete från avsteg.
-  [specification-report-profiles.test.ts](../../tests/unit/specification-report-profiles.test.ts)
-  ”specification report profiles > adds management residual and deviation
-  signals without free-text details”.
-
 **Steg:**
 
-1. Öppna kravunderlag med livscykelstatus `Förvaltning`, öppna rapportmenyn och
-   välj `Förvaltningsrapport`.
+1. Öppna det förberedda underlaget. Läs de tre kravens ID:n och
+   användningsstatusar i **Krav i underlaget**.
+2. Välj **Fler åtgärder** och **Förvaltningsrapport**. Öppna den hämtade
+   PDF-filen.
+3. Hitta de tre kraven och jämför **Användningsstatus**, **Avstegssignal**
+   och **Rest från införande**. Ta sedan bort PDF-filen och testunderlaget.
 
 **Förväntat resultat:**
 
-- Rapporten återanvänder genomföranderapportens fält och
-  visar dessutom avstegssignal och rest från införande. Avvikna krav flaggas via
-  avstegssignalen, inte genom att räknas som implementerad rest.
+- Kravet med status **Avviken** visar **Gällande godkänt avsteg** i
+  **Avstegssignal** och **Ja** i **Rest från införande**.
+- Kravet med status **Pågående** visar **Ja** i **Rest från införande**.
+  Kravet med status **Implementerad** visar **Nej**. Avstegssignalen är
+  tom för de båda kraven.
 
 <a id="spec-10d"></a>
 
@@ -1190,114 +1182,72 @@ kontrollerar rapportens svar.
 
 <a id="spec-10e"></a>
 
-### SPEC-10e: generera tillämpningsspårbarhet för filtrerade krav
+### SPEC-10e: hämta hela tillämpningsspårbarheten för ett filtrerat urval
 
-**Syfte:** Stäm av hela spårbarhetsrapporten mot urvalet, även över flera
-sidor.
+**Syfte:** Stäm av hela PDF-rapporten mot urvalet över alla sidor.
 
 **Användare:** `petra.specresp` (ansvarig för kravunderlaget).
 
-**Förutsättningar:** Använd ett tillfälligt underlag med minst 201
-kravtillämpningar som matchar samma filter. Ta med både bibliotekskrav och
-lokala krav. Lägg också till en rad som filtret ska utesluta. Anteckna de
-matchande kravens ID:n, sorteringsordningen och de antal du förväntar dig i
-rapportens sammanfattning. Följ
-[den gemensamma återställningen](./forberedelser.md#efter-provet) efteråt.
+**Förutsättningar:** Använd `PWT-SPEC-TRACE-200` med de 200 seedade
+bibliotekskraven `PWT-TRACE-001` till `PWT-TRACE-200`. Skapa två lokala
+krav med **Nytt unikt krav**. Skriv `PWT-MANUAL traceability requirement local.`
+som kravtext för det ena och `Lokalt krav utanför filtret` för det andra.
+Lämna behovsreferensen tom. Anteckna de två lokala kravens ID:n.
 
-**Kräver mänsklig observation:** Granska alla rader, deras ordning och varje
-antal i sammanfattningen för minst 201 matchande kravtillämpningar. De
-tekniska proven kontrollerar filter och sidvis hämtning.
+**Automatiskt motsvarande test (integration eller webbläsare):**
 
-**Känd lucka:** Det sammanhängande provet saknar ett eget automatiskt scenario.
+Utveckling · användarflöde. Den hämtade PDF-filen innehåller samtliga 201
+matchande krav i vald ordning och sammanfattningen visar rätt antal.
+[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+· SPEC-10e.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Granska alla rader, deras ordning och varje antal i sammanfattningen för minst 201 matchande kravtillämpningar. De tekniska proven kontrollerar filter och sidvis hämtning."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+    "caseId": "SPEC-10e",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Den hämtade PDF-filen innehåller samtliga 201 matchande krav i vald ordning och sammanfattningen visar rätt antal."
   },
-  "gap": "Granska alla rader, deras ordning och varje antal i sammanfattningen för minst 201 matchande kravtillämpningar. De tekniska proven kontrollerar filter och sidvis hämtning.",
-  "reference": "Förbered minst 201 matchande kravtillämpningar med både bibliotekskrav och lokala krav samt en rad som ska uteslutas. Jämför rapportens alla rader och summeringar med det förberedda urvalet.",
+  "reference": "Använd `PWT-SPEC-TRACE-200` med de 200 seedade bibliotekskraven `PWT-TRACE-001` till `PWT-TRACE-200`. Skapa två lokala krav med **Nytt unikt krav**. Skriv `PWT-MANUAL traceability requirement local.` som kravtext för det ena och `Lokalt krav utanför filtret` för det andra. Lämna behovsreferensen tom. Anteckna de två lokala kravens ID:n.",
   "outcomes": [
-    "Rapporten omfattar bara filtrerade kravtillämpningar. Sammanfattningen visar totalt antal kravtillämpningar, bibliotekskrav, kravunderlagslokala krav, användningsstatusfördelning, saknade behovsreferenser och avsteg per beslutsläge. Detaljraderna visar Krav-ID, ursprung, version, kravområde, behovsreferens, användningsstatus, statusändringsdatum, avsteg, prioritet som P-kod och lokaliserat namn, verifierbarhet/verifieringsmetod och anteckning. Rapporten omfattar hela det serverfiltrerade resultatet i samma databasstyrda ordning även när resultatet kräver flera serversidor. Webbläsaren skickar filter- och sorteringsläget, inte en lista med kravtillämpningsreferenser."
-  ],
-  "evidence": [
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/requirement-pdf-routes.test.ts",
-      "title": "requirement PDF routes > returns a traceability PDF for the validated filter query",
-      "purpose": "Rapportanropet skickar de validerade filtren vidare."
-    },
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/specification-traceability-data.test.ts",
-      "title": "collectSpecificationTraceabilityData > resolves the specification and preserves database page order",
-      "purpose": "Rapportdata följer databasens sidordning."
-    },
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/specification-traceability-data.test.ts",
-      "title": "collectSpecificationTraceabilityData > loads more than the former reference limit in bounded pages",
-      "purpose": "Rapportdata kan hämtas i flera begränsade sidor."
-    }
+    "PDF-rapporten visar exakt PWT-TRACE-200 till PWT-TRACE-001 i fallande ordning, följt av det matchande lokala kravet.",
+    "Sammanfattningen visar 201 kravtillämpningar, 200 bibliotekskrav, ett lokalt krav, 201 saknade behovsreferenser, 201 Inkluderad och noll avsteg i varje beslutsläge."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Enhetstest · teknisk kontroll. Rapportanropet skickar de validerade filtren
-  vidare.
-  [requirement-pdf-routes.test.ts](../../tests/unit/requirement-pdf-routes.test.ts)
-  ”requirement PDF routes > returns a traceability PDF for the validated
-  filter query”.
-- Enhetstest · teknisk kontroll. Rapportdata följer databasens sidordning.
-  [specification-traceability-data.test.ts](../../tests/unit/specification-traceability-data.test.ts)
-  ”collectSpecificationTraceabilityData > resolves the specification and
-  preserves database page order”.
-- Enhetstest · teknisk kontroll. Rapportdata kan hämtas i flera begränsade
-  sidor.
-  [specification-traceability-data.test.ts](../../tests/unit/specification-traceability-data.test.ts)
-  ”collectSpecificationTraceabilityData > loads more than the former reference
-  limit in bounded pages”.
-
 **Steg:**
 
-1. Öppna det förberedda kravunderlaget och välj fliken **Krav i underlaget**.
-   Ange filtret och sorteringen. Kontrollera att minst 201 krav matchar.
-2. Öppna webbläsarens nätverkspanel. Öppna sedan **Rapporter** och välj
-   **Tillämpningsspårbarhet**. Behåll filtret och sorteringen medan du
-   granskar PDF-rapporten.
-3. Jämför rapportens hela radlista med de matchande kravens ID:n i den valda
-   sorteringsordningen. Kontrollera särskilt radordningen över sidbrytningar
-   och att den rad som filtret utesluter saknas.
-4. Stäm av uppgifterna på detaljraderna och jämför sammanfattningens antal
-   med de antecknade värdena.
-5. Öppna begäran som slutar på `/reports/pdf/traceability` i nätverkspanelen.
-   Kontrollera vilka parametrar begäran använder för urvalet.
+1. Öppna **Krav i underlaget**. Välj **Filtrera efter Kravtext**, skriv
+   `PWT-MANUAL traceability requirement` och tryck Enter.
+2. Välj fallande sortering med **Sortera efter Krav-ID**. Kontrollera att
+   `PWT-TRACE-200` kommer först.
+3. Välj **Fler åtgärder** och **Tillämpningsspårbarhet**. Öppna PDF-filen.
+4. Läs alla krav-ID:n i rapportens ordning och jämför också vid varje
+   sidbrytning. Kontrollera ursprung och användningsstatus på alla rader.
+   Jämför sammanfattningens antal med det förberedda urvalet.
+5. Ta bort de två tillfälliga lokala kraven och den hämtade PDF-filen.
 
 **Förväntat resultat:**
 
-- Rapporten omfattar bara filtrerade kravtillämpningar.
-  Sammanfattningen visar totalt antal kravtillämpningar, bibliotekskrav,
-  kravunderlagslokala krav, användningsstatusfördelning, saknade
-  behovsreferenser och avsteg per beslutsläge. Detaljraderna visar Krav-ID,
-  ursprung, version, kravområde, behovsreferens, användningsstatus,
-  statusändringsdatum, avsteg, prioritet som P-kod och lokaliserat namn,
-  verifierbarhet/verifieringsmetod och anteckning. Rapporten omfattar hela det
-  filtrerade resultatet i den valda sorteringsordningen, även över flera sidor.
-- Begäran anger urvalet med filter- och sorteringsparametrar. Parametern
-  `refs` ska saknas.
+- Rapporten visar varje matchande krav en gång. Bibliotekskraven visas från
+  `PWT-TRACE-200` till `PWT-TRACE-001`, följda av det matchande lokala
+  kravet. Det lokala kravet utanför filtret saknas.
+- De 200 första raderna visar **Bibliotekskrav**. Den sista visar
+  **Kravunderlagslokalt krav**. Alla visar användningsstatus **Inkluderad**.
+- Sammanfattningen visar 201 kravtillämpningar, 200 bibliotekskrav, ett
+  lokalt krav och 201 saknade behovsreferenser. **Statusfördelning** visar
+  201 Inkluderad. **Avsteg per beslutsläge** visar noll Väntande, Godkänd
+  och Avslagen.
 
 <a id="spec-11"></a>
 
@@ -1467,105 +1417,67 @@ filter”.
 
 <a id="spec-14"></a>
 
-### SPEC-14: lås, relevansbedöm och exportera RFI-lista
+### SPEC-14: lås RFI-urvalet och exportera sparad relevansbedömning
 
-**Syfte:** Följ urval och relevans från låsning till export av RFI-listan.
+**Syfte:** Följ urvalet från en ändrad RFI-frågelista till de hämtade filerna.
 
 **Användare:** `petra.specresp` (ansvarig för kravunderlaget).
 
-**Förutsättningar:** Förbered ett underlag med RFI-frågor och anteckna vilka
-kravområden som ingår.
+**Förutsättningar:** Skapa ett tillfälligt kravunderlag. Använd ett underlag
+där `PWM-RFI001` och `PWM-RFI002` visas i **RFI-frågelista**.
 
-**Kräver mänsklig observation:** Följ listan från låsning till
-relevansbedömning och öppna exporten. Kontrollera vilka reglage och exportval
-som finns kvar när listan filtreras.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Filtrering och låsning bevarar urvalet. En sparad
+relevansbedömning finns kvar efter omladdning och visas både i CSV och PDF.
+[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+· SPEC-14.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Följ listan från låsning till relevansbedömning och öppna exporten. Kontrollera vilka reglage och exportval som finns kvar när listan filtreras."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+    "caseId": "SPEC-14",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Filtrering och låsning bevarar urvalet. En sparad relevansbedömning finns kvar efter omladdning och visas både i CSV och PDF."
   },
-  "reference": "Förbered ett underlag med RFI-frågor och anteckna vilka kravområden som ingår.",
+  "reference": "Skapa ett tillfälligt kravunderlag. Använd ett underlag där `PWM-RFI001` och `PWM-RFI002` visas i **RFI-frågelista**.",
   "outcomes": [
-    "Scope-reglage och reglage för kravområde är tydligt klickbara när de är redigerbara och uppdaterar ikon, visning och tooltip korrekt. Filtret döljer frågor som inte ingår på sidan men exportlänkarna finns kvar för listan."
-  ],
-  "gap": "Följ listan från låsning till relevansbedömning och öppna exporten. Kontrollera vilka reglage och exportval som finns kvar när listan filtreras.",
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Filtret visar enbart krav som ingår.",
-      "caseId": "SPEC-13"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/specifications/requirement-detail.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "RFI-underlaget sparas för den valda versionen.",
-      "caseId": "SPEC-15"
-    }
+    "PWM-RFI002 döljs av visningsfiltret. Låsning och omladdning bevarar urvalet. PWM-RFI001 visas med Relevant och sin motivering i båda filerna."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Filtret visar enbart krav som ingår.
-  [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-  ”chromium > Requirements specification detail edit action — desktop
-  (1440×1200) > SPEC-13: shows RFI scope switches and the included-only view
-  filter”.
-- Utveckling · användarflöde. RFI-underlaget sparas för den valda versionen.
-  [requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
-  ”chromium > Requirements specification deterministic manual cases > SPEC-15:
-  saves RFI evidence and confirms a changed version with preserved history”.
-
 **Steg:**
 
-1. I kravunderlagets `RFI-frågelista`, välj bort en fråga med frågans
-   scope-reglage och kontrollera att reglagets tooltip växlar mellan
-   `Ingår i RFI` och `Ingår inte i RFI`.
-1. Kontrollera att frågan inte längre ingår och att reglaget fortfarande är
-   aktiverat och kan slås på igen.
-1. Kontrollera att frågereglaget visar check när frågan ingår och kryss när den
-   inte ingår.
-1. Välj bort frågan igen och kontrollera att kravområdet visar `Delvis` och att
-   hjälpmedel får beskrivningen `Delvis: några RFI-frågor ingår i RFI`.
-1. Slå på kravområdets scope-reglage och kontrollera att alla frågor i området
-   ingår igen.
-1. Välj bort en fråga på nytt, aktivera filterknappen med tooltip
-   `Visa endast de som ingår i RFI` och kontrollera CSV- och
-   PDF-exportlänkarna.
+1. Öppna **RFI-frågelista** och slå av reglaget för `PWM-RFI002`. Välj
+   **Visa endast de som ingår i RFI** och kontrollera vilka frågor som visas.
+2. Slå på **Låst**. Välj **Relevant** för `PWM-RFI001`, skriv
+   `Kontroll av RFI-urvalet` i **Relevansmotivering** och välj
+   **Spara bedömning**. Lämna dokumenthänvisning och dokumentlänk tomma.
+3. Ladda om sidan. Kontrollera låsningen, reglaget för `PWM-RFI002`
+   och bedömningen av `PWM-RFI001`. Slå på visningsfiltret igen.
+4. Välj **CSV** och **PDF**. Öppna båda filerna och hitta `PWM-RFI001`.
+   Ta sedan bort filerna och testunderlaget.
 
 **Förväntat resultat:**
 
-- Scope-reglage och reglage för kravområde är tydligt
-  klickbara när de är redigerbara och uppdaterar ikon, visning och tooltip
-  korrekt. Filtret döljer frågor som inte ingår på sidan men exportlänkarna finns
-  kvar för listan.
+- `PWM-RFI002` visas när filtret är avstängt och döljs när det är på.
+  `PWM-RFI001` visas i båda lägena.
+- Efter omladdning är listan låst och `PWM-RFI002` är fortfarande
+  utanför urvalet. **Relevant** och motiveringen finns kvar på `PWM-RFI001`.
+- Både CSV- och PDF-filen anger **Relevant** och
+  **Kontroll av RFI-urvalet** för `PWM-RFI001`.
 
-Lås RFI-listan med reglaget `Låst` och kontrollera att den är låst innan
-relevansbedömningar sparas. Behåll befintliga seedade bedömningar för frågor
-som inte ändras. Spara både Relevant och Inte relevant med respektive utan
-frivillig relevansmotivering, dokumenthänvisning och dokumentlänk. Ladda om
-och kontrollera att uppgifterna finns kvar. Öppna dokumentlänken och
-kontrollera att HTTP(S)-länken öppnas i en ny flik. Öppna bedömningshistoriken
-och kontrollera tidigare utfall, frågeversion, aktör och tid. Exportera CSV
-och PDF och kontrollera att aktuell bedömning och historik hålls isär.
-Kontrollera att text, länk och motivering kan lämnas tomma och att kravurvalet
-inte ändras. Lämna listan låst inför SPEC-15.
+För bedömningshistorik över flera frågeversioner, följ [SPEC-15](#spec-15).
 
 <a id="spec-15"></a>
 
@@ -1752,79 +1664,64 @@ views and deletes RFI suggestions from the specification RFI list”.
 
 <a id="spec-16b"></a>
 
-### SPEC-16b: RFI-frågeförslag kontrollerar både kravunderlag och kravområde
+### SPEC-16b: neka RFI-frågeförslag när uppdrag i kravområdet saknas
 
-**Syfte:** Pröva att båda tilldelningarna krävs för ett RFI-förslag.
+**Syfte:** Kontrollera att kravunderlagsbehörighet ensam inte räcker för ett
+förslag som gäller ett kravområde.
 
-**Användare:** `petra.specresp` och `ada.admin` för efterkontrollen.
+**Användare:** `petra.specresp` och `ada.admin` i separata webbläsarsessioner.
 
-**Förutsättningar:** Använd testunderlaget `AUTHZ-SPEC-2026` (910400) där
-Petra är ansvarig. Välj ett område där hon saknar författaruppdrag. Läs
-områdets numeriska ID från områdets detaljsida.
+**Förutsättningar:** Använd `PWT-RFI-WORKFLOW-2026` och kravområdet
+`PWT-MANUAL Playwright manual cases`. Petra är ansvarig för underlaget
+och saknar författaruppdrag i kravområdet.
 
-**Kräver mänsklig observation:** Behörighetspolicyn prövas separat. Prova hela
-anropet med ett riktigt testkonto och kontrollera efteråt att inget förslag
-sparades.
+**Automatiskt motsvarande test (integration eller webbläsare):**
 
-**Känd lucka:** Det sammanhängande provet saknar ett eget automatiskt scenario.
+Utveckling · användarflöde. Applikationen nekar Petras förslag, behåller
+texten i dialogen och lämnar förslagslistan oförändrad.
+[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+· SPEC-16b.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Behörighetspolicyn prövas separat. Prova hela anropet med ett riktigt testkonto och kontrollera efteråt att inget förslag sparades."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+    "caseId": "SPEC-16b",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Applikationen nekar Petras förslag, behåller texten i dialogen och lämnar förslagslistan oförändrad."
   },
-  "gap": "Behörighetspolicyn prövas separat. Prova hela anropet med ett riktigt testkonto och kontrollera efteråt att inget förslag sparades.",
-  "reference": "Använd testunderlaget `AUTHZ-SPEC-2026` (910400) där Petra är ansvarig. Välj ett område där hon saknar författaruppdrag. Läs områdets numeriska ID från områdets detaljsida.",
+  "reference": "Använd `PWT-RFI-WORKFLOW-2026` och kravområdet `PWT-MANUAL Playwright manual cases`. Petra är ansvarig för underlaget och saknar författaruppdrag i kravområdet.",
   "outcomes": [
-    "Tjänsten svarar 403. Förslaget har inte skapats."
-  ],
-  "evidence": [
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/requirements-assignment-authorization.test.ts",
-      "title": "AssignmentBasedAuthorizationService > requires both specification and area authorship when creating an RFI question suggestion with both targets",
-      "purpose": "Behörighetspolicyn prövar båda tilldelningarna vid registrering."
-    }
+    "Petra får ett meddelande om att ett författaruppdrag krävs. Texten ligger kvar. Förslaget finns inte i listan när Ada läser den i en separat session."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Enhetstest · teknisk kontroll. Behörighetspolicyn prövar båda
-  tilldelningarna vid registrering.
-  [requirements-assignment-authorization.test.ts](../../tests/unit/requirements-assignment-authorization.test.ts)
-  ”AssignmentBasedAuthorizationService > requires both specification and area
-  authorship when creating an RFI question suggestion with both targets”.
-
 **Steg:**
 
-1. Sätt `area` till områdets numeriska ID i terminalen, till exempel
-   `area=5` om området har ID 5. Välj en unik
-   testtext i fältet `content` så att du kan känna igen förslaget.
-2. Kör anropet från projektets rot som Petra.
-
-   ```bash
-   DEV_LOGIN_USER=petra.specresp scripts/dev-curl.sh \
-     /api/rfi-question-suggestions \
-     -i -X POST -H 'Content-Type: application/json' \
-     -H 'X-Requested-With: XMLHttpRequest' -H 'Origin: http://localhost:3000' \
-     --data "{\"specificationId\":910400,\"areaId\":${area},
-              \"content\":\"Manuellt rollprov\"}"
-   ```
-
-3. Öppna områdets förslagslista som Ada och sök efter testtexten.
+1. Öppna underlagets **RFI-frågelista** som Petra. Anteckna talet på
+   förslagsknappen vid kravområdets rubrik.
+2. Välj **Skicka RFI-frågeförslag för kravområdet** vid rubriken. Skriv en
+   unik text i **Förslag** och välj **Skicka RFI-frågeförslag**.
+3. Läs meddelandet och kontrollera att texten finns kvar. Välj **Avbryt**
+   och jämför antalet förslag med ditt antecknade tal.
+4. Öppna samma underlag som Ada. Välj förslagsknappen vid samma kravområde
+   och leta efter den unika texten i dialogen.
 
 **Förväntat resultat:**
 
-- Tjänsten svarar 403. Förslaget har inte skapats.
+- Dialogen anger att ett författaruppdrag för kravområdet krävs. Petras
+  text finns kvar i formuläret tills hon stänger det.
+- Antalet förslag är detsamma som före försöket. Ada hittar inte den unika
+  texten i förslagslistan.
 
 <a id="spec-16c"></a>
 

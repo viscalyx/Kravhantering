@@ -18,7 +18,10 @@ import {
 import { delay } from '@/tests/helpers/common'
 import { requireTestValue } from '@/tests/helpers/require-test-value'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
-import { newRoleContext } from '@/tests/support/authorization-test-helpers'
+import {
+  newRoleContext,
+  ROLE_STORAGE_STATE,
+} from '@/tests/support/authorization-test-helpers'
 import { deferRoute } from '@/tests/support/deferred-route'
 import { countDetailRequests } from '@/tests/support/detail-request-counter'
 import { test, withVariantPage } from '@/tests/support/variant-page'
@@ -640,6 +643,784 @@ async function clickMenuItem(page: Page, menuName: string, itemName: string) {
   })
   await menuItem.click()
 }
+
+async function downloadSpecificationPdf(page: Page, report: string) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    clickMenuItem(page, 'Rapporter', report),
+  ])
+  expect(download.suggestedFilename()).toMatch(/\.pdf$/u)
+  const pdf = await readFile(requireTestValue(await download.path()))
+  return extractText(new Uint8Array(pdf))
+}
+
+async function createReportLocalRequirement(
+  request: APIRequestContext,
+  endpoint: string,
+  description: string,
+) {
+  const response = await request.post(endpoint, {
+    data: { description, verifiable: false },
+  })
+  await expectApiResponseOk(response, `prepare ${description}`)
+  const { localRequirement } = (await response.json()) as {
+    localRequirement: { id: number; uniqueId: string }
+  }
+  return localRequirement
+}
+
+test.describe('Specification reports from the user interface', () => {
+  test.use({ storageState: ROLE_STORAGE_STATE.specificationResponsible })
+
+  test('SPEC-10b: downloads the same progress report profile in implementation and development', async ({
+    page,
+    request,
+  }) => {
+    for (const { id, code, name } of [
+      { id: 920002, code: 'PWT-SPEC-REPORT-INFOR', name: 'Införande' },
+      { id: 920003, code: 'PWT-SPEC-REPORT-UTV', name: 'Utveckling' },
+    ]) {
+      await test.step(name, async () => {
+        const endpoint = `/api/requirements-specifications/${id}`
+        const need = await request.post(`${endpoint}/needs-references`, {
+          data: { text: 'Behov för rapportprovet' },
+        })
+        await expectApiResponseOk(need, 'prepare a distinct needs reference')
+        const { needsReference } = (await need.json()) as {
+          needsReference: { id: number }
+        }
+        let localId: number | undefined
+        try {
+          const added = await request.post(`${endpoint}/local-requirements`, {
+            data: {
+              description: 'Lokalt krav med behov och norm',
+              needsReferenceId: needsReference.id,
+              normReferenceIds: [2],
+              priorityLevelId: 4,
+              qualityCharacteristicId: 6,
+              requirementCategoryId: 1,
+              requirementTypeId: 2,
+              verifiable: false,
+            },
+          })
+          await expectApiResponseOk(
+            added,
+            'prepare a local requirement with references',
+          )
+          const { localRequirement } = (await added.json()) as {
+            localRequirement: { id: number; uniqueId: string }
+          }
+          localId = localRequirement.id
+
+          await page.goto(`/sv/specifications/${id}`)
+          const menu = await openActionMenu(page, 'Fler åtgärder')
+          await expect(
+            menu.getByRole('menuitem', {
+              name: 'Full CSV-export',
+              exact: true,
+            }),
+          ).toHaveCount(1)
+          await expect(
+            menu.getByRole('menuitem', { name: 'Anbuds-CSV', exact: true }),
+          ).toHaveCount(0)
+          await page.keyboard.press('Escape')
+
+          const { text } = await downloadSpecificationPdf(
+            page,
+            'Genomföranderapport',
+          )
+          const copy = text
+            .join(' ')
+            .replaceAll('\u00ad', '')
+            .replace(/\s+/gu, ' ')
+            .trim()
+          for (const value of [
+            'Genomföranderapport',
+            code,
+            name,
+            'Krav-ID',
+            'Version',
+            'Kravtext',
+            'Kravområde',
+            'Kategori',
+            'Typ',
+            'Kvalitetsegenskap',
+            'Prioritet',
+            'Kravversionsstatus',
+            'Verifierbar',
+            'Behovsreferens',
+            'Användningsstatus',
+            'Normreferenser',
+          ]) {
+            expect(copy).toContain(value)
+          }
+          const rowId = /\b(?:KRAV\d+|PWT-REPORT-[AB])\b/gu
+          expect(copy.match(rowId)).toEqual([
+            localRequirement.uniqueId,
+            'PWT-REPORT-A',
+            'PWT-REPORT-B',
+          ])
+          const [, local, libraryA, libraryB] = copy.split(rowId)
+          const libraryValues =
+            'PWT-MANUAL Playwright manual cases IT-krav Funktionellt Funktionell lämplighet (ISO/IEC 25010 3.1) P2 – Låg Publicerad Ja Inkluderad'
+          expect(libraryA.trim()).toBe(
+            `1 PWT-MANUAL report fixture requirement A. ${libraryValues}`,
+          )
+          expect(libraryB.trim()).toBe(
+            `1 PWT-MANUAL report fixture requirement B. ${libraryValues}`,
+          )
+          expect(local.trim()).toBe(
+            [
+              '1 Lokalt krav med behov och norm',
+              'Unikt krav',
+              'Verksamhetskrav',
+              'Icke-funktionellt',
+              'Tidsbeteende (ISO/IEC 25010 3.2.1)',
+              'P4 – Hög',
+              'Nej',
+              'Behov för rapportprovet',
+              'Inkluderad',
+              'ISO/IEC 27001:2022 Ledningssystem för informationssäkerhet',
+            ].join(' '),
+          )
+        } finally {
+          if (localId !== undefined) {
+            await expectApiResponseOk(
+              await request.delete(
+                `${endpoint}/local-requirements/${localId}`,
+                { data: {} },
+              ),
+              'remove the temporary report requirement',
+            )
+          }
+          await expectApiResponseOk(
+            await request.delete(`${endpoint}/needs-references`, {
+              data: { id: needsReference.id },
+            }),
+            'remove the temporary report reference',
+          )
+        }
+      })
+    }
+  })
+
+  test('SPEC-10c: downloads a management report showing deviation and remaining work separately', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const reviewer = await newRoleContext(testInfo, 'reviewer')
+    let endpoint: string | undefined
+    try {
+      const created = await request.post('/api/requirements-specifications', {
+        data: {
+          name: 'Förvaltningsrapport med avsteg och rest',
+          specificationCode: `PWT-REPORT-${Date.now()}`,
+          specificationLifecycleStatusId: 4,
+        },
+      })
+      await expectApiResponseOk(created, 'prepare management specification')
+      const { id } = (await created.json()) as { id: number }
+      const specificationEndpoint = `/api/requirements-specifications/${id}`
+      endpoint = specificationEndpoint
+      const localEndpoint = `${specificationEndpoint}/local-requirements`
+      const deviating = await createReportLocalRequirement(
+        request,
+        localEndpoint,
+        'Krav med ett gällande godkänt avsteg',
+      )
+      const ongoing = await createReportLocalRequirement(
+        request,
+        localEndpoint,
+        'Krav där arbetet pågår',
+      )
+      const implemented = await createReportLocalRequirement(
+        request,
+        localEndpoint,
+        'Krav där arbetet är genomfört',
+      )
+
+      const deviation = await request.post(
+        `/api/specification-item-deviations/${encodeURIComponent(`local:${deviating.id}`)}`,
+        { data: { motivation: 'Avsteg för förvaltningsrapporten' } },
+      )
+      await expectApiResponseOk(deviation, 'prepare deviation for report')
+      const { id: deviationId } = (await deviation.json()) as { id: number }
+      const deviationEndpoint = `/api/specification-local-deviations/${deviationId}`
+      await expectApiResponseOk(
+        await request.post(`${deviationEndpoint}/request-review`),
+        'request review for the prepared deviation',
+      )
+      await expectApiResponseOk(
+        await reviewer.post(`${deviationEndpoint}/decision`, {
+          data: { decision: 1, decisionMotivation: 'Godkänt för provet' },
+        }),
+        'approve the prepared deviation',
+      )
+      for (const [itemId, status] of [
+        [deviating.id, 5],
+        [ongoing.id, 2],
+        [implemented.id, 3],
+      ]) {
+        await expectApiResponseOk(
+          await request.patch(
+            `${specificationEndpoint}/items/${encodeURIComponent(`local:${itemId}`)}`,
+            { data: { specificationItemStatusId: status } },
+          ),
+          'prepare usage status for the management report',
+        )
+      }
+
+      await page.goto(`/sv/specifications/${id}`)
+      const { text } = await downloadSpecificationPdf(
+        page,
+        'Förvaltningsrapport',
+      )
+      const copy = text.join(' ').replace(/\s+/gu, ' ')
+      expect(copy).toContain('Avstegssignal')
+      expect(copy).toContain('Rest från införande')
+      const [, deviationRow, remainingRow, implementedRow] =
+        copy.split(/\bKRAV\d+\b/gu)
+      expect(copy.match(/\bKRAV\d+\b/gu)).toEqual([
+        deviating.uniqueId,
+        ongoing.uniqueId,
+        implemented.uniqueId,
+      ])
+      expect(deviationRow).toMatch(/Avviken.*Gällande godkänt avsteg\s+Ja/u)
+      expect(remainingRow).toMatch(/Pågående\s+Ja/u)
+      expect(implementedRow).toMatch(/Implementerad\s+Nej/u)
+    } finally {
+      try {
+        if (endpoint) {
+          await expectApiResponseOk(
+            await request.delete(endpoint),
+            'remove the temporary management specification',
+          )
+        }
+      } finally {
+        await reviewer.dispose()
+      }
+    }
+  })
+
+  test('SPEC-10e: downloads every matching traceability row and the filtered summary in the chosen order', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post('/api/requirements-specifications', {
+      data: {
+        name: 'Spårbarhetsprov med 201 matchande krav',
+        specificationCode: `PWT-TRACE-REPORT-${Date.now()}`,
+        specificationLifecycleStatusId: 3,
+      },
+    })
+    await expectApiResponseOk(created, 'prepare the traceability specification')
+    const { id: traceSpecificationId } = (await created.json()) as {
+      id: number
+    }
+    const endpoint = `/api/requirements-specifications/${traceSpecificationId}`
+    try {
+      const libraryItems = await request.post(`${endpoint}/items`, {
+        data: {
+          requirementIds: Array.from(
+            { length: 200 },
+            (_, index) => 920100 + index,
+          ),
+        },
+      })
+      await expectApiResponseOk(
+        libraryItems,
+        'attach 200 seeded library requirements',
+      )
+      expect(await libraryItems.json()).toMatchObject({ addedCount: 200 })
+      const matching = await createReportLocalRequirement(
+        request,
+        `${endpoint}/local-requirements`,
+        'PWT-MANUAL traceability requirement local.',
+      )
+      const excluded = await createReportLocalRequirement(
+        request,
+        `${endpoint}/local-requirements`,
+        'Local requirement excluded by the traceability filter.',
+      )
+
+      await test.step('filter the requirement list and sort by descending requirement ID', async () => {
+        await page.goto(`/sv/specifications/${traceSpecificationId}`)
+        await openDetailTab(page, 'Krav i underlaget')
+        const panel = page.locator(
+          '[data-specification-detail-list-panel="items"]',
+        )
+        await panel
+          .getByRole('button', { name: 'Filtrera efter Kravtext', exact: true })
+          .click()
+        const filter = page.getByRole('textbox', {
+          name: 'Kravtext',
+          exact: true,
+        })
+        await filter.fill('PWT-MANUAL traceability requirement')
+        await filter.press('Enter')
+        await panel
+          .getByRole('button', { name: 'Sortera efter Krav-ID', exact: true })
+          .click()
+        await expect(
+          panel.getByRole('columnheader', { name: /Krav-ID/u }),
+        ).toHaveAttribute('aria-sort', 'descending')
+        await expect(
+          panel.getByRole('button', { name: /^PWT-TRACE-200\b/u }),
+        ).toBeVisible()
+      })
+
+      await test.step('download the report and compare all rows and summary counts', async () => {
+        const { text } = await downloadSpecificationPdf(
+          page,
+          'Tillämpningsspårbarhet',
+        )
+        const report = text.join('\n').replace(/\s+/gu, ' ')
+        expect(text.length).toBeGreaterThan(1)
+        const expectedIds = [
+          ...Array.from(
+            { length: 200 },
+            (_, index) => `PWT-TRACE-${String(200 - index).padStart(3, '0')}`,
+          ),
+          matching.uniqueId,
+        ]
+        expect(report.match(/\b(?:PWT-TRACE-\d{3}|KRAV\d+)\b/gu)).toEqual(
+          expectedIds,
+        )
+        expect(report).not.toContain(excluded.uniqueId)
+
+        const summary = report.slice(0, report.indexOf(expectedIds[0]))
+        for (const line of [
+          'Tillämpningsspårbarhet',
+          'Kravtillämpningar 201',
+          'Bibliotekskrav 200',
+          'Lokala krav 1',
+          'Saknade behovsreferenser 201',
+          'Inkluderad 201',
+          'Väntande 0',
+          'Godkänd 0',
+          'Avslagen 0',
+        ]) {
+          expect(summary).toContain(line)
+        }
+        const rows = report.split(/\b(?:PWT-TRACE-\d{3}|KRAV\d+)\b/gu).slice(1)
+        for (const row of rows.slice(0, 200)) {
+          expect(row).toContain('Bibliotekskrav')
+          expect(row).toContain('Inkluderad')
+          expect(row).toContain('Verified by Playwright.')
+        }
+        expect(rows.at(-1)).toContain('Kravunderlagslokalt krav')
+        expect(rows.at(-1)).toContain('Inkluderad')
+      })
+    } finally {
+      await expectApiResponseOk(
+        await request.delete(endpoint),
+        'remove the temporary traceability specification',
+      )
+    }
+  })
+})
+
+test.describe('Specification editing with assigned accounts', () => {
+  test.use({ storageState: ROLE_STORAGE_STATE.specificationResponsible })
+
+  test('SPEC-07A: retries reference data without losing the local requirement draft', async ({
+    page,
+    request,
+  }) => {
+    const draft = `Referensdata i lokalt krav ${Date.now()}`
+    const endpoint = `/api/requirements-specifications/${editSpecificationId}/local-requirements`
+    let createdId: number | undefined
+    const types = '**/api/requirement-types'
+    const stopTypes = (route: Route) =>
+      route.fulfill({
+        status: 500,
+        json: { error: 'Typer kunde inte läsas in' },
+      })
+    const recordedCatalogs: string[] = []
+    const prematureWrites: string[] = []
+    const catalogPaths =
+      /^\/api\/(?:requirement-(?:areas|categories|packages|types)|quality-characteristics|norm-references|priority-levels|requirements-specifications\/\d+\/needs-references)$/u
+
+    const recover = async (
+      title: string,
+      openForm: () => Promise<void>,
+      text: string,
+      verificationMethod: string,
+    ) => {
+      recordedCatalogs.length = 0
+      prematureWrites.length = 0
+      const firstLoad = await deferRoute(page, types, route => route.continue())
+      const pendingWriteUrl = `**${endpoint}**`
+      const stopPrematureWrite = (route: Route) => {
+        if (!['POST', 'PUT'].includes(route.request().method())) {
+          return route.continue()
+        }
+        prematureWrites.push(route.request().method())
+        return route.abort()
+      }
+      await page.route(pendingWriteUrl, stopPrematureWrite)
+      try {
+        await openForm()
+        const form = page.getByRole('dialog', { name: title })
+        const save = form.getByRole('button', { name: 'Spara', exact: true })
+        const description = form.getByRole('textbox', { name: /Kravtext/u })
+        const verifiable = form.getByRole('checkbox', { name: 'Verifierbar' })
+        const method = form.getByRole('textbox', { name: /Verifieringsmetod/u })
+
+        await firstLoad.requestStarted
+        await description.fill(text)
+        await verifiable.check()
+        await method.fill(verificationMethod)
+        await expect(form.getByRole('button', { name: 'Avbryt' })).toBeEnabled()
+        await expect(save).toBeDisabled()
+        await form.locator('form').dispatchEvent('submit')
+        await firstLoad.cleanup()
+
+        await page.route(types, stopTypes)
+        try {
+          const retry = form.getByRole('button', { name: 'Försök igen' })
+          await expect(form.getByRole('alert')).toContainText(
+            'Berörda kataloger: typer',
+          )
+          expect(recordedCatalogs).not.toContain('/api/requirement-areas')
+          expect(recordedCatalogs).not.toContain('/api/requirement-packages')
+          recordedCatalogs.length = 0
+          await retry.click()
+          await expect(form.getByRole('alert')).toContainText(
+            'Typer kunde inte läsas in',
+          )
+          await expect(retry).toBeEnabled()
+          await expect(retry).toBeFocused()
+          expect(recordedCatalogs).toEqual(['/api/requirement-types'])
+          await expect(save).toBeDisabled()
+          await expect(description).toHaveValue(text)
+          await form.locator('form').dispatchEvent('submit')
+        } finally {
+          await page.unroute(types, stopTypes)
+        }
+        recordedCatalogs.length = 0
+        await form.getByRole('button', { name: 'Försök igen' }).click()
+        await expect(save).toBeEnabled()
+        await expect(form.getByRole('alert')).toHaveCount(0)
+        expect(recordedCatalogs).toEqual(['/api/requirement-types'])
+        expect(prematureWrites).toEqual([])
+        await expect(verifiable).toBeChecked()
+        await expect(method).toHaveValue(verificationMethod)
+        await expect(description).toHaveValue(text)
+        return form
+      } finally {
+        await firstLoad.cleanup()
+        await page.unroute(pendingWriteUrl, stopPrematureWrite)
+      }
+    }
+
+    const createButton = page.getByRole('button', { name: 'Nytt unikt krav' })
+    await page.goto(`/sv/specifications/${editSpecificationId}`)
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname
+      if (catalogPaths.test(path)) recordedCatalogs.push(path)
+    })
+    try {
+      await test.step('recover missing reference data and save a new requirement', async () => {
+        const form = await recover(
+          'Nytt unikt krav',
+          () => createButton.click(),
+          draft,
+          'Dokumentgranskning',
+        )
+        const [response] = await Promise.all([
+          page.waitForResponse(
+            response =>
+              new URL(response.url()).pathname === endpoint &&
+              response.request().method() === 'POST',
+          ),
+          form.getByRole('button', { name: 'Spara', exact: true }).click(),
+        ])
+        await expectApiResponseOk(
+          response,
+          'save the recovered local requirement',
+        )
+        const { localRequirement } = (await response.json()) as {
+          localRequirement: { id: number; uniqueId: string }
+        }
+        createdId = localRequirement.id
+        await expect(form).toBeHidden()
+        const requirement = page.getByRole('button', {
+          name: new RegExp(`^${localRequirement.uniqueId}\\b`, 'u'),
+        })
+        await expect(
+          page.getByRole('row').filter({ has: requirement }),
+        ).toContainText(draft)
+        await requirement.click()
+
+        await test.step('recover the same catalog while editing the saved requirement', async () => {
+          const edited = `${draft} ändrad`
+          const detail = page
+            .getByRole('row')
+            .filter({ hasText: 'Lyft till kravbiblioteket' })
+          const edit = await recover(
+            'Redigera unikt krav',
+            () =>
+              detail
+                .getByRole('button', { name: 'Redigera', exact: true })
+                .click(),
+            edited,
+            'Manuell kontroll',
+          )
+          const [update] = await Promise.all([
+            page.waitForResponse(
+              response =>
+                new URL(response.url()).pathname ===
+                  `${endpoint}/${localRequirement.id}` &&
+                response.request().method() === 'PUT',
+            ),
+            edit.getByRole('button', { name: 'Spara', exact: true }).click(),
+          ])
+          await expectApiResponseOk(update, 'save the edited local requirement')
+          const updated = (await update.json()) as {
+            localRequirement: { id: number }
+          }
+          createdId = updated.localRequirement.id
+          await expect(edit).toBeHidden()
+          await expect(
+            page.getByRole('row').filter({ has: requirement }),
+          ).toContainText(edited)
+          if ((await requirement.getAttribute('aria-expanded')) !== 'true') {
+            await requirement.click()
+          }
+          await expect(detail).toContainText('Manuell kontroll')
+        })
+      })
+
+      const form = page.getByRole('dialog', { name: 'Nytt unikt krav' })
+      const save = form.getByRole('button', { name: 'Spara', exact: true })
+      const retry = form.getByRole('button', { name: 'Försök igen' })
+      const description = form.getByRole('textbox', { name: /Kravtext/u })
+      const needs = `**/api/requirements-specifications/${editSpecificationId}/needs-references`
+      const failNeeds = (route: Route) =>
+        route.fulfill({
+          status: 500,
+          json: { error: 'Behovsreferenser kunde inte uppdateras' },
+        })
+      await page.route(needs, failNeeds)
+      try {
+        const available = page.locator(
+          '[data-specification-detail-list-panel="available"]',
+        )
+        if (!(await available.isVisible())) {
+          await page
+            .getByRole('button', { name: 'Öppna Kravbibliotek' })
+            .click()
+        }
+        await available
+          .getByRole('checkbox', { name: /^Markera /u })
+          .first()
+          .check()
+        await page.getByRole('button', { name: 'Lägg till valda (1)' }).click()
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: 'Avbryt' })
+          .click()
+
+        await page.getByRole('button', { name: 'Nytt unikt krav' }).click()
+        await expect(form.getByRole('alert')).toContainText(
+          'De senast inlästa alternativen är fortfarande tillgängliga.',
+        )
+        await form
+          .getByRole('combobox', { name: 'Behovsreferens', exact: true })
+          .selectOption({ label: 'PWT-MANUAL ursprungligt behov' })
+        await description.fill(`${draft} med tidigare alternativ`)
+        await expect(save).toBeEnabled()
+        recordedCatalogs.length = 0
+        await retry.click()
+        await expect(retry).toBeEnabled()
+        await expect(retry).toBeFocused()
+        expect(recordedCatalogs).toEqual([
+          `/api/requirements-specifications/${editSpecificationId}/needs-references`,
+        ])
+        await expect(description).toHaveValue(
+          `${draft} med tidigare alternativ`,
+        )
+      } finally {
+        await page.unroute(needs, failNeeds)
+      }
+      recordedCatalogs.length = 0
+      await retry.click()
+      await expect(form.getByRole('alert')).toHaveCount(0)
+      expect(recordedCatalogs).toEqual([
+        `/api/requirements-specifications/${editSpecificationId}/needs-references`,
+      ])
+      await expect(
+        form
+          .getByRole('combobox', { name: 'Behovsreferens', exact: true })
+          .locator('option:checked'),
+      ).toHaveText('PWT-MANUAL ursprungligt behov')
+    } finally {
+      if (createdId !== undefined) {
+        await expectApiResponseOk(
+          await request.delete(`${endpoint}/${createdId}`, { data: {} }),
+          'remove the temporary local requirement',
+        )
+      }
+    }
+  })
+
+  test('SPEC-16b: denies an RFI suggestion without a requirement-area assignment', async ({
+    browser,
+    page,
+  }) => {
+    const text = `RFI-behörighetsprov ${Date.now()}`
+    const areaName = 'PWT-MANUAL Playwright manual cases'
+    await page.goto(`/sv/specifications/${rfiSpecificationId}`)
+    await openDetailTab(page, 'RFI-frågelista')
+    const area = page.getByRole('region', { name: areaName, exact: true })
+    const counter = area.getByRole('button', {
+      name: /Visa \d+ RFI-frågeförslag för kravområdet/u,
+    })
+    await expect(counter).toBeVisible()
+    const previousCount = await counter.innerText()
+    await area
+      .getByRole('button', {
+        name: `Skicka RFI-frågeförslag för kravområdet ${areaName}`,
+        exact: true,
+      })
+      .click()
+    const form = page.getByRole('dialog', { name: 'Skicka RFI-frågeförslag' })
+    await form.getByRole('textbox', { name: 'Förslag' }).fill(text)
+    await form.getByRole('button', { name: 'Skicka RFI-frågeförslag' }).click()
+    await expect(form.getByRole('alert')).toContainText(
+      'Requirement area author assignment is required',
+    )
+    await expect(form.getByRole('textbox', { name: 'Förslag' })).toHaveValue(
+      text,
+    )
+    await form.getByRole('button', { name: 'Avbryt' }).click()
+    await expect(counter).toHaveText(previousCount)
+
+    await withVariantPage(
+      browser,
+      'Admin',
+      { storageState: ROLE_STORAGE_STATE.admin },
+      async admin => {
+        await admin.goto(`/sv/specifications/${rfiSpecificationId}`)
+        await openDetailTab(admin, 'RFI-frågelista')
+        const savedSuggestions = admin
+          .getByRole('region', { name: areaName, exact: true })
+          .getByRole('button', {
+            name: /Visa \d+ RFI-frågeförslag för kravområdet/u,
+          })
+        await savedSuggestions.click()
+        const suggestions = admin.getByRole('dialog', {
+          name: 'RFI-frågeförslag',
+          exact: true,
+        })
+        await expect(suggestions).toBeVisible()
+        await expect(suggestions.getByText(text, { exact: true })).toHaveCount(
+          0,
+        )
+      },
+    )
+  })
+
+  test('SPEC-14: locks the selected RFI questions and downloads their saved relevance assessments', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post('/api/requirements-specifications', {
+      data: {
+        name: 'RFI-prov med låsning och export',
+        specificationCode: `PWT-RFI-${Date.now()}`,
+        specificationLifecycleStatusId: 1,
+      },
+    })
+    await expectApiResponseOk(created, 'prepare an editable RFI specification')
+    const { id } = (await created.json()) as { id: number }
+    try {
+      await page.goto(`/sv/specifications/${id}`)
+      await openDetailTab(page, 'RFI-frågelista')
+      const lock = page.getByRole('switch', { name: 'Låst', exact: true })
+      const filter = page.getByRole('button', {
+        name: 'Visa endast de som ingår i RFI',
+        exact: true,
+      })
+      const assessed = page.locator('article').filter({ hasText: 'PWM-RFI001' })
+      const excluded = page.locator('article').filter({ hasText: 'PWM-RFI002' })
+      const scope = excluded.getByRole('switch', {
+        name: 'Ändra om PWM-RFI002 ingår i RFI',
+      })
+
+      await expect(lock).not.toBeChecked()
+      await expect(scope).toBeChecked()
+      await scope.click()
+      await expect(scope).not.toBeChecked()
+      await filter.click()
+      await expect(assessed).toBeVisible()
+      await expect(excluded).toHaveCount(0)
+      await lock.click()
+      await expect(lock).toBeChecked()
+
+      await assessed
+        .getByRole('radio', { name: 'Relevant', exact: true })
+        .check()
+      await assessed
+        .getByRole('textbox', {
+          name: 'Relevansmotivering (frivillig)',
+        })
+        .fill('Kontroll av RFI-urvalet')
+      await assessed.getByRole('button', { name: 'Spara bedömning' }).click()
+      await expect(assessed.getByRole('status')).toContainText(
+        'Bekräftad bedömning',
+      )
+      await page.reload()
+      await expect(lock).toBeChecked()
+      await expect(scope).not.toBeChecked()
+      await expect(
+        assessed.getByRole('radio', { name: 'Relevant', exact: true }),
+      ).toBeChecked()
+      await expect(
+        assessed.getByRole('textbox', {
+          name: 'Relevansmotivering (frivillig)',
+        }),
+      ).toHaveValue('Kontroll av RFI-urvalet')
+      await filter.click()
+      await expect(excluded).toHaveCount(0)
+
+      const [csvDownload] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('link', { name: 'CSV', exact: true }).click(),
+      ])
+      const csv = await readFile(
+        requireTestValue(await csvDownload.path()),
+        'utf8',
+      )
+      const assessedLine = requireTestValue(
+        csv.split(/\r?\n/u).find(line => line.includes('PWM-RFI001')),
+      )
+      expect(assessedLine).toContain('Relevant')
+      expect(assessedLine).toContain('Kontroll av RFI-urvalet')
+
+      const [pdfDownload] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('link', { name: 'PDF', exact: true }).click(),
+      ])
+      const pdf = await readFile(requireTestValue(await pdfDownload.path()))
+      const { text } = await extractText(new Uint8Array(pdf), {
+        mergePages: true,
+      })
+      const copy = text.replace(/\s+/gu, ' ')
+      const assessment = copy
+        .slice(copy.indexOf('PWM-RFI001'))
+        .split('Önskat svarsformat')[0]
+      expect(assessment).toContain('Bedömningsutfall Relevant')
+      expect(assessment).toContain('Kontroll av RFI-urvalet')
+    } finally {
+      await expectApiResponseOk(
+        await request.delete(`/api/requirements-specifications/${id}`),
+        'remove the temporary RFI specification',
+      )
+    }
+  })
+})
 
 async function openDetailTab(page: Page, tabName: string) {
   const tab = page.getByRole('tab', { name: tabName })

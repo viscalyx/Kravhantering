@@ -354,73 +354,73 @@ knapplista på engelska. Testet av gränssnittet kan inte höra uppläsningen.
 
 ### ADMIN-04B: paneler laddas först när fliken väljs
 
-**Syfte:** Se när en panel blir tillgänglig och vilka resurser flikbytet
-hämtar.
+**Syfte:** Kontrollera att panelens kod och uppgifter hämtas när fliken
+öppnas och att en långsam hämtning inte hindrar flikbyten.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Använd lokala testdata. Skriv upp ursprungliga
-inställningar och använd tillfälliga poster när du sparar ändringar.
+**Förutsättningar:** Öppna Admincenter på svenska som Ada på
+utvecklingsservern. Använd webbläsarens nätverkspanel med cache avstängd och
+en långsam anslutning.
 
-**Separat förberedelse:**
+**Automatiskt motsvarande test (integration eller webbläsare):**
 
-1. Öppna webbläsarens nätverkspanel, stäng av cache och välj en långsam
-   anslutning. Ladda om Admincenter. Följ vilka anrop som görs när du väljer
-   en flik. Kontrollera i elementpanelen att föregående panel tas bort.
-2. Efter provet, återställ anslutningen och cacheinställningen.
-
-**Kräver mänsklig observation:** Välj en annan flik medan panelen laddas.
-Kontrollera att du kan använda flikarna och att innehållet tillhör den senast
-valda fliken.
-
-**Känd lucka:** Det sammanhängande provet saknar ett eget automatiskt scenario.
+Utveckling · användarflöde. Inställningar och Identitet hämtar sin panelkod
+och sina uppgifter när respektive flik öppnas. Flikbytet fungerar medan
+Inställningar läses in.
+[entrypoint.spec.ts](../../tests/integration/admin/entrypoint.spec.ts) (`ADMIN-04B`).
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Välj en annan flik medan panelen laddas. Kontrollera att du kan använda flikarna och att innehållet tillhör den senast valda fliken."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/admin/entrypoint.spec.ts",
+    "caseId": "ADMIN-04B",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Inställningar och Identitet hämtar sin panelkod och sina uppgifter när respektive flik öppnas. Flikbytet fungerar medan Inställningar läses in."
   },
-  "gap": "Byt flik och följ hämtningen av både kod och data i nätverkspanelen.",
-  "reference": "Använd lokala testdata. Skriv upp ursprungliga inställningar och använd tillfälliga poster när du sparar ändringar.",
+  "reference": "Öppna Admincenter på svenska som Ada på utvecklingsservern. Använd webbläsarens nätverkspanel med cache avstängd och en långsam anslutning.",
   "outcomes": [
-    "Bara den valda panelens kod och uppgifter hämtas. Laddningsmeddelandet syns i panelen, flikarna är åtkomliga och föregående panel försvinner ur sidans elementträd."
-  ],
-  "evidence": [
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/admin-lazy-panel.test.tsx",
-      "title": "AdminLazyPanel > renders an accessible, panel-local loading state",
-      "purpose": "Panelen visar ett tillgängligt laddningsmeddelande."
-    }
+    "Inställningar och Identitet hämtar respektive panelmodul och uppgifter först när fliken öppnas.",
+    "Laddningsmeddelandet ligger under flikraden. Du kan byta flik medan panelen läses in.",
+    "Innehållet i den flik du lämnar försvinner. Ett sent svar från den fliken ändrar inte den valda panelen."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Enhetstest · teknisk kontroll. Panelen visar ett tillgängligt
-  laddningsmeddelande.
-  [admin-lazy-panel.test.tsx](../../tests/unit/admin-lazy-panel.test.tsx)
-  ”AdminLazyPanel > renders an accessible, panel-local loading state”.
-
 **Steg:**
 
-1. Öppna Admincenter och välj **Inställningar**. Byt sedan till **Identitet**.
-2. Leta efter laddningsmeddelandet i den valda panelen.
-3. Byt flik igen medan panelen laddas och kontrollera vilket innehåll som visas.
+1. Välj **Taxonomi** och ladda om sidan. Kontrollera i nätverkspanelen vilka
+   JavaScript-filer och dataanrop som laddas. Sök efter
+   `application-settings` och `hsa-id-prefixes` bland dataanropen.
+2. Välj **Inställningar**. Leta efter **Laddar Inställningar…** eller
+   **Laddar inställningar…** under flikraden och se när
+   `application-settings` begärs.
+3. Välj **Identitet** medan Inställningar laddas. Kontrollera att
+   `hsa-id-prefixes` begärs och att listan med HSA-id-prefix visas när
+   hämtningen är klar. Vänta tills även det första anropet har slutförts
+   och kontrollera vilken panel som visas.
+4. Slå på cache och återställ anslutningens hastighet.
+
+Öppna svaren för de nya JavaScript-filerna efter varje flikbyte och leta
+efter kodmodulen `settings-panel.tsx` respektive `identity-panel.tsx`.
+Jämför när respektive modul hämtades med när du valde dess flik.
 
 **Förväntat resultat:**
 
-- Bara den valda panelens kod och uppgifter hämtas.
-  Laddningsmeddelandet syns i panelen, flikarna är åtkomliga och föregående
-  panel försvinner ur sidans elementträd.
+- Inställningar och Identitet hämtar respektive panelmodul och uppgifter
+  först när fliken öppnas.
+- Laddningsmeddelandet ligger under flikraden. Du kan byta flik medan panelen
+  läses in.
+- Innehållet i den flik du lämnar försvinner. Ett sent svar från den fliken
+  ändrar inte den valda panelen.
 
 <a id="admin-05"></a>
 
@@ -1364,23 +1364,22 @@ retries unavailable quality characteristics”.
 
 <a id="admin-17"></a>
 
-### ADMIN-17: MCP-kvoter sparas direkt och visar gränser
+### ADMIN-17: Ändra antalet aktiva MCP-sessioner
 
-**Syfte:** Kontrollera vilka gränser administratören kan läsa och ändra för
-MCP.
+**Syfte:** Kontrollera att en ändrad sessionsgräns finns kvar när du öppnar
+inställningarna igen.
 
-**Användare:** `ada.admin` (Admin).
+**Användare:** `ada.admin` (administratör).
 
-**Förutsättningar:** Använd lokala testdata. Skriv upp ursprungliga
-inställningar och använd tillfälliga poster när du sparar ändringar.
+**Förutsättningar:** Anteckna värdet för aktiva sessioner per principal. En
+principal är det konto som gör anropet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · användarflöde. Administratören kan läsa och ändra gränserna för
-MCP-anrop och valideringssessioner.
+Utveckling · användarflöde. Den nya sessionsgränsen finns kvar efter
+omladdning.
 [ai-settings.spec.ts](../../tests/integration/admin/ai-settings.spec.ts)
-”chromium > Admin settings > ADMIN-17: Admin Center controls MCP request and
-session limits”.
+”ADMIN-17”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -1391,14 +1390,14 @@ session limits”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/admin/ai-settings.spec.ts",
+    "caseId": "ADMIN-17",
     "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Administratören kan läsa och ändra gränserna för MCP-anrop och valideringssessioner.",
-    "caseId": "ADMIN-17"
+    "coverage": "full",
+    "purpose": "Den nya sessionsgränsen finns kvar efter omladdning."
   },
-  "reference": "Använd lokala testdata. Skriv upp ursprungliga inställningar och använd tillfälliga poster när du sparar ändringar.",
+  "reference": "Anteckna värdet för aktiva sessioner per principal. En principal är det konto som gör anropet.",
   "outcomes": [
-    "Det ändrade värdet finns kvar när inställningarna läses in igen."
+    "Alla fyra gränser visas. När du lämnar fältet sparas den nya sessionsgränsen. Samma värde visas efter omladdningen."
   ]
 }
 ```
@@ -1407,18 +1406,18 @@ session limits”.
 
 **Steg:**
 
-1. Logga in som `Admin` och öppna `Administrationscenter > Inställningar > AI`.
-2. Kontrollera att MCP-sektionen visar aktiva sessioner per principal, aktiva
-   sessioner per mål, sessionsskapanden per 10 minuter och reserverad lagring.
-3. Kontrollera att AI-säkerhetssektionen saknar en global inställning för rå
-   forensisk loggning.
-4. Ändra principalgränsen och lämna fältet.
-5. Verifiera att värdet sparats utan en gemensam Spara-knapp och att en ny
-   hämtning av AI-inställningarna innehåller värdet.
+1. Öppna **Admincenter**, välj **Inställningar** och leta upp
+   **MCP-gränssnitt**.
+1. Läs gränserna för aktiva sessioner per principal, aktiva sessioner per mål,
+   sessionsskapanden per tio minuter och reserverad lagring.
+1. Öka **Aktiva sessioner per principal** med ett. Om värdet redan är 100,
+   ange 99. Tryck på Tabb för att lämna fältet.
+1. Ladda om sidan och läs värdet. Återställ det ursprungliga värdet.
 
 **Förväntat resultat:**
 
-- Det ändrade värdet finns kvar när inställningarna läses in igen.
+- Alla fyra gränser visas. När du lämnar fältet sparas den nya
+  sessionsgränsen. Samma värde visas efter omladdningen.
 
 <a id="admin-18"></a>
 

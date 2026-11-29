@@ -23,6 +23,34 @@ Se [testkonton och roller](./forberedelser.md#konfigurerade-användare).
    när flera personer ska arbeta samtidigt.
 3. Efter provet, följ [anvisningarna för återställning](./forberedelser.md#efter-provet).
 
+<a id="auth-10"></a>
+<a id="auth-11"></a>
+
+## Körordning för behörighetsmatrisen
+
+De tidigare samlingsfallen AUTH-10 och AUTH-11 hänvisar till provningen
+nedan. Varje rad leder till fallen där du utför provet och antecknar utfall.
+Jämför uppdragen med [behörighetsmatrisen](../governance/behörigheter.md).
+Kontrollera användarnamnet i varje webbläsarprofil innan du byter roll.
+
+1. Kontrollera testkonton och tilldelningar i [AUTHZ-00](#authz-00).
+2. Prova utan global roll eller uppdrag i [AUTHZ-01](#authz-01),
+   [AUTHZ-20](#authz-20) och [AUTH-08](#auth-08).
+3. Prova kravområdesägarens och kravområdesmedförfattarens uppdrag i
+   [AUTHZ-02](#authz-02), [AUTHZ-03](#authz-03) och [AUTHZ-12](#authz-12).
+4. Prova ansvar, medförfattarskap och skrivning i kravunderlag i
+   [AUTHZ-04](#authz-04), [AUTHZ-05](#authz-05) och [AUTHZ-11](#authz-11).
+5. Prova kravpaketsansvar och medförfattarskap i [AUTHZ-06](#authz-06) och
+   [AUTHZ-07](#authz-07).
+6. Prova Admins tillgång i [AUTH-06](#auth-06) och [AUTHZ-08](#authz-08).
+   Prova även ett konto med Admin och PrivacyOfficer i [AUTHZ-13](#authz-13).
+7. Prova granskarens åtkomst och nekad administration i [AUTHZ-09](#authz-09)
+   och [AUTHZ-19](#authz-19).
+8. Prova dataskyddshandläggarens åtkomst i [AUTH-07](#auth-07),
+   [AUTHZ-10](#authz-10) och [AUTHZ-14](#authz-14).
+9. Kontrollera åtkomsten till aktuella och historiska PDF-rapporter i
+   [SPEC-10d](./kravunderlag.md#spec-10d).
+
 ## Testfall
 
 <a id="auth-01"></a>
@@ -617,625 +645,6 @@ error and leaves protected routes signed out”.
 
 För en inloggning som avbrutits vid byte av kakans namn, följ
 [AUTH-19](#auth-19).
-
-<a id="auth-10"></a>
-
-### AUTH-10: behörighetsmatris för ansvarstilldelningar
-
-**Syfte:** Köra en riktad manuell kontroll mot behörighetsmatrisens viktigaste
-positiva och negativa gränser.
-
-**Användare:** Alla roll- och ansvarspersoner i
-[kontolistan](./forberedelser.md#konfigurerade-användare).
-
-**Förutsättningar:** Använd testkontonas förberedda tilldelningar. Kontrollera
-kontot i varje session före rollbytet.
-
-**Kräver mänsklig observation:** Jämför vad varje testkonto kan läsa och ändra
-med det egna uppdraget. Prova tillåtna och nekade åtgärder i både gränssnitt
-och API där båda vägarna finns.
-
-<!-- markdownlint-disable MD013 -->
-<!--
-```manual-mapping
-{
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Jämför vad varje testkonto kan läsa och ändra med det egna uppdraget. Prova tillåtna och nekade åtgärder i både gränssnitt och API där båda vägarna finns."
-  },
-  "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
-  "outcomes": [
-    "Varje fas visar att användaren bara får göra det som rollen eller ansvarstilldelningen uttryckligen medger. Otillåtna åtgärder på kravets detaljsida saknas eller är inaktiva redan i UI:t, och API:t nekar samma åtgärd där API-kontroll finns."
-  ],
-  "gap": "Jämför vad varje testkonto kan läsa och ändra med det egna uppdraget. Prova tillåtna och nekade åtgärder i både gränssnitt och API där båda vägarna finns.",
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/permissions.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Granskaren ser sidan för nekad åtkomst till Admincenter.",
-      "caseId": "AUTHZ-19"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "En användare utan tilldelning ser ansvarig kontaktperson utan att få tillgång till innehållet.",
-      "caseId": "AUTHZ-01"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Den publicerade versionen går att läsa utan åtgärder för att ändra dess status.",
-      "caseId": "AUTHZ-20"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "En användare utan global roll nekas tillträde till Admincenter.",
-      "caseId": "AUTH-08"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/02-requirement-area-owner.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Kravområdesägaren kan hantera sitt område och dess medförfattare.",
-      "caseId": "AUTHZ-02"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Medförfattaren kan skapa krav i det tilldelade området.",
-      "caseId": "AUTHZ-03"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Kravområdesmedförfattaren får inte delegera åtkomst till området.",
-      "caseId": "AUTHZ-12"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/04-specification-responsible.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Den ansvarige kan ändra tilldelningen och fliktiteln följer åtkomsten.",
-      "caseId": "AUTHZ-04"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/05-specification-coauthor.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Medförfattaren kan ändra innehållet men saknar rätt att delegera åtkomst.",
-      "caseId": "AUTHZ-05"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/06-requirement-package-lead.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Kravpaketsansvarig får ändra paketet. Arkivering nekas.",
-      "caseId": "AUTHZ-06"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/07-requirement-package-coauthor.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Medförfattaren finns med i exporten och saknar rätt att administrera paketet.",
-      "caseId": "AUTHZ-07"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "kind": "api",
-      "coverage": "partial",
-      "purpose": "Kontot med enbart Admin kan administrera men saknar dataskyddshandläggarens och granskarens befogenheter.",
-      "caseId": "AUTHZ-08"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/09-reviewer.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Granskaren kan läsa innehållet och saknar åtkomst till privilegierade administrationsflikar.",
-      "caseId": "AUTHZ-09"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "prodlike",
-      "spec": "tests/integration/00-report-pdf/authorization-boundaries.spec.ts",
-      "kind": "api",
-      "coverage": "partial",
-      "purpose": "PDF-tjänsten tillämpar åtkomstgränser för publicerade versioner och historik.",
-      "caseId": "SPEC-10d"
-    }
-  ]
-}
-```
--->
-<!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Granskaren ser sidan för nekad åtkomst till
-  Admincenter.
-  [permissions.spec.ts](../../tests/integration/admin/permissions.spec.ts)
-  ”chromium > admin center permissions > AUTHZ-19: reviewer-only users get the
-  Admin Center access-denied surface”.
-- Utveckling · användarflöde. En användare utan tilldelning ser ansvarig
-  kontaktperson utan att få tillgång till innehållet.
-  [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > forbidden requirement specification surface > AUTHZ-01: shows
-  responsible contact without content on desktop”.
-- Utveckling · användarflöde. Den publicerade versionen går att läsa utan
-  åtgärder för att ändra dess status.
-  [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > forbidden requirement specification surface > AUTHZ-20: shows
-  published requirement detail as read-only without lifecycle controls”.
-- Utveckling · användarflöde. En användare utan global roll nekas tillträde
-  till Admincenter.
-  [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > forbidden requirement specification surface > AUTH-08: denies
-  Admin Center to users without global roles”.
-- Utveckling · användarflöde. Kravområdesägaren kan hantera sitt område och
-  dess medförfattare.
-  [02-requirement-area-owner.spec.ts](../../tests/integration/authorization/02-requirement-area-owner.spec.ts)
-  ”chromium > AUTHZ-02: requirement area owners can manage their area and
-  co-authors”.
-- Utveckling · användarflöde. Medförfattaren kan skapa krav i det tilldelade
-  området.
-  [03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
-  ”chromium > AUTHZ-03: requirement area co-authors can create requirements in
-  assigned areas”.
-- Utveckling · användarflöde. Kravområdesmedförfattaren får inte delegera
-  åtkomst till området.
-  [03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
-  ”chromium > AUTHZ-12: requirement area co-authors cannot delegate area
-  access”.
-- Utveckling · användarflöde. Den ansvarige kan ändra tilldelningen och
-  fliktiteln följer åtkomsten.
-  [04-specification-responsible.spec.ts](../../tests/integration/authorization/04-specification-responsible.spec.ts)
-  ”chromium > AUTHZ-04: specification responsible users can manage
-  assignments”.
-- Utveckling · användarflöde. Medförfattaren kan ändra innehållet men saknar
-  rätt att delegera åtkomst.
-  [05-specification-coauthor.spec.ts](../../tests/integration/authorization/05-specification-coauthor.spec.ts)
-  ”chromium > AUTHZ-05: specification co-authors can edit content but not
-  delegate access”.
-- Utveckling · användarflöde. Kravpaketsansvarig får ändra paketet. Arkivering
-  nekas.
-  [06-requirement-package-lead.spec.ts](../../tests/integration/authorization/06-requirement-package-lead.spec.ts)
-  ”chromium > AUTHZ-06: requirement package leads can update packages but not
-  archive them”.
-- Utveckling · användarflöde. Medförfattaren finns med i exporten och saknar
-  rätt att administrera paketet.
-  [07-requirement-package-coauthor.spec.ts](../../tests/integration/authorization/07-requirement-package-coauthor.spec.ts)
-  ”chromium > AUTHZ-07: requirement package co-authors are exported but cannot
-  manage packages”.
-- Utveckling · API-kontroll. Kontot med enbart Admin kan administrera men
-  saknar dataskyddshandläggarens och granskarens befogenheter.
-  [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > AUTHZ-08: Admin keeps admin powers without PrivacyOfficer or
-  Reviewer powers”.
-- Utveckling · användarflöde. Granskaren kan läsa innehållet och saknar
-  åtkomst till privilegierade administrationsflikar.
-  [09-reviewer.spec.ts](../../tests/integration/authorization/09-reviewer.spec.ts)
-  ”chromium > AUTHZ-09: Reviewers can read broadly without privileged admin
-  tabs”.
-- Produktionslik miljö · API-kontroll. PDF-tjänsten tillämpar åtkomstgränser
-  för publicerade versioner och historik.
-  [authorization-boundaries.spec.ts](../../tests/integration/00-report-pdf/authorization-boundaries.spec.ts)
-  ”chromium > SPEC-10d: report PDFs enforce published and history boundaries”.
-
-**Steg:**
-
-1. Jämför varje global roll med
-   [behörighetsmatrisen](../governance/behörigheter.md) och med motsvarande `AUTHZ-*`-fas.
-1. Kontrollera varje ansvarstilldelning mot sitt ägda objekt.
-1. För varje fas, gör minst en positiv ändring där fasen äger objektet och
-   ladda om sidan.
-1. När en åtgärd ska nekas, prova den både i gränssnittet och genom
-   tjänsten om båda vägarna finns.
-1. Öppna kravdetalj där användaren får läsa men inte ändra och kontrollera att
-   sidan visar skrivskyddat läge utan livscykelkontroller.
-
-**Förväntat resultat:**
-
-- Varje fas visar att användaren bara får göra det som
-  rollen eller ansvarstilldelningen uttryckligen medger. Otillåtna åtgärder på
-  kravets detaljsida saknas eller är inaktiva redan i UI:t, och API:t nekar samma
-  åtgärd där API-kontroll finns.
-
-<a id="auth-11"></a>
-
-### AUTH-11: Playwright-faser för behörighetsroller
-
-**Syfte:** Säkerställa att de manuella testfallen speglar Playwright-filerna i
-`tests/integration/authorization/*.spec.ts`.
-
-**Användare:** Alla AUTHZ-användare.
-
-**Förutsättningar:** Använd testkontonas förberedda tilldelningar. Kontrollera
-kontot i varje session före rollbytet.
-
-**Kräver mänsklig observation:** Stäm av hela följden av prov av behörighet
-mot manualen och den aktuella behörighetsmatrisen. Läs resultatet för varje
-roll och tilldelning för sig.
-
-<!-- markdownlint-disable MD013 -->
-<!--
-```manual-mapping
-{
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Stäm av hela följden av prov av behörighet mot manualen och den aktuella behörighetsmatrisen. Läs resultatet för varje roll och tilldelning för sig."
-  },
-  "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
-  "outcomes": [
-    "Manual, fasdokument och spec-filer beskriver samma behörighetsrisker även när flera manuella påståenden täcks av en riktad Playwright-scenarios titel."
-  ],
-  "gap": "Stäm av hela följden av prov av behörighet mot manualen och den aktuella behörighetsmatrisen. Läs resultatet för varje roll och tilldelning för sig.",
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/admin/permissions.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Granskaren ser sidan för nekad åtkomst till Admincenter.",
-      "caseId": "AUTHZ-19"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Förberedda testpersoner och objekt för behörighetsproven finns i testmiljön.",
-      "caseId": "AUTHZ-00"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "En användare utan tilldelning ser ansvarig kontaktperson utan att få tillgång till innehållet.",
-      "caseId": "AUTHZ-01"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Den publicerade versionen går att läsa utan åtgärder för att ändra dess status.",
-      "caseId": "AUTHZ-20"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "En användare utan global roll nekas tillträde till Admincenter.",
-      "caseId": "AUTH-08"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/02-requirement-area-owner.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Kravområdesägaren kan hantera sitt område och dess medförfattare.",
-      "caseId": "AUTHZ-02"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Medförfattaren kan skapa krav i det tilldelade området.",
-      "caseId": "AUTHZ-03"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/03-requirement-area-coauthor.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Kravområdesmedförfattaren får inte delegera åtkomst till området.",
-      "caseId": "AUTHZ-12"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/04-specification-responsible.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Den ansvarige kan ändra tilldelningen och fliktiteln följer åtkomsten.",
-      "caseId": "AUTHZ-04"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/05-specification-coauthor.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Medförfattaren kan ändra innehållet men saknar rätt att delegera åtkomst.",
-      "caseId": "AUTHZ-05"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/06-requirement-package-lead.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Kravpaketsansvarig får ändra paketet. Arkivering nekas.",
-      "caseId": "AUTHZ-06"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/07-requirement-package-coauthor.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Medförfattaren finns med i exporten och saknar rätt att administrera paketet.",
-      "caseId": "AUTHZ-07"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "kind": "api",
-      "coverage": "partial",
-      "purpose": "Kontot med enbart Admin kan administrera men saknar dataskyddshandläggarens och granskarens befogenheter.",
-      "caseId": "AUTHZ-08"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Ada har tillgång till både administrationsflikar och dataskyddsflikar.",
-      "caseId": "AUTHZ-13"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/08-admin.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Administrationsflikarna visas för kontot med enbart Admin. Dataskyddsflikarna är dolda.",
-      "caseId": "AUTH-06"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/09-reviewer.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Granskaren kan läsa innehållet och saknar åtkomst till privilegierade administrationsflikar.",
-      "caseId": "AUTHZ-09"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-      "kind": "api",
-      "coverage": "partial",
-      "purpose": "Dataskyddshandläggaren når dataskydd och åtkomstöversyn. Åtgärdsloggen är skyddad.",
-      "caseId": "AUTHZ-10"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Dataskyddshandläggaren kan förhandsgranska och exportera en annan persons uppgifter.",
-      "caseId": "AUTHZ-14"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Dataskyddsflikarna visas för handläggaren. Flikar som kräver Admin är dolda.",
-      "caseId": "AUTH-07"
-    },
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "prodlike",
-      "spec": "tests/integration/00-report-pdf/authorization-boundaries.spec.ts",
-      "kind": "api",
-      "coverage": "partial",
-      "purpose": "PDF-tjänsten tillämpar åtkomstgränser för publicerade versioner och historik.",
-      "caseId": "SPEC-10d"
-    }
-  ]
-}
-```
--->
-<!-- markdownlint-enable MD013 -->
-
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Granskaren ser sidan för nekad åtkomst till
-  Admincenter.
-  [permissions.spec.ts](../../tests/integration/admin/permissions.spec.ts)
-  ”chromium > admin center permissions > AUTHZ-19: reviewer-only users get the
-  Admin Center access-denied surface”.
-- Utveckling · användarflöde. Förberedda testpersoner och objekt för
-  behörighetsproven finns i testmiljön.
-  [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > authorization fixture seed > AUTHZ-00: seeded AUTHZ objects and
-  identities are visible”.
-- Utveckling · användarflöde. En användare utan tilldelning ser ansvarig
-  kontaktperson utan att få tillgång till innehållet.
-  [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > forbidden requirement specification surface > AUTHZ-01: shows
-  responsible contact without content on desktop”.
-- Utveckling · användarflöde. Den publicerade versionen går att läsa utan
-  åtgärder för att ändra dess status.
-  [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > forbidden requirement specification surface > AUTHZ-20: shows
-  published requirement detail as read-only without lifecycle controls”.
-- Utveckling · användarflöde. En användare utan global roll nekas tillträde
-  till Admincenter.
-  [01-no-global-roles-no-assignments.spec.ts](../../tests/integration/authorization/01-no-global-roles-no-assignments.spec.ts)
-  ”chromium > forbidden requirement specification surface > AUTH-08: denies
-  Admin Center to users without global roles”.
-- Utveckling · användarflöde. Kravområdesägaren kan hantera sitt område och
-  dess medförfattare.
-  [02-requirement-area-owner.spec.ts](../../tests/integration/authorization/02-requirement-area-owner.spec.ts)
-  ”chromium > AUTHZ-02: requirement area owners can manage their area and
-  co-authors”.
-- Utveckling · användarflöde. Medförfattaren kan skapa krav i det tilldelade
-  området.
-  [03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
-  ”chromium > AUTHZ-03: requirement area co-authors can create requirements in
-  assigned areas”.
-- Utveckling · användarflöde. Kravområdesmedförfattaren får inte delegera
-  åtkomst till området.
-  [03-requirement-area-coauthor.spec.ts](../../tests/integration/authorization/03-requirement-area-coauthor.spec.ts)
-  ”chromium > AUTHZ-12: requirement area co-authors cannot delegate area
-  access”.
-- Utveckling · användarflöde. Den ansvarige kan ändra tilldelningen och
-  fliktiteln följer åtkomsten.
-  [04-specification-responsible.spec.ts](../../tests/integration/authorization/04-specification-responsible.spec.ts)
-  ”chromium > AUTHZ-04: specification responsible users can manage
-  assignments”.
-- Utveckling · användarflöde. Medförfattaren kan ändra innehållet men saknar
-  rätt att delegera åtkomst.
-  [05-specification-coauthor.spec.ts](../../tests/integration/authorization/05-specification-coauthor.spec.ts)
-  ”chromium > AUTHZ-05: specification co-authors can edit content but not
-  delegate access”.
-- Utveckling · användarflöde. Kravpaketsansvarig får ändra paketet. Arkivering
-  nekas.
-  [06-requirement-package-lead.spec.ts](../../tests/integration/authorization/06-requirement-package-lead.spec.ts)
-  ”chromium > AUTHZ-06: requirement package leads can update packages but not
-  archive them”.
-- Utveckling · användarflöde. Medförfattaren finns med i exporten och saknar
-  rätt att administrera paketet.
-  [07-requirement-package-coauthor.spec.ts](../../tests/integration/authorization/07-requirement-package-coauthor.spec.ts)
-  ”chromium > AUTHZ-07: requirement package co-authors are exported but cannot
-  manage packages”.
-- Utveckling · API-kontroll. Kontot med enbart Admin kan administrera men
-  saknar dataskyddshandläggarens och granskarens befogenheter.
-  [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > AUTHZ-08: Admin keeps admin powers without PrivacyOfficer or
-  Reviewer powers”.
-- Utveckling · användarflöde. Ada har tillgång till både administrationsflikar
-  och dataskyddsflikar.
-  [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > Admin users with PrivacyOfficer can reach both Admin and privacy
-  surfaces > AUTHZ-13: Ada can use Admin tabs and PrivacyOfficer-only tabs”.
-- Utveckling · användarflöde. Administrationsflikarna visas för kontot med
-  enbart Admin. Dataskyddsflikarna är dolda.
-  [08-admin.spec.ts](../../tests/integration/authorization/08-admin.spec.ts)
-  ”chromium > Admin Center tab permissions for Admin-only users > AUTH-06:
-  shows Admin tabs while PrivacyOfficer-only tabs stay hidden”.
-- Utveckling · användarflöde. Granskaren kan läsa innehållet och saknar
-  åtkomst till privilegierade administrationsflikar.
-  [09-reviewer.spec.ts](../../tests/integration/authorization/09-reviewer.spec.ts)
-  ”chromium > AUTHZ-09: Reviewers can read broadly without privileged admin
-  tabs”.
-- Utveckling · API-kontroll. Dataskyddshandläggaren når dataskydd och
-  åtkomstöversyn. Åtgärdsloggen är skyddad.
-  [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-  ”chromium > AUTHZ-10: PrivacyOfficer users can use privacy and access review
-  without action log”.
-- Utveckling · användarflöde. Dataskyddshandläggaren kan förhandsgranska och
-  exportera en annan persons uppgifter.
-  [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-  ”chromium > PrivacyOfficer users can run the cross-user privacy flow >
-  AUTHZ-14: previews and exports another person from Admin Center privacy”.
-- Utveckling · användarflöde. Dataskyddsflikarna visas för handläggaren.
-  Flikar som kräver Admin är dolda.
-  [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
-  ”chromium > Admin Center tab permissions for PrivacyOfficer users > AUTH-07:
-  shows privacy tabs while Admin-only tabs stay hidden”.
-- Produktionslik miljö · API-kontroll. PDF-tjänsten tillämpar åtkomstgränser
-  för publicerade versioner och historik.
-  [authorization-boundaries.spec.ts](../../tests/integration/00-report-pdf/authorization-boundaries.spec.ts)
-  ”chromium > SPEC-10d: report PDFs enforce published and history boundaries”.
-
-**Steg:**
-
-1. Gå igenom [AUTHZ-00](#authz-00) till [AUTHZ-11](#authz-11).
-1. Jämför varje fas med motsvarande spec-fil och fasdokument.
-1. Kontrollera att positiva och negativa behörighetspåståenden finns både i
-   manual och automatiserade tester.
-
-**Förväntat resultat:**
-
-- Manual, fasdokument och spec-filer beskriver samma
-  behörighetsrisker även när flera manuella påståenden täcks av en riktad
-  Playwright-scenarios titel.
 
 <a id="auth-12"></a>
 
@@ -2431,96 +1840,90 @@ Admincenters synliga flikar, följ [AUTH-07](#auth-07).
 
 ### AUTHZ-11: skrivbehörighet för innehåll i kravunderlag
 
-**Syfte:** Kontrollera att skrivningar till kravtillämpningar och sparade
-kravurvalssvar använder det ägande kravunderlagets författaruppdrag.
+**Syfte:** Kontrollera vilka konton som kan ändra innehållet i varje
+kravunderlag.
 
 **Användare:** `petra.specresp`, `signe.speccoauthor`, `ada.admin`,
 `noah.noroles`, `olle.areaowner` och `rita.reviewer`.
 
-**Förutsättningar:** Använd ett tillfälligt underlag där Petra är ansvarig och
-Signe medförfattare. Lägg till ett bibliotekskrav och en kravurvalsfråga med
-ett svarsalternativ. Ha ett andra underlag där Signe saknar uppdrag.
+**Förutsättningar:** Förbered två tillfälliga kravunderlag där Petra är
+ansvarig. Ge Signe uppdrag som medförfattare på det första. Lägg in samma
+bibliotekskrav i båda och se till att minst en kravurvalsfråga har två
+svarsalternativ. Registrera ett aktuellt avtal i varje underlag.
+Följ [SPEC-22](./kravunderlag.md#spec-22) och
+[SPEC-23](./kravunderlag.md#spec-23) för att förbereda avtalen.
 
-**Kräver mänsklig observation:** De tekniska kontrollerna prövar nekad
-skrivning och fel underlag. Anteckna konto, åtgärd, svar och sparat resultat
-för varje kombination i rollprovet.
+**Automatiskt motsvarande test (integration eller webbläsare):**
 
-**Känd lucka:** Det sammanhängande provet saknar ett eget automatiskt scenario.
+Utveckling · användarflöde. Behöriga konton sparar anteckning och
+kravurvalssvar. Granskaren kan läsa arbetskopian. Bara behöriga konton får
+ta bort krav där. Ada kontrollerar sparat innehåll i båda underlagen.
+[05-specification-coauthor.spec.ts](../../tests/integration/authorization/05-specification-coauthor.spec.ts)
+(`AUTHZ-11`).
+
+**Känd lucka:** Det manuella provet visar vad varje konto kan göra i
+applikationen. Kontrollen av hur API:t hanterar en kravrad som anges under fel
+underlag behöver ett separat tekniskt prov.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "De tekniska kontrollerna prövar nekad skrivning och fel underlag. Anteckna konto, åtgärd, svar och sparat resultat för varje kombination i rollprovet."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/authorization/05-specification-coauthor.spec.ts",
+    "caseId": "AUTHZ-11",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Behöriga konton sparar anteckning och kravurvalssvar. Granskaren kan läsa arbetskopian. Bara behöriga konton får ta bort krav där. Ada kontrollerar sparat innehåll i båda underlagen."
   },
-  "gap": "De tekniska kontrollerna prövar nekad skrivning och fel underlag. Anteckna konto, åtgärd, svar och sparat resultat för varje kombination i rollprovet.",
-  "reference": "Använd ett tillfälligt underlag där Petra är ansvarig och Signe medförfattare. Lägg till ett bibliotekskrav och en kravurvalsfråga med ett svarsalternativ. Ha ett andra underlag där Signe saknar uppdrag.",
+  "reference": "Förbered två tillfälliga kravunderlag där Petra är ansvarig. Ge Signe uppdrag som medförfattare på det första. Lägg in samma bibliotekskrav i båda och se till att minst en kravurvalsfråga har två svarsalternativ. Registrera ett aktuellt avtal i varje underlag.",
   "outcomes": [
-    "Petras, Signes och Adas ändringar syns efter omladdning. Varje anrop från Noah, Olle och Rita ger 403. Även Signes anrop med fel underlag ger 403. Den senaste tillåtna anteckningen, svaret och den tillämpade kravraden finns kvar."
-  ],
-  "evidence": [
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/requirements-specification-items-route.test.ts",
-      "title": "requirements-specifications/[id]/items route > denies a bulk field update before the route workflow starts",
-      "purpose": "En nekad fältändring stoppas före skrivningen."
-    },
-    {
-      "runner": "vitest",
-      "suite": "unit",
-      "kind": "technical",
-      "spec": "tests/unit/requirements-assignment-authorization.test.ts",
-      "title": "AssignmentBasedAuthorizationService > rejects a claimed parent mismatch before checking specification authorship",
-      "purpose": "Policyn nekar ändringen när kravet hör till ett annat underlag."
-    }
+    "Petras, Signes och Adas senaste anteckning och svar finns kvar efter omladdning.",
+    "Noah, Olle och Rita kan inte ändra innehållet i det första underlaget. Signe kan inte ändra innehållet i det andra.",
+    "Rita kan läsa arbetskopians kravrad. Hon kan inte markera den för borttagning. Ada kan markera den och ser Ta bort valda (1).",
+    "Båda kravraderna, anteckningarna och svaren finns kvar efter de nekade försöken."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Enhetstest · teknisk kontroll. En nekad fältändring stoppas före
-  skrivningen.
-  [requirements-specification-items-route.test.ts](../../tests/unit/requirements-specification-items-route.test.ts)
-  ”requirements-specifications/[id]/items route > denies a bulk field update
-  before the route workflow starts”.
-- Enhetstest · teknisk kontroll. Policyn nekar ändringen när kravet hör till
-  ett annat underlag.
-  [requirements-assignment-authorization.test.ts](../../tests/unit/requirements-assignment-authorization.test.ts)
-  ”AssignmentBasedAuthorizationService > rejects a claimed parent mismatch
-  before checking specification authorship”.
-
 **Steg:**
 
-1. Öppna underlaget som Petra med nätverkspanelen öppen. Ändra kravets
-   anteckning och besvara frågan. Spara sökväg och JSON-kropp för båda:
-   `PATCH /api/requirements-specifications/{id}/items/{itemRef}` med
-   `note` och `PUT /api/requirements-specifications/{id}/requirement-selection-answers/{questionId}`
-   med `answerIds`. Läs av den valda kravradens `itemRef` och bibliotekskravets
-   numeriska ID i svaret för underlagets kravlista.
-2. Upprepa med Signe och Ada. Ladda om underlaget efter varje skrivning
-   och jämför anteckning och svar med det du skickade.
-3. Använd [API-anvisningarna](./forberedelser.md) för att göra samma anrop
-   som Noah, Olle och Rita med respektive persons session. Skicka även
-   `DELETE /api/requirements-specifications/{id}/items` två gånger per
-   konto. Skicka först `{"itemRefs":["lib:31"]}` och sedan
-   `{"requirementIds":[31]}`. Byt exemplens värden mot testkravets egna.
-4. Som Signe, upprepa anteckningsanropet med samma kravrad och det andra
-   underlagets ID i adressen. Läs sedan om båda underlagen som Ada.
-5. Återställ testanteckningen och svaret. Ta bort de tillfälliga underlagen.
+1. Logga in som Petra och öppna det andra underlagets aktuella avtal.
+   Öppna bibliotekskravet under **Krav i underlaget** och välj
+   **Redigera anteckning**. Skriv en testanteckning och välj **Spara**.
+   Fäll ut **Kravbibliotek**, öppna **Kravurvalsfrågor** och välj ett svar.
+   Ladda om sidan och anteckna vilka värden som sparades.
+2. Öppna det första underlagets aktuella avtal. Upprepa kontrollen först
+   som Petra, sedan som Signe och till sist som Ada. Skriv en ny anteckning
+   och byt svar vid varje rollbyte. Kontrollera båda efter omladdning.
+3. Skapa en arbetskopia av det första avtalet som Petra. Låt kravraden
+   ligga kvar. Öppna det första kravunderlaget som Noah och Olle och det
+   andra som Signe. Kontrollera att de tre nekas åtkomst till innehållet.
+4. Öppna det första underlagets aktuella avtal som Rita. Läs anteckningen
+   och försök byta svar på kravurvalsfrågan. Ladda om och välj arbetskopian
+   med **Välj avtal**. Kontrollera om kravraden kan markeras för borttagning.
+5. Som Ada, välj samma arbetskopia och markera raden. Kontrollera att
+   **Ta bort valda (1)** är tillgängligt. Avmarkera utan att ta bort raden.
+   Välj därefter det aktuella avtalet i det första och sedan det andra
+   underlaget. Jämför båda kravraderna, anteckningarna och svaren med de
+   senaste tillåtna ändringarna. Återställ testdata enligt områdets
+   anvisningar.
 
 **Förväntat resultat:**
 
-- Petras, Signes och Adas ändringar syns efter
-  omladdning. Varje anrop från Noah, Olle och Rita ger 403. Även Signes
-  anrop med fel underlag ger 403. Den senaste tillåtna anteckningen, svaret
-  och den tillämpade kravraden finns kvar.
+- Petras, Signes och Adas senaste anteckning och svar finns kvar efter
+  omladdning.
+- Noah, Olle och Rita kan inte ändra innehållet i det första underlaget. Signe
+  kan inte ändra innehållet i det andra.
+- Rita kan läsa arbetskopians kravrad. Hon kan inte markera den för
+  borttagning. Ada kan markera den och ser **Ta bort valda (1)**.
+- Båda kravraderna, anteckningarna och svaren finns kvar efter de nekade
+  försöken.
 
 <a id="auth-14"></a>
 
@@ -3414,18 +2817,19 @@ körningen.
 
 <a id="auth-24"></a>
 
-### AUTH-24: Kontrollera att en ändring från en annan webbplats nekas
+### AUTH-24: kontrollera att en ändring från en annan webbplats nekas
 
-**Syfte:** Kontrollera att en ändring från en annan webbplats nekas.
+**Syfte:** Kontrollera att tjänsten avvisar en ändring som begärs från en
+annan webbplats trots att begäran har en giltig session.
 
-**Användare:** Granskare med åtkomst till testresultaten.
+**Testmiljö:** Den produktionslika säkerhetssviten använder en lokal testmiljö
+med
+inloggning.
 
-**Förutsättningar:** Öppna den senaste testrapporten från den produktionslika
-miljön för versionen som granskas.
-
-**Kräver mänsklig observation:** Läs kontrollens utfall i den färdiga
-testrapporten. Bekräfta att tjänsten avvisade ändringen på grund av att den
-kom från en annan webbplats.
+**Teknisk kontroll:** Kontrollen av en begäran från en annan webbplats körs i
+den produktionslika
+säkerhetssviten som ett API-test. Applikationens gränssnitt har inget steg
+som prövar det svaret.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -3433,11 +2837,11 @@ kom från en annan webbplats.
 {
   "humanObservation": {
     "kind": "manual-check",
-    "observation": "Läs kontrollens utfall i den färdiga testrapporten. Bekräfta att tjänsten avvisade ändringen på grund av att den kom från en annan webbplats."
+    "observation": "Kontrollen av en begäran från en annan webbplats körs i den produktionslika säkerhetssviten som ett API-test. Applikationens gränssnitt har inget steg som prövar det svaret."
   },
-  "reference": "Öppna den senaste testrapporten från den produktionslika miljön för versionen som granskas.",
+  "reference": "Den produktionslika säkerhetssviten använder en lokal testmiljö med inloggning.",
   "outcomes": [
-    "Den produktionslika kontrollen godkänns när tjänsten svarar 403 och uttryckligen anger att begäran från den andra webbplatsen nekades."
+    "Tjänsten svarar HTTP 403 och anger att anropet från den andra webbplatsen nekades."
   ],
   "evidence": [
     {
@@ -3448,7 +2852,7 @@ kom från en annan webbplats.
       "caseId": "AUTH-24",
       "kind": "api",
       "coverage": "partial",
-      "purpose": "Tjänsten avvisar ändringen när begäran saknar rätt avsändaruppgifter."
+      "purpose": "Tjänsten avvisar ändringen eftersom begäran kommer från en annan webbplats."
     }
   ]
 }
@@ -3458,20 +2862,14 @@ kom från en annan webbplats.
 
 **Ytterligare underlag:**
 
-- Produktionslik miljö · API-kontroll. Tjänsten avvisar ändringen när begäran
-  saknar rätt avsändaruppgifter.
+- Produktionslik miljö · API-kontroll. Tjänsten avvisar ändringen eftersom
+begäran kommer från en annan
+webbplats.
   [security.spec.ts](../../tests/integration/authentication/security.spec.ts)
   ”chromium > signed-in auth boundary > AUTH-24: cross-origin mutating REST
   requests are rejected”.
 
-**Steg:**
+**Förväntat resultat i API-testet:**
 
-1. Sök efter AUTH-24 i rapporten.
-1. Läs utfallet för försöket att ändra en post från en annan webbplats.
-   Anteckna rapportens version och om scenariot godkändes, misslyckades eller
-   saknas.
-
-**Förväntat resultat:**
-
-- Den produktionslika kontrollen godkänns när tjänsten svarar 403 och
-  uttryckligen anger att begäran från den andra webbplatsen nekades.
+- Tjänsten svarar HTTP 403 och anger att anropet från den andra webbplatsen
+  nekades.

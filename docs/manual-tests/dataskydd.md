@@ -76,63 +76,55 @@ without target override”.
 
 <a id="priv-02"></a>
 
-### PRIV-02: PrivacyOfficer förhandsgranskar med HSA-id
+### PRIV-02: förhandsgranska personuppgifter med HSA-id
 
-**Syfte:** Identifiera rätt person före export eller radering.
+**Syfte:** Kontrollera att dataskyddshandläggaren får upp den sökta testpersonens
+uppgifter i förhandsgranskningen.
 
 **Användare:** `disa.privacy` (dataskyddshandläggare).
 
-**Förutsättningar:** Använd lokala testpersoner. Anteckna personens HSA-id så
-att du kan jämföra målpersonen med exporten eller loggen.
+**Förutsättningar:** Använd testpersonen Linnéa Bergström med HSA-id
+`SE5560000001-linneab`.
 
-**Kräver mänsklig observation:** Sök med personens HSA-id och jämför
-identiteten i förhandsgranskningen med testpersonen innan du går vidare.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Dataskyddshandläggaren ser rätt person i förhandsgranskningen av HSA-id.
+[data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts),
+PRIV-02.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Sök med personens HSA-id och jämför identiteten i förhandsgranskningen med testpersonen innan du går vidare."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/privacy/data-export.spec.ts",
+    "caseId": "PRIV-02",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Dataskyddshandläggaren ser rätt person i förhandsgranskningen av HSA-id."
   },
-  "reference": "Använd lokala testpersoner. Anteckna personens HSA-id så att du kan jämföra målpersonen med exporten eller loggen.",
+  "reference": "Använd testpersonen Linnéa Bergström med HSA-id `SE5560000001-linneab`.",
   "outcomes": [
-    "Förhandsgranskningen hittar rätt person via HSA-id."
-  ],
-  "gap": "Sök med personens HSA-id och jämför identiteten i förhandsgranskningen med testpersonen innan du går vidare.",
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/privacy/data-export.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Handläggaren ser den valda personens förhandsgranskning.",
-      "caseId": "PRIV-03"
-    }
+    "Förhandsgranskningen visar Linnéa Bergström."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Handläggaren ser den valda personens
-  förhandsgranskning.
-  [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
-  ”chromium > PRIV-03: admin privacy preview can export JSON and PDF for the
-  preview target”.
-
 **Steg:**
 
-1. Som `disa.privacy`, sök på `SE5560000001-linneab`.
+1. Öppna **Dataskydd** i Admincenter.
+2. Skriv `SE5560000001-linneab` i **HSA-id att söka efter** och välj
+   **Förhandsgranska**.
+3. Läs namnet i resultatet.
 
 **Förväntat resultat:**
 
-- Förhandsgranskningen hittar rätt person via HSA-id.
+- Förhandsgranskningen visar Linnéa Bergström.
 
 <a id="priv-03"></a>
 
@@ -511,70 +503,69 @@ only”.
 
 <a id="priv-10"></a>
 
-### PRIV-10: MCP-fingerprint i export och radering
+### PRIV-10: exportera och radera tillfälliga MCP-poster
 
-**Syfte:** Granska vilka uppgifter från MCP som får följa med vid export och
-radering.
+**Syfte:** Kontrollera vilka uppgifter exporten lämnar ut om en valideringssession
+och dess anropsgräns. Kontrollera också att båda posterna går att radera.
 
-**Användare:** `disa.privacy` (dataskyddshandläggare).
+**Användare:** `disa.privacy` (dataskyddshandläggare). Använd den lokala
+MCP-tjänstens testidentitet för att förbereda posterna.
 
-**Förutsättningar:** Använd lokala testpersoner. Anteckna personens HSA-id så
-att du kan jämföra målpersonen med exporten eller loggen.
+**Förutsättningar:** Skapa en valideringssession med en syntetisk kravtext genom
+steg 1–3 i [MCP-02](./robusthet.md#mcp-02). Lämna sessionen kvar utan
+att köra importen. Använd tjänstens HSA-id i samma lokala testmiljö.
 
-**Kräver mänsklig observation:** Jämför exporten med testposterna och
-kontrollera vilka uppgifter som visas. Läs in uppgifterna på nytt efter
-raderingen och kontrollera att båda posterna är borta.
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Dataskyddshandläggaren laddar ned säker metadata och tar bort båda de
+tillfälliga MCP-posterna.
+[data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts),
+PRIV-10.
 
 <!-- markdownlint-disable MD013 -->
 <!--
 ```manual-mapping
 {
-  "humanObservation": {
-    "kind": "manual-check",
-    "observation": "Jämför exporten med testposterna och kontrollera vilka uppgifter som visas. Läs in uppgifterna på nytt efter raderingen och kontrollera att båda posterna är borta."
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/privacy/data-export.spec.ts",
+    "caseId": "PRIV-10",
+    "kind": "overlap",
+    "coverage": "partial",
+    "purpose": "Dataskyddshandläggaren laddar ned säker metadata och tar bort båda de tillfälliga MCP-posterna."
   },
-  "reference": "Använd lokala testpersoner. Anteckna personens HSA-id så att du kan jämföra målpersonen med exporten eller loggen.",
+  "reference": "Skapa en valideringssession med en syntetisk kravtext genom steg 1–3 i [MCP-02](./robusthet.md#mcp-02). Lämna sessionen kvar utan att köra importen. Använd tjänstens HSA-id i samma lokala testmiljö.",
   "outcomes": [
-    "Exporten visar endast säker metadata. De två tillfälliga posterna tas bort."
-  ],
-  "gap": "Jämför exporten med testposterna och kontrollera vilka uppgifter som visas. Läs in uppgifterna på nytt efter raderingen och kontrollera att båda posterna är borta.",
-  "evidence": [
-    {
-      "runner": "playwright",
-      "suite": "integration",
-      "environment": "dev",
-      "spec": "tests/integration/privacy/data-export.spec.ts",
-      "kind": "overlap",
-      "coverage": "partial",
-      "purpose": "Med styrda tjänstesvar visar gränssnittet rätt poster och skickar valet för export och radering.",
-      "caseId": "PRIV-13"
-    }
+    "Exporten visar måltyp, reserverade byte och tidpunkter för valideringssessionen. För anropsgränsen visas antalet valideringar samt när tidsfönstret börjar och upphör.",
+    "Valideringstoken, importinnehållet, valideringsresultatet, målets namn, fingeravtrycket och rad-id visas varken i förhandsgranskningen eller i exporten.",
+    "Förhandsgranskningen saknar båda MCP-posterna efter raderingen."
   ]
 }
 ```
 -->
 <!-- markdownlint-enable MD013 -->
 
-**Ytterligare underlag:**
-
-- Utveckling · användarflöde. Med styrda tjänstesvar visar gränssnittet rätt
-  poster och skickar valet för export och radering.
-  [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
-  ”chromium > PRIV-13: fingerprint-owned transient state exports safely and
-  deletes”.
-
 **Steg:**
 
-1. Skapa en MCP-importvalidering som en testprincipal men kör den inte.
-2. Som `PrivacyOfficer`, förhandsgranska samma HSA-id.
-3. Verifiera träffar för valideringssession och anropsgränspost utan rå token,
-   importnyttolast, valideringsresultat, destinationsnamn eller rad-id:n.
-4. Exportera JSON och kontrollera att endast säker metadata visas.
-5. Kör rekommenderad radering och kontrollera att båda posterna raderas.
+1. Öppna **Dataskydd** i Admincenter som Disa och sök på MCP-tjänstens
+   HSA-id i **HSA-id att söka efter**.
+2. Välj **Förhandsgranska**. Kontrollera att **Valideringssessioner för
+   MCP-import** och **Anropsgränser för MCP-valideringssessioner** visas.
+3. Välj **Exportera JSON** och öppna den hämtade filen.
+4. Låt de föreslagna valen stå kvar. Välj **Kör radering** och bekräfta.
+   Välj **Förhandsgranska** på nytt för samma HSA-id.
 
 **Förväntat resultat:**
 
-- Exporten visar endast säker metadata. De två tillfälliga posterna tas bort.
+- Exporten visar måltyp, reserverade byte och tidpunkter för
+  valideringssessionen. För anropsgränsen visas antalet valideringar
+  samt när tidsfönstret börjar och upphör.
+- Valideringstoken, importinnehållet, valideringsresultatet, målets
+  namn, fingeravtrycket och rad-id visas varken i förhandsgranskningen
+  eller i exporten.
+- Förhandsgranskningen saknar båda MCP-posterna efter raderingen.
 
 <a id="priv-11"></a>
 
@@ -694,16 +685,17 @@ radering.
 
 **Användare:** `disa.privacy` (dataskyddshandläggare).
 
-**Förutsättningar:** Använd lokala testpersoner. Anteckna personens HSA-id så
-att du kan jämföra målpersonen med exporten eller loggen.
+**Förutsättningar:** Använd en ny lokal testdatabas enligt
+[allmän förberedelse](./forberedelser.md#allmän-förberedelse).
+Demodata innehåller en HSA-verifieringskvot för
+`SE5560000001-linneab`. Behåll testpersonens övriga uppgifter.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · användarflöde. Med styrda tjänstesvar visar gränssnittet rätt
-poster och skickar valet för export och radering.
+Dataskyddshandläggaren exporterar kvotens uppgifter och kontrollerar att
+kvotposten är borta efter raderingen.
 [data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts)
-”chromium > PRIV-13: fingerprint-owned transient state exports safely and
-deletes”.
+PRIV-13.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -716,10 +708,10 @@ deletes”.
     "spec": "tests/integration/privacy/data-export.spec.ts",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Med styrda tjänstesvar visar gränssnittet rätt poster och skickar valet för export och radering.",
+    "purpose": "Dataskyddshandläggaren exporterar kvotens uppgifter och kontrollerar att kvotposten är borta efter raderingen.",
     "caseId": "PRIV-13"
   },
-  "reference": "Använd lokala testpersoner. Anteckna personens HSA-id så att du kan jämföra målpersonen med exporten eller loggen.",
+  "reference": "Använd en ny lokal testdatabas med den förberedda verifieringskvoten för SE5560000001-linneab. Behåll testpersonens övriga uppgifter.",
   "outcomes": [
     "Exporten innehåller kvotens uppgifter utan fingeravtryck eller rad-ID. Efter radering är kvotposterna borta."
   ]
@@ -730,14 +722,18 @@ deletes”.
 
 **Steg:**
 
-1. Skapa en tillfällig HSA-verifieringskvot där testpersonen är aktör eller mål.
-2. Som `PrivacyOfficer`, förhandsgranska samma HSA-id.
-3. Exportera JSON och kontrollera att endast kvottyp, antal anrop,
-   fönsterstart och sluttid visas, utan fingeravtryck eller rad-id.
-4. Kör rekommenderad radering och kontrollera att de matchande kvotraderna
-   raderas.
+1. Öppna **Dataskydd** i Admincenter som Disa. Sök på
+   `SE5560000001-linneab` och välj **Förhandsgranska**.
+2. Kontrollera att **HSA-verifieringskvoter** finns med i resultatet.
+3. Välj **Exportera JSON**. Öppna filen och kontrollera vilka uppgifter som
+   visas om verifieringskvoten.
+4. Välj **Ta bort** för **HSA-verifieringskvoter** och **Hoppa över** för
+   övriga valbara poster. Välj **Kör radering** och bekräfta.
+5. Välj **Förhandsgranska** på nytt för samma HSA-id.
 
 **Förväntat resultat:**
 
-- Exporten innehåller kvotens uppgifter utan fingeravtryck eller rad-ID.
-  Efter radering är kvotposterna borta.
+- Exporten visar kvottyp, antal anrop och när tidsfönstret börjar och
+  upphör. Fingeravtryck och rad-id visas inte.
+- Förhandsgranskningen saknar posten för HSA-verifieringskvoten efter
+  raderingen.

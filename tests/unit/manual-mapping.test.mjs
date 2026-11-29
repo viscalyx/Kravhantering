@@ -14,7 +14,6 @@ import {
   readManualCases,
   selectAreas,
   validateManualMapping,
-  vitestScenarios,
 } from '../../scripts/manual-mapping.mjs'
 
 const repo = process.cwd()
@@ -118,6 +117,15 @@ function check(content, options = {}) {
 it('resolves unique scenario IDs, supporting evidence and a manual observation', () => {
   expect(check(area())).toEqual([])
 })
+it('accepts the unextended counterpart from the area template', () => {
+  const counterpart = {
+    runner: 'playwright',
+    suite: 'integration',
+    spec: swedish.spec,
+    caseId: 'EX-01a',
+  }
+  expect(check(area({ ...first, counterpart }))).toEqual([])
+})
 it('scopes case evidence to named areas and rejects missing or unknown arguments', () => {
   const areas = new Set([file, 'next.md'])
   const selectedAreas = selectAreas(
@@ -133,20 +141,6 @@ it('scopes case evidence to named areas and rejects missing or unknown arguments
     /missing.md/,
   )
   expect(() => selectAreas(['--other', file], areas)).toThrow(/--other/)
-})
-it('resolves Vitest evidence with its full group name and repository-relative path', () => {
-  expect(
-    vitestScenarios('unit', [
-      { file: path.resolve('tests/example.ts'), name: 'group > case' },
-    ]),
-  ).toEqual([
-    {
-      suite: 'unit',
-      file: 'tests/example.ts',
-      qualified: 'group > case',
-      title: 'case',
-    },
-  ])
 })
 it('ignores hidden headings and rejects anchors that lead to another case', () => {
   expect(
@@ -306,59 +300,10 @@ it('rejects duplicate Playwright IDs across environments outside the selected ar
     'EX-01a: flera integrationsscenarier: dev/tests/dev/flow.spec.cjs: sv > EX-01a: sparar och prodlike/tests/prodlike/flow.spec.cjs: EX-01a: annan handling',
   ])
 })
-it('accepts named Vitest evidence as partial support and a unique case selector', () => {
-  const focused = {
-    runner: 'vitest',
-    suite: 'unit',
-    kind: 'technical',
-    spec: 'tests/unit/component.test.ts',
-    title: 'Form > retains input',
-    purpose: 'Texten finns kvar.',
-  }
+it('accepts a stable ID as a selector for supporting integration evidence', () => {
   const byId = { ...read, caseId: 'EX-04' }
   delete byId.title
-  const cases = readManualCases([
-    [file, area({ ...first, evidence: [english, byId, focused] })],
-  ])
-  expect(
-    validateManualMapping({ cases, register }, [
-      ...scenarios,
-      {
-        suite: 'unit',
-        file: focused.spec,
-        title: 'retains input',
-        qualified: focused.title,
-      },
-    ]),
-  ).toEqual([])
-})
-it('requires the group name when two Vitest tests in the same file share a short title', () => {
-  const spec = 'tests/unit/component.test.ts'
-  const discovered = [
-    ...scenarios,
-    ...vitestScenarios('unit', [
-      { file: path.resolve(spec), name: 'Create form > retains input' },
-      { file: path.resolve(spec), name: 'Edit form > retains input' },
-    ]),
-  ]
-  const checkEvidence = title => {
-    const focused = {
-      runner: 'vitest',
-      suite: 'unit',
-      kind: 'technical',
-      spec,
-      title,
-      purpose: 'Texten finns kvar när formuläret öppnas igen.',
-    }
-    const cases = readManualCases([
-      [file, area({ ...first, evidence: [...first.evidence, focused] })],
-    ])
-    return validateManualMapping({ cases, register }, discovered)
-  }
-  expect(checkEvidence('retains input')).toEqual([
-    `EX-01a: unit/${spec}: retains input matchar 2 scenarier`,
-  ])
-  expect(checkEvidence('Edit form > retains input')).toEqual([])
+  expect(check(area({ ...first, evidence: [english, byId] }))).toEqual([])
 })
 
 it('detects a stale quoted title even when metadata selects the stable ID', () => {

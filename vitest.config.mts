@@ -18,13 +18,14 @@ export default defineConfig({
     // Test file patterns (equivalent to Jest's testMatch)
     include: ['**/*.{spec,test}.{ts,tsx,js,jsx,mjs}'],
 
-    // Exclude Playwright integration/release-smoke tests, HSA
+    // Exclude Playwright suites, HSA
     // node:test contract suites, local worktrees, node_modules, and .git.
     exclude: [
       'containers/hsa-directory-mock/test/**',
       'containers/hsa-mtls-provisioner/test/**',
       'containers/hsa-person-lookup-adapter/test/**',
       '**/tests/integration/**',
+      '**/tests/technical-browser/**',
       '**/tests/sql-integration/**',
       '**/tests/release-smoke/**',
       '**/.worktrees/**',

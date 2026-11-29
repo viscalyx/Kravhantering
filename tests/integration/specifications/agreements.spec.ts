@@ -1825,7 +1825,39 @@ test('SPEC-48: future ending still requires consent to remove approved content',
   }
 })
 
-test('DEV-11: shared renewal and responsible closure survive draft discard and use Verified for follow-up', async ({
+async function createApprovedLocalDeviation(
+  owner: APIRequestContext,
+  reviewer: APIRequestContext,
+  localId: number,
+) {
+  const itemRef = `local:${localId}`
+  const requestPath = `/api/specification-item-deviations/${encodeURIComponent(itemRef)}`
+  const response = await expectOk(
+    await owner.post(requestPath, {
+      data: { motivation: 'Original temporary permission' },
+    }),
+    'create original request',
+  )
+  const { id } = (await response.json()) as { id: number }
+  const decisionPath = `/api/specification-local-deviations/${id}`
+  await expectOk(
+    await owner.post(`${decisionPath}/request-review`),
+    'request initial review',
+  )
+  await expectOk(
+    await reviewer.post(`${decisionPath}/decision`, {
+      data: {
+        decision: 1,
+        decisionMotivation: 'Initial approval',
+        conditions: 'Original controls',
+      },
+    }),
+    'approve initial permission',
+  )
+  return { id, itemRef, requestPath }
+}
+
+test('DEV-11: shared renewal and responsible closure survive draft discard', async ({
   page,
   browser,
 }, testInfo) => {
@@ -1838,32 +1870,7 @@ test('DEV-11: shared renewal and responsible closure survive draft discard and u
   try {
     const data = await test.step('Fixture and initial approval', async () => {
       const data = await fixture(owner)
-      const itemRef = `local:${data.local.id}`
-      const create = await owner.post(
-        `/api/specification-item-deviations/${encodeURIComponent(itemRef)}`,
-        { data: { motivation: 'Original temporary permission' } },
-      )
-      await expectOk(create, 'create original request')
-      const original = (await create.json()) as { id: number }
-      await expectOk(
-        await owner.post(
-          `/api/specification-local-deviations/${original.id}/request-review`,
-        ),
-        'request initial review',
-      )
-      await expectOk(
-        await reviewer.post(
-          `/api/specification-local-deviations/${original.id}/decision`,
-          {
-            data: {
-              decision: 1,
-              decisionMotivation: 'Initial approval',
-              conditions: 'Original controls',
-            },
-          },
-        ),
-        'approve initial permission',
-      )
+      await createApprovedLocalDeviation(owner, reviewer, data.local.id)
       await page.goto(`/en/specifications/${data.id}`)
       await page
         .getByRole('button', { name: 'Expand header', exact: true })
@@ -2044,7 +2051,7 @@ test('DEV-11: shared renewal and responsible closure survive draft discard and u
         }),
       ).toHaveCount(1)
     })
-    await test.step('Draft discard and status filtering', async () => {
+    await test.step('Draft discard and a new request without a renewal link', async () => {
       await page
         .getByRole('button', { name: 'Agreement details', exact: true })
         .click()
@@ -2064,39 +2071,6 @@ test('DEV-11: shared renewal and responsible closure survive draft discard and u
       await expect(
         page.getByText('Departure no longer needed', { exact: false }),
       ).toHaveCount(1)
-      const leftPanel = page.locator(
-        '[data-specification-detail-list-panel="items"]',
-      )
-      await leftPanel
-        .getByRole('button', { name: 'Columns', exact: true })
-        .click()
-      await page
-        .locator(
-          '[data-column-picker-option="specificationItemStatus"] input[type="checkbox"]',
-        )
-        .check()
-      await leftPanel
-        .getByRole('button', { name: 'Columns', exact: true })
-        .click()
-      const status = page.getByRole('combobox', {
-        name: 'Usage status',
-        exact: true,
-      })
-      await status.selectOption('4')
-      await expect(
-        page.getByText('Deviation approval was closed – action required', {
-          exact: true,
-        }),
-      ).toHaveCount(0)
-      await status.selectOption('3')
-      await expect(
-        page.getByText('Deviation approval was closed – action required', {
-          exact: true,
-        }),
-      ).toHaveCount(1)
-      await expect(
-        status.getByRole('option', { name: 'Deviated', exact: true }),
-      ).toHaveCount(0)
       await expect(
         page.getByRole('button', { name: 'Request renewal', exact: true }),
       ).toHaveCount(0)
@@ -2142,6 +2116,166 @@ test('DEV-11: shared renewal and responsible closure survive draft discard and u
     await reviewContext.close()
     await owner.dispose()
     await reviewer.dispose()
+  }
+})
+
+test('DEV-12: follows up closed and expired permissions without changing history', async ({
+  browser,
+}, testInfo) => {
+  const owner = await newRoleContext(testInfo, 'specificationResponsible')
+  const reviewer = await newRoleContext(testInfo, 'reviewer')
+  try {
+    for (const state of ['closed', 'expired'] as const) {
+      await withVariantPage(browser, state, {}, async page => {
+        const data = await fixture(owner)
+        const deviation = await createApprovedLocalDeviation(
+          owner,
+          reviewer,
+          data.local.id,
+        )
+        await expectOk(
+          await owner.patch(
+            `/api/requirements-specifications/${data.id}/items/${encodeURIComponent(deviation.itemRef)}`,
+            { data: { specificationItemStatusId: 5 } },
+          ),
+          'mark the requirement as Deviated while permission applies',
+        )
+        const mutateAgreement = async (operation: Record<string, unknown>) =>
+          expectOk(
+            await owner.post(data.endpoint, { data: operation }),
+            'prepare follow-up agreement',
+          )
+        await mutateAgreement({
+          operation: 'establish',
+          agreementReference: 'Follow-up A',
+          effectiveDate: '2020-01-01',
+        })
+
+        const closureReason = 'Permission closed after the first agreement'
+        if (state === 'closed') {
+          await mutateAgreement({
+            operation: 'create_draft',
+            agreementReference: 'Follow-up B',
+            effectiveDate: today(),
+          })
+          const response = await expectOk(
+            await owner.get(data.endpoint),
+            'read the current agreement draft',
+          )
+          const view = (await response.json()) as SpecificationAgreementView
+          const draftAgreement = requireTestValue(
+            view.agreements.find(agreement => agreement.state === 'draft'),
+          )
+          await mutateAgreement({
+            operation: 'confirm',
+            agreementId: draftAgreement.id,
+          })
+          await mutateAgreement({
+            operation: 'close_deviation',
+            itemRef: deviation.itemRef,
+            deviationId: deviation.id,
+            reason: closureReason,
+          })
+        } else {
+          await withPlaywrightSqlServerDataSource(async db => {
+            await db.query(
+              `UPDATE specification_local_requirement_deviations
+               SET valid_through = CONVERT(date, DATEADD(day, -1, SYSUTCDATETIME()))
+               WHERE id = @0`,
+              [deviation.id],
+            )
+          })
+          await expectOk(
+            await owner.post(deviation.requestPath, {
+              data: {
+                motivation: 'Renewal awaiting decision',
+                renewsDeviationId: deviation.id,
+              },
+            }),
+            'prepare an undecided renewal after expiration',
+          )
+        }
+
+        await page.goto(`/en/specifications/${data.id}`)
+        const leftPanel = page.locator(
+          '[data-specification-detail-list-panel="items"]',
+        )
+        const columnPicker = leftPanel.getByRole('button', {
+          name: 'Columns',
+          exact: true,
+        })
+        await columnPicker.click()
+        await page
+          .locator(
+            '[data-column-picker-option="specificationItemStatus"] input[type="checkbox"]',
+          )
+          .check()
+        await columnPicker.click()
+        const rowToggle = leftPanel.getByRole('button', {
+          name: new RegExp(`^${data.local.uniqueId}\\b`),
+        })
+        const row = rowToggle.locator('xpath=ancestor::tr[1]')
+        const marker = leftPanel.locator(
+          '[data-developer-mode-name="deviation follow-up"]',
+        )
+        const listMarker = row.locator(
+          '[data-developer-mode-name="deviation follow-up"]',
+        )
+        const status = row.getByRole('combobox', {
+          name: 'Usage status',
+          exact: true,
+        })
+        await expect(status).toHaveValue('5')
+        await expect(listMarker).toBeVisible()
+        await expand(page, data.local.uniqueId)
+        await expect(marker).toHaveCount(2)
+        if (state === 'expired') {
+          await expect(
+            page.getByRole('article', {
+              name: 'Renewal awaiting decision',
+              exact: true,
+            }),
+          ).toBeVisible()
+        }
+
+        await status.selectOption('4')
+        await expect(marker).toHaveCount(0)
+        await status.selectOption('3')
+        await expect(marker).toHaveCount(2)
+        await expect(
+          status.getByRole('option', { name: 'Deviated', exact: true }),
+        ).toHaveCount(0)
+
+        if (state === 'closed') {
+          await page
+            .getByRole('button', { name: 'Expand header', exact: true })
+            .click()
+          await select(page, 'Follow-up A', true)
+          await expand(page, data.local.uniqueId)
+          const original = page.getByRole('article', {
+            name: 'Original temporary permission',
+            exact: true,
+          })
+          await expect(
+            original
+              .getByText('Initial approval', { exact: true })
+              .filter({ visible: true }),
+          ).toBeVisible()
+          await expect(
+            original
+              .getByText(closureReason, { exact: false })
+              .filter({ visible: true }),
+          ).toHaveCount(0)
+          await original.getByText('Later events', { exact: true }).click()
+          await expect(
+            original.getByRole('region', { name: 'Later events', exact: true }),
+          ).toContainText(closureReason)
+        }
+      })
+    }
+  } finally {
+    await reviewer.dispose()
+    await owner.dispose()
   }
 })
 

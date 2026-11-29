@@ -1,10 +1,226 @@
 import { expect } from '@playwright/test'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
+import { tabTo } from '@/tests/support/keyboard-focus'
 import { expectModalKeyboardIsolation } from '@/tests/support/modal-keyboard'
 import { expectNormReferenceIdentifierHints } from '@/tests/support/norm-reference-form'
 import { test, withVariantPage } from '@/tests/support/variant-page'
 
 const marker = (name: string) => `[data-developer-mode-name="${name}"]`
+
+test('A11Y-02: keeps keyboard focus in the top dialog and restores it when closing', async ({
+  page,
+}) => {
+  await page.goto('/sv/requirements/new')
+  const trigger = page.getByRole('button', { name: 'Välj kravpaket' })
+  await tabTo(page, trigger)
+  await page.keyboard.press('Enter')
+  const create = page.getByRole('dialog').getByRole('button', {
+    name: 'Nytt kravpaket',
+  })
+  await tabTo(page, create)
+  await page.keyboard.press('Enter')
+
+  const form = page.getByRole('dialog', { name: 'Nytt kravpaket' })
+  const name = form.getByRole('textbox', { name: /^Namn/ })
+  const cancel = form.getByRole('button', { name: 'Avbryt', exact: true })
+  await expectModalKeyboardIsolation(page, form)
+  await name.fill('Osparat kravpaket')
+  await tabTo(page, cancel)
+  await page.keyboard.press('Enter')
+
+  const confirmation = page.getByRole('alertdialog')
+  await expect(
+    confirmation.getByRole('button', { name: 'Avbryt', exact: true }),
+  ).toBeFocused()
+  await expect(form).toHaveCount(0)
+  await expectModalKeyboardIsolation(page, confirmation)
+  await page.keyboard.press('Escape')
+  await expect(cancel).toBeFocused()
+  await expect(name).toHaveValue('Osparat kravpaket')
+
+  await page.keyboard.press('Enter')
+  const confirmDiscard = confirmation.getByRole('button', {
+    name: 'Bekräfta',
+    exact: true,
+  })
+  await tabTo(page, confirmDiscard)
+  await page.keyboard.press('Enter')
+  await expect(create).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await expect(page.getByRole('main')).toHaveCount(1)
+})
+
+test('LIFE-22: removes archived associations without allowing them to be added again', async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now().toString()
+  const packageName = `Arkiverat testpaket ${stamp}`
+  const normReferenceId = `PWT-${stamp}`
+  let packageId: number | undefined
+  let normId: number | undefined
+  let draftId: string | undefined
+  try {
+    const area = await request.get('/api/requirement-areas')
+    await expectApiResponseOk(area, 'load requirement areas')
+    const { areas } = (await area.json()) as { areas: Array<{ id: number }> }
+    const pack = await request.post('/api/requirement-packages', {
+      data: {
+        name: packageName,
+        purposeAndScope: 'Tillfälligt arkiveringsprov',
+      },
+    })
+    await expectApiResponseOk(pack, 'create an active package')
+    packageId = ((await pack.json()) as { id: number }).id
+    const norm = await request.post('/api/norm-references', {
+      data: {
+        name: `Arkiverad testnorm ${stamp}`,
+        normReferenceId,
+        reference: `PWT ${stamp}`,
+        type: 'Standard',
+        issuer: 'PWT',
+      },
+    })
+    await expectApiResponseOk(norm, 'create an active norm reference')
+    normId = ((await norm.json()) as { id: number }).id
+    const draft = await request.post('/api/requirements', {
+      data: {
+        areaId: areas[0].id,
+        description: `Arkiverade kopplingar ${stamp}`,
+        requirementPackageIds: [packageId],
+        normReferenceIds: [normId],
+        verifiable: false,
+      },
+    })
+    await expectApiResponseOk(
+      draft,
+      'save a draft with both active associations',
+    )
+    draftId = ((await draft.json()) as { requirement: { uniqueId: string } })
+      .requirement.uniqueId
+    await expectApiResponseOk(
+      await request.post(`/api/requirement-packages/${packageId}/archive`),
+      'archive the selected package',
+    )
+    await expectApiResponseOk(
+      await request.post(`/api/norm-reference-actions/${normId}/archive`),
+      'archive the selected norm reference',
+    )
+
+    const edit = `/sv/requirements/${draftId}/edit`
+    await page.goto(edit)
+    for (const [pickerName, selectedName] of [
+      ['Välj kravpaket', packageName],
+      ['Välj normreferenser', normReferenceId],
+    ]) {
+      await test.step(pickerName, async () => {
+        const trigger = page.getByRole('button', {
+          name: pickerName,
+          exact: true,
+        })
+        const dialog = page.getByRole('dialog', { name: pickerName })
+        await trigger.click()
+        const selected = dialog.getByRole('rowgroup', { name: 'Redan valda' })
+        const archived = selected
+          .getByRole('row')
+          .filter({ hasText: selectedName })
+        await expect(archived).toContainText('Arkiverad')
+        await expect(archived.getByRole('checkbox')).toBeChecked()
+        await archived.getByRole('checkbox').uncheck()
+        await dialog.getByRole('button', { name: 'Välj', exact: true }).click()
+        await trigger.click()
+        await expect(
+          dialog.getByRole('row').filter({ hasText: selectedName }),
+        ).toHaveCount(0)
+        await expect(
+          dialog
+            .getByRole('rowgroup', { name: 'Ej valda' })
+            .getByRole('checkbox')
+            .first(),
+        ).toBeEnabled()
+        await dialog
+          .getByRole('button', { name: 'Avbryt', exact: true })
+          .click()
+      })
+    }
+    await page.getByRole('button', { name: 'Spara', exact: true }).click()
+    await expect(page).not.toHaveURL(edit)
+    await page.goto(edit)
+    await expect(page.getByText('Inga val ännu.', { exact: true })).toHaveCount(
+      2,
+    )
+  } finally {
+    if (draftId) {
+      await expectApiResponseOk(
+        await request.post(`/api/requirements/${draftId}/delete-draft`),
+        'delete the test draft',
+      )
+    }
+    if (normId) {
+      await expectApiResponseOk(
+        await request.delete(`/api/norm-references/${normId}`),
+        'delete the test norm reference',
+      )
+    }
+    if (packageId) {
+      await expectApiResponseOk(
+        await request.delete(`/api/requirement-packages/${packageId}`),
+        'delete the test package',
+      )
+    }
+  }
+})
+
+test('LIFE-23: allows at most 200 selections in either association picker', async ({
+  browser,
+}) => {
+  const options = Array.from({ length: 201 }, (_, index) => ({
+    id: index + 1,
+    name: `Gränsprov ${String(index + 1).padStart(3, '0')}`,
+  }))
+  for (const [name, endpoint, property] of [
+    ['Välj kravpaket', 'requirement-packages', 'requirementPackages'],
+    ['Välj normreferenser', 'norm-references', 'normReferences'],
+  ] as const) {
+    await withVariantPage(browser, name, {}, async page => {
+      const rows =
+        endpoint === 'norm-references'
+          ? options.map(row => ({ ...row, normReferenceId: `PWT-${row.id}` }))
+          : options
+      await page.route(`**/api/${endpoint}`, route =>
+        route.fulfill({ json: { [property]: rows } }),
+      )
+      await page.goto('/sv/requirements/new')
+      await page.getByRole('button', { name, exact: true }).click()
+      const dialog = page.getByRole('dialog', { name })
+      const choices = dialog.getByRole('checkbox', { name: /Gränsprov/u })
+      await expect(choices).toHaveCount(201)
+      for (const choice of (await choices.all()).slice(0, 200)) {
+        await choice.check()
+      }
+      const selected = choices.first()
+      const extra = choices.last()
+      await expect(dialog.getByRole('status')).toContainText(
+        '200 markerade i dialogen',
+      )
+      await expect(extra).toBeDisabled()
+      await expect(extra).toHaveAccessibleDescription(/högst 200 värden/u)
+      await expect(selected).toBeEnabled()
+      await selected.uncheck()
+      await expect(extra).toBeEnabled()
+      await extra.check()
+      await expect(dialog.getByRole('status')).toContainText(
+        '200 markerade i dialogen',
+      )
+      await dialog.getByRole('button', { name: 'Välj', exact: true }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(
+        page.getByText(/Du kan välja högst 200 värden/u),
+      ).toHaveCount(1)
+    })
+  }
+})
 
 test('LIFE-01B: association drafts, fixed groups and nested creation persist through requirement save', async ({
   page,

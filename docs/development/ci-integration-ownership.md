@@ -13,6 +13,10 @@ The final browser result fails if any chunk fails. Services use bounded
 readiness polling; both integration results and PR assembly use zero test
 retries and retain traces, screenshots, and video from the first failure.
 
+The browser job also runs `npm run test:technical-browser`. This suite mounts
+components in Chromium to check keyboard behavior that requires a dedicated
+test page.
+
 ## Required results
 
 The repository owner configures these exact branch-protection contexts after
