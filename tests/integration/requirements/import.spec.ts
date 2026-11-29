@@ -1,7 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { expect, type Route, test } from '@playwright/test'
 import { buildRequirementsImportJsonSchema } from '@/lib/requirements/import-schema'
+import type { RequirementListItem } from '@/lib/requirements/service-requirements'
 import { escapeRegExp } from '@/tests/helpers/common'
+import { requireTestValue } from '@/tests/helpers/require-test-value'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
 import { expectNormReferenceIdentifierHints } from '@/tests/support/norm-reference-form'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
@@ -45,6 +48,310 @@ async function fulfillJson(route: Route, body: unknown, status = 200) {
 
 test.describe('Requirements import', () => {
   test.use({ viewport: DESKTOP_VIEWPORT })
+
+  test('REQ-16C: saves the import budget and rejects a review made under the previous limits', async ({
+    page,
+    request,
+  }) => {
+    const applicationSettings = '/api/admin/application-settings'
+    const aiSettings = '/api/admin/ai-settings'
+    const initial = await request.get(applicationSettings)
+    await expectApiResponseOk(initial, 'read original import settings')
+    const initialAi = await request.get(aiSettings)
+    await expectApiResponseOk(initialAi, 'read original MCP import setting')
+    const fields = [
+      ['requirementImportMaxRows', 'Högsta antal krav per import', 2, 1, 500],
+      [
+        'requirementImportMaxProposedNormReferences',
+        'Högsta antal föreslagna normreferenser',
+        1,
+        0,
+        500,
+      ],
+      [
+        'requirementImportMaxProposedNeedsReferences',
+        'Högsta antal föreslagna behovsreferenser',
+        1,
+        0,
+        500,
+      ],
+      [
+        'requirementImportMaxNestedItems',
+        'Högsta antal underposter per krav',
+        1,
+        0,
+        200,
+      ],
+      ['requirementImportMaxJsonDepth', 'Högsta JSON-djup för import', 4, 4, 8],
+    ] as const
+    const original = (await initial.json()) as Record<
+      (typeof fields)[number][0],
+      number
+    >
+    const { mcpImportMaxRows } = (await initialAi.json()) as {
+      mcpImportMaxRows: number
+    }
+    const settings = await page.context().newPage()
+    const importedDraftIds: string[] = []
+    const errors: unknown[] = []
+    const input = (name: string) =>
+      settings.getByRole('spinbutton', { name, exact: true })
+    const saveSetting = async (label: string, value: number) => {
+      const field = input(label)
+      if ((await field.inputValue()) !== String(value)) {
+        await field.fill(String(value))
+        const [response] = await Promise.all([
+          settings.waitForResponse(
+            response =>
+              [applicationSettings, aiSettings].some(path =>
+                response.url().endsWith(path),
+              ) && response.request().method() === 'PATCH',
+          ),
+          field.press('Tab'),
+        ])
+        await expectApiResponseOk(response, `save ${label}`)
+      }
+      await expect(field).toBeEnabled()
+      await expect(field).toHaveValue(String(value))
+    }
+    try {
+      await test.step('change the import limits in Admin Center and reload them', async () => {
+        await settings.goto('/sv/admin?tab=settings')
+        await expect(
+          settings.getByRole('heading', { name: 'Importer', exact: true }),
+        ).toHaveCount(1)
+        for (const [, label, value, min, max] of fields) {
+          const field = input(label)
+          await expect(field).toHaveAttribute('min', String(min))
+          await expect(field).toHaveAttribute('max', String(max))
+          await saveSetting(label, value)
+        }
+        await settings.reload()
+        for (const [, label, value] of fields) {
+          await expect(input(label)).toHaveValue(String(value))
+        }
+        const rowLimit = settings.getByRole('spinbutton', {
+          name: 'Radgräns för MCP-import',
+          exact: true,
+        })
+        await expect
+          .poll(async () => Number(await rowLimit.inputValue()))
+          .toBe(Math.min(mcpImportMaxRows, 2))
+      })
+
+      await page.goto('/sv/requirements')
+      await page
+        .getByRole('button', { name: 'Importera krav', exact: true })
+        .click()
+      const dialog = page.getByRole('dialog', {
+        name: /^Importera krav(?: för .+)?$/u,
+      })
+      const area = dialog.getByLabel('Kravområde')
+      await area.selectOption({ index: 1 })
+      const selectedArea = await area.inputValue()
+      await test.step('download the schema and compare the effective limits', async () => {
+        await dialog
+          .getByRole('button', {
+            name: 'Egen prompt eller validering',
+            exact: true,
+          })
+          .click()
+        const [download] = await Promise.all([
+          page.waitForEvent('download'),
+          dialog
+            .getByRole('button', { name: 'Ladda ner schema', exact: true })
+            .click(),
+        ])
+        const schema = JSON.parse(
+          await readFile(requireTestValue(await download.path()), 'utf8'),
+        )
+        expect(schema).toMatchObject({
+          'x-import-content-max-depth': 4,
+          properties: {
+            requirements: {
+              maxItems: 2,
+              items: { properties: { normReferenceIds: { maxItems: 1 } } },
+            },
+            proposedNormReferences: { maxItems: 1 },
+            proposedNeedsReferences: { maxItems: 1 },
+          },
+        })
+      })
+
+      const json = dialog.getByLabel('Import-JSON')
+      const preview = dialog.getByRole('button', {
+        name: 'Förhandsgranska krav',
+      })
+      const row = {
+        description: `Krav för kontroll av importgränser ${randomUUID()}`,
+      }
+      const norm = validImportPayload.proposedNormReferences[0]
+      const need = {
+        key: 'TEST-BEHOV',
+        text: 'Behov för test av importgränser',
+      }
+      const exact = {
+        schemaVersion: validImportPayload.schemaVersion,
+        requirements: [{ ...row, normReferenceIds: ['ISO-TEST'] }, row],
+        proposedNormReferences: [norm],
+        proposedNeedsReferences: [need],
+      }
+      await test.step('compare the exact limits with each variant that exceeds one limit', async () => {
+        await json.fill(JSON.stringify(exact))
+        await expect(preview).toBeEnabled()
+        const variants = [
+          [
+            '$.requirements:',
+            { ...exact, requirements: [...exact.requirements, row] },
+          ],
+          [
+            '$.proposedNormReferences:',
+            {
+              ...exact,
+              proposedNormReferences: [norm, { ...norm, key: 'TEST-NORM-2' }],
+            },
+          ],
+          [
+            '$.proposedNeedsReferences:',
+            {
+              ...exact,
+              proposedNeedsReferences: [need, { ...need, key: 'TEST-BEHOV-2' }],
+            },
+          ],
+          [
+            '$.requirements[0].normReferenceIds:',
+            {
+              ...exact,
+              requirements: [
+                { ...row, normReferenceIds: ['ISO-TEST', 'ISO-TEST-2'] },
+              ],
+            },
+          ],
+          [
+            '$.requirements[0].normReferenceIds[0]:',
+            {
+              ...exact,
+              requirements: [{ ...row, normReferenceIds: [['ISO-TEST']] }],
+            },
+          ],
+        ] as const
+        for (const [message, payload] of variants) {
+          await test.step(message, async () => {
+            await json.fill(JSON.stringify(payload))
+            await expect(preview).toBeDisabled()
+            await expect(
+              dialog.getByRole('list', { name: 'Valideringsfel' }),
+            ).toContainText(message)
+          })
+        }
+      })
+
+      await test.step('change the budget while a review is open and reject the old review', async () => {
+        await json.fill(
+          JSON.stringify({
+            requirements: [row],
+            schemaVersion: validImportPayload.schemaVersion,
+          }),
+        )
+        await preview.click()
+        const execute = page.getByRole('button', { name: 'Importera valda' })
+        await expect(execute).toBeEnabled()
+        await saveSetting(fields[0][1], 1)
+        await Promise.all([
+          page.waitForResponse(
+            response =>
+              response.request().method() === 'POST' &&
+              new URL(response.url()).pathname ===
+                '/api/requirements/import/execute',
+          ),
+          execute.click(),
+        ])
+        const list = await expectApiResponseOk(
+          await request.get('/api/requirements', {
+            params: {
+              areaIds: selectedArea,
+              descriptionSearch: row.description,
+            },
+          }),
+          'read the selected area after submitting the stale import',
+        )
+        const { requirements } = (await list.json()) as {
+          requirements: RequirementListItem[]
+        }
+        for (const requirement of requirements) {
+          if (requirement.version.description === row.description) {
+            importedDraftIds.push(requirement.uniqueId)
+          }
+        }
+        expect(importedDraftIds, 'stale imports create no drafts').toEqual([])
+        await expect(
+          page
+            .getByRole('alert')
+            .filter({ hasText: 'Import preview is stale' }),
+        ).toHaveCount(1)
+        await expect(page.getByText(/Importerade rader: 1/u)).toHaveCount(0)
+      })
+      await test.step('restore the original settings and reload', async () => {
+        for (const [key, label] of fields) {
+          await saveSetting(label, original[key])
+        }
+        const rowLimit = settings.getByRole('spinbutton', {
+          name: 'Radgräns för MCP-import',
+          exact: true,
+        })
+        await expect
+          .poll(async () => Number(await rowLimit.inputValue()))
+          .toBe(Math.min(mcpImportMaxRows, 1))
+        await saveSetting('Radgräns för MCP-import', mcpImportMaxRows)
+        await settings.reload()
+        for (const [key, label] of fields) {
+          await expect(input(label)).toHaveValue(String(original[key]))
+        }
+        await expect(rowLimit).toHaveValue(String(mcpImportMaxRows))
+      })
+    } catch (error) {
+      errors.push(error)
+    } finally {
+      // Restore global settings even when an assertion fails in the middle of the flow.
+      const cleanup = [
+        ...fields.map(([key, label]) => async () => {
+          await expectApiResponseOk(
+            await request.patch(applicationSettings, {
+              data: { [key]: original[key] },
+            }),
+            `restore ${label}`,
+          )
+        }),
+        async () => {
+          await expectApiResponseOk(
+            await request.patch(aiSettings, { data: { mcpImportMaxRows } }),
+            'restore the MCP import setting after the test',
+          )
+        },
+        () => settings.close(),
+        ...importedDraftIds.map(id => async () => {
+          await expectApiResponseOk(
+            await request.post(`/api/requirements/${id}/delete-draft`),
+            `remove unexpected import draft ${id}`,
+          )
+        }),
+      ]
+      for (const attempt of cleanup) {
+        try {
+          await attempt()
+        } catch (error) {
+          errors.push(error)
+        }
+      }
+    }
+    if (errors.length === 1) throw errors[0]
+    if (errors.length > 1) {
+      throw new AggregateError(
+        errors,
+        `Stale import test or cleanup failed\n${errors.join('\n')}`,
+      )
+    }
+  })
 
   test('REQ-17g: preserves identifiers when creating an imported norm reference', async ({
     page,
@@ -512,7 +819,7 @@ test.describe('Requirements import', () => {
       await expect(importButton).toBeFocused()
     })
   })
-  test('REQ-17: keeps the import form and support readable across themes and viewport sizes', async ({
+  test('REQ-64: keeps the import form and support readable across themes and viewport sizes', async ({
     page,
   }) => {
     await page.goto('/sv/requirements')

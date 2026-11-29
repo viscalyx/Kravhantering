@@ -2,8 +2,6 @@
 
 ## Test Case Source
 
-- Follow `.github/instructions/manual-test-playwright.instructions.md` for
-  manual test and Playwright spec lockstep.
 - Keep specs organized by application area folder. Do not group unrelated app
   areas in the same spec file.
 

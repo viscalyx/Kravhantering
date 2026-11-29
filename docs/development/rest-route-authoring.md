@@ -80,7 +80,8 @@ changes the documented scope.
 Add or update focused route tests for changed authorization, validation,
 success and failure responses, audit behavior, and cache headers. Run those
 tests alongside the registry, proxy, wrapper, cache, auth, and OpenAPI contract
-tests. Run `npm run check` and `npm run build` before completion. When the
+tests. Run the [project checks](testing.md#kontrollera-ändringen-inför-en-pull-request)
+and `npm run build` before completion. When the
 prod-like SQL Server and Keycloak stack is available, also run the local
 Schemathesis flow
 from [REST API Security Scan](../security-privacy/api-security.md).

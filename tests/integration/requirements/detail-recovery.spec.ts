@@ -1,94 +1,106 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
 test.use({ viewport: DESKTOP_VIEWPORT })
 
-for (const locale of ['sv', 'en'] as const) {
-  for (const surface of ['inline', 'standalone'] as const) {
-    test(`REQ-22: detail retry preserves selection and keyboard focus (${locale}, ${surface})`, async ({
-      page,
-    }) => {
-      let failure: 'network' | 'server' | null = 'network'
-      await page.route(/\/api\/requirements\/[^/?]+$/, async route => {
-        if (failure === 'network') await route.abort('failed')
-        else if (failure === 'server')
-          await route.fulfill({ status: 500, json: {} })
-        else await route.continue()
-      })
-      const path =
-        surface === 'inline'
-          ? `/${locale}/requirements?selected=INT0001`
-          : `/${locale}/requirements/INT0001`
-      await test.step('recover the selected detail with the keyboard', async () => {
-        await page.goto(path)
-        const message =
-          locale === 'sv'
-            ? 'Kravet kunde inte läsas in. Försök igen.'
-            : 'The requirement could not be loaded. Try again.'
+test('REQ-22: detail retry preserves selection and keyboard focus', async ({
+  browser,
+}) => {
+  for (const locale of ['sv', 'en'] as const) {
+    for (const surface of ['inline', 'standalone'] as const) {
+      await withVariantPage(
+        browser,
+        `${locale}, ${surface}`,
+        {},
+        async page => {
+          let failure: 'network' | 'server' | null = 'network'
+          await page.route(/\/api\/requirements\/[^/?]+$/, async route => {
+            if (failure === 'network') await route.abort('failed')
+            else if (failure === 'server')
+              await route.fulfill({ status: 500, json: {} })
+            else await route.continue()
+          })
+          const path =
+            surface === 'inline'
+              ? `/${locale}/requirements?selected=INT0001`
+              : `/${locale}/requirements/INT0001`
+          await test.step('recover the selected detail with the keyboard', async () => {
+            await page.goto(path)
+            const message =
+              locale === 'sv'
+                ? 'Kravet kunde inte läsas in. Försök igen.'
+                : 'The requirement could not be loaded. Try again.'
+            await expect(
+              page.getByRole('alert').filter({ hasText: message }),
+            ).toHaveCount(1)
+            const retry = page.getByRole('button', {
+              name: locale === 'sv' ? 'Försök igen' : 'Retry',
+              exact: true,
+            })
+            await expect(retry).toHaveAttribute(
+              'data-developer-mode-value',
+              'retry detail',
+            )
+            failure = 'server'
+            await retry.focus()
+            await retry.press('Enter')
+            await expect(retry).toHaveAttribute('aria-disabled', 'false')
+            await expect(retry).toBeFocused()
+            await expect(
+              page.getByRole('alert').filter({ hasText: message }),
+            ).toHaveCount(1)
+            failure = null
+            await retry.press('Enter')
+            await expect(
+              page.getByRole('button', {
+                name: locale === 'sv' ? 'Dela' : 'Share',
+                exact: true,
+              }),
+            ).toBeEnabled()
+            await expect(page).toHaveURL(
+              new RegExp(
+                surface === 'inline'
+                  ? '/requirements$'
+                  : '/requirements/INT0001',
+              ),
+            )
+            if (surface === 'inline')
+              await expect(
+                page.getByRole('button', { name: /^INT0001\b/u }),
+              ).toHaveAttribute('aria-expanded', 'true')
+          })
+        },
+      )
+    }
+  }
+})
+
+test('REQ-23: denied and missing requirement details show distinct feedback', async ({
+  browser,
+}) => {
+  for (const status of [403, 404]) {
+    await withVariantPage(browser, `HTTP ${status}`, {}, async page => {
+      await page.route(/\/api\/requirements\/[^/?]+$/, route =>
+        route.fulfill({ status, json: {} }),
+      )
+      await test.step('verify the authoritative detail response', async () => {
+        await page.goto('/sv/requirements?selected=INT0001')
         await expect(
-          page.getByRole('alert').filter({ hasText: message }),
-        ).toHaveCount(1)
-        const retry = page.getByRole('button', {
-          name: locale === 'sv' ? 'Försök igen' : 'Retry',
-          exact: true,
-        })
-        await expect(retry).toHaveAttribute(
-          'data-developer-mode-value',
-          'retry detail',
-        )
-        failure = 'server'
-        await retry.focus()
-        await retry.press('Enter')
-        await expect(retry).toHaveAttribute('aria-disabled', 'false')
-        await expect(retry).toBeFocused()
-        await expect(
-          page.getByRole('alert').filter({ hasText: message }),
-        ).toHaveCount(1)
-        failure = null
-        await retry.press('Enter')
-        await expect(
-          page.getByRole('button', {
-            name: locale === 'sv' ? 'Dela' : 'Share',
-            exact: true,
+          page.getByRole('alert').filter({
+            hasText:
+              status === 403
+                ? 'Du har inte behörighet att läsa detta krav.'
+                : 'Kravet kunde inte hittas.',
           }),
-        ).toBeEnabled()
-        await expect(page).toHaveURL(
-          new RegExp(
-            surface === 'inline' ? '/requirements$' : '/requirements/INT0001',
-          ),
-        )
-        if (surface === 'inline')
-          await expect(
-            page.getByRole('button', { name: /^INT0001\b/u }),
-          ).toHaveAttribute('aria-expanded', 'true')
+        ).toHaveCount(1)
+        await expect(
+          page.getByRole('button', { name: 'Arkivera', exact: true }),
+        ).toHaveCount(0)
       })
     })
   }
-}
-
-for (const status of [403, 404]) {
-  test(`REQ-23: HTTP ${status} shows specific feedback without requirement actions`, async ({
-    page,
-  }) => {
-    await page.route(/\/api\/requirements\/[^/?]+$/, route =>
-      route.fulfill({ status, json: {} }),
-    )
-    await test.step('verify the authoritative detail response', async () => {
-      await page.goto('/sv/requirements?selected=INT0001')
-      await expect(
-        page.getByRole('alert').filter({
-          hasText:
-            status === 403
-              ? 'Du har inte behörighet att läsa detta krav.'
-              : 'Kravet kunde inte hittas.',
-        }),
-      ).toHaveCount(1)
-      await expect(
-        page.getByRole('button', { name: 'Arkivera', exact: true }),
-      ).toHaveCount(0)
-    })
-  })
-}
+})
 
 test('REQ-24: workflow retry restores actions without reselecting the requirement', async ({
   page,
@@ -121,58 +133,65 @@ test('REQ-24: workflow retry restores actions without reselecting the requiremen
   })
 })
 
-for (const locale of ['sv', 'en'] as const) {
-  for (const surface of ['inline', 'standalone'] as const) {
-    test(`REQ-24: workflow recovery keeps detail and actions within available width (${locale}, ${surface})`, async ({
-      page,
-    }) => {
-      await page.route('**/api/requirement-statuses', route =>
-        route.fulfill({ status: 500, json: {} }),
-      )
-      await page.goto(
-        surface === 'inline'
-          ? `/${locale}/requirements?selected=INT0002`
-          : `/${locale}/requirements/INT0002`,
-      )
-      const alert = page.getByRole('alert').filter({
-        hasText:
-          locale === 'sv'
-            ? 'Arbetsflödets åtgärder kunde inte läsas in.'
-            : 'Workflow actions could not be loaded.',
-      })
-      await expect(alert).toBeVisible()
-      const card = page
-        .getByRole('heading', {
-          name: locale === 'sv' ? 'Kravtext' : 'Requirement text',
-          exact: true,
-        })
-        .locator('../../..')
-      const row = card.locator('..')
-      const actions = row.locator('fieldset')
-      for (const width of surface === 'inline'
-        ? [640, 768, DESKTOP_VIEWPORT.width]
-        : [375, 640, 768, DESKTOP_VIEWPORT.width]) {
-        await test.step(`read recovery at ${width}px`, async () => {
-          await page.setViewportSize({ ...DESKTOP_VIEWPORT, width })
+test('REQ-60: workflow recovery stays readable with limited space', async ({
+  browser,
+}) => {
+  for (const locale of ['sv', 'en'] as const) {
+    for (const surface of ['inline', 'standalone'] as const) {
+      await withVariantPage(
+        browser,
+        `${locale}, ${surface}`,
+        {},
+        async page => {
+          await page.route('**/api/requirement-statuses', route =>
+            route.fulfill({ status: 500, json: {} }),
+          )
+          await page.goto(
+            surface === 'inline'
+              ? `/${locale}/requirements?selected=INT0002`
+              : `/${locale}/requirements/INT0002`,
+          )
+          const alert = page.getByRole('alert').filter({
+            hasText:
+              locale === 'sv'
+                ? 'Arbetsflödets åtgärder kunde inte läsas in.'
+                : 'Workflow actions could not be loaded.',
+          })
           await expect(alert).toBeVisible()
-          for (const region of [row, card, actions, alert]) {
-            await expect
-              .poll(() =>
-                region.evaluate(el => el.scrollWidth <= el.clientWidth),
-              )
-              .toBe(true)
-          }
-          await expect(
-            actions.getByRole('button', {
-              name: locale === 'sv' ? 'Arkivera' : 'Archive',
+          const card = page
+            .getByRole('heading', {
+              name: locale === 'sv' ? 'Kravtext' : 'Requirement text',
               exact: true,
-            }),
-          ).toBeDisabled()
-        })
-      }
-    })
+            })
+            .locator('../../..')
+          const row = card.locator('..')
+          const actions = row.locator('fieldset')
+          for (const width of surface === 'inline'
+            ? [640, 768, DESKTOP_VIEWPORT.width]
+            : [375, 640, 768, DESKTOP_VIEWPORT.width]) {
+            await test.step(`read recovery at ${width}px`, async () => {
+              await page.setViewportSize({ ...DESKTOP_VIEWPORT, width })
+              await expect(alert).toBeVisible()
+              for (const region of [row, card, actions, alert]) {
+                await expect
+                  .poll(() =>
+                    region.evaluate(el => el.scrollWidth <= el.clientWidth),
+                  )
+                  .toBe(true)
+              }
+              await expect(
+                actions.getByRole('button', {
+                  name: locale === 'sv' ? 'Arkivera' : 'Archive',
+                  exact: true,
+                }),
+              ).toBeDisabled()
+            })
+          }
+        },
+      )
+    }
   }
-}
+})
 
 test('REQ-25: refresh failure marks a snapshot stale and denial removes it', async ({
   page,
