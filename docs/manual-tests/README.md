@@ -60,7 +60,3 @@ scenario används av flera fall.
 Listningen visar vilka tester som finns. För att se om de har körts och
 lyckats, läs testrapporten för den aktuella versionen. Anteckna din egen
 observation separat.
-
-## Ersatta ID
-
-Inga fall har ersatts.

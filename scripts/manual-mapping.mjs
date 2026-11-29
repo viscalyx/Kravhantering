@@ -77,37 +77,15 @@ export function readManualCases(areas) {
 }
 
 function checkRegister(cases, register, errors) {
-  const content = visible(register)
-  const retired = new Map()
-  const history =
-    content.split(/^## Ersatta ID[ \t]*$/m)[1]?.split(/^## /m)[0] ?? ''
-  for (const row of history.split('\n').filter(line => line.startsWith('- '))) {
-    const [old, next] = row.slice(2).split(' → ')
-    if (!idPattern.test(old) || !next) {
-      errors.push(`Ogiltig ID-historik: ${row}`)
-      continue
-    }
-    if (retired.has(old) || cases.has(old))
-      errors.push(`${old}: ersatt ID används igen`)
-    retired.set(old, next.split(', '))
-  }
-  function checkSuccessors(id, seen = new Set()) {
-    if (cases.has(id)) return
-    if (seen.has(id) || !retired.has(id)) {
-      errors.push(`${id}: okänd efterföljare eller cirkel i ID-historiken`)
-      return
-    }
-    for (const next of retired.get(id))
-      checkSuccessors(next, new Set([...seen, id]))
-  }
-  for (const id of retired.keys()) checkSuccessors(id)
   const areas = new Set()
   for (const [id, entry] of cases) {
     areas.add(entry.file)
     if (!entry.hasAnchor) errors.push(`${id}: saknar stabilt ankare`)
   }
   const areaList =
-    content.split(/^## Områden[ \t]*$/m)[1]?.split(/^## /m)[0] ?? ''
+    visible(register)
+      .split(/^## Områden[ \t]*$/m)[1]
+      ?.split(/^## /m)[0] ?? ''
   for (const [, target] of areaList.matchAll(/^- \[[^\]]+\]\(([^)]+)\)/gm)) {
     const file = path.posix.join('docs/manual-tests', target)
     if (!areas.delete(file))

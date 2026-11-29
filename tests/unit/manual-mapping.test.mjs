@@ -20,8 +20,7 @@ import {
 const repo = process.cwd()
 const file = 'docs/manual-tests/prov.md'
 const title = 'EX-01a/EX-02 sparar'
-const areaList = '## Områden\n\n- [Prov](./prov.md)\n\n'
-const register = `${areaList}## Ersatta ID\n\n- EX-00 → EX-01a\n`
+const register = '## Områden\n\n- [Prov](./prov.md)\n'
 function reference(environment, title, purpose = 'Anteckningen sparas.') {
   return {
     runner: 'playwright',
@@ -204,11 +203,6 @@ it.each([
     /EX-01a: ogiltig typ eller miljö/,
   ],
   [
-    'retired ID',
-    `${area()}\n${section('EX-00', { humanObservation: human })}`,
-    /EX-00: ersatt ID/,
-  ],
-  [
     'lost anchor',
     area().replace('<a id="ex-03"></a>', ''),
     /EX-03: saknar stabilt ankare/,
@@ -230,20 +224,6 @@ it.each([
   ],
 ])('rejects %s and identifies the affected case', (_name, content, message) => {
   expect(check(content).join('\n')).toMatch(message)
-})
-it('reserves replaced IDs through later splits and reports broken succession', () => {
-  const history = `${areaList}## Ersatta ID\n- EX-98 → EX-00\n- EX-00 → EX-01a, EX-02`
-  expect(check(area(), { register: history })).toEqual([])
-  expect(
-    check(area(), { register: history.replace('EX-01a, EX-02', 'EX-98') }).join(
-      '\n',
-    ),
-  ).toMatch(/cirkel/)
-  expect(
-    check(area(), {
-      register: `${areaList}## Ersatta ID\n- EX-00 → EX-99`,
-    }).join('\n'),
-  ).toMatch(/EX-99: okänd/)
 })
 it('checks the area links in the index against the actual case files', () => {
   const errors = check(area(), {

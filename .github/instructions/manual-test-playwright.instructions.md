@@ -7,8 +7,6 @@ applyTo: "{docs/manual-tests/**/*.md,tests/integration/**/*.ts,tests/support/aut
 - Keep shared accounts and setup in `docs/manual-tests/forberedelser.md`.
   Preserve stable case anchors in the area files. Update report annotations
   when a case moves.
-- Record replaced IDs in the area register under `## Ersatta ID`, one entry
-  per line as `- OLD-01 → NEW-01, NEW-02`. Preserve chains of successors.
 - Apply Kravhantering’s many-to-many mapping to the skill’s case template.
   Keep shared IDs in generated variants and multi-case Playwright titles.
   Link back from each ID to every matching title.
