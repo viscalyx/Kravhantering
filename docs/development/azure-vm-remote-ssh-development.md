@@ -1474,12 +1474,9 @@ Setup runs smoke validation for SSH, storage and write access, installed tools,
 Git identity and signing when configured, support-service health, database
 setup, HSA lookup through Kong, and Playwright browser availability.
 
-Optional heavier checks after the environment is accepted:
-
-```sh
-npm run check
-npm run test:integration
-```
+After the environment passes these checks, you can run the quality checks
+and the development integration suite on the VM. See the
+[testing guide](testing.md).
 
 ## Step 12: Tear Down
 

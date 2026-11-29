@@ -1,4 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { deferRoute } from '@/tests/support/deferred-route'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
 const COLUMN_VISIBILITY_STORAGE_KEY = 'requirements.visibleColumns.v5'
@@ -47,90 +49,100 @@ async function expectHydratedTable(page: Page) {
     .toBe('220px')
 }
 
-for (const viewportConfig of [
-  {
-    name: 'desktop',
-    viewport: DESKTOP_VIEWPORT,
-  },
-  {
-    name: 'mobile',
-    viewport: { height: 812, width: 375 },
-  },
-]) {
-  test.describe(`Requirements table hydration (${viewportConfig.name})`, () => {
-    test.use({ viewport: viewportConfig.viewport })
-
-    test(`REQ-06: uses persisted columns and widths on the first visible render, after reload, and after reset (${viewportConfig.name})`, async ({
-      page,
-    }) => {
-      await page.addInitScript(
-        ({
-          columnVisibilityStorageKey,
-          columnWidthsStorageKey,
-        }: {
-          columnVisibilityStorageKey: string
-          columnWidthsStorageKey: string
-        }) => {
-          globalThis.localStorage.clear()
-          globalThis.localStorage.setItem(
+test('REQ-06: saved table preferences appear at first render and can be reset', async ({
+  browser,
+}) => {
+  for (const viewportConfig of [
+    {
+      name: 'desktop',
+      viewport: DESKTOP_VIEWPORT,
+    },
+    {
+      name: 'mobile',
+      viewport: { height: 812, width: 375 },
+    },
+  ]) {
+    await withVariantPage(
+      browser,
+      viewportConfig.name,
+      { viewport: viewportConfig.viewport },
+      async page => {
+        await page.addInitScript(
+          ({
             columnVisibilityStorageKey,
-            '["area","status"]',
-          )
-          globalThis.localStorage.setItem(
             columnWidthsStorageKey,
-            '{"status":220}',
-          )
-        },
-        {
-          columnVisibilityStorageKey: COLUMN_VISIBILITY_STORAGE_KEY,
-          columnWidthsStorageKey: COLUMN_WIDTHS_STORAGE_KEY,
-        },
-      )
-
-      await page.route('**/api/requirements?*', async route => {
-        await new Promise(resolve => setTimeout(resolve, 700))
-        await route.continue()
-      })
-
-      await page.goto('/sv/requirements')
-
-      await expectInitialLoadingState(page)
-      await expectHydratedTable(page)
-
-      await page.reload()
-
-      await expectInitialLoadingState(page)
-      await expectHydratedTable(page)
-
-      await page.locator('[data-column-picker-trigger="true"]').click()
-      await page.getByRole('button', { name: 'Återställ standardvy' }).click()
-
-      await expect
-        .poll(async () =>
-          page
-            .locator(VISIBLE_HEADER_CELL_SELECTOR)
-            .evaluateAll(nodes =>
-              nodes.map(
-                node =>
-                  (
-                    node.querySelector('[data-requirement-header-label]') ??
-                    node
-                  ).textContent
-                    ?.replace(/\s+/g, ' ')
-                    .replace(/\d.*$/, '')
-                    .trim() ?? '',
-              ),
-            ),
+          }: {
+            columnVisibilityStorageKey: string
+            columnWidthsStorageKey: string
+          }) => {
+            globalThis.localStorage.clear()
+            globalThis.localStorage.setItem(
+              columnVisibilityStorageKey,
+              '["area","status"]',
+            )
+            globalThis.localStorage.setItem(
+              columnWidthsStorageKey,
+              '{"status":220}',
+            )
+          },
+          {
+            columnVisibilityStorageKey: COLUMN_VISIBILITY_STORAGE_KEY,
+            columnWidthsStorageKey: COLUMN_WIDTHS_STORAGE_KEY,
+          },
         )
-        .toEqual([
-          '',
-          'Krav-ID',
-          'Kravtext',
-          'Kravområde',
-          'Kategori',
-          'Typ',
-          'Status',
-        ])
-    })
-  })
-}
+
+        for (const [name, load] of [
+          ['initial load', () => page.goto('/sv/requirements')],
+          ['reload', () => page.reload()],
+        ] as const) {
+          await test.step(`check table loading and saved columns on ${name}`, async () => {
+            const requirements = await deferRoute(
+              page,
+              '**/api/requirements?*',
+              route => route.continue(),
+            )
+            try {
+              await load()
+              await requirements.requestStarted
+              await expectInitialLoadingState(page)
+              requirements.fulfill()
+              await expectHydratedTable(page)
+            } finally {
+              await requirements.cleanup()
+            }
+          })
+        }
+
+        await page.locator('[data-column-picker-trigger="true"]').click()
+        await page.getByRole('button', { name: 'Återställ standardvy' }).click()
+
+        await expect
+          .poll(async () =>
+            page
+              .locator(VISIBLE_HEADER_CELL_SELECTOR)
+              .evaluateAll(nodes =>
+                nodes.map(
+                  node =>
+                    (
+                      node.querySelector('[data-requirement-header-label]') ??
+                      node
+                    ).textContent
+                      ?.replace(/\s+/g, ' ')
+                      .replace(/\d.*$/, '')
+                      .trim() ?? '',
+                ),
+              ),
+          )
+          .toEqual([
+            '',
+            'Krav-ID',
+            'Kravtext',
+            'Kravområde',
+            'Kategori',
+            'Typ',
+            'Status',
+          ])
+      },
+    )
+  }
+})

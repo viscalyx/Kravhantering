@@ -1,6 +1,12 @@
+import { spawnSync } from 'node:child_process'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, type Page, type Route, test } from '@playwright/test'
 import type { DataSource } from 'typeorm'
+import { createMcpImportValidationPrincipalFingerprint } from '@/lib/mcp/import-validation-fingerprint.mjs'
+import type { DataSubjectExportV1 } from '@/lib/privacy/data-subject-export-types'
+import { createRequirementResponsibilityPersonTargetFingerprint } from '@/lib/requirements/responsibility-person-verification-fingerprint.mjs'
+import { requireTestValue } from '@/tests/helpers/require-test-value'
 import { sqlServerEntities } from '../../../lib/typeorm/entities'
 import {
   createSqlServerDataSource,
@@ -175,7 +181,213 @@ async function waitForPrivacyPanelHydration(page: Page) {
   await expect(previewButton).toBeDisabled()
 }
 
-test('PRIV-02/PRIV-03: admin privacy preview can export JSON and PDF for the preview target', async ({
+async function refreshPrivacyPreview(page: Page) {
+  const preview = page.waitForResponse(
+    response =>
+      new URL(response.url()).pathname === '/api/privacy/erasure-preview' &&
+      response.request().method() === 'POST',
+  )
+  await page.getByRole('button', { name: 'Förhandsgranska' }).click()
+  expect((await preview).ok()).toBe(true)
+}
+
+function privacyFixtureFingerprintSecret(): string {
+  // Next's loader expands references and changes process.env. Isolate it from
+  // the test worker so the SQL fixture retains its own environment.
+  const resolved = spawnSync(
+    process.execPath,
+    [
+      '-e',
+      `const { createRequire } = require('node:module')
+       const requireFromNext = createRequire(require.resolve('next/package.json'))
+       const { loadEnvConfig } = requireFromNext('@next/env')
+       const { combinedEnv } = loadEnvConfig(process.cwd(), true)
+       process.stdout.write(combinedEnv.AUTH_SESSION_COOKIE_PASSWORD ?? '')`,
+    ],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, NODE_ENV: 'development' },
+      stdio: ['ignore', 'pipe', 'ignore'],
+    },
+  )
+  if (resolved.status !== 0 || !resolved.stdout) {
+    throw new Error('Could not resolve the development session cookie password')
+  }
+  return resolved.stdout
+}
+
+async function downloadSubjectExport(page: Page): Promise<DataSubjectExportV1> {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exportera JSON' }).click(),
+  ])
+  const file = readFileSync(requireTestValue(await download.path()))
+  return JSON.parse(new TextDecoder().decode(file))
+}
+
+function exportedSource(downloaded: DataSubjectExportV1, key: string) {
+  const sources = downloaded.sources.filter(source => source.key === key)
+  expect(sources, `export includes exactly one source for ${key}`).toHaveLength(
+    1,
+  )
+  return sources[0]
+}
+
+test.describe('Privacy officer previews and executes erasure', () => {
+  test.use({ storageState: PRIVACY_OFFICER_STORAGE_STATE })
+
+  test('PRIV-02: privacy officer previews the seeded person by HSA-id', async ({
+    page,
+  }) => {
+    await page.goto('/sv/admin?tab=privacy')
+    await waitForPrivacyPanelHydration(page)
+    await page
+      .getByRole('textbox', { name: 'HSA-id att söka efter' })
+      .fill('SE5560000001-linneab')
+    await page.getByRole('button', { name: 'Förhandsgranska' }).click()
+    await expect(
+      page.getByRole('cell', { name: 'Linnéa Bergström', exact: true }).first(),
+    ).toBeVisible()
+  })
+
+  test('PRIV-10: exports only safe MCP metadata and erases both transient records', async ({
+    page,
+  }) => {
+    const targetHsaId = `SE5560000001-mcp${randomUUID().slice(0, 8)}`
+    const fingerprint = createMcpImportValidationPrincipalFingerprint(
+      targetHsaId,
+      privacyFixtureFingerprintSecret(),
+    )
+    const tokenHash = randomBytes(32).toString('hex')
+    const syntheticContent = 'Private synthetic import data for this test'
+    const db = await getPlaywrightSqlServerDataSource()
+    const titles = [
+      'Valideringssessioner för MCP-import',
+      'Anropsgränser för MCP-valideringssessioner',
+    ]
+
+    try {
+      await test.step('prepare a disposable validation session and rate bucket', async () => {
+        await db.transaction(async manager => {
+          await manager.query(
+            `INSERT INTO requirement_import_validation_sessions (
+                token_hash, creator_principal_fingerprint, payload_hash,
+                destination_kind, destination_id, reference_data_fingerprint,
+                reserved_bytes, destination_snapshot_json, submitted_payload_json,
+                validation_result_json, expires_at, created_at, updated_at
+              )
+              VALUES (@0, @1, @2, N'requirements_library', 1, @3, 4096,
+                @4, @4, @4, DATEADD(minute, 20, SYSUTCDATETIME()),
+                SYSUTCDATETIME(), SYSUTCDATETIME())`,
+            [
+              tokenHash,
+              fingerprint,
+              '3'.repeat(64),
+              '4'.repeat(64),
+              JSON.stringify({ text: syntheticContent }),
+            ],
+          )
+          await manager.query(
+            `INSERT INTO requirement_import_validation_rate_buckets (
+                principal_fingerprint, window_started_at, successful_creations,
+                expires_at, created_at, updated_at
+              )
+              VALUES (@0, SYSUTCDATETIME(), 1,
+                DATEADD(minute, 10, SYSUTCDATETIME()),
+                SYSUTCDATETIME(), SYSUTCDATETIME())`,
+            [fingerprint],
+          )
+        })
+      })
+
+      await test.step('preview both records and download the JSON export', async () => {
+        await page.goto('/sv/admin?tab=privacy')
+        await waitForPrivacyPanelHydration(page)
+        await page
+          .getByRole('textbox', { name: 'HSA-id att söka efter' })
+          .fill(targetHsaId)
+        await page.getByRole('button', { name: 'Förhandsgranska' }).click()
+        for (const title of titles) {
+          const row = page.getByRole('row').filter({ hasText: title })
+          await expect(row).toBeVisible()
+          await expect(row.getByRole('cell').nth(1)).toHaveText('1')
+          await expect(row).not.toContainText(syntheticContent)
+          await expect(row).not.toContainText(fingerprint)
+        }
+        const downloaded = await downloadSubjectExport(page)
+        expect(downloaded.subject.hsaId).toBe(targetHsaId)
+        const expectedFields = {
+          'requirement_import_validation_sessions.creator': [
+            'created_at',
+            'destination_kind',
+            'expires_at',
+            'reserved_bytes',
+          ],
+          'requirement_import_validation_rate_buckets.principal': [
+            'expires_at',
+            'successful_creations',
+            'window_started_at',
+          ],
+        }
+        for (const [key, fields] of Object.entries(expectedFields)) {
+          const source = exportedSource(downloaded, key)
+          expect(source.items.map(item => item.fieldName).sort()).toEqual(
+            fields,
+          )
+        }
+        const json = JSON.stringify(downloaded)
+        for (const protectedValue of [
+          tokenHash,
+          fingerprint,
+          syntheticContent,
+        ]) {
+          expect(json).not.toContain(protectedValue)
+        }
+        expect(downloaded.sources.flatMap(source => source.items)).not.toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ relatedObject: expect.anything() }),
+          ]),
+        )
+      })
+
+      await test.step('execute the recommendation and preview the target again', async () => {
+        const erase = page.getByRole('button', {
+          name: 'Kör radering',
+          exact: true,
+        })
+        await erase.click()
+        await page
+          .getByRole('alertdialog')
+          .getByRole('button', { name: 'Kör radering', exact: true })
+          .click()
+        await expect(
+          page.getByText('Dataskyddsradering slutförd.'),
+        ).toBeVisible()
+        await refreshPrivacyPreview(page)
+        for (const title of titles) {
+          await expect(
+            page.getByRole('row').filter({ hasText: title }),
+          ).toHaveCount(0)
+        }
+        const [remaining] = (await db.query(
+          `SELECT
+              (SELECT COUNT(*) FROM requirement_import_validation_sessions WHERE creator_principal_fingerprint = @0) AS sessions,
+              (SELECT COUNT(*) FROM requirement_import_validation_rate_buckets WHERE principal_fingerprint = @0) AS buckets`,
+          [fingerprint],
+        )) as [{ sessions: number; buckets: number }]
+        expect(remaining).toEqual({ sessions: 0, buckets: 0 })
+      })
+    } finally {
+      await db.query(
+        `DELETE FROM requirement_import_validation_sessions WHERE creator_principal_fingerprint = @0;
+         DELETE FROM requirement_import_validation_rate_buckets WHERE principal_fingerprint = @0;`,
+        [fingerprint],
+      )
+    }
+  })
+})
+
+test('PRIV-03: admin privacy preview can export JSON and PDF for the preview target', async ({
   page,
 }) => {
   const exportRequests: unknown[] = []
@@ -493,7 +705,7 @@ test('PRIV-06: anonymize and skip actions execute separately from one preview', 
   })
 })
 
-test('ADMIN-34: privacy SQL failures retain safe references without repeating execution', async ({
+test('ADMIN-54: privacy SQL failures retain safe references without repeating execution', async ({
   page,
 }) => {
   let attempts = 0
@@ -690,244 +902,113 @@ test('PRIV-08: privacy erasure anonymizes a disposable row and records the actio
   })
 })
 
-test('PRIV-09: export includes the orphaned responsibility person target only', async ({
-  page,
-}) => {
-  const exportRequests: unknown[] = []
-  let exportedPayload: unknown = null
+test.describe(() => {
+  test.use({ storageState: PRIVACY_OFFICER_STORAGE_STATE })
 
-  await test.step('set up orphan preview and export routes', async () => {
-    await page.route('**/api/privacy/erasure-preview', async route => {
-      await fulfillJson(
-        route,
-        privacyPreview('SE5560000001-retentionorphan', [], 'orphan-preview'),
-      )
-    })
-    await page.route('**/api/privacy/data-subject-export', async route => {
-      const body = route.request().postDataJSON()
-      exportRequests.push(body)
-      exportedPayload = {
-        ...exportPayload('SE5560000001-retentionorphan'),
-        sources: [
-          {
-            items: [
-              {
-                fields: [
-                  {
-                    label: 'HSA-id',
-                    value: 'SE5560000001-retentionorphan',
-                  },
-                ],
-                title: 'Lokal kravansvarsperson utan tilldelning',
-              },
-            ],
-            source: 'requirement_responsibility_people',
-          },
-        ],
-      }
-      await fulfillJson(route, exportedPayload)
-    })
-  })
-
-  await test.step('preview and export the orphaned target', async () => {
+  test('PRIV-09: export includes the orphaned responsibility person target only', async ({
+    page,
+  }) => {
+    const target = 'SE5560000001-retentionorphan'
     await page.goto('/sv/admin?tab=privacy')
     await waitForPrivacyPanelHydration(page)
     await page
       .getByRole('textbox', { name: 'HSA-id att söka efter' })
-      .fill('SE5560000001-retentionorphan')
+      .fill(target)
     await page.getByRole('button', { name: 'Förhandsgranska' }).click()
-    await page.getByRole('button', { name: 'Exportera JSON' }).click()
-  })
 
-  await test.step('verify only the orphaned target was exported', async () => {
-    await expect.poll(() => exportRequests.length).toBe(1)
-    expect(exportRequests[0]).toMatchObject({
-      delivery: 'json',
-      target: { hsaId: 'SE5560000001-retentionorphan' },
-    })
-    expect(exportedPayload).toMatchObject({
-      subject: { hsaId: 'SE5560000001-retentionorphan' },
-      sources: [
-        expect.objectContaining({
-          items: [
-            expect.objectContaining({
-              fields: expect.arrayContaining([
-                {
-                  label: 'HSA-id',
-                  value: 'SE5560000001-retentionorphan',
-                },
-              ]),
-            }),
-          ],
-          source: 'requirement_responsibility_people',
-        }),
-      ],
-    })
-    expect(JSON.stringify(exportedPayload)).toContain(
-      'SE5560000001-retentionorphan',
+    const exported = await downloadSubjectExport(page)
+    expect(exported.subject.hsaId).toBe(target)
+    const source = exportedSource(
+      exported,
+      'requirement_responsibility_people.identity',
     )
-    const unrelatedOrphanIdentity = 'SE5560000001-unused' + 'orphan'
-    expect(JSON.stringify(exportedPayload)).not.toContain(
-      unrelatedOrphanIdentity,
+    expect(
+      source.items
+        .filter(item => item.fieldName === 'hsa_id')
+        .map(item => item.value),
+    ).toEqual([target])
+    expect(JSON.stringify(exported)).not.toContain(
+      'SE5560000001-retentionfresh',
     )
   })
 })
 
-test('PRIV-10/PRIV-13: fingerprint-owned transient state exports safely and deletes', async ({
-  page,
-}) => {
-  const targetHsaId = 'SE5560000001-mcp1'
-  const exportRequests: unknown[] = []
-  const executeRequests: unknown[] = []
-  const safeExport = {
-    ...exportPayload(targetHsaId),
-    sources: [
-      {
-        items: [
-          {
-            fields: [
-              { label: 'Måltyp', value: 'requirements_library' },
-              { label: 'Reserverade byte', value: 4096 },
-              { label: 'Skapad', value: '2026-05-12T11:00:00.000Z' },
-              { label: 'Upphör', value: '2026-05-12T12:00:00.000Z' },
-            ],
-            title: 'MCP-importvalidering',
-          },
-        ],
-        source: 'requirement_import_validation_sessions.creator',
-      },
-      {
-        items: [
-          {
-            fields: [
-              { label: 'Skapanden', value: 1 },
-              { label: 'Fönsterstart', value: '2026-05-12T11:00:00.000Z' },
-              { label: 'Upphör', value: '2026-05-12T11:10:00.000Z' },
-            ],
-            title: 'MCP-anropsgräns',
-          },
-        ],
-        source: 'requirement_import_validation_rate_buckets.principal',
-      },
-      {
-        items: [
-          {
-            fields: [
-              { label: 'Kvottyp', value: 'actor' },
-              { label: 'Antal anrop', value: 4 },
-              { label: 'Fönsterstart', value: '2026-05-12T11:00:00.000Z' },
-              { label: 'Upphör', value: '2026-05-12T11:01:00.000Z' },
-            ],
-            title: 'HSA-verifieringskvot',
-          },
-        ],
-        source: 'hsa_verification_quota_buckets.subject',
-      },
-    ],
-  }
+test.describe('Privacy officer manages HSA verification quotas', () => {
+  test.use({ storageState: PRIVACY_OFFICER_STORAGE_STATE })
 
-  await test.step('set up fingerprint-only privacy routes', async () => {
-    await page.route('**/api/privacy/erasure-preview', async route => {
-      await fulfillJson(
-        route,
-        privacyPreview(
-          targetHsaId,
-          [
-            {
-              affectedReferences: [],
-              allowedActions: ['delete', 'skip'],
-              count: 1,
-              fieldKey: 'creatorPrincipalFingerprint',
-              key: 'requirement_import_validation_sessions.creator',
-              objectKey: 'requirementImportValidationSessions',
-              recommendedAction: 'delete',
-              warningKey: 'tokenInvalidation',
-            },
-            {
-              affectedReferences: [],
-              allowedActions: ['delete', 'skip'],
-              count: 1,
-              fieldKey: 'principalFingerprint',
-              key: 'requirement_import_validation_rate_buckets.principal',
-              objectKey: 'requirementImportValidationRateBuckets',
-              recommendedAction: 'delete',
-              warningKey: 'rateBucketDeletion',
-            },
-            {
-              affectedReferences: [],
-              allowedActions: ['delete', 'skip'],
-              count: 1,
-              fieldKey: 'subjectFingerprint',
-              key: 'hsa_verification_quota_buckets.subject',
-              objectKey: 'hsaVerificationQuotaBuckets',
-              recommendedAction: 'delete',
-              warningKey: 'hsaVerificationQuotaDeletion',
-            },
-          ],
-          'mcp-fingerprint-preview-token',
-        ),
-      )
-    })
-    await page.route('**/api/privacy/data-subject-export', async route => {
-      exportRequests.push(route.request().postDataJSON())
-      await fulfillJson(route, safeExport)
-    })
-    await page.route('**/api/privacy/erasure-requests', async route => {
-      executeRequests.push(route.request().postDataJSON())
-      await fulfillJson(route, {
-        actions: { anonymize: 0, delete: 3, skip: 0, switch: 0 },
-        groups: [],
-        requestId: 'mcp-fingerprint-erasure',
-        targetFingerprint: 'mcp-fingerprint',
-        totalCount: 3,
-      })
-    })
-  })
-
-  await test.step('preview and export only safe MCP metadata', async () => {
-    await page.goto('/sv/admin?tab=privacy')
-    await waitForPrivacyPanelHydration(page)
-    await page
-      .getByRole('textbox', { name: 'HSA-id att söka efter' })
-      .fill(targetHsaId)
-    await page.getByRole('button', { name: 'Förhandsgranska' }).click()
-
-    await expect(
-      page.getByText('Valideringssessioner för MCP-import'),
-    ).toHaveCount(1)
-    await expect(
-      page.getByText('Anropsgränser för MCP-valideringssessioner'),
-    ).toHaveCount(1)
-    await expect(page.getByText('HSA-verifieringskvoter')).toHaveCount(1)
-    await page.getByRole('button', { name: 'Exportera JSON' }).click()
-    await expect.poll(() => exportRequests.length).toBe(1)
-    expect(exportRequests[0]).toMatchObject({
-      delivery: 'json',
-      target: { hsaId: targetHsaId },
-    })
-    expect(JSON.stringify(safeExport)).not.toMatch(
-      /validationToken|submittedPayload|validationResult|destinationName|rowId|afp_|hfp_/u,
+  test('PRIV-13: exports and erases the HSA verification quota', async ({
+    page,
+  }) => {
+    const targetHsaId = `SE5560000001-hsa${randomUUID().slice(0, 8)}`
+    const fingerprint = createRequirementResponsibilityPersonTargetFingerprint(
+      targetHsaId,
+      privacyFixtureFingerprintSecret(),
     )
-  })
+    const db = await getPlaywrightSqlServerDataSource()
+    const windowStart = new Date(Math.floor(Date.now() / 60_000) * 60_000)
+    const windowEnd = new Date(windowStart.getTime() + 60_000)
+    const sourceKey = 'hsa_verification_quota_buckets.subject'
+    const quotaRow = page
+      .getByRole('row')
+      .filter({ hasText: 'HSA-verifieringskvoter' })
 
-  await test.step('delete both fingerprint-owned transient records', async () => {
-    await page.getByRole('button', { name: 'Kör radering' }).click()
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Kör radering' })
-      .click()
+    try {
+      await db.query(
+        `INSERT INTO hsa_verification_quota_buckets (
+            bucket_kind, target_fingerprint, request_count, window_started_at,
+            expires_at, created_at, updated_at
+          ) VALUES (N'target', @0, 4, @1, @2, @1, @1)`,
+        [fingerprint, windowStart, windowEnd],
+      )
 
-    await expect.poll(() => executeRequests.length).toBe(1)
-    expect(executeRequests[0]).toMatchObject({
-      actions: {
-        'hsa_verification_quota_buckets.subject': 'delete',
-        'requirement_import_validation_rate_buckets.principal': 'delete',
-        'requirement_import_validation_sessions.creator': 'delete',
-      },
-      previewToken: 'mcp-fingerprint-preview-token',
-      target: { hsaId: targetHsaId },
-    })
-    await expect(page.getByText('Dataskyddsradering slutförd.')).toHaveCount(1)
+      await page.goto('/sv/admin?tab=privacy')
+      await waitForPrivacyPanelHydration(page)
+      await page
+        .getByRole('textbox', { name: 'HSA-id att söka efter' })
+        .fill(targetHsaId)
+      await page.getByRole('button', { name: 'Förhandsgranska' }).click()
+      await expect(quotaRow).toBeVisible()
+      await expect(quotaRow.getByRole('cell').nth(1)).toHaveText('1')
+      await expect(quotaRow).not.toContainText(fingerprint)
+
+      const downloaded = await downloadSubjectExport(page)
+      expect(downloaded.subject.hsaId).toBe(targetHsaId)
+      const quota = exportedSource(downloaded, sourceKey)
+      const fields = quota.items
+        .map(item => [item.fieldName, item.value] as const)
+        .sort(([left], [right]) => left.localeCompare(right))
+      expect(fields).toEqual([
+        ['bucket_kind', 'target'],
+        ['expires_at', windowEnd.toISOString()],
+        ['request_count', 4],
+        ['window_started_at', windowStart.toISOString()],
+      ])
+      for (const item of quota.items) {
+        expect(item.relatedObject).toBeUndefined()
+      }
+      expect(JSON.stringify(downloaded)).not.toContain(fingerprint)
+      await page
+        .getByRole('button', { name: 'Kör radering', exact: true })
+        .click()
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Kör radering', exact: true })
+        .click()
+      await expect(page.getByText('Dataskyddsradering slutförd.')).toBeVisible()
+
+      await refreshPrivacyPreview(page)
+      await expect(quotaRow).toHaveCount(0)
+      const remaining = await db.query(
+        'SELECT id FROM hsa_verification_quota_buckets WHERE target_fingerprint = @0',
+        [fingerprint],
+      )
+      expect(remaining).toEqual([])
+    } finally {
+      await db.query(
+        'DELETE FROM hsa_verification_quota_buckets WHERE target_fingerprint = @0',
+        [fingerprint],
+      )
+    }
   })
 })
 

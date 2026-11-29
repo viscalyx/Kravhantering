@@ -1,8 +1,10 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
+import { deferRoute } from '@/tests/support/deferred-route'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
-test('ADMIN-34: required catalog SQL failures keep safe references and form edits', async ({
+test('ADMIN-55: required catalog SQL failures keep safe references and form edits', async ({
   page,
 }) => {
   let fail = true
@@ -50,125 +52,248 @@ test('ADMIN-34: required catalog SQL failures keep safe references and form edit
   expect(saveAttempts).toBe(0)
 })
 
+test('LIFE-01A: retry a failed catalog and save the original draft', async ({
+  page,
+  request,
+}) => {
+  const text = `Playwright LIFE-01A ${Date.now()}`
+  const category = page.locator('#categoryId')
+  const save = page.getByRole('button', { name: 'Spara', exact: true })
+  const description = page.locator('#description')
+  const area = page.locator('#areaId')
+  const requests: string[] = []
+  const catalogPaths = new Set([
+    '/api/requirement-categories',
+    '/api/requirement-areas',
+    '/api/requirement-types',
+    '/api/requirement-packages',
+    '/api/norm-references',
+    '/api/needs-references',
+    '/api/priority-levels',
+  ])
+  let createAttempts = 0
+  page.on('request', req => {
+    const path = new URL(req.url()).pathname
+    if (req.method() === 'GET' && catalogPaths.has(path)) requests.push(path)
+  })
+  let categoriesUnavailable = true
+  let blockCreate = true
+  let created: string | undefined
+  await page.route('**/api/requirements', route => {
+    if (route.request().method() === 'POST' && blockCreate) {
+      createAttempts++
+      return route.abort()
+    }
+    return route.continue()
+  })
+  await page.route('**/api/requirement-categories', route =>
+    categoriesUnavailable
+      ? route.fulfill({
+          status: 503,
+          json: { error: 'Kategorierna är otillgängliga' },
+        })
+      : route.continue(),
+  )
+  try {
+    await page.goto('/sv/requirements/new')
+    await description.fill(text)
+    await area.selectOption({ index: 1 })
+    const selectedArea = await area.inputValue()
+
+    await test.step('retry while the catalog is still unavailable', async () => {
+      const error = page.getByRole('alert').filter({ hasText: /kategorier/i })
+      await expect(category).toBeDisabled()
+      await expect(save).toBeDisabled()
+      // Also exercise the form handler when a client submits without the disabled button.
+      await page
+        .locator('form')
+        .evaluate(form => (form as HTMLFormElement).requestSubmit())
+      const retriesStart = requests.length
+      const retry = error.getByRole('button', { name: 'Försök igen' })
+      await Promise.all([
+        page.waitForResponse(
+          res =>
+            new URL(res.url()).pathname === '/api/requirement-categories' &&
+            res.status() === 503,
+        ),
+        retry.click(),
+      ])
+      await expect(retry).toBeFocused()
+      await expect(save).toBeDisabled()
+      categoriesUnavailable = false
+      await retry.click()
+      await expect(error).toHaveCount(0)
+      await expect(category).toBeEnabled()
+      await expect(description).toHaveValue(text)
+      await expect(area).toHaveValue(selectedArea)
+      expect(requests.slice(retriesStart)).toEqual([
+        '/api/requirement-categories',
+        '/api/requirement-categories',
+      ])
+    })
+
+    await test.step('wait for the selected type and save the draft', async () => {
+      const catalog = await deferRoute(
+        page,
+        '**/api/quality-characteristics?*',
+        route => route.continue(),
+      )
+      try {
+        await page.locator('#typeId').selectOption({ index: 1 })
+        await catalog.requestStarted
+        await expect(save).toBeDisabled()
+        await expect(page.locator('#qualityCharacteristicId')).toBeDisabled()
+        catalog.fulfill()
+        await expect(save).toBeEnabled()
+      } finally {
+        await catalog.cleanup()
+      }
+      expect(createAttempts).toBe(0)
+      blockCreate = false
+      const saved = page.waitForResponse(
+        response =>
+          response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/api/requirements',
+      )
+      await save.click()
+      const response = await saved
+      await expectApiResponseOk(response, 'save recovered draft')
+      created = (await response.json()).requirement.uniqueId
+      await expect(
+        page.locator('[data-expanded-detail-cell="true"]').first(),
+      ).toContainText(text)
+    })
+  } finally {
+    if (created) {
+      await expectApiResponseOk(
+        await request.post(`/api/requirements/${created}/delete-draft`),
+        'delete recovered test draft',
+      )
+    }
+  }
+})
+
 test.describe('Requirement creation', () => {
-  for (const departure of ['link', 'language', 'Back', 'Cancel'] as const) {
-    test(`LIFE-01D: new requirement preserves input on declined ${departure} and leaves on confirmation`, async ({
-      page,
-    }) => {
-      const picker = page.getByRole('dialog', {
-        name: 'Välj kravpaket',
-        exact: true,
-      })
-      const { area, packageName } =
-        await test.step('prepare the form', async () => {
-          await page.goto('/sv/requirements')
-          await page
-            .getByRole('link', { name: 'Nytt krav', exact: true })
+  test('LIFE-01D: new requirement preserves input when departure is declined', async ({
+    browser,
+  }) => {
+    for (const departure of ['link', 'language', 'Back', 'Cancel'] as const) {
+      await withVariantPage(browser, departure, {}, async page => {
+        const picker = page.getByRole('dialog', {
+          name: 'Välj kravpaket',
+          exact: true,
+        })
+        const { area, packageName } =
+          await test.step('prepare the form', async () => {
+            await page.goto('/sv/requirements')
+            await page
+              .getByRole('link', { name: 'Nytt krav', exact: true })
+              .click()
+            await page.locator('#description').fill('Min osparade kravtext')
+            await page
+              .locator('#acceptanceCriteria')
+              .fill('Mitt acceptanskriterium')
+            await page.locator('#areaId').selectOption({ index: 1 })
+            const area = await page.locator('#areaId').inputValue()
+            await page
+              .getByRole('checkbox', { name: 'Verifierbar', exact: true })
+              .check()
+            await page
+              .locator('#verificationMethod')
+              .fill('Kontrollera resultatet')
+            await page
+              .getByRole('button', { name: 'Välj kravpaket', exact: true })
+              .click()
+            const option = picker.getByRole('checkbox').first()
+            const packageName = await option.getAttribute('aria-label')
+            if (!packageName) throw new Error('The package option needs a name')
+            await option.check()
+            await picker
+              .getByRole('button', { name: 'Välj', exact: true })
+              .click()
+            await expect(picker).toBeHidden()
+
+            return { area, packageName }
+          })
+
+        const leave = async () => {
+          if (departure === 'Back')
+            await page.evaluate(() => window.history.back())
+          else if (departure === 'Cancel')
+            await page
+              .getByRole('button', { name: 'Avbryt', exact: true })
+              .click()
+          else if (departure === 'language')
+            await page.getByRole('button', { name: 'Byt språk' }).click()
+          else
+            await page
+              .getByRole('navigation', { name: 'Huvudnavigation' })
+              .getByRole('link', { name: 'Kravunderlag', exact: true })
+              .click()
+        }
+
+        const confirmation = page.getByRole('alertdialog')
+        await test.step('decline departure', async () => {
+          await leave()
+          await expect(confirmation).toContainText('Du har osparade ändringar')
+          await confirmation
+            .getByRole('button', { name: 'Avbryt', exact: true })
             .click()
-          await page.locator('#description').fill('Min osparade kravtext')
-          await page
-            .locator('#acceptanceCriteria')
-            .fill('Mitt acceptanskriterium')
-          await page.locator('#areaId').selectOption({ index: 1 })
-          const area = await page.locator('#areaId').inputValue()
-          await page
-            .getByRole('checkbox', { name: 'Verifierbar', exact: true })
-            .check()
-          await page
-            .locator('#verificationMethod')
-            .fill('Kontrollera resultatet')
+          await expect(confirmation).toBeHidden()
+        })
+        await test.step('check retained values', async () => {
+          await expect(page).toHaveURL(/\/sv\/requirements\/new$/)
+          await expect(page.locator('#description')).toHaveValue(
+            'Min osparade kravtext',
+          )
+          await expect(page.locator('#acceptanceCriteria')).toHaveValue(
+            'Mitt acceptanskriterium',
+          )
+          await expect(page.locator('#areaId')).toHaveValue(area)
+          await expect(
+            page.getByRole('checkbox', { name: 'Verifierbar', exact: true }),
+          ).toBeChecked()
+          await expect(page.locator('#verificationMethod')).toHaveValue(
+            'Kontrollera resultatet',
+          )
           await page
             .getByRole('button', { name: 'Välj kravpaket', exact: true })
             .click()
-          const option = picker.getByRole('checkbox').first()
-          const packageName = await option.getAttribute('aria-label')
-          if (!packageName) throw new Error('The package option needs a name')
-          await option.check()
+          await expect(
+            picker.getByRole('checkbox', { name: packageName, exact: true }),
+          ).toBeChecked()
           await picker
-            .getByRole('button', { name: 'Välj', exact: true })
-            .click()
-          await expect(picker).toBeHidden()
-
-          return { area, packageName }
-        })
-
-      const leave = async () => {
-        if (departure === 'Back')
-          await page.evaluate(() => window.history.back())
-        else if (departure === 'Cancel')
-          await page
             .getByRole('button', { name: 'Avbryt', exact: true })
             .click()
-        else if (departure === 'language')
-          await page.getByRole('button', { name: 'Byt språk' }).click()
-        else
-          await page
-            .getByRole('navigation', { name: 'Huvudnavigation' })
-            .getByRole('link', { name: 'Kravunderlag', exact: true })
-            .click()
-      }
+          await expect(picker).toBeHidden()
+        })
 
-      const confirmation = page.getByRole('alertdialog')
-      await test.step('decline departure', async () => {
-        await leave()
-        await expect(confirmation).toContainText('Du har osparade ändringar')
-        await confirmation
-          .getByRole('button', { name: 'Avbryt', exact: true })
-          .click()
-        await expect(confirmation).toBeHidden()
-      })
-      await test.step('check retained values', async () => {
-        await expect(page).toHaveURL(/\/sv\/requirements\/new$/)
-        await expect(page.locator('#description')).toHaveValue(
-          'Min osparade kravtext',
-        )
-        await expect(page.locator('#acceptanceCriteria')).toHaveValue(
-          'Mitt acceptanskriterium',
-        )
-        await expect(page.locator('#areaId')).toHaveValue(area)
-        await expect(
-          page.getByRole('checkbox', { name: 'Verifierbar', exact: true }),
-        ).toBeChecked()
-        await expect(page.locator('#verificationMethod')).toHaveValue(
-          'Kontrollera resultatet',
-        )
-        await page
-          .getByRole('button', { name: 'Välj kravpaket', exact: true })
-          .click()
-        await expect(
-          picker.getByRole('checkbox', { name: packageName, exact: true }),
-        ).toBeChecked()
-        await picker
-          .getByRole('button', { name: 'Avbryt', exact: true })
-          .click()
-        await expect(picker).toBeHidden()
-      })
-
-      await test.step('confirm departure', async () => {
-        await leave()
-        await confirmation
-          .getByRole('button', { name: 'Bekräfta', exact: true })
-          .click()
-        const destination =
-          departure === 'link'
-            ? /\/sv\/specifications$/
-            : departure === 'language'
-              ? /\/en\/requirements\/new$/
-              : /\/sv\/requirements$/
-        await expect(page).toHaveURL(destination)
-        await expect(confirmation).toBeHidden()
-        if (departure === 'language') {
-          await page.locator('#description').fill('Unsaved requirement text')
-          await page.getByRole('button', { name: 'Switch language' }).click()
-          await expect(confirmation).toContainText('You have unsaved changes')
+        await test.step('confirm departure', async () => {
+          await leave()
           await confirmation
-            .getByRole('button', { name: 'Confirm', exact: true })
+            .getByRole('button', { name: 'Bekräfta', exact: true })
             .click()
-          await expect(page).toHaveURL(/\/sv\/requirements\/new$/)
-        }
+          const destination =
+            departure === 'link'
+              ? /\/sv\/specifications$/
+              : departure === 'language'
+                ? /\/en\/requirements\/new$/
+                : /\/sv\/requirements$/
+          await expect(page).toHaveURL(destination)
+          await expect(confirmation).toBeHidden()
+          if (departure === 'language') {
+            await page.locator('#description').fill('Unsaved requirement text')
+            await page.getByRole('button', { name: 'Switch language' }).click()
+            await expect(confirmation).toContainText('You have unsaved changes')
+            await confirmation
+              .getByRole('button', { name: 'Confirm', exact: true })
+              .click()
+            await expect(page).toHaveURL(/\/sv\/requirements\/new$/)
+          }
+        })
       })
-    })
-  }
+    }
+  })
 
   test('LIFE-01E: clean and restored new forms leave without confirmation', async ({
     page,

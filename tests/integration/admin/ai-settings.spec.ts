@@ -3,7 +3,6 @@ import {
   expect,
   type Page,
   type Route,
-  test,
 } from '@playwright/test'
 import { FINANCIAL_STATUS } from '@/lib/__tests__/fixtures/ai-financial-status'
 import { VERIFICATION } from '@/lib/__tests__/fixtures/ai-model-verification'
@@ -23,6 +22,7 @@ import {
   getAiSettings,
   putAiSettings,
 } from '@/tests/support/ai-settings-test-helpers'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
 async function mockAiDialogReferenceData(page: Page) {
@@ -430,7 +430,68 @@ test.describe('Admin settings', () => {
     }
   })
 
-  test('ADMIN-17/REQ-16B: Admin Center controls MCP request and session limits', async ({
+  test('ADMIN-17: Admin Center saves the principal session quota', async ({
+    page,
+    request,
+  }) => {
+    const original = await getAiSettings(request)
+    try {
+      await page.goto('/sv/admin?tab=settings')
+      const aiPanel = page.locator('#admin-settings-ai-section')
+      await expect(
+        aiPanel.getByRole('spinbutton', {
+          name: 'Aktiva sessioner per principal',
+        }),
+      ).toHaveValue(String(original.mcpImportMaxActiveSessionsPerPrincipal))
+      await expect(
+        aiPanel.getByRole('spinbutton', {
+          name: 'Aktiva sessioner per mål',
+        }),
+      ).toHaveValue(String(original.mcpImportMaxActiveSessionsPerDestination))
+      await expect(
+        aiPanel.getByRole('spinbutton', {
+          name: 'Sessionsskapanden per 10 minuter',
+        }),
+      ).toHaveValue(String(original.mcpImportMaxCreationsPerWindow))
+      await expect(
+        aiPanel.getByRole('spinbutton', {
+          name: 'Reserverad lagring för valideringssessioner',
+        }),
+      ).toHaveValue(String(original.mcpImportMaxReservedBytes / 1024 / 1024))
+      await test.step('direct-saves a principal session quota', async () => {
+        const quotaInput = page.getByRole('spinbutton', {
+          name: 'Aktiva sessioner per principal',
+        })
+        const nextQuota =
+          original.mcpImportMaxActiveSessionsPerPrincipal === 100
+            ? 99
+            : original.mcpImportMaxActiveSessionsPerPrincipal + 1
+        await quotaInput.fill(String(nextQuota))
+        await quotaInput.blur()
+        await expect
+          .poll(
+            async () =>
+              (await getAiSettings(request))
+                .mcpImportMaxActiveSessionsPerPrincipal,
+          )
+          .toBe(nextQuota)
+        await page.reload()
+        await expect(quotaInput).toHaveValue(String(nextQuota))
+      })
+    } finally {
+      await putAiSettings(request, {
+        aiSafetyRuleCacheTtlSeconds: original.aiSafetyRuleCacheTtlSeconds,
+        mcpImportMaxActiveSessionsPerPrincipal:
+          original.mcpImportMaxActiveSessionsPerPrincipal,
+        mcpImportMaxRows: original.mcpImportMaxRows,
+        mcpImportValidationTtlMinutes: original.mcpImportValidationTtlMinutes,
+        mcpMaxRequestBytes: original.mcpMaxRequestBytes,
+        requirementGenerationEnabled: original.requirementGenerationEnabled,
+      })
+    }
+  })
+
+  test('REQ-16B: Admin Center saves the MCP request size limit', async ({
     page,
     request,
   }) => {
@@ -483,26 +544,6 @@ test.describe('Admin settings', () => {
         await expect(
           aiPanel.getByRole('spinbutton', { name: 'MCP-anropsgräns' }),
         ).toHaveCount(1)
-        await expect(
-          aiPanel.getByRole('spinbutton', {
-            name: 'Aktiva sessioner per principal',
-          }),
-        ).toHaveValue(String(original.mcpImportMaxActiveSessionsPerPrincipal))
-        await expect(
-          aiPanel.getByRole('spinbutton', {
-            name: 'Aktiva sessioner per mål',
-          }),
-        ).toHaveValue(String(original.mcpImportMaxActiveSessionsPerDestination))
-        await expect(
-          aiPanel.getByRole('spinbutton', {
-            name: 'Sessionsskapanden per 10 minuter',
-          }),
-        ).toHaveValue(String(original.mcpImportMaxCreationsPerWindow))
-        await expect(
-          aiPanel.getByRole('spinbutton', {
-            name: 'Reserverad lagring för valideringssessioner',
-          }),
-        ).toHaveValue(String(original.mcpImportMaxReservedBytes / 1024 / 1024))
         await expect(
           aiPanel.getByText(
             'Tillåtet intervall: 1 MiB till 10 MiB. Steg: 1 MiB.',
@@ -587,25 +628,6 @@ test.describe('Admin settings', () => {
         ).toHaveCount(1)
       })
 
-      await test.step('direct-saves a principal session quota', async () => {
-        const quotaInput = page.getByRole('spinbutton', {
-          name: 'Aktiva sessioner per principal',
-        })
-        const nextQuota =
-          original.mcpImportMaxActiveSessionsPerPrincipal === 100
-            ? 99
-            : original.mcpImportMaxActiveSessionsPerPrincipal + 1
-        await quotaInput.fill(String(nextQuota))
-        await quotaInput.blur()
-        await expect
-          .poll(
-            async () =>
-              (await getAiSettings(request))
-                .mcpImportMaxActiveSessionsPerPrincipal,
-          )
-          .toBe(nextQuota)
-      })
-
       const mcpLimitInput = page.locator('#admin-ai-mcp-max-request-kib')
       const increaseButton = page.getByRole('button', {
         name: 'Höj MCP-anropsgränsen',
@@ -633,13 +655,13 @@ test.describe('Admin settings', () => {
         await expect
           .poll(async () => (await getAiSettings(request)).mcpMaxRequestBytes)
           .toBe(MCP_REQUEST_PAYLOAD_MAX_BYTES)
+        await page.reload()
+        await expect(mcpLimitInput).toHaveValue('10240')
       })
     } finally {
       if (shouldRestoreSettings) {
         await putAiSettings(request, {
           aiSafetyRuleCacheTtlSeconds: original.aiSafetyRuleCacheTtlSeconds,
-          mcpImportMaxActiveSessionsPerPrincipal:
-            original.mcpImportMaxActiveSessionsPerPrincipal,
           mcpImportMaxRows: original.mcpImportMaxRows,
           mcpImportValidationTtlMinutes: original.mcpImportValidationTtlMinutes,
           mcpMaxRequestBytes: original.mcpMaxRequestBytes,
@@ -818,10 +840,16 @@ test.describe('Admin settings', () => {
     })
   })
 
-  for (const locale of ['sv', 'en'] as const) {
-    test(`ADMIN-20 (${locale}): shared verification review, editing, discard and uncertain save recovery`, async ({
-      page,
-    }) => {
+  test('ADMIN-42: reviews and discards shared verification and recovers uncertain saves', async ({
+    browser,
+  }) => {
+    for (const locale of ['sv', 'en'] as const) {
+      await withVariantPage(browser, locale, {}, page =>
+        verifySharedCandidate(page, locale),
+      )
+    }
+
+    async function verifySharedCandidate(page: Page, locale: 'sv' | 'en') {
       const copy =
         locale === 'sv'
           ? {
@@ -1094,26 +1122,27 @@ test.describe('Admin settings', () => {
           page.getByRole('button', { name: copy.open, exact: true }),
         ).toHaveCount(0)
       })
-    })
-  }
+    }
+  })
 
-  for (const viewport of [
-    { ...DESKTOP_VIEWPORT, name: 'desktop' },
-    { ...DESKTOP_VIEWPORT, name: 'desktop dark' },
-  ] as const) {
-    test(`ADMIN-20 (${viewport.name}): Admin verifies a model and controls a stable AI profile`, async ({
-      page,
-      browser,
-    }, testInfo) => {
-      test.setTimeout(180_000)
+  test('ADMIN-20: verifies a model and controls a stable AI profile', async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(180_000)
+    for (const theme of ['light', 'dark'] as const) {
+      await withVariantPage(browser, theme, {}, page =>
+        verifyModelProfile(page, theme),
+      )
+    }
+
+    async function verifyModelProfile(page: Page, theme: 'light' | 'dark') {
       const cleanup = await prepareAdmin20Fixture()
       const administrationName = ADMIN_20_CONNECTION_NAME
       const modelName = ADMIN_20_MODEL_NAME
 
       try {
-        await page.setViewportSize(viewport)
         await page.goto('/sv/admin?tab=settings')
-        if (viewport.name === 'desktop dark') {
+        if (theme === 'dark') {
           const themeToggle = page.getByRole('button', { name: /^Växla tema/ })
           for (let clicks = 0; clicks < 3; clicks++) {
             if (
@@ -1316,7 +1345,9 @@ test.describe('Admin settings', () => {
             expect(panelBox.x).toBeGreaterThan(fieldsBox.x + fieldsBox.width)
             expect(actionsBox.y).toBeLessThan(panelBox.y + panelBox.height)
             await dialog.screenshot({
-              path: testInfo.outputPath('model-verification-desktop.png'),
+              path: testInfo.outputPath(
+                `model-verification-desktop-${theme}.png`,
+              ),
             })
             for (const width of [375, 320]) {
               await page.setViewportSize({ width, height: 900 })
@@ -1338,9 +1369,11 @@ test.describe('Admin settings', () => {
                 .toBe(true)
             }
             await dialog.screenshot({
-              path: testInfo.outputPath('model-verification-narrow.png'),
+              path: testInfo.outputPath(
+                `model-verification-narrow-${theme}.png`,
+              ),
             })
-            await page.setViewportSize(viewport)
+            await page.setViewportSize(DESKTOP_VIEWPORT)
 
             await dialog
               .getByLabel(/^Externt modell-id/)
@@ -1590,7 +1623,7 @@ test.describe('Admin settings', () => {
                 exact: true,
               }),
             ).toBeFocused()
-            await test.step('ADMIN-20: closing preserves the shared snapshot for review', async () => {
+            await test.step('closing preserves the shared snapshot for review', async () => {
               await dialog
                 .getByRole('button', { name: 'Avbryt', exact: true })
                 .click()
@@ -1861,8 +1894,8 @@ test.describe('Admin settings', () => {
       } finally {
         await cleanup()
       }
-    })
-  }
+    }
+  })
 })
 
 test('ADMIN-22: provider financial scopes, management lifecycle and stale refresh remain independent', async ({

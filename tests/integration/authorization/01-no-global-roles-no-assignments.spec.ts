@@ -3,7 +3,6 @@ import {
   expect,
   type Page,
   type TestInfo,
-  test,
 } from '@playwright/test'
 import {
   STATUS_PUBLISHED,
@@ -19,9 +18,10 @@ import {
   newRoleContext,
   type RequirementListResponse,
   ROLE_STORAGE_STATE,
-  referenceManualCases,
+  referenceManualCase,
 } from '@/tests/support/authorization-test-helpers'
 import { resolveIntegrationBaseUrl } from '@/tests/support/base-url'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
 let fixture: AuthorizationFixture
@@ -35,17 +35,17 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
   fixture = await createAuthorizationFixture(testInfo)
 })
 
-test.describe('AUTHZ-00/AUTH-11: authorization fixture seed', () => {
+test.describe('authorization fixture seed', () => {
   test.use({
     storageState: ROLE_STORAGE_STATE.admin,
     viewport: DESKTOP_VIEWPORT,
   })
   test.setTimeout(120_000)
 
-  test('AUTHZ-00/AUTH-11: seeded AUTHZ objects and identities are visible', async ({
+  test('AUTHZ-00: seeded AUTHZ objects and identities are visible', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-00', 'AUTH-11')
+    referenceManualCase(testInfo)
 
     await test.step('verify the admin page is visible', async () => {
       await page.goto('/sv/admin')
@@ -240,16 +240,16 @@ async function assertReadOnlyRequirementDetail(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Dela' })).toBeVisible()
 }
 
-test.describe('AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification surface', () => {
+test.describe('forbidden requirement specification surface', () => {
   test.use({
     storageState: ROLE_STORAGE_STATE.noRoles,
     viewport: DESKTOP_VIEWPORT,
   })
 
-  test('AUTHZ-01/AUTH-10/AUTH-11: shows responsible contact without content on desktop', async ({
+  test('AUTHZ-01: shows responsible contact without content on desktop', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-01', 'AUTH-10', 'AUTH-11')
+    referenceManualCase(testInfo)
 
     await page.goto('/sv/specifications')
     await expect(
@@ -260,18 +260,18 @@ test.describe('AUTHZ-01/AUTH-10/AUTH-11: forbidden requirement specification sur
     await assertForbiddenSpecificationSurface(page)
   })
 
-  test('AUTHZ-01/AUTH-10/AUTH-11: shows published requirement detail as read-only without lifecycle controls', async ({
+  test('AUTHZ-20: shows published requirement detail as read-only without lifecycle controls', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-01', 'AUTH-10', 'AUTH-11')
+    referenceManualCase(testInfo)
 
     await assertReadOnlyRequirementDetail(page)
   })
 
-  test('AUTHZ-01/AUTH-08/AUTH-10/AUTH-11: denies Admin Center to users without global roles', async ({
+  test('AUTH-08: denies Admin Center to users without global roles', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-01', 'AUTH-08', 'AUTH-10', 'AUTH-11')
+    referenceManualCase(testInfo)
 
     await page.goto('/sv/admin?tab=actionAuditLog')
 
@@ -372,11 +372,14 @@ async function prepareVersionHistory(
   }
 }
 
-for (const phase of ['draft', 'review'] as const) {
+for (const [caseId, phase] of [
+  ['NAV-03', 'draft'],
+  ['NAV-04', 'review'],
+] as const) {
   versionTest(
-    `NAV-02/AUTHZ-01: version controls enforce access during ${phase}`,
+    `${caseId}: version controls enforce access during ${phase}`,
     async ({ browser, reader, request }, testInfo) => {
-      referenceManualCases(testInfo, 'AUTHZ-01', 'NAV-02')
+      referenceManualCase(testInfo)
       const { requirement, publishedText, draftText } =
         await prepareVersionHistory(request, testInfo, phase)
 
@@ -440,9 +443,9 @@ for (const phase of ['draft', 'review'] as const) {
 }
 
 versionTest(
-  'NAV-02/AUTHZ-01: version controls follow the published successor and draft deletion',
+  'NAV-05: version controls follow the published successor and draft deletion',
   async ({ page, reader, request }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-01', 'NAV-02')
+    referenceManualCase(testInfo)
     const { requirement, path, publishedText, draftText } =
       await prepareVersionHistory(request, testInfo, 'published')
 
@@ -503,40 +506,46 @@ versionTest(
   },
 )
 
-for (const locale of ['sv', 'en'] as const) {
-  test.describe(`Browser title access in ${locale}`, () => {
-    const app = locale === 'sv' ? 'Kravhantering' : 'Requirements Management'
-    const requirement = locale === 'sv' ? 'Krav' : 'Requirement'
-    const catalog = locale === 'sv' ? 'Kravbibliotek' : 'Requirements Library'
-    const specifications =
-      locale === 'sv' ? 'Kravunderlag' : 'Requirements specifications'
-
-    test.use({ storageState: ROLE_STORAGE_STATE.noRoles })
-    test('NAV-02/AUTHZ-01: unavailable records have generic tab titles', async ({
-      page,
-    }) => {
-      await test.step('compare a published version with denied and unresolved requirements', async () => {
-        await page.goto(`/${locale}/requirements/INT0001/1`)
-        await expect(page).toHaveTitle(
-          `INT0001, version 1 – ${requirement} | ${app}`,
-        )
-        for (const path of [
-          'INT0001/2',
-          'INT0001/99',
-          'INT0001/1?versionId=2',
-          'ANV0001',
-          'MISSING-NAV-02',
-        ]) {
-          await page.goto(`/${locale}/requirements/${path}`)
-          await expect(page).toHaveTitle(`${catalog} | ${app}`)
-        }
-      })
-      await test.step('open a forbidden and a missing specification', async () => {
-        for (const code of ['AUTHZ-SPEC-2026', 'MISSING-NAV-02']) {
-          await page.goto(`/${locale}/specifications/${code}`)
-          await expect(page).toHaveTitle(`${specifications} | ${app}`)
-        }
-      })
-    })
-  })
-}
+test('NAV-06: unavailable records have generic tab titles in both languages', async ({
+  browser,
+}, testInfo) => {
+  referenceManualCase(testInfo)
+  for (const locale of ['sv', 'en'] as const) {
+    await withVariantPage(
+      browser,
+      locale,
+      { storageState: ROLE_STORAGE_STATE.noRoles },
+      async page => {
+        const app =
+          locale === 'sv' ? 'Kravhantering' : 'Requirements Management'
+        const requirement = locale === 'sv' ? 'Krav' : 'Requirement'
+        const catalog =
+          locale === 'sv' ? 'Kravbibliotek' : 'Requirements Library'
+        const specifications =
+          locale === 'sv' ? 'Kravunderlag' : 'Requirements specifications'
+        await test.step('compare a published version with denied and unresolved requirements', async () => {
+          await page.goto(`/${locale}/requirements/INT0001/1`)
+          await expect(page).toHaveTitle(
+            `INT0001, version 1 – ${requirement} | ${app}`,
+          )
+          for (const path of [
+            'INT0001/2',
+            'INT0001/99',
+            'INT0001/1?versionId=2',
+            'ANV0001',
+            'MISSING-NAV-02',
+          ]) {
+            await page.goto(`/${locale}/requirements/${path}`)
+            await expect(page).toHaveTitle(`${catalog} | ${app}`)
+          }
+        })
+        await test.step('open a forbidden and a missing specification', async () => {
+          for (const code of ['AUTHZ-SPEC-2026', 'MISSING-NAV-02']) {
+            await page.goto(`/${locale}/specifications/${code}`)
+            await expect(page).toHaveTitle(`${specifications} | ${app}`)
+          }
+        })
+      },
+    )
+  }
+})
