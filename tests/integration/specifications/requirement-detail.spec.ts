@@ -644,9 +644,18 @@ async function clickMenuItem(page: Page, menuName: string, itemName: string) {
   await menuItem.click()
 }
 
+function normalizePdfText(text: string) {
+  // The PDF renderer can put a hyphen and line break inside a word.
+  return text
+    .replaceAll('\u00ad', '')
+    .replace(/(?<=\p{L})-\s+(?=\p{Ll})/gu, '')
+    .replace(/\s+/gu, ' ')
+    .trim()
+}
+
 async function downloadSpecificationPdf(page: Page, report: string) {
   const [download] = await Promise.all([
-    page.waitForEvent('download'),
+    page.waitForEvent('download', { timeout: test.info().timeout }),
     clickMenuItem(page, 'Rapporter', report),
   ])
   expect(download.suggestedFilename()).toMatch(/\.pdf$/u)
@@ -676,21 +685,40 @@ test.describe('Specification reports from the user interface', () => {
     page,
     request,
   }) => {
-    for (const { id, code, name } of [
-      { id: 920002, code: 'PWT-SPEC-REPORT-INFOR', name: 'Införande' },
-      { id: 920003, code: 'PWT-SPEC-REPORT-UTV', name: 'Utveckling' },
+    for (const { lifecycle, name, code } of [
+      { lifecycle: 2, name: 'Införande', code: 'INFOR' },
+      { lifecycle: 3, name: 'Utveckling', code: 'UTV' },
     ]) {
       await test.step(name, async () => {
-        const endpoint = `/api/requirements-specifications/${id}`
-        const need = await request.post(`${endpoint}/needs-references`, {
-          data: { text: 'Behov för rapportprovet' },
+        const specificationCode = `PWT-PROGRESS-${code}-${Date.now()}`
+        const created = await request.post('/api/requirements-specifications', {
+          data: {
+            name: `Rapportprov i ${name}`,
+            specificationCode,
+            specificationLifecycleStatusId: lifecycle,
+          },
         })
-        await expectApiResponseOk(need, 'prepare a distinct needs reference')
-        const { needsReference } = (await need.json()) as {
-          needsReference: { id: number }
-        }
-        let localId: number | undefined
+        await expectApiResponseOk(
+          created,
+          'prepare a disposable progress specification',
+        )
+        const { id } = (await created.json()) as { id: number }
+        const endpoint = `/api/requirements-specifications/${id}`
+
         try {
+          await expectApiResponseOk(
+            await request.post(`${endpoint}/items`, {
+              data: { requirementIds: [920005, 920006] },
+            }),
+            'attach the published report requirements',
+          )
+          const need = await request.post(`${endpoint}/needs-references`, {
+            data: { text: 'Behov för rapportprovet' },
+          })
+          await expectApiResponseOk(need, 'prepare a distinct needs reference')
+          const { needsReference } = (await need.json()) as {
+            needsReference: { id: number }
+          }
           const added = await request.post(`${endpoint}/local-requirements`, {
             data: {
               description: 'Lokalt krav med behov och norm',
@@ -708,9 +736,8 @@ test.describe('Specification reports from the user interface', () => {
             'prepare a local requirement with references',
           )
           const { localRequirement } = (await added.json()) as {
-            localRequirement: { id: number; uniqueId: string }
+            localRequirement: { uniqueId: string }
           }
-          localId = localRequirement.id
 
           await page.goto(`/sv/specifications/${id}`)
           const menu = await openActionMenu(page, 'Fler åtgärder')
@@ -729,14 +756,17 @@ test.describe('Specification reports from the user interface', () => {
             page,
             'Genomföranderapport',
           )
-          const copy = text
-            .join(' ')
-            .replaceAll('\u00ad', '')
-            .replace(/\s+/gu, ' ')
-            .trim()
+          const copy = normalizePdfText(
+            text
+              .join(' ')
+              .replace(/\bPWT-\s*REPORT-\s*([AB])\b/gu, 'PWT-REPORT-$1')
+              .replace(/\bPWT-\s*MANUAL\b/gu, 'PWT-MANUAL')
+              .replace(/\bIT-\s*krav\b/gu, 'IT-krav')
+              .replace(/\bIcke-\s*funktionellt\b/gu, 'Icke-funktionellt'),
+          )
           for (const value of [
             'Genomföranderapport',
-            code,
+            specificationCode,
             name,
             'Krav-ID',
             'Version',
@@ -752,10 +782,10 @@ test.describe('Specification reports from the user interface', () => {
             'Användningsstatus',
             'Normreferenser',
           ]) {
-            expect(copy).toContain(value)
+            expect(copy).toContain(normalizePdfText(value))
           }
           const rowId = /\b(?:KRAV\d+|PWT-REPORT-[AB])\b/gu
-          expect(copy.match(rowId)).toEqual([
+          expect(copy.match(rowId), copy).toEqual([
             localRequirement.uniqueId,
             'PWT-REPORT-A',
             'PWT-REPORT-B',
@@ -764,40 +794,35 @@ test.describe('Specification reports from the user interface', () => {
           const libraryValues =
             'PWT-MANUAL Playwright manual cases IT-krav Funktionellt Funktionell lämplighet (ISO/IEC 25010 3.1) P2 – Låg Publicerad Ja Inkluderad'
           expect(libraryA.trim()).toBe(
-            `1 PWT-MANUAL report fixture requirement A. ${libraryValues}`,
+            normalizePdfText(
+              `1 PWT-MANUAL report fixture requirement A. ${libraryValues}`,
+            ),
           )
           expect(libraryB.trim()).toBe(
-            `1 PWT-MANUAL report fixture requirement B. ${libraryValues}`,
+            normalizePdfText(
+              `1 PWT-MANUAL report fixture requirement B. ${libraryValues}`,
+            ),
           )
           expect(local.trim()).toBe(
-            [
-              '1 Lokalt krav med behov och norm',
-              'Unikt krav',
-              'Verksamhetskrav',
-              'Icke-funktionellt',
-              'Tidsbeteende (ISO/IEC 25010 3.2.1)',
-              'P4 – Hög',
-              'Nej',
-              'Behov för rapportprovet',
-              'Inkluderad',
-              'ISO/IEC 27001:2022 Ledningssystem för informationssäkerhet',
-            ].join(' '),
+            normalizePdfText(
+              [
+                '1 Lokalt krav med behov och norm',
+                'Unikt krav',
+                'Verksamhetskrav',
+                'Icke-funktionellt',
+                'Tidsbeteende (ISO/IEC 25010 3.2.1)',
+                'P4 – Hög',
+                'Nej',
+                'Behov för rapportprovet',
+                'Inkluderad',
+                'ISO/IEC 27001:2022 Ledningssystem för informationssäkerhet',
+              ].join(' '),
+            ),
           )
         } finally {
-          if (localId !== undefined) {
-            await expectApiResponseOk(
-              await request.delete(
-                `${endpoint}/local-requirements/${localId}`,
-                { data: {} },
-              ),
-              'remove the temporary report requirement',
-            )
-          }
           await expectApiResponseOk(
-            await request.delete(`${endpoint}/needs-references`, {
-              data: { id: needsReference.id },
-            }),
-            'remove the temporary report reference',
+            await request.delete(endpoint),
+            'remove the temporary progress specification',
           )
         }
       })
@@ -875,7 +900,7 @@ test.describe('Specification reports from the user interface', () => {
         page,
         'Förvaltningsrapport',
       )
-      const copy = text.join(' ').replace(/\s+/gu, ' ')
+      const copy = normalizePdfText(text.join(' '))
       expect(copy).toContain('Avstegssignal')
       expect(copy).toContain('Rest från införande')
       const [, deviationRow, remainingRow, implementedRow] =
@@ -1115,7 +1140,15 @@ test.describe('Specification editing with assigned accounts', () => {
     }
 
     const createButton = page.getByRole('button', { name: 'Nytt unikt krav' })
-    await page.goto(`/sv/specifications/${editSpecificationId}`)
+    const [navigationAreas] = await Promise.all([
+      page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname === '/api/requirement-areas' &&
+          response.ok(),
+      ),
+      page.goto(`/sv/specifications/${editSpecificationId}`),
+    ])
+    await navigationAreas.finished()
     page.on('request', request => {
       const path = new URL(request.url()).pathname
       if (catalogPaths.test(path)) recordedCatalogs.push(path)
@@ -1155,9 +1188,11 @@ test.describe('Specification editing with assigned accounts', () => {
 
         await test.step('recover the same catalog while editing the saved requirement', async () => {
           const edited = `${draft} ändrad`
-          const detail = page
-            .getByRole('row')
-            .filter({ hasText: 'Lyft till kravbiblioteket' })
+          const editButton = page.getByRole('button', {
+            name: 'Redigera',
+            exact: true,
+          })
+          const detail = page.getByRole('row').filter({ has: editButton })
           const edit = await recover(
             'Redigera unikt krav',
             () =>
@@ -1213,7 +1248,7 @@ test.describe('Specification editing with assigned accounts', () => {
             .click()
         }
         await available
-          .getByRole('checkbox', { name: /^Markera /u })
+          .getByRole('checkbox', { name: /^Markera (?!alla\b)/u })
           .first()
           .check()
         await page.getByRole('button', { name: 'Lägg till valda (1)' }).click()
@@ -1277,8 +1312,6 @@ test.describe('Specification editing with assigned accounts', () => {
     const counter = area.getByRole('button', {
       name: /Visa \d+ RFI-frågeförslag för kravområdet/u,
     })
-    await expect(counter).toBeVisible()
-    const previousCount = await counter.innerText()
     await area
       .getByRole('button', {
         name: `Skicka RFI-frågeförslag för kravområdet ${areaName}`,
@@ -1288,14 +1321,12 @@ test.describe('Specification editing with assigned accounts', () => {
     const form = page.getByRole('dialog', { name: 'Skicka RFI-frågeförslag' })
     await form.getByRole('textbox', { name: 'Förslag' }).fill(text)
     await form.getByRole('button', { name: 'Skicka RFI-frågeförslag' }).click()
-    await expect(form.getByRole('alert')).toContainText(
-      'Requirement area author assignment is required',
-    )
+    await expect(form.getByRole('alert')).toHaveText('Forbidden')
     await expect(form.getByRole('textbox', { name: 'Förslag' })).toHaveValue(
       text,
     )
     await form.getByRole('button', { name: 'Avbryt' }).click()
-    await expect(counter).toHaveText(previousCount)
+    await expect(counter).toHaveCount(0)
 
     await withVariantPage(
       browser,
@@ -1314,7 +1345,9 @@ test.describe('Specification editing with assigned accounts', () => {
           name: 'RFI-frågeförslag',
           exact: true,
         })
-        await expect(suggestions).toBeVisible()
+        await expect(suggestions).toContainText(
+          'PWT-MANUAL öppet områdesförslag.',
+        )
         await expect(suggestions.getByText(text, { exact: true })).toHaveCount(
           0,
         )

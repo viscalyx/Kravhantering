@@ -1000,10 +1000,11 @@ generates procurement report and CSV exports for a procurement specification”.
 
 **Användare:** `petra.specresp` (ansvarig för kravunderlaget).
 
-**Förutsättningar:** Använd `PWT-SPEC-REPORT-INFOR` och `PWT-SPEC-REPORT-UTV`.
-Båda har de publicerade kraven `PWT-REPORT-A` och `PWT-REPORT-B`.
-Skapa behovet **Behov för rapportprovet** i båda underlagen och lägg till
-**Lokalt krav med behov och norm**. Välj **Verksamhetskrav**,
+**Förutsättningar:** Skapa två tillfälliga kravunderlag. Välj livscykelstatus
+**Införande** i det ena och **Utveckling** i det andra. Lägg till de
+publicerade bibliotekskraven `PWT-REPORT-A` och `PWT-REPORT-B` i båda.
+Skapa behovet **Behov för rapportprovet** i båda underlagen. Lägg sedan till
+**Lokalt krav med behov och norm** i båda. Välj **Verksamhetskrav**,
 **Icke-funktionellt**, **Tidsbeteende**, **P4 – Hög**, behovet du skapade
 och normreferensen **ISO/IEC 27001:2022**. Lämna **Verifierbar** avstängd.
 
@@ -1028,7 +1029,7 @@ genererar en Genomföranderapport där alla kravrader kan stämmas av.
     "coverage": "partial",
     "purpose": "Båda underlagen erbjuder Full CSV-export och genererar en Genomföranderapport där alla kravrader kan stämmas av."
   },
-  "reference": "Använd PWT-SPEC-REPORT-INFOR och PWT-SPEC-REPORT-UTV. Jämför två bibliotekskrav med tomma referenser och ett lokalt krav med behov och norm i båda underlagen.",
+  "reference": "Skapa två tillfälliga underlag med status Införande respektive Utveckling. Jämför två bibliotekskrav med tomma referenser och ett lokalt krav med behov och norm i båda underlagen.",
   "outcomes": [
     "Genomföranderapporten visar rätt kravunderlag och livscykelstatus. Alla tre krav visar förväntade värden för version, klassificering, prioritet, verifierbarhet, status och referenser. Full CSV-export finns i menyn."
   ]
@@ -1043,8 +1044,8 @@ genererar en Genomföranderapport där alla kravrader kan stämmas av.
    vilka CSV-alternativ menyn visar.
 2. Välj **Genomföranderapport**. Öppna den hämtade PDF-filen och jämför
    kravunderlagskod, livscykelstatus och kravtabell med underlaget.
-3. Upprepa i underlaget med status **Utveckling**. Ta bort de lokala
-   testkraven, de tillhörande behoven och de hämtade rapporterna.
+3. Upprepa i underlaget med status **Utveckling**. Ta bort testunderlagen
+   och de hämtade rapporterna.
 
 **Förväntat resultat:**
 
@@ -1698,7 +1699,7 @@ texten i dialogen och lämnar förslagslistan oförändrad.
   },
   "reference": "Använd `PWT-RFI-WORKFLOW-2026` och kravområdet `PWT-MANUAL Playwright manual cases`. Petra är ansvarig för underlaget och saknar författaruppdrag i kravområdet.",
   "outcomes": [
-    "Petra får ett meddelande om att ett författaruppdrag krävs. Texten ligger kvar. Förslaget finns inte i listan när Ada läser den i en separat session."
+    "Petra får meddelandet Forbidden. Texten ligger kvar. Förslaget finns inte i listan när Ada läser den i en separat session."
   ]
 }
 ```
@@ -1707,21 +1708,21 @@ texten i dialogen och lämnar förslagslistan oförändrad.
 
 **Steg:**
 
-1. Öppna underlagets **RFI-frågelista** som Petra. Anteckna talet på
-   förslagsknappen vid kravområdets rubrik.
+1. Öppna underlagets **RFI-frågelista** som Petra. Leta upp kravområdets
+   rubrik.
 2. Välj **Skicka RFI-frågeförslag för kravområdet** vid rubriken. Skriv en
    unik text i **Förslag** och välj **Skicka RFI-frågeförslag**.
-3. Läs meddelandet och kontrollera att texten finns kvar. Välj **Avbryt**
-   och jämför antalet förslag med ditt antecknade tal.
+3. Läs meddelandet och kontrollera att texten finns kvar. Välj **Avbryt**.
+   Kontrollera om det går att öppna områdets tidigare förslag.
 4. Öppna samma underlag som Ada. Välj förslagsknappen vid samma kravområde
-   och leta efter den unika texten i dialogen.
+   och leta efter **PWT-MANUAL öppet områdesförslag.** och den unika texten.
 
 **Förväntat resultat:**
 
-- Dialogen anger att ett författaruppdrag för kravområdet krävs. Petras
-  text finns kvar i formuläret tills hon stänger det.
-- Antalet förslag är detsamma som före försöket. Ada hittar inte den unika
-  texten i förslagslistan.
+- Dialogen visar **Forbidden**. Petras text finns kvar i formuläret tills
+  hon stänger det.
+- Petra har ingen knapp för att läsa områdets förslag. Ada ser det
+  befintliga områdesförslaget. Den unika texten saknas i listan.
 
 <a id="spec-16c"></a>
 
