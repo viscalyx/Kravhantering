@@ -56,6 +56,7 @@ import LazyRequirementsImportDialog, {
 } from '@/components/LazyRequirementsImportDialog'
 import RequirementRemovalButton from '@/components/RequirementRemovalButton'
 import RequirementsPanelHeader from '@/components/RequirementsPanelHeader'
+import dynamic from 'next/dynamic'
 import RequirementsTable, {
   type FloatingActionItem,
   type FloatingActionMenuItem,
@@ -471,6 +472,10 @@ const RequirementSelectionFilterToggle = memo(
     )
   },
 )
+
+const ReplacementPrototype = dynamic(() => import('./replacement-prototype'), {
+  ssr: false,
+})
 
 function readStoredCols(
   key: string,
@@ -3718,6 +3723,14 @@ export default function KravunderlagDetailClient({
                     canEdit={canEditContent}
                     header={renderLeftPanelTabs()}
                     specificationId={specificationId}
+                  />
+                </div>
+              ) : process.env.NODE_ENV === 'development' &&
+                ['A', 'B', 'C'].includes(searchParams.get('variant') ?? '') ? (
+                <div className={desktopSplitPanelCardClassName}>
+                  <ReplacementPrototype
+                    title={renderLeftPanelTabs()}
+                    variant={searchParams.get('variant')!}
                   />
                 </div>
               ) : specificationItems.length === 0 &&

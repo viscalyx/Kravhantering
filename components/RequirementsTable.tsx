@@ -139,6 +139,7 @@ export interface RequirementsTableProps {
   presentation?: 'library' | 'specification'
   priorityLevels?: PriorityLevelOption[]
   qualityCharacteristics?: QualityCharacteristicOption[]
+  prototypeRowNote?: (row: RequirementRow) => ReactNode
   renderExpanded?: (id: number) => ReactNode
   requirementPackageCatalogStatus?: 'failed' | 'loaded' | 'loading'
   requirementPackageFilterPresentation?: 'chips' | 'compact-band'
@@ -1046,6 +1047,7 @@ export default function RequirementsTable({
   pinnedIds,
   specificationItemStatuses = [],
   statusRow,
+  prototypeRowNote,
   renderExpanded,
   priorityLevels = [],
   rows,
@@ -1972,6 +1974,7 @@ export default function RequirementsTable({
                 : undefined
             }
           >
+            {prototypeRowNote && <div>{prototypeRowNote(row)}</div>}
             {row.version?.description ?? '—'}
             {row.deviationFollowup && (
               <span className="block whitespace-normal">
