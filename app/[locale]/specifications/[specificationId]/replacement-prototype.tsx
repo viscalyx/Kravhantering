@@ -1,7 +1,7 @@
 'use client'
 
 // Throwaway decision aid. All six procurement histories live in this component.
-import { ArrowLeft, ArrowRight, History } from 'lucide-react'
+import { ArrowLeft, ArrowRight, FilePenLine, History } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -95,7 +95,7 @@ export default function ReplacementPrototype({
   const tr = useTranslations('requirement')
   const ts = useTranslations('specification')
   const [items, setItems] = useState(() => examples(sv))
-  const [expanded, setExpanded] = useState<number | null>(1)
+  const [expanded, setExpanded] = useState<number | null>(null)
   const [phase, setPhase] = useState<Phase>('open')
   const [role, setRole] = useState('owner')
   const [filters, setFilters] = useState<FilterValues>({})
@@ -103,9 +103,22 @@ export default function ReplacementPrototype({
     by: 'uniqueId',
     direction: 'asc',
   })
-  const [drafts, setDrafts] = useState<Record<number, Draft>>({})
+  const [drafts, setDrafts] = useState<Record<number, Draft>>(() => ({
+    2: {
+      text: l(
+        'Leverantören ska besvara en beställning inom 7 arbetsdagar.',
+        'The supplier must respond to an order within 7 working days.',
+      ),
+      reason: l(
+        'Beställaren behöver besked tidigare.',
+        'The customer needs an earlier response.',
+      ),
+      reference: '',
+    },
+  }))
   const [edit, setEdit] = useState<Draft | null>(null)
   const draftTrigger = useRef<HTMLButtonElement>(null)
+  const draftInvoker = useRef<HTMLButtonElement>(null)
   const draftText = useRef<HTMLTextAreaElement>(null)
   const [library, setLibrary] = useState(false)
   const [chosen, setChosen] = useState(0)
@@ -155,6 +168,22 @@ export default function ReplacementPrototype({
     setLibrary(false)
     setMessage('')
     setHelp(false)
+  }
+  function openDraft(item: Example, trigger: HTMLButtonElement) {
+    draftInvoker.current = trigger
+    if (item.id !== expanded) {
+      setExpanded(item.id)
+      setChosen(0)
+    }
+    setEdit(
+      drafts[item.id] ?? {
+        text: item.history.at(-1)!.text,
+        reason: '',
+        reference: '',
+      },
+    )
+    setLibrary(false)
+    setMessage('')
   }
   function setScenario(value: Phase) {
     setPhase(value)
@@ -335,6 +364,7 @@ export default function ReplacementPrototype({
     const oldIds = Array.from({ length: n }, (_, i) => n - i - 1)
     const past = <div className="space-y-3">{oldIds.map(historical)}</div>
     function forgetDraft() {
+      draftInvoker.current = draftTrigger.current
       setDrafts(previous => {
         const copy = { ...previous }
         delete copy[id]
@@ -408,13 +438,7 @@ export default function ReplacementPrototype({
             className={btn}
             ref={draftTrigger}
             disabled={phase !== 'open'}
-            onClick={() => {
-              setEdit(
-                saved ?? { text: current.text, reason: '', reference: '' },
-              )
-              setLibrary(false)
-              setMessage('')
-            }}
+            onClick={event => openDraft(item, event.currentTarget)}
           >
             {saved
               ? l('Öppna utkast', 'Open draft')
@@ -469,7 +493,7 @@ export default function ReplacementPrototype({
           titleId="replacement-draft-title"
           developerModeValue="procurement replacement draft"
           initialFocusRef={draftText}
-          returnFocusRef={draftTrigger}
+          returnFocusRef={draftInvoker}
           onClose={() => setEdit(null)}
         >
           {edit && (
@@ -487,6 +511,14 @@ export default function ReplacementPrototype({
                 )
               }}
             >
+              {saved && (
+                <div className="rounded-lg border bg-secondary-50 p-3 dark:bg-secondary-800">
+                  <h3 className="font-semibold">{currentLabel}</h3>
+                  <p className="whitespace-pre-wrap wrap-anywhere">
+                    {current.text}
+                  </p>
+                </div>
+              )}
               <label className="block">
                 {l('Ny kravtext', 'New requirement text')}
                 <textarea
@@ -525,6 +557,17 @@ export default function ReplacementPrototype({
                   }
                 />
               </label>
+              <p className="text-sm">
+                {role === 'owner'
+                  ? l(
+                      'Spara utkast om du vill fortsätta senare. När kravtexten har ändrats och du har angett en motivering kan du välja Bekräfta ersättning. Då börjar den nya lydelsen gälla.',
+                      'Save the draft to continue later. After changing the requirement text and entering a reason, choose Confirm replacement to put the new wording into effect.',
+                    )
+                  : l(
+                      'När du sparar kan den kravunderlagsansvariga eller en administratör öppna utkastet på kravets rad och bekräfta ersättningen.',
+                      'When you save, the specification lead or an administrator can open the draft from the requirement row and confirm the replacement.',
+                    )}
+              </p>
               <div className="flex flex-wrap gap-2">
                 <button className={btn} type="submit">
                   {l('Spara utkast', 'Save draft')}
@@ -589,7 +632,7 @@ export default function ReplacementPrototype({
             </form>
           )}
         </FormModal>
-        {message && <p role="status">{message}</p>}
+        <p role="status">{message}</p>
       </div>
     )
   }
@@ -627,15 +670,37 @@ export default function ReplacementPrototype({
         renderExpanded={detail}
         prototypeRowNote={row => {
           const x = items.find(v => v.id === row.id)!
-          return x.history.length > 1 ? (
-            <span
-              className="inline-flex items-center gap-1 rounded-md border border-primary-300 px-1.5 text-xs font-medium text-primary-800 dark:text-primary-200"
-              {...marker('requirement badge', 'procurement replacement')}
-            >
-              <History aria-hidden="true" size={13} />
-              {stepName(x.history.length - 1)}
-            </span>
-          ) : null
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              {x.history.length > 1 && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-md border border-primary-300 px-1.5 text-xs font-medium text-primary-800 dark:text-primary-200"
+                  {...marker('requirement badge', 'procurement replacement')}
+                >
+                  <History aria-hidden="true" size={13} />
+                  {stepName(x.history.length - 1)}
+                </span>
+              )}
+              {drafts[x.id] && (
+                <button
+                  type="button"
+                  className="inline-flex min-h-7 items-center gap-1 rounded-md border border-amber-400 bg-amber-50 px-2 text-xs font-medium text-amber-950 dark:bg-amber-950 dark:text-amber-100"
+                  {...marker('table action', 'open saved replacement draft')}
+                  aria-label={
+                    l('Öppna sparat utkast för ', 'Open saved draft for ') +
+                    x.code
+                  }
+                  onClick={event => {
+                    event.stopPropagation()
+                    openDraft(x, event.currentTarget)
+                  }}
+                >
+                  <FilePenLine aria-hidden="true" size={14} />
+                  {l('Öppna sparat utkast', 'Open saved draft')}
+                </button>
+              )}
+            </div>
+          )
         }}
         statusRow={
           <div className="flex flex-wrap items-center gap-3 px-2 py-1 text-sm">
