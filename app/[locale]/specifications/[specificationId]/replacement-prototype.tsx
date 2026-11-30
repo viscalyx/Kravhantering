@@ -3,8 +3,9 @@
 // Throwaway decision aid. All six procurement histories live in this component.
 import { ArrowLeft, ArrowRight, History } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import FormModal from '@/components/FormModal'
 import RequirementDetailCard from '@/components/RequirementDetailCard'
 import RequirementDetailSections from '@/components/RequirementDetailSections'
 import RequirementsTable from '@/components/RequirementsTable'
@@ -97,7 +98,6 @@ export default function ReplacementPrototype({
   const [expanded, setExpanded] = useState<number | null>(1)
   const [phase, setPhase] = useState<Phase>('open')
   const [role, setRole] = useState('owner')
-  const [changedOnly, setChangedOnly] = useState(false)
   const [filters, setFilters] = useState<FilterValues>({})
   const [sort, setSort] = useState<RequirementSortState>({
     by: 'uniqueId',
@@ -105,6 +105,8 @@ export default function ReplacementPrototype({
   })
   const [drafts, setDrafts] = useState<Record<number, Draft>>({})
   const [edit, setEdit] = useState<Draft | null>(null)
+  const draftTrigger = useRef<HTMLButtonElement>(null)
+  const draftText = useRef<HTMLTextAreaElement>(null)
   const [library, setLibrary] = useState(false)
   const [chosen, setChosen] = useState(0)
   const [help, setHelp] = useState(false)
@@ -170,7 +172,6 @@ export default function ReplacementPrototype({
     .filter(x => {
       const desc = x.history.at(-1)!.text.toLocaleLowerCase(locale)
       return (
-        (!changedOnly || x.history.length > 1) &&
         desc.includes(
           (filters.descriptionSearch ?? '').toLocaleLowerCase(locale),
         ) &&
@@ -405,6 +406,7 @@ export default function ReplacementPrototype({
           <button
             type="button"
             className={btn}
+            ref={draftTrigger}
             disabled={phase !== 'open'}
             onClick={() => {
               setEdit(
@@ -459,122 +461,134 @@ export default function ReplacementPrototype({
             </small>
           </aside>
         )}
-        {edit && (
-          <form
-            className="space-y-3 rounded-xl border bg-white p-3 dark:bg-secondary-900"
-            onSubmit={e => {
-              e.preventDefault()
-              setDrafts({ ...drafts, [id]: edit })
-              setEdit(null)
-              setMessage(
-                l(
-                  'Utkastet är sparat. Den tidigare lydelsen gäller fortfarande.',
-                  'Draft saved. The current wording still applies.',
-                ),
-              )
-            }}
-          >
-            <h3 className="font-semibold">
-              {l('Utkast till ersättning', 'Replacement draft')} · {item.code}
-            </h3>
-            <label className="block">
-              {l('Ny kravtext', 'New requirement text')}
-              <textarea
-                className={field}
-                rows={3}
-                value={edit.text}
-                onChange={e => setEdit({ ...edit, text: e.target.value })}
-                aria-describedby="replacement-intent"
-              />
-            </label>
-            <p className="text-sm" id="replacement-intent">
-              {l(
-                'Ändringar måste bibehålla kravintention. Det innebär att kravets grundläggande avsikt och inriktning är oförändrad, även om lydelsen justeras, preciseras eller förtydligas.',
-                'Changes must preserve the requirement intent. Its fundamental purpose and scope must stay the same when the wording changes.',
-              )}
-            </p>
-            <label className="block">
-              {l('Motivering till beslutet', 'Reason for the decision')}
-              <input
-                className={field}
-                value={edit.reason}
-                onChange={e => setEdit({ ...edit, reason: e.target.value })}
-              />
-            </label>
-            <label className="block">
-              {l(
-                'Hänvisning till beslutsunderlag (frivilligt)',
-                'Decision reference (optional)',
-              )}
-              <input
-                className={field}
-                value={edit.reference}
-                onChange={e => setEdit({ ...edit, reference: e.target.value })}
-              />
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <button className={btn} type="submit">
-                {l('Spara utkast', 'Save draft')}
-              </button>
-              {role === 'owner' && (
-                <button
-                  className="btn-primary"
-                  type="button"
-                  disabled={
-                    !edit.text.trim() ||
-                    edit.text.trim() === current.text.trim() ||
-                    !edit.reason.trim()
+        <FormModal
+          open={edit !== null}
+          title={
+            l('Utkast till ersättning', 'Replacement draft') + ' · ' + item.code
+          }
+          titleId="replacement-draft-title"
+          developerModeValue="procurement replacement draft"
+          initialFocusRef={draftText}
+          returnFocusRef={draftTrigger}
+          onClose={() => setEdit(null)}
+        >
+          {edit && (
+            <form
+              className="space-y-4"
+              onSubmit={e => {
+                e.preventDefault()
+                setDrafts({ ...drafts, [id]: edit })
+                setEdit(null)
+                setMessage(
+                  l(
+                    'Utkastet är sparat. Den tidigare lydelsen gäller fortfarande.',
+                    'Draft saved. The current wording still applies.',
+                  ),
+                )
+              }}
+            >
+              <label className="block">
+                {l('Ny kravtext', 'New requirement text')}
+                <textarea
+                  className={field}
+                  ref={draftText}
+                  rows={4}
+                  value={edit.text}
+                  onChange={e => setEdit({ ...edit, text: e.target.value })}
+                  aria-describedby="replacement-intent"
+                />
+              </label>
+              <p className="text-sm" id="replacement-intent">
+                {l(
+                  'Ändringar måste bibehålla kravintention. Det innebär att kravets grundläggande avsikt och inriktning är oförändrad, även om lydelsen justeras, preciseras eller förtydligas.',
+                  'Changes must preserve the requirement intent. Its fundamental purpose and scope must stay the same when the wording changes.',
+                )}
+              </p>
+              <label className="block">
+                {l('Motivering till beslutet', 'Reason for the decision')}
+                <input
+                  className={field}
+                  value={edit.reason}
+                  onChange={e => setEdit({ ...edit, reason: e.target.value })}
+                />
+              </label>
+              <label className="block">
+                {l(
+                  'Hänvisning till beslutsunderlag (frivilligt)',
+                  'Decision reference (optional)',
+                )}
+                <input
+                  className={field}
+                  value={edit.reference}
+                  onChange={e =>
+                    setEdit({ ...edit, reference: e.target.value })
                   }
-                  onClick={() => {
-                    const step = {
-                      ...edit,
-                      text: edit.text.trim(),
-                      time: new Date().toLocaleString(locale),
-                      actor: l('Ansvarig (exempel)', 'Owner (example)'),
-                    }
-                    setItems(
-                      items.map(x =>
-                        x.id === id
-                          ? { ...x, history: [...x.history, step] }
-                          : x,
-                      ),
-                    )
-                    setEdit(null)
-                    forgetDraft()
-                    setMessage(
-                      l(
-                        'Ersättningen gäller nu.',
-                        'The replacement is now in effect.',
-                      ),
-                    )
-                  }}
-                >
-                  {l('Bekräfta ersättning', 'Confirm replacement')}
+                />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <button className={btn} type="submit">
+                  {l('Spara utkast', 'Save draft')}
                 </button>
-              )}
-              {saved && (
+                {role === 'owner' && (
+                  <button
+                    className="btn-primary"
+                    type="button"
+                    disabled={
+                      !edit.text.trim() ||
+                      edit.text.trim() === current.text.trim() ||
+                      !edit.reason.trim()
+                    }
+                    onClick={() => {
+                      const step = {
+                        ...edit,
+                        text: edit.text.trim(),
+                        time: new Date().toLocaleString(locale),
+                        actor: l('Ansvarig (exempel)', 'Owner (example)'),
+                      }
+                      setItems(
+                        items.map(x =>
+                          x.id === id
+                            ? { ...x, history: [...x.history, step] }
+                            : x,
+                        ),
+                      )
+                      setEdit(null)
+                      forgetDraft()
+                      setMessage(
+                        l(
+                          'Ersättningen gäller nu.',
+                          'The replacement is now in effect.',
+                        ),
+                      )
+                    }}
+                  >
+                    {l('Bekräfta ersättning', 'Confirm replacement')}
+                  </button>
+                )}
+                {saved && (
+                  <button
+                    className={btn}
+                    type="button"
+                    onClick={() => {
+                      forgetDraft()
+                      setEdit(null)
+                      setMessage(l('Utkastet är borttaget.', 'Draft removed.'))
+                    }}
+                  >
+                    {l('Ta bort utkast', 'Remove draft')}
+                  </button>
+                )}
                 <button
                   className={btn}
                   type="button"
-                  onClick={() => {
-                    forgetDraft()
-                    setEdit(null)
-                    setMessage(l('Utkastet är borttaget.', 'Draft removed.'))
-                  }}
+                  onClick={() => setEdit(null)}
                 >
-                  {l('Ta bort utkast', 'Remove draft')}
+                  {l('Avbryt', 'Cancel')}
                 </button>
-              )}
-              <button
-                className={btn}
-                type="button"
-                onClick={() => setEdit(null)}
-              >
-                {l('Avbryt', 'Cancel')}
-              </button>
-            </div>
-          </form>
-        )}
+              </div>
+            </form>
+          )}
+        </FormModal>
         {message && <p role="status">{message}</p>}
       </div>
     )
@@ -625,14 +639,6 @@ export default function ReplacementPrototype({
         }}
         statusRow={
           <div className="flex flex-wrap items-center gap-3 px-2 py-1 text-sm">
-            <label>
-              <input
-                type="checkbox"
-                checked={changedOnly}
-                onChange={e => setChangedOnly(e.target.checked)}
-              />{' '}
-              {l('Visa bara ersatta krav', 'Show replaced requirements only')}
-            </label>
             <button
               className={btn}
               onClick={() => setHelp(!help)}
