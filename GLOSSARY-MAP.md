@@ -1,7 +1,7 @@
 # Kontextkarta
 
-Använd kartan för att välja ordlista. Läs endast det sammanhang som arbetet
-berör och läs båda när arbetet korsar gränsen.
+Använd kartan för att välja ordlista. Om arbetet berör flera sammanhang, läs
+ordlistan för vart och ett av dem.
 
 ## Sammanhang
 
