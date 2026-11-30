@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { deferRoute } from '@/tests/support/deferred-route'
+import { test, withVariantStep } from '@/tests/support/variant-page'
 
 test.use({ timezoneId: 'UTC' })
 
@@ -192,7 +193,7 @@ test('ADMIN-07: admin can filter action-log events and export CSV', async ({
   })
 })
 
-test('ADMIN-07: admin can use the action log inline from admin center', async ({
+test('ADMIN-45: admin can use the action log inline from admin center', async ({
   page,
 }) => {
   await page.goto('/sv/admin?tab=actionAuditLog')
@@ -222,7 +223,7 @@ test('ADMIN-07: admin can use the action log inline from admin center', async ({
   expect(csv).toContain('203.0.113.10')
 })
 
-test('ADMIN-07: UTC bounds include both endpoints across list pages and CSV', async ({
+test('ADMIN-46: UTC bounds include both endpoints across list pages and CSV', async ({
   page,
 }) => {
   await page.goto('/en/admin?tab=actionAuditLog&pageSize=1')
@@ -260,36 +261,38 @@ test('ADMIN-07: UTC bounds include both endpoints across list pages and CSV', as
 test.describe('Stockholm browser', () => {
   test.use({ timezoneId: 'Europe/Stockholm' })
 
-  for (const [requestId, utcTime] of [
-    ['seed-audit-winter', '2026-01-15T09:00'],
-    ['seed-audit-summer', '2026-07-15T08:00'],
-  ]) {
-    test(`ADMIN-07: find the 10:00 Stockholm event ${requestId} in the list and CSV`, async ({
-      page,
-    }) => {
-      await page.goto('/en/admin/audit-log')
-      const from = page.getByLabel('From (UTC)', { exact: true })
-      const to = page.getByLabel('To (UTC)', { exact: true })
-      await page
-        .getByRole('button', { name: 'Help: From (UTC)', exact: true })
-        .click()
-      await expect(
-        page.getByText(
-          'For an event at 10:00 in Stockholm, enter 09:00 in winter or 08:00 in summer.',
-        ),
-      ).toBeVisible()
-      await from.fill(utcTime)
-      await to.fill(utcTime)
-      await page.getByRole('button', { name: 'Filter', exact: true }).click()
-      await expect(
-        page.getByRole('cell', { name: requestId, exact: true }),
-      ).toBeVisible()
-      await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1)
-      await expect(from).toHaveValue(utcTime)
-      await expect(to).toHaveValue(utcTime)
-      const csv = await downloadAuditCsv(page, 'Export CSV')
-      const rows = csv.trimEnd().split(/\r?\n/).slice(1)
-      expect(rows.map(row => row.split(';')[11])).toEqual([requestId])
-    })
-  }
+  test('ADMIN-47: finds Stockholm events using winter and summer UTC conversions', async ({
+    page,
+  }) => {
+    for (const [requestId, utcTime] of [
+      ['seed-audit-winter', '2026-01-15T09:00'],
+      ['seed-audit-summer', '2026-07-15T08:00'],
+    ]) {
+      await withVariantStep(requestId, async () => {
+        await page.goto('/en/admin/audit-log')
+        const from = page.getByLabel('From (UTC)', { exact: true })
+        const to = page.getByLabel('To (UTC)', { exact: true })
+        await page
+          .getByRole('button', { name: 'Help: From (UTC)', exact: true })
+          .click()
+        await expect(
+          page.getByText(
+            'For an event at 10:00 in Stockholm, enter 09:00 in winter or 08:00 in summer.',
+          ),
+        ).toBeVisible()
+        await from.fill(utcTime)
+        await to.fill(utcTime)
+        await page.getByRole('button', { name: 'Filter', exact: true }).click()
+        await expect(
+          page.getByRole('cell', { name: requestId, exact: true }),
+        ).toBeVisible()
+        await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1)
+        await expect(from).toHaveValue(utcTime)
+        await expect(to).toHaveValue(utcTime)
+        const csv = await downloadAuditCsv(page, 'Export CSV')
+        const rows = csv.trimEnd().split(/\r?\n/).slice(1)
+        expect(rows.map(row => row.split(';')[11])).toEqual([requestId])
+      })
+    }
+  })
 })

@@ -1,12 +1,8 @@
-import {
-  type APIRequestContext,
-  expect,
-  type Page,
-  test,
-} from '@playwright/test'
+import { type APIRequestContext, expect, type Page } from '@playwright/test'
 import type { RequirementDetailResponse } from '@/lib/requirements/types'
 import { DESKTOP_VIEWPORT } from '@/tests/helpers/desktop-viewport'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 
 const initialToken = '11111111-1111-4111-8111-111111111111'
 const latestToken = '22222222-2222-4222-8222-222222222222'
@@ -275,79 +271,83 @@ test.describe('Requirement edit reconciliation', () => {
     })
   })
 
-  for (const [restriction, expected] of [
-    ['review', 'status Granskning'],
-    ['archived', 'Arkiverat'],
-    ['permission', 'behörighet'],
-  ] as const) {
-    test(`COL-10: ${restriction} blocks saving while unsaved values can be copied and retained`, async ({
-      page,
-      request,
-      context,
-    }) => {
-      await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-      const { server, saved } = await openConcurrentEdit(page, request)
-      await selectAssociation(page, 'Välj normreferenser', 'NR-1 Norm 1')
-      await selectAssociation(page, 'Välj kravpaket', 'Paket 2')
-      server.versions[0].status =
-        restriction === 'archived' ? 4 : restriction === 'review' ? 2 : 1
-      server.permissions.canEdit = restriction !== 'permission'
-      await test.step('recover a rejected save after entry into review', async () => {
-        await compare(page)
-        await expect(
-          page.getByRole('alert').filter({ hasText: 'Kravet ändrades' }),
-        ).toContainText(expected)
-        await expect(
-          page.getByRole('button', { name: 'Spara', exact: true }),
-        ).toBeDisabled()
-        await expect(
-          page.getByRole('textbox', { name: /^Kravtext/ }),
-        ).toHaveValue('Min osparade kravtext')
-      })
-      await test.step('copy the work and decline discarding it', async () => {
-        await page.evaluate(() => {
-          const writeText = navigator.clipboard.writeText.bind(
-            navigator.clipboard,
-          )
-          let attempted = false
-          navigator.clipboard.writeText = async value => {
-            if (!attempted) {
-              attempted = true
-              throw new Error('Clipboard unavailable')
-            }
-            await writeText(value)
-          }
+  test('COL-10: unavailable saves preserve unsaved work for copying', async ({
+    browser,
+    request,
+  }) => {
+    for (const [restriction, expected] of [
+      ['review', 'status Granskning'],
+      ['archived', 'Arkiverat'],
+      ['permission', 'behörighet'],
+    ] as const) {
+      await withVariantPage(browser, restriction, {}, async page => {
+        const context = page.context()
+        await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+        const { server, saved } = await openConcurrentEdit(page, request)
+        await selectAssociation(page, 'Välj normreferenser', 'NR-1 Norm 1')
+        await selectAssociation(page, 'Välj kravpaket', 'Paket 2')
+        server.versions[0].status =
+          restriction === 'archived' ? 4 : restriction === 'review' ? 2 : 1
+        server.permissions.canEdit = restriction !== 'permission'
+        await test.step('recover a rejected save', async () => {
+          await compare(page)
+          await expect(
+            page.getByRole('alert').filter({ hasText: 'Kravet ändrades' }),
+          ).toContainText(expected)
+          await expect(
+            page.getByRole('button', { name: 'Spara', exact: true }),
+          ).toBeDisabled()
+          await expect(
+            page.getByRole('textbox', { name: /^Kravtext/ }),
+          ).toHaveValue('Min osparade kravtext')
         })
-        await page
-          .getByRole('button', { name: 'Kopiera osparat arbete' })
-          .click()
-        await expect(page.getByRole('status')).toContainText(
-          'Kopieringen misslyckades',
-        )
-        await page
-          .getByRole('button', { name: 'Kopiera osparat arbete' })
-          .click()
-        await expect(page.getByRole('status')).toHaveText(
-          'Osparat arbete har kopierats.',
-        )
-        const copied = await page.evaluate(() => navigator.clipboard.readText())
-        expect(copied).toContain('Kravtext: Min osparade kravtext')
-        expect(copied).toContain('Norm 1 (#1)')
-        expect(copied).toContain('Paket 2 (#2)')
-        await page.getByRole('button', { name: 'Visa senaste' }).click()
-        await page
-          .getByRole('alertdialog')
-          .getByRole('button', { name: 'Avbryt', exact: true })
-          .click()
-        await expect(
-          page.getByRole('textbox', { name: /^Kravtext/ }),
-        ).toHaveValue('Min osparade kravtext')
-        expect(saved).toEqual([])
+        await test.step('copy the work and decline discarding it', async () => {
+          await page.evaluate(() => {
+            const writeText = navigator.clipboard.writeText.bind(
+              navigator.clipboard,
+            )
+            let attempted = false
+            navigator.clipboard.writeText = async value => {
+              if (!attempted) {
+                attempted = true
+                throw new Error('Clipboard unavailable')
+              }
+              await writeText(value)
+            }
+          })
+          await page
+            .getByRole('button', { name: 'Kopiera osparat arbete' })
+            .click()
+          await expect(page.getByRole('status')).toContainText(
+            'Kopieringen misslyckades',
+          )
+          await page
+            .getByRole('button', { name: 'Kopiera osparat arbete' })
+            .click()
+          await expect(page.getByRole('status')).toHaveText(
+            'Osparat arbete har kopierats.',
+          )
+          const copied = await page.evaluate(() =>
+            navigator.clipboard.readText(),
+          )
+          expect(copied).toContain('Kravtext: Min osparade kravtext')
+          expect(copied).toContain('Norm 1 (#1)')
+          expect(copied).toContain('Paket 2 (#2)')
+          await page.getByRole('button', { name: 'Visa senaste' }).click()
+          await page
+            .getByRole('alertdialog')
+            .getByRole('button', { name: 'Avbryt', exact: true })
+            .click()
+          await expect(
+            page.getByRole('textbox', { name: /^Kravtext/ }),
+          ).toHaveValue('Min osparade kravtext')
+          expect(saved).toEqual([])
+        })
       })
-    })
-  }
+    }
+  })
 
-  test('COL-11: an editor at the first history entry keeps unsaved work when Back has no destination', async ({
+  test('COL-15: an editor at the first history entry keeps unsaved work when Back has no destination', async ({
     page,
     request,
     context,
@@ -374,7 +374,7 @@ test.describe('Requirement edit reconciliation', () => {
     expect(await page.evaluate(() => window.history.length)).toBe(1)
   })
 
-  test('COL-11: language changes preserve editor context after confirmation', async ({
+  test('COL-16: language changes preserve editor context after confirmation', async ({
     page,
     request,
   }) => {

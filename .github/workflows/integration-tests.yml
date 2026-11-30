@@ -69,7 +69,7 @@ jobs:
           set +e
           npm run test:integration -- \
             tests/integration/developer-mode/overlay.spec.ts \
-            --grep "DEVTOOLS-01: shows chip on hover and copies a contextual reference"
+            --grep "DEVTOOLS-04:"
           test_exit=$?
           set -e
           end_epoch="$(date +%s)"
@@ -83,7 +83,7 @@ jobs:
             echo "### Dev server smoke runtime"
             echo
             echo "- Runtime: ${formatted} (${duration_seconds}s)"
-            echo "- Command: \`npm run test:integration -- tests/integration/developer-mode/overlay.spec.ts --grep \"DEVTOOLS-01: shows chip on hover and copies a contextual reference\"\`"
+            echo "- Command: \`npm run test:integration -- tests/integration/developer-mode/overlay.spec.ts --grep \"DEVTOOLS-04:\"\`"
           } >> "$GITHUB_STEP_SUMMARY"
           exit "${test_exit}"
         env:
@@ -416,6 +416,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Start and wait for local IdP service
         run: npm run idp:up
+      - name: Run technical browser tests
+        id: technical-browser
+        continue-on-error: true
+        run: npm run test:technical-browser
       - name: Run browser-functional chunks
         run: |
           start_epoch="$(date +%s)"
@@ -427,6 +431,9 @@ jobs:
           exit "$test_exit"
         env:
           CI: true
+      - name: Check technical browser result
+        if: ${{ !cancelled() && steps.technical-browser.outcome == 'failure' }}
+        run: exit 1
       - name: Capture owned service diagnostics
         if: always()
         run: |
@@ -440,6 +447,7 @@ jobs:
           name: browser-functional-evidence
           path: |
             playwright-report-dev/
+            test-results/technical-browser/
             test-results/dev/
             test-results/server-logs/dev/
             test-results/services/

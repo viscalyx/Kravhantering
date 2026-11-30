@@ -109,6 +109,11 @@ function classifyPath(file) {
   }
   if (/^containers\/hsa-[^/]+\/test\//u.test(file))
     return rule('package tests', ['static', 'packages'])
+  if (
+    file.startsWith('tests/technical-browser/') ||
+    file === 'playwright.technical-browser.config.ts'
+  )
+    return rule('technical browser tests', ['static', 'browser'])
   if (file.startsWith('tests/integration/')) {
     if (file.startsWith('tests/integration/developer-mode/'))
       return rule('developer tests', ['static', 'developer'])
@@ -130,6 +135,7 @@ function classifyPath(file) {
   if (file.startsWith('tests/powershell/'))
     return rule('PowerShell tests', ['static', 'powershell'])
   if (
+    file === 'tests/support/variant-page.ts' ||
     /^tests\/(?:helpers|fixtures)\/|^tests\/(?:global-|auth\.)|^playwright\.|^tests\/integration-chunks/u.test(
       file,
     )

@@ -342,7 +342,7 @@ test.describe('MCP seeded HTTP security gate', () => {
     }
   })
 
-  test('MCP-01: runs the authenticated seeded MCP corpus', async ({
+  test('MCP-03: runs the authenticated seeded MCP corpus', async ({
     browserName: _browserName,
   }, testInfo) => {
     test.setTimeout(90_000)

@@ -57,11 +57,11 @@ active-badge background, foreground, padding, corner radius, font size, font
 weight and icon match the original in both themes. These measurements describe
 this dataset, not fixed row-height requirements.
 
-Run the focused checks using the existing development SQL Server and Keycloak
-services:
+Use the [Playwright setup](testing.md#kör-ett-användarflöde-med-playwright)
+and run the RFI and selection question tests:
 
 ```sh
-npx playwright test \
+npm run test:integration -- \
   tests/integration/stewardship/rfi-layout.spec.ts \
   tests/integration/stewardship/navigation.spec.ts \
   tests/integration/requirement-selection/questions-detail.spec.ts \
@@ -71,5 +71,6 @@ npx playwright test \
 The checks cover desktop geometry, long text at 1440px, 768px and 320px,
 keyboard disclosure, independent row actions, filters, suggestion handling,
 status styling and selection-question drag previews. Functional manual cases
-are SPEC-16c, SPEC-16d and REQ-14e in the
-[manual test catalog](../governance/manuella-testfall.md).
+are [SPEC-16c](../manual-tests/kravunderlag.md#spec-16c),
+[SPEC-16d](../manual-tests/kravunderlag.md#spec-16d) and
+[REQ-14e](../manual-tests/kravbibliotek.md#req-14e).

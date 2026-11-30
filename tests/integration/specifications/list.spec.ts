@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from '@playwright/test'
+import { expect, type Locator } from '@playwright/test'
 import { upsertRequirementResponsibilityPerson } from '@/lib/dal/requirement-responsibility-people'
 import { escapeRegExp } from '@/tests/helpers/common'
 import { expectApiResponseOk } from '@/tests/support/api-response-assertions'
@@ -6,6 +6,7 @@ import {
   seedAuthorizationResponsibilityPeople,
   withPlaywrightSqlServerDataSource,
 } from '@/tests/support/authorization-test-helpers'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 
 const viewports = [{ ...DESKTOP_VIEWPORT, name: 'desktop' }]
@@ -69,7 +70,7 @@ for (const viewport of viewports) {
   test.describe(`Requirements specifications list filter — ${viewport.name} (${viewport.width}×${viewport.height})`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } })
 
-    test('SPEC-01/SPEC-02: filters the table by specification name, clears the search, and opens create/edit forms', async ({
+    test('SPEC-01: filters the table by specification name, clears the search, and opens create/edit forms', async ({
       page,
       request,
     }) => {
@@ -478,176 +479,201 @@ test.describe('Requirements specifications destructive manual cases', () => {
   })
 })
 
-for (const width of [320, 768, 1440, 1920]) {
-  test(`SPEC-01: list views preserve search and readable geometry at ${width}px`, async ({
-    page,
-  }, testInfo) => {
-    await page.setViewportSize({ width, height: width === 1920 ? 1080 : 900 })
-    await page.goto('/sv/specifications')
-    const nameFilter = page.getByRole('textbox', { name: 'Filtrera på namn' })
-    const viewLabels = ['Tabellvy', 'Tvåradersvy', 'Kortvy']
-    for (const dark of [false, true]) {
-      for (const expanded of width < 1024 ? [false] : [false, true]) {
-        await test.step(`${dark ? 'dark' : 'light'}, navigation ${expanded ? 'expanded' : 'collapsed'}`, async () => {
-          await page.evaluate(
-            ({ dark, expanded }) => {
-              localStorage.setItem('theme', dark ? 'dark' : 'light')
-              localStorage.setItem(
-                'requirements.navigationRail.expanded.v1',
-                expanded ? 'expanded' : 'collapsed',
-              )
-            },
-            { dark, expanded },
-          )
-          await page.reload()
-          const switcher = page.getByRole('group', {
-            name: 'Listvy',
-            exact: true,
-          })
-          await expect(switcher).toHaveAttribute(
-            'data-developer-mode-name',
-            'view switcher',
-          )
-          await expect(
-            page.getByRole('button', { name: 'Tabellvy', exact: true }),
-          ).toHaveAttribute('aria-pressed', 'true')
-          const names = await page.locator('table tbody a').allTextContents()
-          expect(names.length).toBeGreaterThan(0)
-          expect(names).toEqual(
-            [...names].sort((a, b) =>
-              a.localeCompare(b, 'sv', { sensitivity: 'base' }),
-            ),
-          )
-          for (const [index, label] of viewLabels.entries()) {
-            const selected = page.getByRole('button', {
-              name: label,
+test('SPEC-73: preserves search and readable geometry across list views', async ({
+  browser,
+}, testInfo) => {
+  for (const width of [320, 768, 1440, 1920]) {
+    const variant = `${width}px`
+    await withVariantPage(browser, variant, {}, async page => {
+      const viewport = { width, height: width === 1920 ? 1080 : 900 }
+      await page.setViewportSize(viewport)
+      await page.goto('/sv/specifications')
+      const nameFilter = page.getByRole('textbox', { name: 'Filtrera på namn' })
+      const viewLabels = ['Tabellvy', 'Tvåradersvy', 'Kortvy']
+      const searchTerm = 'e-tjänst'
+      const viewSurface = (index: number) =>
+        index === 0
+          ? page.getByRole('table')
+          : page.locator('article').first().locator('..')
+      for (const dark of [false, true]) {
+        for (const expanded of width < 1024 ? [false] : [false, true]) {
+          await test.step(`${dark ? 'dark' : 'light'}, navigation ${expanded ? 'expanded' : 'collapsed'}`, async () => {
+            await page.evaluate(
+              ({ dark, expanded }) => {
+                localStorage.setItem('theme', dark ? 'dark' : 'light')
+                localStorage.setItem(
+                  'requirements.navigationRail.expanded.v1',
+                  expanded ? 'expanded' : 'collapsed',
+                )
+              },
+              { dark, expanded },
+            )
+            await page.reload()
+            const switcher = page.getByRole('group', {
+              name: 'Listvy',
               exact: true,
             })
-            await selected.click()
-            await expect(selected).toHaveAttribute('aria-pressed', 'true')
-            const surface =
-              index === 0
-                ? page.getByRole('table')
-                : page.locator('article').first().locator('..')
-            await expect(surface.getByRole('link')).toHaveText(names)
-            if (index === 0) {
-              await expect(surface.getByRole('columnheader')).toHaveText([
-                'Namn',
-                'Kravunderlagsansvarig',
-                'Styrningsobjektstyp',
-                'Genomförandeform',
-                'Kravunderlagets livscykelstatus',
-                'Åtgärder',
-              ])
-            }
-            await nameFilter.fill('e-tjänst')
-            await expect(
-              surface.getByRole('link', {
-                name: 'Upphandling av e-tjänstplattform',
-                exact: true,
-              }),
-            ).toHaveCount(1)
-            await nameFilter.focus()
-            const searchSurface = nameFilter.locator('..')
-            await expect(searchSurface).toHaveAttribute(
+            await expect(switcher).toHaveAttribute(
               'data-developer-mode-name',
-              'search field',
+              'view switcher',
             )
-            await expect
-              .poll(() =>
-                searchSurface.evaluate(el => getComputedStyle(el).boxShadow),
-              )
-              .not.toBe('none')
-            await expect(async () => {
-              expect(
-                await page.evaluate(
-                  () =>
-                    document.documentElement.scrollWidth <= window.innerWidth,
-                ),
-              ).toBe(true)
-              const boxes = await surface
-                .getByRole('button')
-                .evaluateAll(elements =>
-                  elements.map(el => ({
-                    width: el.getBoundingClientRect().width,
-                    height: el.getBoundingClientRect().height,
-                  })),
-                )
-              for (const box of boxes) {
-                expect(box.width).toBeGreaterThanOrEqual(24)
-                expect(box.height).toBeGreaterThanOrEqual(24)
+            await expect(
+              page.getByRole('button', { name: 'Tabellvy', exact: true }),
+            ).toHaveAttribute('aria-pressed', 'true')
+            const names = await page.locator('table tbody a').allTextContents()
+            expect(names.length).toBeGreaterThan(0)
+            expect(names).toEqual(
+              [...names].sort((a, b) =>
+                a.localeCompare(b, 'sv', { sensitivity: 'base' }),
+              ),
+            )
+            const filteredNames = names.filter(name =>
+              name.toLocaleLowerCase('sv').includes(searchTerm),
+            )
+            expect(filteredNames).toContain('Upphandling av e-tjänstplattform')
+            for (const [index, label] of viewLabels.entries()) {
+              const selected = page.getByRole('button', {
+                name: label,
+                exact: true,
+              })
+              await selected.click()
+              await expect(selected).toHaveAttribute('aria-pressed', 'true')
+              const surface = viewSurface(index)
+              await expect(surface.getByRole('link')).toHaveText(names)
+              if (index === 0) {
+                await expect(surface.getByRole('columnheader')).toHaveText([
+                  'Namn',
+                  'Kravunderlagsansvarig',
+                  'Styrningsobjektstyp',
+                  'Genomförandeform',
+                  'Kravunderlagets livscykelstatus',
+                  'Åtgärder',
+                ])
               }
-            }).toPass()
-            const identity = surface
-              .locator('[data-developer-mode-name="responsible identity"]')
-              .first()
-            await expect(identity).toContainText('SE5560000001-')
-            if (width >= 1440) {
-              const hsa = identity.locator('[tabindex="0"]')
+              await nameFilter.fill(searchTerm)
+              await expect(surface.getByRole('link')).toHaveText(filteredNames)
+              await nameFilter.focus()
+              const searchSurface = nameFilter.locator('..')
+              await expect(searchSurface).toHaveAttribute(
+                'data-developer-mode-name',
+                'search field',
+              )
               await expect
                 .poll(() =>
-                  hsa.evaluate(el => el.scrollWidth <= el.clientWidth),
+                  searchSurface.evaluate(el => getComputedStyle(el).boxShadow),
                 )
-                .toBe(true)
+                .not.toBe('none')
+              await expect(async () => {
+                expect(
+                  await page.evaluate(
+                    () =>
+                      document.documentElement.scrollWidth <= window.innerWidth,
+                  ),
+                ).toBe(true)
+                const boxes = await surface
+                  .getByRole('button')
+                  .evaluateAll(elements =>
+                    elements.map(el => ({
+                      width: el.getBoundingClientRect().width,
+                      height: el.getBoundingClientRect().height,
+                    })),
+                  )
+                for (const box of boxes) {
+                  expect(box.width).toBeGreaterThanOrEqual(24)
+                  expect(box.height).toBeGreaterThanOrEqual(24)
+                }
+              }).toPass()
+              const identity = surface
+                .locator('[data-developer-mode-name="responsible identity"]')
+                .first()
+              await expect(identity).toContainText('SE5560000001-')
+              if (width >= 1440) {
+                const hsa = identity.locator('[tabindex="0"]')
+                await expect
+                  .poll(() =>
+                    hsa.evaluate(el => el.scrollWidth <= el.clientWidth),
+                  )
+                  .toBe(true)
+              }
+              if (index === 2) {
+                const card = page.getByRole('article').first()
+                const linkBox = await card.getByRole('link').boundingBox()
+                const actionBox = await card
+                  .getByRole('button', { name: 'Redigera', exact: true })
+                  .boundingBox()
+                if (!actionBox || !linkBox)
+                  throw new Error('Missing card title or action geometry')
+                expect(actionBox.x).toBeGreaterThan(linkBox.x + linkBox.width)
+                expect(Math.abs(actionBox.y - linkBox.y)).toBeLessThan(6)
+              }
+              await page.screenshot({
+                path: testInfo.outputPath(
+                  `${width}-${dark ? 'dark' : 'light'}-${expanded ? 'expanded' : 'collapsed'}-${index}.png`,
+                ),
+              })
+              await selected.focus()
+              await page.keyboard.press('ArrowRight')
+              const nextIndex = (index + 1) % viewLabels.length
+              await expect(
+                page.getByRole('button', {
+                  name: viewLabels[nextIndex],
+                  exact: true,
+                }),
+              ).toHaveAttribute('aria-pressed', 'true')
+              await expect(nameFilter).toHaveValue(searchTerm)
+              const nextViewLinks = viewSurface(nextIndex).getByRole('link')
+              await expect(nextViewLinks).toHaveText(filteredNames)
+              if (index === 0) {
+                await test.step('keep the active search across the navigation breakpoint', async () => {
+                  await page.setViewportSize({
+                    ...viewport,
+                    width: width < 1024 ? DESKTOP_VIEWPORT.width : 768,
+                  })
+                  await expect(nameFilter).toHaveValue(searchTerm)
+                  await expect(nextViewLinks).toHaveText(filteredNames)
+                  await selected.click()
+                  await expect(nameFilter).toHaveValue(searchTerm)
+                  await expect(surface.getByRole('link')).toHaveText(
+                    filteredNames,
+                  )
+                  await page.setViewportSize(viewport)
+                })
+              } else {
+                await selected.click()
+              }
+              await nameFilter.fill('no-matching-specification-name-1350')
+              await expect(
+                page.getByRole('status').filter({ hasText: 'Inga resultat' }),
+              ).toHaveCount(1)
+              await page.getByRole('button', { name: 'Rensa sökning' }).click()
+              await expect(nameFilter).toHaveValue('')
+              await expect(surface.getByRole('link')).toHaveText(names)
             }
-            if (index === 2) {
-              const card = page.getByRole('article').first()
-              const linkBox = await card.getByRole('link').boundingBox()
-              const actionBox = await card
-                .getByRole('button', { name: 'Redigera', exact: true })
-                .boundingBox()
-              if (!actionBox || !linkBox)
-                throw new Error('Missing card title or action geometry')
-              expect(actionBox.x).toBeGreaterThan(linkBox.x + linkBox.width)
-              expect(Math.abs(actionBox.y - linkBox.y)).toBeLessThan(6)
-            }
-            await page.screenshot({
-              path: testInfo.outputPath(
-                `${width}-${dark ? 'dark' : 'light'}-${expanded ? 'expanded' : 'collapsed'}-${index}.png`,
-              ),
-            })
-            await selected.focus()
-            await page.keyboard.press('ArrowRight')
+            await page
+              .getByRole('button', { name: 'Hjälp: filtrera på namn' })
+              .click()
+            await expect(nameFilter).toHaveAccessibleDescription(
+              'Skriv hela eller delar av kravunderlagets namn. Sökningen gäller alla tre vyer.',
+            )
+            await page
+              .getByRole('button', { name: 'Kortvy', exact: true })
+              .focus()
+            await page.keyboard.press('Home')
             await expect(
-              page.getByRole('button', {
-                name: viewLabels[(index + 1) % 3],
-                exact: true,
-              }),
-            ).toHaveAttribute('aria-pressed', 'true')
-            await expect(nameFilter).toHaveValue('e-tjänst')
-            await selected.click()
-            await nameFilter.fill('no-matching-specification-name-1350')
+              page.getByRole('button', { name: 'Tabellvy', exact: true }),
+            ).toBeFocused()
+            await page.keyboard.press('End')
             await expect(
-              page.getByRole('status').filter({ hasText: 'Inga resultat' }),
-            ).toHaveCount(1)
-            await page.getByRole('button', { name: 'Rensa sökning' }).click()
-            await expect(nameFilter).toHaveValue('')
-            await expect(surface.getByRole('link')).toHaveText(names)
-          }
-          await page
-            .getByRole('button', { name: 'Hjälp: filtrera på namn' })
-            .click()
-          await expect(nameFilter).toHaveAccessibleDescription(
-            'Skriv hela eller delar av kravunderlagets namn. Sökningen gäller alla tre vyer.',
-          )
-          await page
-            .getByRole('button', { name: 'Kortvy', exact: true })
-            .focus()
-          await page.keyboard.press('Home')
-          await expect(
-            page.getByRole('button', { name: 'Tabellvy', exact: true }),
-          ).toBeFocused()
-          await page.keyboard.press('End')
-          await expect(
-            page.getByRole('button', { name: 'Kortvy', exact: true }),
-          ).toBeFocused()
-        })
+              page.getByRole('button', { name: 'Kortvy', exact: true }),
+            ).toBeFocused()
+          })
+        }
       }
-    }
-  })
-}
+    })
+  }
+})
 
-test('SPEC-01: long identities scroll with the keyboard and long names and codes remain readable in each view', async ({
+test('SPEC-77: long identities scroll with the keyboard and long names and codes remain readable in each view', async ({
   page,
   request,
 }) => {

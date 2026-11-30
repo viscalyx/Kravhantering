@@ -18,13 +18,14 @@ export default defineConfig({
     // Test file patterns (equivalent to Jest's testMatch)
     include: ['**/*.{spec,test}.{ts,tsx,js,jsx,mjs}'],
 
-    // Exclude Playwright integration/release-smoke tests, HSA
+    // Exclude Playwright suites, HSA
     // node:test contract suites, local worktrees, node_modules, and .git.
     exclude: [
       'containers/hsa-directory-mock/test/**',
       'containers/hsa-mtls-provisioner/test/**',
       'containers/hsa-person-lookup-adapter/test/**',
       '**/tests/integration/**',
+      '**/tests/technical-browser/**',
       '**/tests/sql-integration/**',
       '**/tests/release-smoke/**',
       '**/.worktrees/**',
@@ -79,6 +80,9 @@ export default defineConfig({
         'lib/runtime/expo-sqlite-unavailable.ts',
         // Side-effect-only build orchestration with no importable logic seam.
         'scripts/prebuild.js',
+        // Discovery subprocesses and documentation I/O. The mapping rules and
+        // report transformations live in the covered manual-mapping module.
+        'scripts/check-manual-mapping.mjs',
         // Cleanup artifact/filesystem orchestration; deterministic validation
         // lives in the covered cleanup-source and compatibility-contract helpers.
         'scripts/release/prepare-cleanup-source.mjs',

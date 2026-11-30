@@ -198,7 +198,6 @@ Runtime pool defaults are conservative for a single app process:
 | `npm run db:seed:optional` | Initialize fresh starter catalogs once; completed installations are unchanged |
 | `npm run db:seed:demo` | Reset non-required rows, then apply optional demo, smoke-test, guide, and integration seed data |
 | `npm run db:reset` | Drop and recreate the database |
-| `npm run test:sql-integration` | Reset a dedicated test database and run focused SQL Server invariant tests |
 <!-- markdownlint-enable MD013 -->
 
 Seed execution requires a DataSource that creates a transaction-owning
@@ -222,33 +221,9 @@ current fixtures.
 
 ## Focused SQL Integration Tests
 
-Run database concurrency, constraint, transaction, rollback, and pagination
-invariants with:
-
-```bash
-npm run db:up
-npm run test:sql-integration
-```
-
-The npm command loads `.env.sqlserver`; existing process variables take
-precedence. The suite replaces the resolved database name with
-`<database>_sql_integration_tests`. It resets and
-migrates only that dedicated database. Set
-`SQLSERVER_INTEGRATION_TESTS_URL` to provide an explicit test database URL, or
-`SQLSERVER_INTEGRATION_TESTS_DB_NAME` to override only the derived database
-name. Both overrides select a database that the suite will reset; use only
-a disposable test database.
-
-To run one contract, append its test file, for example:
-
-```bash
-npm run test:sql-integration -- \
-  tests/sql-integration/rfi-assessments.sqlserver.test.ts
-```
-
-The ordinary `npm test` command excludes `tests/sql-integration/`. The
-`Integration Tests` workflow runs the SQL suite as a separate required job
-against its own test database.
+To select a disposable database and run the suite or a single file, follow the
+[SQL test instructions](testing.md#kör-databastester). The `Integration Tests`
+workflow runs this suite as a separate required job against its own database.
 
 ## Requirement List Performance Baseline
 
@@ -403,8 +378,7 @@ When changing shipped defaults, follow the
 Verify fresh installation, untouched/customized/missing/conflicting records,
 coupled dependencies, skipped releases and omission history through the
 migration command. Keep schema/history rollback and post-commit permission
-failure as separate SQL integration cases. Select affected scenarios before
-running them through `npm run test:sql-integration -- <spec-path>`.
+failure as separate SQL integration cases.
 
 Retain a migration result separately from its diagnostics, with a new run ID
 for each attempt:

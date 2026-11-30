@@ -32,8 +32,7 @@
 
 - When user-facing functionality, workflows, roles/permissions, visible UI,
   reports, privacy/export, lifecycle, or admin behavior changes, add or update
-  matching automated tests and manual cases. For Playwright coverage, follow
-  `.github/instructions/manual-test-playwright.instructions.md`.
+  matching automated tests and manual cases.
   If the change is internal-only and no manual case update is needed, state that
   in the final response.
 - Follow `docs/development/sql-server-developer-workflow.md` for database setup, migrations, seeding, and developer browse workflow expectations.

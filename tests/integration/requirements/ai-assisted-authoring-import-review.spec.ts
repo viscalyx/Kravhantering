@@ -666,7 +666,7 @@ test('REQ-15D: only the authoring action with an unavailable profile is disabled
   await expect(generateButton).toBeEnabled()
 })
 
-test('SPEC-17: AI-assisted authoring hands kravunderlag candidates to local import review', async ({
+test('SPEC-43: AI-assisted authoring hands kravunderlag candidates to local import review', async ({
   page,
 }) => {
   await mockAiAuthoring(page)

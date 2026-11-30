@@ -1,147 +1,153 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { DESKTOP_VIEWPORT } from '@/tests/helpers/desktop-viewport'
 import { expectModalKeyboardIsolation } from '@/tests/support/modal-keyboard'
+import { test, withVariantPage } from '@/tests/support/variant-page'
 
-for (const locale of ['sv', 'en'] as const) {
-  for (const layout of ['desktop', 'mobile'] as const) {
-    for (const theme of ['light', 'dark'] as const) {
-      test.describe(`Skip navigation: ${locale}, ${layout}, ${theme}`, () => {
-        test.use({
-          colorScheme: theme,
-          viewport:
-            layout === 'desktop'
-              ? DESKTOP_VIEWPORT
-              : { width: 375, height: 812 },
-        })
-
-        test('NAV-01: skip link moves keyboard focus into the current page', async ({
-          page,
-        }, testInfo) => {
-          await page.goto(`/${locale}/requirements`)
-          await expect(
-            page.getByRole('button', {
-              name:
-                locale === 'sv'
-                  ? 'Filtrera efter Krav-ID'
-                  : 'Filter by Requirement ID',
-            }),
-          ).toBeEnabled()
-          await expect(page.locator('html')).toHaveClass(new RegExp(theme))
-          const skipLink = page.getByRole('link', {
-            name:
-              locale === 'sv'
-                ? 'Hoppa till huvudinnehållet'
-                : 'Skip to main content',
-          })
-          const main = page.locator('main#main-content')
-
-          await test.step('reveal an unobscured link on the first Tab', async () => {
-            await expect(skipLink).toHaveCSS('clip-path', 'inset(50%)')
-            await page.keyboard.press('Tab')
-            await expect(skipLink).toBeFocused()
-            await expect(skipLink).toBeInViewport({ ratio: 1 })
-            await expect(skipLink).toHaveCSS('outline-style', 'solid')
-            await expect(skipLink).toHaveCSS('outline-width', '2px')
-            await expect
-              .poll(() =>
-                skipLink.evaluate(element => {
-                  const rect = element.getBoundingClientRect()
-                  return (
-                    rect.width >= 24 &&
-                    rect.height >= 24 &&
-                    [
-                      [rect.left + 8, rect.top + 8],
-                      [rect.right - 8, rect.bottom - 8],
-                    ].every(([x, y]) =>
-                      element.contains(document.elementFromPoint(x, y)),
-                    )
-                  )
-                }),
-              )
-              .toBe(true)
-            await expect(skipLink).toHaveAttribute(
-              'data-developer-mode-value',
-              'skip to main content',
-            )
-            await expect(main).toHaveAttribute(
-              'data-developer-mode-name',
-              'main content',
-            )
-            await page.screenshot({
-              path: testInfo.outputPath('skip-link.png'),
-            })
-          })
-
-          await test.step('move actual focus into content without adding a Tab stop', async () => {
-            await expect(main).toHaveCount(1)
-            await page.keyboard.press('Enter')
-            await expect(main).toBeFocused()
-            await expect(main).toHaveAttribute('tabindex', '-1')
-            await page.keyboard.press('Tab')
-            await expect(main.locator(':focus')).toHaveCount(1)
-          })
-
-          await test.step('preserve the Tab starting point after clicking content', async () => {
-            await main
-              .getByText(
-                locale === 'sv'
-                  ? 'Inget kravpaketsfilter aktivt'
-                  : 'No requirements package filter active',
-                { exact: true },
-              )
-              .click()
-            const firstPackage = page
-              .locator(
-                '[data-developer-mode-name="requirements package chooser"]',
-              )
-              .getByRole('button')
-              .first()
-            await expect(firstPackage).toBeEnabled()
-            await page.keyboard.press('Tab')
-            await expect(firstPackage).toBeFocused()
-            await page.keyboard.press('Escape')
-          })
-
-          await test.step('keep the shortcut usable after client navigation', async () => {
-            if (layout === 'mobile') {
-              await page
-                .getByRole('button', {
-                  name: locale === 'sv' ? 'Öppna meny' : 'Open menu',
-                })
-                .click()
-            }
-            await page
-              .getByRole('link', {
+test('NAV-25: skip link moves keyboard focus into the current page', async ({
+  browser,
+}, testInfo) => {
+  for (const locale of ['sv', 'en'] as const) {
+    for (const layout of ['desktop', 'mobile'] as const) {
+      for (const theme of ['light', 'dark'] as const) {
+        await withVariantPage(
+          browser,
+          `${locale}, ${layout}, ${theme}`,
+          {
+            colorScheme: theme,
+            viewport:
+              layout === 'desktop'
+                ? DESKTOP_VIEWPORT
+                : { width: 375, height: 812 },
+          },
+          async page => {
+            await page.goto(`/${locale}/requirements`)
+            await expect(
+              page.getByRole('button', {
                 name:
                   locale === 'sv'
-                    ? 'Kravunderlag'
-                    : 'Requirements specifications',
-                exact: true,
-              })
-              .click()
-            await expect(page).toHaveURL(`/${locale}/specifications`)
-            await expect(main.getByRole('button').first()).toBeEnabled()
-            // Return through the browser's keyboard sequence, without assigning focus.
-            for (let stops = 0; stops < 40; stops += 1) {
-              await page.keyboard.press('Shift+Tab')
-              if (
-                await skipLink.evaluate(
-                  element => element === document.activeElement,
+                    ? 'Filtrera efter Krav-ID'
+                    : 'Filter by Requirement ID',
+              }),
+            ).toBeEnabled()
+            await expect(page.locator('html')).toHaveClass(new RegExp(theme))
+            const skipLink = page.getByRole('link', {
+              name:
+                locale === 'sv'
+                  ? 'Hoppa till huvudinnehållet'
+                  : 'Skip to main content',
+            })
+            const main = page.locator('main#main-content')
+
+            await test.step('reveal an unobscured link on the first Tab', async () => {
+              await expect(skipLink).toHaveCSS('clip-path', 'inset(50%)')
+              await page.keyboard.press('Tab')
+              await expect(skipLink).toBeFocused()
+              await expect(skipLink).toBeInViewport({ ratio: 1 })
+              await expect(skipLink).toHaveCSS('outline-style', 'solid')
+              await expect(skipLink).toHaveCSS('outline-width', '2px')
+              await expect
+                .poll(() =>
+                  skipLink.evaluate(element => {
+                    const rect = element.getBoundingClientRect()
+                    return (
+                      rect.width >= 24 &&
+                      rect.height >= 24 &&
+                      [
+                        [rect.left + 8, rect.top + 8],
+                        [rect.right - 8, rect.bottom - 8],
+                      ].every(([x, y]) =>
+                        element.contains(document.elementFromPoint(x, y)),
+                      )
+                    )
+                  }),
                 )
+                .toBe(true)
+              await expect(skipLink).toHaveAttribute(
+                'data-developer-mode-value',
+                'skip to main content',
               )
-                break
-            }
-            await expect(skipLink).toBeFocused()
-            await page.keyboard.press('Enter')
-            await expect(main).toBeFocused()
-            await page.keyboard.press('Tab')
-            await expect(main.locator(':focus')).toHaveCount(1)
-          })
-        })
-      })
+              await expect(main).toHaveAttribute(
+                'data-developer-mode-name',
+                'main content',
+              )
+              await page.screenshot({
+                path: testInfo.outputPath(
+                  `skip-link-${locale}-${layout}-${theme}.png`,
+                ),
+              })
+            })
+
+            await test.step('move actual focus into content without adding a Tab stop', async () => {
+              await expect(main).toHaveCount(1)
+              await page.keyboard.press('Enter')
+              await expect(main).toBeFocused()
+              await expect(main).toHaveAttribute('tabindex', '-1')
+              await page.keyboard.press('Tab')
+              await expect(main.locator(':focus')).toHaveCount(1)
+            })
+
+            await test.step('preserve the Tab starting point after clicking content', async () => {
+              await main
+                .getByText(
+                  locale === 'sv'
+                    ? 'Inget kravpaketsfilter aktivt'
+                    : 'No requirements package filter active',
+                  { exact: true },
+                )
+                .click()
+              const firstPackage = page
+                .locator(
+                  '[data-developer-mode-name="requirements package chooser"]',
+                )
+                .getByRole('button')
+                .first()
+              await expect(firstPackage).toBeEnabled()
+              await page.keyboard.press('Tab')
+              await expect(firstPackage).toBeFocused()
+              await page.keyboard.press('Escape')
+            })
+
+            await test.step('keep the shortcut usable after client navigation', async () => {
+              if (layout === 'mobile') {
+                await page
+                  .getByRole('button', {
+                    name: locale === 'sv' ? 'Öppna meny' : 'Open menu',
+                  })
+                  .click()
+              }
+              await page
+                .getByRole('link', {
+                  name:
+                    locale === 'sv'
+                      ? 'Kravunderlag'
+                      : 'Requirements specifications',
+                  exact: true,
+                })
+                .click()
+              await expect(page).toHaveURL(`/${locale}/specifications`)
+              await expect(main.getByRole('button').first()).toBeEnabled()
+              // Return through the browser's keyboard sequence, without assigning focus.
+              for (let stops = 0; stops < 40; stops += 1) {
+                await page.keyboard.press('Shift+Tab')
+                if (
+                  await skipLink.evaluate(
+                    element => element === document.activeElement,
+                  )
+                )
+                  break
+              }
+              await expect(skipLink).toBeFocused()
+              await page.keyboard.press('Enter')
+              await expect(main).toBeFocused()
+              await page.keyboard.press('Tab')
+              await expect(main.locator(':focus')).toHaveCount(1)
+            })
+          },
+        )
+      }
     }
   }
-}
+})
 
 test.describe('Global navigation', () => {
   test('NAV-01: global side navigation and mobile drawer open and close', async ({
@@ -233,7 +239,7 @@ test.describe('Global navigation', () => {
   })
 })
 
-test('NAV-01: list workspace grows with the viewport and keeps actions beside the table', async ({
+test('NAV-08: list workspace grows with the viewport and keeps actions beside the table', async ({
   page,
 }) => {
   await page.goto('/sv/requirements')
@@ -307,89 +313,90 @@ test('NAV-01: list workspace grows with the viewport and keeps actions beside th
   })
 })
 
-for (const path of [
-  '/sv/specifications',
-  '/sv/requirements/stewardship?tab=packages',
-  '/sv/requirements/stewardship?tab=norms',
-  '/sv/requirements/stewardship?tab=questions',
-  '/sv/requirements/stewardship?tab=information-requests',
-  '/sv/requirement-areas',
-  '/sv/requirement-types',
-  '/sv/priority-levels',
-  '/sv/quality-characteristics',
-  '/sv/requirement-categories',
-  '/sv/specification-item-statuses',
-  '/sv/admin',
-  '/sv/admin?tab=settings',
-  '/sv/admin?tab=identity',
-  '/sv/admin?tab=taxonomy',
-  '/sv/admin?tab=actionAuditLog',
-]) {
-  test(`NAV-01: ${path} uses the workspace beside navigation`, async ({
-    page,
-  }) => {
-    await page.goto(path)
-    const workspace = page
-      .locator('[data-developer-mode-name="list workspace"]')
-      .first()
-    await expect(workspace).toContainText(/\S/)
-    await test.step('keep the list accessible beside both navigation states', async () => {
-      for (const width of [1440, 1920]) {
-        await page.setViewportSize({
-          width,
-          height: width === 1440 ? 900 : 1080,
-        })
-        for (const expanded of [false, true]) {
-          const toggle = page.getByRole('button', {
-            name: expanded ? 'Expandera navigation' : 'Fäll ihop navigation',
-            exact: true,
+test('NAV-09: list workspaces stay accessible beside expanded and collapsed navigation', async ({
+  browser,
+}) => {
+  for (const path of [
+    '/sv/specifications',
+    '/sv/requirements/stewardship?tab=packages',
+    '/sv/requirements/stewardship?tab=norms',
+    '/sv/requirements/stewardship?tab=questions',
+    '/sv/requirements/stewardship?tab=information-requests',
+    '/sv/requirement-areas',
+    '/sv/requirement-types',
+    '/sv/priority-levels',
+    '/sv/quality-characteristics',
+    '/sv/requirement-categories',
+    '/sv/specification-item-statuses',
+    '/sv/admin',
+    '/sv/admin?tab=settings',
+    '/sv/admin?tab=identity',
+    '/sv/admin?tab=taxonomy',
+    '/sv/admin?tab=actionAuditLog',
+  ]) {
+    await withVariantPage(browser, path, {}, async page => {
+      await page.goto(path)
+      const workspace = page
+        .locator('[data-developer-mode-name="list workspace"]')
+        .first()
+      await expect(workspace).toContainText(/\S/)
+      await test.step('keep the list accessible beside both navigation states', async () => {
+        for (const width of [1440, 1920]) {
+          await page.setViewportSize({
+            width,
+            height: width === 1440 ? 900 : 1080,
           })
-          if (await toggle.count()) await toggle.click()
-          await expect
-            .poll(async () => {
-              const bounds = await workspace.boundingBox()
-              const nav = await page
-                .locator('[data-global-navigation-rail="desktop"]')
-                .boundingBox()
-              if (!bounds || !nav) return false
-              return (
-                Math.abs(nav.width - (expanded ? 264 : 72)) <= 1 &&
-                Math.abs(bounds.x - nav.width - 32) <= 1 &&
-                bounds.width >= width - nav.width - 120
-              )
+          for (const expanded of [false, true]) {
+            const toggle = page.getByRole('button', {
+              name: expanded ? 'Expandera navigation' : 'Fäll ihop navigation',
+              exact: true,
             })
-            .toBe(true)
-          const rail = page.locator('[data-floating-action-rail="true"]')
-          if (await rail.count()) {
+            if (await toggle.count()) await toggle.click()
             await expect
               .poll(async () => {
                 const bounds = await workspace.boundingBox()
-                const actions = await rail.first().boundingBox()
+                const nav = await page
+                  .locator('[data-global-navigation-rail="desktop"]')
+                  .boundingBox()
+                if (!bounds || !nav) return false
                 return (
-                  !!bounds &&
-                  !!actions &&
-                  actions.x >= bounds.x + bounds.width &&
-                  actions.x + actions.width <= width - 16
+                  Math.abs(nav.width - (expanded ? 264 : 72)) <= 1 &&
+                  Math.abs(bounds.x - nav.width - 32) <= 1 &&
+                  bounds.width >= width - nav.width - 120
                 )
               })
               .toBe(true)
+            const rail = page.locator('[data-floating-action-rail="true"]')
+            if (await rail.count()) {
+              await expect
+                .poll(async () => {
+                  const bounds = await workspace.boundingBox()
+                  const actions = await rail.first().boundingBox()
+                  return (
+                    !!bounds &&
+                    !!actions &&
+                    actions.x >= bounds.x + bounds.width &&
+                    actions.x + actions.width <= width - 16
+                  )
+                })
+                .toBe(true)
+            }
           }
         }
-      }
+      })
     })
-  })
-}
+  }
+})
 
-for (const locale of ['sv', 'en'] as const) {
-  test.describe(`Browser titles in ${locale}`, () => {
+test('NAV-02: tabs identify requirements and selected versions', async ({
+  browser,
+}) => {
+  for (const locale of ['sv', 'en'] as const) {
     const app = locale === 'sv' ? 'Kravhantering' : 'Requirements Management'
     const requirement = locale === 'sv' ? 'Krav' : 'Requirement'
-    const specification =
-      locale === 'sv' ? 'Kravunderlag' : 'Requirements specification'
-    test('NAV-02: tabs identify requirements and selected versions', async ({
-      context,
-      page,
-    }) => {
+    await withVariantPage(browser, locale, {}, async page => {
+      const context = page.context()
+
       const secondTab = await context.newPage()
       await test.step('compare requirements after their canonical redirects', async () => {
         for (const [tab, id] of [
@@ -430,11 +437,19 @@ for (const locale of ['sv', 'en'] as const) {
         )
       })
     })
+  }
+})
 
-    test('NAV-02: tabs identify specifications after canonical redirects', async ({
-      context,
-      page,
-    }) => {
+test('NAV-33: tabs identify specifications after canonical redirects', async ({
+  browser,
+}) => {
+  for (const locale of ['sv', 'en'] as const) {
+    const app = locale === 'sv' ? 'Kravhantering' : 'Requirements Management'
+    const specification =
+      locale === 'sv' ? 'Kravunderlag' : 'Requirements specification'
+    await withVariantPage(browser, locale, {}, async page => {
+      const context = page.context()
+
       const secondTab = await context.newPage()
       for (const [tab, code] of [
         [page, 'AUTHZ-SPEC-2026'],
@@ -449,5 +464,5 @@ for (const locale of ['sv', 'en'] as const) {
         await expect(tab).toHaveTitle(`${code} – ${specification} | ${app}`)
       }
     })
-  })
-}
+  }
+})

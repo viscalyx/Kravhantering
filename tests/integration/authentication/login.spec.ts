@@ -26,7 +26,7 @@ async function submitLogin(page: Page): Promise<void> {
 }
 
 test.describe('login flow', () => {
-  test('AUTH-01/AUTH-02: signs in with the effective cookies and clears the session on logout', async ({
+  test('AUTH-01: signs in with the effective cookies and clears the session on logout', async ({
     page,
     request,
   }, testInfo) => {
@@ -107,7 +107,7 @@ test.describe('login flow', () => {
     })
   })
 
-  test('AUTH-01/AUTH-09: secure cookie cutover requires fresh login and retries interrupted login', async ({
+  test('AUTH-19: secure cookie cutover requires fresh login and retries interrupted login', async ({
     page,
   }, testInfo) => {
     test.skip(

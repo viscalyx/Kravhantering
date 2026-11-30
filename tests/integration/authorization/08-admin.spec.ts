@@ -7,7 +7,7 @@ import {
   HSA,
   newRoleContext,
   ROLE_STORAGE_STATE,
-  referenceManualCases,
+  referenceManualCase,
   STATUS_ARCHIVED,
 } from '@/tests/support/authorization-test-helpers'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
@@ -20,17 +20,10 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
   fixture = await createAuthorizationFixture(testInfo)
 })
 
-test('AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin powers without PrivacyOfficer or Reviewer powers', async ({
+test('AUTHZ-08: Admin keeps admin powers without PrivacyOfficer or Reviewer powers', async ({
   browserName: _browserName,
 }, testInfo) => {
-  referenceManualCases(
-    testInfo,
-    'AUTHZ-08',
-    'AUTH-06',
-    'AUTH-10',
-    'AUTH-11',
-    'ADMIN-10',
-  )
+  referenceManualCase(testInfo)
   const adminOnly = await newRoleContext(testInfo, 'adminOnly')
   const admin = await newRoleContext(testInfo, 'admin')
 
@@ -98,16 +91,16 @@ test('AUTHZ-08/AUTH-06/AUTH-10/AUTH-11/ADMIN-10: Admin keeps admin powers withou
   }
 })
 
-test.describe('AUTHZ-08/AUTH-11: Admin users with PrivacyOfficer can reach both Admin and privacy surfaces', () => {
+test.describe('Admin users with PrivacyOfficer can reach both Admin and privacy surfaces', () => {
   test.use({
     storageState: ROLE_STORAGE_STATE.admin,
     viewport: DESKTOP_VIEWPORT,
   })
 
-  test('AUTHZ-08/AUTH-11: Ada can use Admin tabs and PrivacyOfficer-only tabs', async ({
+  test('AUTHZ-13: Ada can use Admin tabs and PrivacyOfficer-only tabs', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-08', 'AUTH-11')
+    referenceManualCase(testInfo)
     await page.goto('/sv/admin')
 
     const identityTab = page.getByRole('tab', { name: 'Identitet' })
@@ -168,16 +161,16 @@ test.describe('AUTHZ-08/AUTH-11: Admin users with PrivacyOfficer can reach both 
   })
 })
 
-test.describe('AUTHZ-08/AUTH-06/AUTH-11: Admin Center tab permissions for Admin-only users', () => {
+test.describe('Admin Center tab permissions for Admin-only users', () => {
   test.use({
     storageState: ROLE_STORAGE_STATE.adminOnly,
     viewport: DESKTOP_VIEWPORT,
   })
 
-  test('AUTHZ-08/AUTH-06/AUTH-11: shows Admin tabs while PrivacyOfficer-only tabs stay hidden', async ({
+  test('AUTH-06: shows Admin tabs while PrivacyOfficer-only tabs stay hidden', async ({
     page,
   }, testInfo) => {
-    referenceManualCases(testInfo, 'AUTHZ-08', 'AUTH-06', 'AUTH-11')
+    referenceManualCase(testInfo)
     await page.goto('/sv/admin?tab=privacy')
 
     const columnsTab = page.getByRole('tab', { name: 'Kolumner' })

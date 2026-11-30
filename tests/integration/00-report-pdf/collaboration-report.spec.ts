@@ -281,7 +281,7 @@ test('COL-06: opens the suggestion-history report for a requirement with suggest
   })
 })
 
-test('COL-04a: suggestion history shows the feedback and implementing versions separately', async ({
+test('COL-12: suggestion history shows the feedback and implementing versions separately', async ({
   page,
 }) => {
   const detailPane = await test.step('navigate to the requirement detail', () =>

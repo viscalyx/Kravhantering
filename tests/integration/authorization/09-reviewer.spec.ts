@@ -6,7 +6,7 @@ import {
   expectStatus,
   newRoleContext,
   ROLE_STORAGE_STATE,
-  referenceManualCases,
+  referenceManualCase,
   type SpecificationListResponse,
 } from '@/tests/support/authorization-test-helpers'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
@@ -24,10 +24,10 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
   fixture = await createAuthorizationFixture(testInfo)
 })
 
-test('AUTHZ-09/AUTH-10/AUTH-11: Reviewers can read broadly without privileged admin tabs', async ({
+test('AUTHZ-09: Reviewers can read broadly without privileged admin tabs', async ({
   page,
 }, testInfo) => {
-  referenceManualCases(testInfo, 'AUTHZ-09', 'AUTH-10', 'AUTH-11')
+  referenceManualCase(testInfo)
   const reviewer = await newRoleContext(testInfo, 'reviewer')
 
   try {
