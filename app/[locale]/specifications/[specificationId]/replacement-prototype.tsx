@@ -192,6 +192,10 @@ export default function ReplacementPrototype({
     setMessage('')
     setLibrary(false)
   }
+  const openSavedDraftLabel = l(
+    'Öppna sparat ersättningsutkast',
+    'Open saved replacement draft',
+  )
   const currentLabel = l('Gällande lydelse', 'Current wording')
   const original = l('Ursprunglig lydelse', 'Original wording')
   const stepName = (n: number) =>
@@ -441,7 +445,7 @@ export default function ReplacementPrototype({
             onClick={event => openDraft(item, event.currentTarget)}
           >
             {saved
-              ? l('Öppna utkast', 'Open draft')
+              ? openSavedDraftLabel
               : l('Ersätt krav', 'Replace requirement')}
           </button>
           {phase !== 'open' && <span>{locked}</span>}
@@ -687,8 +691,7 @@ export default function ReplacementPrototype({
                   className="inline-flex min-h-7 items-center gap-1 rounded-md border border-amber-400 bg-amber-50 px-2 text-xs font-medium text-amber-950 dark:bg-amber-950 dark:text-amber-100"
                   {...marker('table action', 'open saved replacement draft')}
                   aria-label={
-                    l('Öppna sparat utkast för ', 'Open saved draft for ') +
-                    x.code
+                    openSavedDraftLabel + l(' för ', ' for ') + x.code
                   }
                   onClick={event => {
                     event.stopPropagation()
@@ -696,7 +699,7 @@ export default function ReplacementPrototype({
                   }}
                 >
                   <FilePenLine aria-hidden="true" size={14} />
-                  {l('Öppna sparat utkast', 'Open saved draft')}
+                  {openSavedDraftLabel}
                 </button>
               )}
             </div>
