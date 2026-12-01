@@ -1,7 +1,5 @@
 # Kravansvarsperson för HSA-uppslag
 
-Status: Antagen 2026-06-08.
-
 Kravhantering inför Kravansvarsperson som en lokal, HSA-id-nycklad personrad
 för aktuella eller påbörjade kravansvarstilldelningar. Levande tilldelningar
 lagrar bara HSA-id och pekar med foreign key mot Kravansvarsperson, medan

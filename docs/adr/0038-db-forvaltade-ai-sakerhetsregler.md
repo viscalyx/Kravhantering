@@ -1,7 +1,5 @@
 # DB-förvaltade AI-säkerhetsregler
 
-Status: Antagen 2026-07-03.
-
 AI-säkerhetsregler för AI-assisterat författande ska förvaltas i databasen med
 required seed-data som källa för standardregler och standardord. Runtime ska
 läsa den aktiva regeluppsättningen från databasen och lagra den i cache under

@@ -1,7 +1,5 @@
 # Delade modellverifieringsförsök
 
-Status: Antagen 2026-09-06.
-
 Ett färdigt, sparbart modellverifieringsförsök ska vara beständigt och
 tillgängligt för alla behöriga administratörer på samma AI-anslutning. En
 annan administratör ska kunna granska resultatet och slutföra sparandet om

@@ -1,7 +1,5 @@
 # Begränsade synkrona exporter och rapporter
 
-Status: Antagen 2026-07-18.
-
 Kravbibliotekets CSV-export och stora kravliste-PDF använder separata,
 databaslagrade och Admin-styrda budgetar för antal datarader, filstorlek,
 genereringstid och samtidighet. PDF-budgeten omfattar även JavaScript-minne

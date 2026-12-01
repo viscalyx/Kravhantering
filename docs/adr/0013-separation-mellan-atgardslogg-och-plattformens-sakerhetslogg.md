@@ -1,7 +1,5 @@
 # Separation mellan åtgärdslogg och plattformens säkerhetslogg
 
-Status: Antagen 2026-06-05.
-
 Kravhantering håller två separata beviskanaler: applikationens `Åtgärdslogg`
 och plattformens `Säkerhetslogg`. Åtgärdsloggen lagrar varaktiga
 `action_audit_events`-rader för mutationer som ägs av applikationen och

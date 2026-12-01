@@ -1,7 +1,5 @@
 # Obligatorisk kravunderlagsansvarig
 
-Status: Antagen 2026-06-11.
-
 Ett `Kravunderlag` ska alltid ha en aktuell `Kravunderlagsansvarig`.
 Ansvarstilldelningen är en levande kravansvarstilldelning som används för
 behörighet, dataskyddsexport, behörighetsöversyn och praktisk förvaltning av

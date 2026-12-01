@@ -1,7 +1,5 @@
 # Integritetsminimum för AI-anrop
 
-Status: Antagen 2026-08-19.
-
 Kravhantering tillämpar ett administratörsägt integritetsminimum på varje
 serverägt AI-anrop: datainsamling är förbjuden och nollagring krävs. Minimumet
 verkställs i AI-integrationslagret, mappas uttryckligen av varje adapter och

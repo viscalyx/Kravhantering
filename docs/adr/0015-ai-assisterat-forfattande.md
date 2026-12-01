@@ -1,7 +1,5 @@
 # AI-assisterat författande
 
-Status: Antagen 2026-06-05.
-
 Kravhantering behandlar `AI-assisterat författande` som assisterat
 författande, inte som auktoritativt kravinnehåll. AI output är ett förslag som
 kan hjälpa en användare att utforma kravtext, acceptanskriterier,

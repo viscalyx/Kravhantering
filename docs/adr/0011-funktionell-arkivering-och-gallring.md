@@ -1,7 +1,5 @@
 # Funktionell arkivering och gallring
 
-Status: Antagen 2026-06-05.
-
 Kravhantering skiljer funktionell `Arkivering` från retention-driven
 `Gallring`. Funktionell arkivering avgör om en kravversion, kravurvalsfråga,
 kravurvalssvar eller ett relaterat verksamhetsobjekt fortfarande är aktivt

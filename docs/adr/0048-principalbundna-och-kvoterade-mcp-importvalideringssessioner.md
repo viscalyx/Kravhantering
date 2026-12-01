@@ -1,7 +1,5 @@
 # Principalbundna och kvoterade MCP-importvalideringssessioner
 
-Status: Antagen 2026-08-13.
-
 Persistenta MCP-importvalideringssessioner binds till den skapande
 MCP-principalen genom ett normaliserat HSA-id som skyddas med en
 ändamålsseparerad nycklad HMAC. En valideringstoken ger därför inte en annan

@@ -1,7 +1,5 @@
 # Framåtmarkörer för kravlistor
 
-Status: Antagen 2026-07-15.
-
 Kravbiblioteket och underlagets lista över tillgängliga krav använder
 framåtriktad keyset-sidindelning. Servern returnerar en versionsmärkt ogenomskinlig
 markör som bär den fullständiga sorteringsgränsen och binder fortsättningen till

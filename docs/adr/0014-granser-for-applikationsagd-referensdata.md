@@ -1,7 +1,5 @@
 # Gränser för applikationsägd referensdata
 
-Status: Antagen 2026-06-05.
-
 Kravhantering äger den `Referensdata` som formar kravarbete i applikationen.
 Det omfattar taxonomi som kravområden, kategorier, typer,
 kvalitetsegenskaper, prioriteter, styrningsobjektstyper och

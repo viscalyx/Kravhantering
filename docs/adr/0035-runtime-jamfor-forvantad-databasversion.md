@@ -1,7 +1,5 @@
 # Runtime jämför förväntad databasversion
 
-Status: Antagen 2026-06-26.
-
 `db-job` äger TypeORM-migrationskedjan, preflight och verifiering efter
 migrering. `app-runtime` bär inte migrationsfiler och kör inte migreringar; den
 jämför i stället sin förväntade databasversion från build metadata med senaste

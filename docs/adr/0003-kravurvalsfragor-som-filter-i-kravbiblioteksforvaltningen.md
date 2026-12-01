@@ -1,7 +1,5 @@
 # Kravurvalsfrågor som filter i kravbiblioteksförvaltningen
 
-Status: Antagen 2026-05-31.
-
 Kravurvalsfrågor är kravområdesägt innehåll i kravbiblioteksförvaltningen, inte
 referensdata i Admin Center och inte ett nytt flöde för att lägga till krav.
 Behörigheten för förvaltning av frågor och svar följer
