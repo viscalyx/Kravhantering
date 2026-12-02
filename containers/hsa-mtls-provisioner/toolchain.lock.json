@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "baseImage": "registry.access.redhat.com/ubi10/nodejs-24-minimal",
   "baseTag": "latest",
-  "baseDigest": "sha256:af0b1aebf45a9c67ecd43f235c404bfbd7990201ef03f0a60ee900e596389673",
+  "baseDigest": "sha256:ec698afc010b394f4fd4f4dbf0ee483a2e997b50e5a8e2e5b25cf970204335cd",
   "nodeVersion": "24",
   "opensslVersion": "3.5.9",
   "opensslPackageVersion": "3.5.9-1.el10_3",
   "caCertificatesPackageVersion": "2026.2.92_v9.0.319-100.3.el10_2",
-  "installedNodeVersion": "24.22.1",
+  "installedNodeVersion": "24.22.3",
   "packages": [
     {
       "name": "openssl",

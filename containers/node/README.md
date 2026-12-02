@@ -52,10 +52,7 @@ permanent; an empty list skips the upgrade.
 
 | Packages | Vulnerabilities | Fixed version | Advisory |
 | --- | --- | --- | --- |
-| `nodejs24`, `nodejs24-libs`, `nodejs24-full-i18n`, `nodejs24-npm` | Node.js security fixes, including `CVE-2026-109829` | `24.22.1-3.el10_2` | [Red Hat CVE record](https://access.redhat.com/security/cve/CVE-2026-109829) |
-| `c-ares` | `CVE-2026-69184`, `CVE-2026-69186` | `1.34.6-5.el10_3.2` | [Red Hat CVE record](https://access.redhat.com/security/cve/CVE-2026-69184) |
-| `libxml2` | `CVE-2026-74860`, `CVE-2026-86140` | `2.12.5-15.el10_3.2` | [Red Hat CVE record](https://access.redhat.com/security/cve/CVE-2026-74860) |
-| `libblkid`, `libmount`, `libsmartcols`, `libuuid` | `CVE-2026-53615` | `2.40.2-24.el10_3.24` | [Red Hat CVE record](https://access.redhat.com/security/cve/CVE-2026-53615) |
+| `json-glib` | `CVE-2026-120194` | `1.8.0-6.el10_3` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:104770) |
 
 This table is the record for every list entry. Add a package to the list and
 this table when a fixable container finding affects an inherited base RPM and
@@ -67,7 +64,7 @@ contains the fixed version, for example:
 
 ```sh
 docker run --rm --platform linux/amd64 --entrypoint rpm \
-  "<pinned-runtime-reference>" -q libxml2
+  "<pinned-runtime-reference>" -q json-glib
 ```
 
 These updates apply during an uncached helper build; cached layers retain the
@@ -75,7 +72,7 @@ packages installed when they were built. Rebuild without cache when checking
 for newly published RPM fixes. Workload packages and the provisioner's locked
 toolchain remain the responsibility of their consuming Dockerfiles.
 
-The selected minimal base includes `openssl-libs-3.5.8-2.el10_2`, which also
+The selected minimal base includes `openssl-libs-3.5.9-1.el10_3`, which also
 fixes [CVE-2026-84782](https://access.redhat.com/security/cve/CVE-2026-84782).
 It includes fixed curl, Brotli, PCRE2, certificate, and RPM cryptography
 packages, so these packages need no additional helper update. Final runtimes
@@ -104,8 +101,7 @@ rest of this chain installed. The supported production workloads do not use
 those tools or native Kerberos authentication. Application clients and health
 checks run in Node.js; the provisioner uses Node.js and OpenSSL.
 
-This removes the affected Kerberos implementation rather than waiting for the
-public UBI package for
+The selected base includes the Kerberos fix from
 [RHSA-2026:99624](https://access.redhat.com/errata/RHSA-2026:99624).
 Before changing the list, inspect production commands and native libraries and
 validate the full dependency closure. The finalizer tests an ordinary RPM erase
@@ -120,9 +116,9 @@ image scans and workload checks establish that removal is complete and that
 production behavior still works. Lower base-image layers remain unchanged.
 
 Final runtime images contain no curl, RPM CLI, or package manager. Use host
-tools for diagnostics and deploy rebuilt images for updates. Reassess this
-incident-specific removal when the unmodified pinned upstream base contains
-the Kerberos fix, and validate the final images before removing the workaround.
+tools for diagnostics and deploy rebuilt images for updates. Before restoring this
+dependency chain, verify the final images and supported workloads with the
+packages present.
 
 ## Licenses and image identity
 
