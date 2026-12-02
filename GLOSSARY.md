@@ -1281,6 +1281,13 @@ och behåller sitt **krav-ID** och sin **kravintention**.
 
 - `en`: Requirement replacement during procurement
 
+**Ersättningskrav**:
+En ny lydelse som skrivs för ett enskilt krav i ett **kravunderlag** efter
+utlämnande under pågående upphandling. Varje ersättningskrav har ett eget
+löpnummer för kravet i det underlaget.
+
+- `en`: Replacement requirement
+
 **Ersättningsutkast**:
 Ett gemensamt förslag till ny **kravtext** och tillhörande egenskaper som
 kan förberedas tillsammans med inköpsavdelningen. Den föreslagna lydelsen
