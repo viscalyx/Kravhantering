@@ -3,7 +3,7 @@ name: resolve-dependency-drift
 description: >-
   Resolve a dependency drift ticket for a toolchain or container image.
   Assess container scan results, recheck remediation tickets, and verify
-  selected fixes or scoped exceptions.
+  selected fixes or scoped exceptions. Publish the fix PR and tracking tickets.
 argument-hint: "[drift ticket | remediation ticket | scan or CI evidence]"
 disable-model-invocation: true
 ---
@@ -37,14 +37,20 @@ before using it.
   before presenting a remediation decision. Get approval for the exact
   remediation before changing release packaging. For an override, get one
   approval for the record and its tracking ticket using the
-  [override criteria](references/exceptions.md#change-the-record). Leave
-  branch publication, PRs, and other ticket mutations to a separate workflow.
+  [override criteria](references/exceptions.md#change-the-record).
 - Apply selected changes locally. After changing a package or image, use
   [remediation verification](references/remediation.md#verify-and-record).
 - For a drift ticket, run the detector's read-only check and report any
   remaining drift. Use the repository's documented entry point or lookup
   functions when its detector also writes issues. Keep detector reconciliation
   separate from remediation ticket closure.
+
+## Publish the fix
+
+For an approved fix, [publish the branch, PR, and tracking tickets](references/publication.md)
+in this invocation. Honor an assessment-only or local-only request. When
+asking for approval to apply a fix, include publication and the proposed
+ticket actions in the decision. Return the verified PR and ticket links.
 
 ## Deliver the result
 

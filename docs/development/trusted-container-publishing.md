@@ -259,8 +259,8 @@ Maintainers can run `$resolve-dependency-drift` with a drift ticket, scan
 results, a PR or release job URL, or an existing labeled remediation ticket.
 The skill recommends an action for each High or Critical finding, including
 supplemental findings and findings without a published fix. Select the
-findings you want to remediate. The skill drafts tracking updates for local
-package changes. Scoped overrides require approval for both the record and
+findings you want to remediate. The skill creates or updates tracking tickets
+when publishing the fix PR. Scoped overrides require approval for the record and
 its tracking ticket. See the
 [container maintenance workflow](dependency-workflow.md#container-image-maintenance-workflow)
 for the tracking label and closure rules. Published-release monitoring
@@ -306,7 +306,7 @@ the record locally, and evaluates the full approved set against the complete
 scan output. It updates every linked override ticket for that exact image with
 its individual match and the shared gate result. An unrelated blocker still
 fails the gate. If verification fails, the ticket stays open with the next
-check. Open a PR for the local record in a separate step.
+check. The skill publishes the local record in a PR linked to the ticket.
 
 Use an HTTPS link to the exact evidence retained in a CI run or an approved
 artifact store. The command records the link and a digest of the saved policy

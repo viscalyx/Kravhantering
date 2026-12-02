@@ -65,5 +65,5 @@ promotion gate in force.
    result, and a durable link to retained scan evidence. If the link is
    missing, say so and reconcile again when it is available. Record ticket
    URLs and states, scanner dispositions, gate consequences, and next checks
-   together. Report any ticket or CI check still needed. Recommend a PR for
-   record changes.
+   together. Report any ticket or CI check still needed. For record changes,
+   [publish the fix PR](publication.md) with the existing override tickets.

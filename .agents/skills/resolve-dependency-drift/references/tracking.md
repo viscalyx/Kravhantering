@@ -1,7 +1,7 @@
 # Package remediation tracking
 
 Use one human-managed ticket per remediated package, including its images and
-advisories. Draft an update or a new ticket after the package change. For a
+advisories. Create or update it when publishing the package change. For a
 scoped override, create or reuse one ticket per advisory and approved scope
 after the user approves both actions. Reuse it on retries and record pending
 or failed verification there.
@@ -104,13 +104,14 @@ Keep these sections current so another invocation can continue without chat:
 Report a passing workaround as remediated with cleanup pending. Keep the
 ticket open with its tracking label so the next image update finds it.
 
-- Recommend a tracking link for a PR that adds or retains a workaround or
-  covers only part of the case.
-- Recommend closure on merge when the unmodified candidate fixes or omits the
+- Write `Relates to #<number>` in the PR for each new or retained workaround,
+  active override, or partially resolved case.
+- Write a separate `Closes #<number>` in the PR for each verified cleanup.
+  GitHub closes the ticket when the fix merges into the default branch.
+  A ticket qualifies when the unmodified candidate fixes or omits the
   affected copy, the change removes all obsolete remediation, and the exact PR
-  commit passes verification across every affected image and advisory. Use the
-  repository's closure convention. If checks are pending, list the ticket as
-  a closure candidate and state what remains.
+  commit passes verification across every affected image and advisory.
+  While evidence is incomplete, use a related link and record the open check.
 - If cleanup already merged, verify the merged change and recommend direct
   closure with its evidence. If an exception becomes stale sooner, propose
   removal of the stale record and document any remaining cleanup in the

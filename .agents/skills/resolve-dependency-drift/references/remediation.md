@@ -123,9 +123,5 @@ rule to supplemental findings too.
   and workloads after the complete package removal.
 - Assess operator guidance and update affected build and runtime guidance
   using the repository's release process.
-- After a local package change, draft a labeled [tracking ticket](template.md)
-  or an update to the matching ticket. Account for every affected image,
-  remaining blocker, and temporary change.
-- Apply [the tracking contract's closure rules](tracking.md#lifecycle).
-  Recommend a PR and report which tickets can close on merge, which checks
-  are still needed, and which tickets should stay open.
+- Account for every affected image, remaining blocker, and temporary change
+  in the [tracking tickets published with the fix PR](publication.md).
