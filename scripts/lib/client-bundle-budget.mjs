@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
+import { evalManifest } from 'next/dist/server/load-manifest.external.js'
 
 export const LOCALE_LAYOUT_MODULE = '[project]/app/[locale]/layout'
 
@@ -33,22 +34,28 @@ export function extractDynamicChunkGroups(source, surfaceName) {
   )
 }
 
-export function parseClientReferenceManifest(source, surfaceName) {
-  const match = source.match(/=\s*(\{[^;]+\});\s*$/u)
-  if (!match) {
-    throw new Error(`Could not parse the ${surfaceName} client manifest.`)
+export function readClientReferenceManifest(manifestPath, surfaceName) {
+  let registry
+  try {
+    // Next's generated route modules register their decoded chunk tables here.
+    registry = evalManifest(manifestPath, false).__RSC_MANIFEST
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      throw new Error(
+        `${surfaceName} bundle manifest is missing. Run an optimized production build first.`,
+        { cause: error },
+      )
+    }
+    throw new Error(`Could not read the ${surfaceName} client manifest.`, {
+      cause: error,
+    })
   }
 
-  let manifest
-  try {
-    manifest = JSON.parse(match[1])
-  } catch {
-    throw new Error(`Could not parse the ${surfaceName} client manifest.`)
+  const manifests = Object.values(registry ?? {})
+  if (manifests.length !== 1 || !manifests[0]?.moduleLoading) {
+    throw new Error(`Expected one route in the ${surfaceName} client manifest.`)
   }
-  if (!manifest || typeof manifest !== 'object' || !manifest.moduleLoading) {
-    throw new Error(`Could not parse the ${surfaceName} client manifest.`)
-  }
-  return manifest
+  return manifests[0]
 }
 
 export function createScenario(name, chunks, staticDirectory) {
@@ -115,16 +122,7 @@ export function readClientBundleArtifacts({
   routeModule,
   surfaceName,
 }) {
-  let manifestSource
-  try {
-    manifestSource = readFileSync(manifestPath, 'utf8')
-  } catch {
-    throw new Error(
-      `${surfaceName} bundle manifest is missing. Run an optimized production build first.`,
-    )
-  }
-
-  const manifest = parseClientReferenceManifest(manifestSource, surfaceName)
+  const manifest = readClientReferenceManifest(manifestPath, surfaceName)
   const routeChunks = manifest.entryJSFiles?.[routeModule]
   const layoutChunks = manifest.entryJSFiles?.[LOCALE_LAYOUT_MODULE]
   const clientChunks = manifest.clientModules?.[clientModule]?.chunks

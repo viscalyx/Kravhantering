@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -6,7 +5,7 @@ import {
   createScenario,
   formatScenario,
   LOCALE_LAYOUT_MODULE,
-  parseClientReferenceManifest,
+  readClientReferenceManifest,
   runBundleCli,
 } from './lib/client-bundle-budget.mjs'
 
@@ -180,16 +179,8 @@ export function readAdminBundleReport(projectRoot) {
       workspace.routeSegment,
       'page_client-reference-manifest.js',
     )
-    let manifestSource
-    try {
-      manifestSource = readFileSync(manifestPath, 'utf8')
-    } catch {
-      throw new Error(
-        `Admin ${workspace.id} bundle manifest is missing. Run an optimized production build first.`,
-      )
-    }
-    const manifest = parseClientReferenceManifest(
-      manifestSource,
+    const manifest = readClientReferenceManifest(
+      manifestPath,
       `Admin ${workspace.id}`,
     )
     return {

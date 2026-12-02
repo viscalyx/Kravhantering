@@ -11,7 +11,10 @@ import {
   runRequirementWorkflowBundleCheck,
   runRequirementWorkflowBundleCli,
 } from '../../scripts/check-requirement-workflow-bundle.mjs'
-import { deterministicBytes } from './helpers/bundle-test-helpers.mjs'
+import {
+  clientManifestScript,
+  deterministicBytes,
+} from './helpers/bundle-test-helpers.mjs'
 
 const LIBRARY_CLIENT_MODULE =
   '[project]/app/[locale]/requirements/requirements-client.tsx'
@@ -109,24 +112,26 @@ function writeCompleteFixture() {
   write(
     root,
     '.next/server/app/[locale]/requirements/page_client-reference-manifest.js',
-    `globalThis.x = ${JSON.stringify(
+    clientManifestScript(
+      '/[locale]/requirements/page',
       clientManifest(
         LIBRARY_CLIENT_MODULE,
         LIBRARY_ROUTE_MODULE,
         'library-shell.js',
       ),
-    )};`,
+    ),
   )
   write(
     root,
     '.next/server/app/[locale]/specifications/[specificationId]/page_client-reference-manifest.js',
-    `globalThis.x = ${JSON.stringify(
+    clientManifestScript(
+      '/[locale]/specifications/[specificationId]/page',
       clientManifest(
         SPECIFICATION_CLIENT_MODULE,
         SPECIFICATION_ROUTE_MODULE,
         'specification-shell.js',
       ),
-    )};`,
+    ),
   )
   return root
 }
@@ -315,10 +320,69 @@ describe('requirement workflow bundle contract', () => {
     write(
       root,
       '.next/server/app/[locale]/requirements/page_client-reference-manifest.js',
-      `globalThis.x = ${JSON.stringify({ moduleLoading: {} })};`,
+      clientManifestScript('/[locale]/requirements/page', {
+        moduleLoading: {},
+      }),
     )
     expect(() => readRequirementWorkflowBundleReport(root)).toThrow(
       'fields are incomplete',
+    )
+  })
+
+  it('reads the current build and rejects malformed or ambiguous manifests', () => {
+    const root = writeCompleteFixture()
+    const path =
+      '.next/server/app/[locale]/requirements/page_client-reference-manifest.js'
+    expect(readRequirementWorkflowBundleReport(root).routes).toHaveLength(2)
+
+    write(root, path, '(() =>')
+    expect(() => readRequirementWorkflowBundleReport(root)).toThrow(
+      /Could not read the .* client manifest/u,
+    )
+
+    const manifest = { moduleLoading: {} }
+    for (const source of [
+      'void 0;',
+      clientManifestScript('/page', {}),
+      clientManifestScript('/page', manifest) +
+        clientManifestScript('/second/page', manifest),
+    ]) {
+      write(root, path, source)
+      expect(() => readRequirementWorkflowBundleReport(root)).toThrow(
+        /Expected one route/u,
+      )
+    }
+  })
+
+  it('requires the registered client module to point to a route entry chunk', () => {
+    const root = writeCompleteFixture()
+    const path =
+      '.next/server/app/[locale]/requirements/page_client-reference-manifest.js'
+    const manifest = clientManifest(
+      LIBRARY_CLIENT_MODULE,
+      LIBRARY_ROUTE_MODULE,
+      'library-shell.js',
+    )
+    manifest.clientModules[LIBRARY_CLIENT_MODULE].chunks = [
+      '/_next/static/chunks/layout.js',
+    ]
+    write(
+      root,
+      path,
+      clientManifestScript('/[locale]/requirements/page', manifest),
+    )
+    expect(() => readRequirementWorkflowBundleReport(root)).toThrow(
+      'Could not identify the Requirements Library shell chunk',
+    )
+
+    manifest.entryJSFiles[LIBRARY_ROUTE_MODULE] = ['static/chunks/layout.js']
+    write(
+      root,
+      path,
+      clientManifestScript('/[locale]/requirements/page', manifest),
+    )
+    expect(() => readRequirementWorkflowBundleReport(root)).toThrow(
+      'Requirements Library has no route-specific entry chunk',
     )
   })
 
