@@ -60,7 +60,7 @@ describe('close approved deviation inside the agreement transaction', () => {
           2,
           10,
           '2026-09-16',
-          now,
+          now.toISOString(),
           context.actor.hsaId,
           'Owner',
           "Owner's closure reason",

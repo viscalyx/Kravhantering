@@ -278,11 +278,12 @@ test('ADMIN-04B: changes Admin Center tabs while the selected panel loads', asyn
         .then(source => {
           for (const panel of ['settings', 'identity']) {
             const file = `app/[locale]/admin/panels/${panel}-panel.tsx`
-            // Match compiled definitions in the development bundle, excluding import references.
+            // Match module factories, not dynamic import references. Turbopack
+            // can emit the separator with or without a space.
+            const module = `"[project]/${file} [app-client] (ecmascript)",`
             if (
-              source.includes(
-                `"[project]/${file} [app-client] (ecmascript)", (`,
-              ) ||
+              source.includes(`${module}(`) ||
+              source.includes(`${module} (`) ||
               source.includes(`/***/ "./${file}":`)
             ) {
               loadedModules.add(panel)

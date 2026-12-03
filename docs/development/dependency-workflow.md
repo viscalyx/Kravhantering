@@ -187,8 +187,8 @@ prior tickets when a remedy may apply again. Select the findings you want
 remediated. The skill gives the recommendation, gate and test results, next
 decision, and complete finding report in chat. An explicit request for a
 summary gives a shorter reply with a link to the full findings. The skill
-prepares selected changes locally and reports checks still needed. Open or
-update the PR in a separate step.
+publishes the approved fix and creates or updates its remediation tickets
+in the same run. It links the PR and tickets in both directions.
 
 Track every vulnerability-driven change to the base image's packages in a
 ticket labeled `remediation:container-vulnerability` after applying it. Record

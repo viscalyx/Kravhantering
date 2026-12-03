@@ -44,8 +44,8 @@ const ROUTES = [
 
 export const REQUIREMENT_WORKFLOW_GZIP_MAX_BYTES = {
   'requirements-library': {
-    // 2026-11-27 dependency update baseline: 298,397 gzip bytes plus 5% headroom.
-    entry: 313_317,
+    // 2026-12-02 Next.js 16.5 production baseline: 316,853 gzip bytes plus 5% headroom.
+    entry: 332_696,
     'share-menu': SHARE_MENU_GZIP_MAX_BYTES,
     // 2026-09-29 production baseline: 292,752 gzip bytes plus 5% headroom.
     // The AI request prompt module bundles messages/{sv,en}.json, so new
@@ -55,8 +55,8 @@ export const REQUIREMENT_WORKFLOW_GZIP_MAX_BYTES = {
     'import-review': 144_347,
   },
   'requirements-specification-detail': {
-    // 2026-11-12 dependency update baseline: 352,656 gzip bytes plus 5% headroom.
-    entry: 370_289,
+    // 2026-12-02 Next.js 16.5 production baseline: 383,065 gzip bytes plus 5% headroom.
+    entry: 402_219,
     'share-menu': SHARE_MENU_GZIP_MAX_BYTES,
     // 2026-09-29 production baseline: 293,461 gzip bytes plus 5% headroom.
     'ai-authoring': 308_134,

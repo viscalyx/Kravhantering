@@ -72,7 +72,7 @@ describe('agreement closure authorization and transaction boundary', () => {
         2,
         10,
         '2026-09-15',
-        now,
+        now.toISOString(),
         context.actor.hsaId,
         'Owner',
         'Implemented controls',

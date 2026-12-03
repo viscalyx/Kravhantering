@@ -12,7 +12,10 @@ import {
   stewardshipBudgetFailures,
   workspaceChunksFromManifest,
 } from '../../scripts/check-stewardship-bundle.mjs'
-import { deterministicBytes } from './helpers/bundle-test-helpers.mjs'
+import {
+  clientManifestScript,
+  deterministicBytes,
+} from './helpers/bundle-test-helpers.mjs'
 
 const BOUNDARY_MODULE =
   '[project]/app/[locale]/requirements/stewardship/stewardship-lazy-workspace.tsx'
@@ -79,7 +82,10 @@ function writeCompleteFixture() {
     write(
       root,
       `.next/server/app/[locale]/requirements/stewardship/workspaces/${workspace.routeSegment}/page_client-reference-manifest.js`,
-      `globalThis.x = ${JSON.stringify(clientManifest(workspace))};`,
+      clientManifestScript(
+        `/[locale]/requirements/stewardship/workspaces/${workspace.routeSegment}/page`,
+        clientManifest(workspace),
+      ),
     )
   }
   return root

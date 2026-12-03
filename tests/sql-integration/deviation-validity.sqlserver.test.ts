@@ -138,6 +138,42 @@ describe('deviation approval terms', () => {
   )
 
   it.each(['library', 'local'] as const)(
+    'closes a %s approval at its decision instant when the workflow clock leads SQL Server',
+    async kind => {
+      const db = database()
+      const specification = await createSpecificationFixture(db, 'CLOSE-CLOCK')
+      const [row] = await db.query<Array<{ decision: Date }>>(
+        'SELECT DATEADD(minute, 5, SYSUTCDATETIME()) AS decision',
+      )
+      const decidedAt = requireTestValue(row).decision
+      decidedAt.setUTCMilliseconds(2)
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(decidedAt)
+      const approval = await approvedItem(kind, specification.id)
+      const context = await makeRequestContext()
+      const workflow = createSpecificationAgreementWorkflow(db)
+      const close = () =>
+        workflow.mutate(context, specification.id, {
+          operation: 'close_deviation',
+          ...approval,
+          reason: 'Permission no longer needed',
+        })
+
+      vi.setSystemTime(decidedAt.getTime() - 1)
+      await expect(close()).rejects.toMatchObject({
+        details: { reason: 'deviation_not_applicable' },
+      })
+      vi.setSystemTime(decidedAt)
+      await close()
+      const endings = await db.query<Array<{ endedAt: Date }>>(
+        'SELECT ended_at AS endedAt FROM specification_deviation_endings WHERE specification_id = @0',
+        [specification.id],
+      )
+      expect(endings).toEqual([{ endedAt: decidedAt }])
+    },
+  )
+
+  it.each(['library', 'local'] as const)(
     'ends only applicable %s approvals and preserves expired historical linkage',
     async kind => {
       const db = database()

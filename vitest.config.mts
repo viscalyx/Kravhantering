@@ -19,7 +19,7 @@ export default defineConfig({
     include: ['**/*.{spec,test}.{ts,tsx,js,jsx,mjs}'],
 
     // Exclude Playwright suites, HSA
-    // node:test contract suites, local worktrees, node_modules, and .git.
+    // node:test contract suites, build output, local worktrees, node_modules, and .git.
     exclude: [
       'containers/hsa-directory-mock/test/**',
       'containers/hsa-mtls-provisioner/test/**',
@@ -28,6 +28,7 @@ export default defineConfig({
       '**/tests/technical-browser/**',
       '**/tests/sql-integration/**',
       '**/tests/release-smoke/**',
+      '**/.next/**',
       '**/.worktrees/**',
       '**/node_modules/**',
       '.git/**',

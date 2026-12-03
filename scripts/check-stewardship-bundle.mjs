@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -6,7 +5,7 @@ import {
   createScenario,
   formatScenario,
   LOCALE_LAYOUT_MODULE,
-  parseClientReferenceManifest,
+  readClientReferenceManifest,
   runBundleCli,
 } from './lib/client-bundle-budget.mjs'
 
@@ -43,14 +42,11 @@ export const STEWARDSHIP_WORKSPACES = [
 ]
 
 export const STEWARDSHIP_WORKSPACE_GZIP_MAX_BYTES = {
-  // 2026-07-20 isolated-route baseline: 244,443 gzip bytes plus 5% headroom.
-  packages: 256_666,
-  // 2026-07-20 isolated-route baseline: 268,160 gzip bytes plus 5% headroom.
-  questions: 281_568,
-  // 2026-09-07 compact quota-message baseline: 13,601 gzip bytes plus 5% headroom.
-  rfi: 14_282,
-  // 2026-07-20 isolated-route baseline: 237,747 gzip bytes plus 5% headroom.
-  norms: 249_635,
+  // 2026-12-02 Next.js 16.5 production baselines in gzip bytes, plus 5% headroom.
+  packages: 280_789, // 267,418 bytes
+  questions: 308_201, // 293,524 bytes
+  rfi: 15_756, // 15,005 bytes
+  norms: 272_274, // 259,308 bytes
 }
 
 function expectedWorkspaceIds() {
@@ -157,16 +153,8 @@ export function readStewardshipBundleReport(projectRoot) {
       workspace.routeSegment,
       'page_client-reference-manifest.js',
     )
-    let manifestSource
-    try {
-      manifestSource = readFileSync(manifestPath, 'utf8')
-    } catch {
-      throw new Error(
-        `Stewardship ${workspace.id} bundle manifest is missing. Run an optimized production build first.`,
-      )
-    }
-    const manifest = parseClientReferenceManifest(
-      manifestSource,
+    const manifest = readClientReferenceManifest(
+      manifestPath,
       `Stewardship ${workspace.id}`,
     )
     return {

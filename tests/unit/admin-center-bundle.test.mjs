@@ -11,7 +11,10 @@ import {
   runAdminBundleCli,
   workspaceChunksFromManifest,
 } from '../../scripts/check-admin-center-bundle.mjs'
-import { deterministicBytes } from './helpers/bundle-test-helpers.mjs'
+import {
+  clientManifestScript,
+  deterministicBytes,
+} from './helpers/bundle-test-helpers.mjs'
 
 const ADMIN_CLIENT_MODULE = '[project]/app/[locale]/admin/admin-client.tsx'
 const LAYOUT_MODULE = '[project]/app/[locale]/layout'
@@ -76,7 +79,10 @@ function writeCompleteFixture() {
     write(
       root,
       `.next/server/app/[locale]/admin/workspaces/${workspace.routeSegment}/page_client-reference-manifest.js`,
-      `globalThis.x = ${JSON.stringify(clientManifest(workspace))};`,
+      clientManifestScript(
+        `/[locale]/admin/workspaces/${workspace.routeSegment}/page`,
+        clientManifest(workspace),
+      ),
     )
   }
   return root

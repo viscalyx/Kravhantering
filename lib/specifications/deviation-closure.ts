@@ -43,10 +43,11 @@ export async function closeApprovedDeviation(
     [input.deviationId],
   )
   if (previousClosure.length) return
+  const closedAt = now.toISOString()
   const applicable = await db.query<Array<{ id: number }>>(
     `SELECT deviation.id FROM ${cases} deviation
-     WHERE deviation.id = @0 AND ${applicableDeviationSql(kind)}`,
-    [input.deviationId],
+     WHERE deviation.id = @0 AND ${applicableDeviationSql(kind, 'CAST(@1 AS datetime2(3))')}`,
+    [input.deviationId, closedAt],
   )
   if (!applicable.length)
     throw conflictError('Only an applicable approval can be closed', {
@@ -78,7 +79,7 @@ export async function closeApprovedDeviation(
       specificationId,
       input.deviationId,
       stockholmDate(now),
-      now,
+      closedAt,
       context.actor.hsaId,
       context.actor.displayName,
       input.reason.trim(),

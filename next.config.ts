@@ -159,6 +159,11 @@ const nextConfig: NextConfig = {
   // require the Expo-only optional package for this SQL Server application.
   serverExternalPackages: ['mermaid', 'mssql', 'typeorm'],
   allowedDevOrigins: ['0.0.0.0', '127.0.0.1'],
+  // Keep the framework's floating Dev Tools button out of the browser test
+  // tab order. Leave it available for interactive development.
+  ...(!isProduction && process.env.PLAYWRIGHT_DISABLE_NEXT_DEV_INDICATOR === '1'
+    ? { devIndicators: false }
+    : {}),
   // Next.js 16 production builds use Turbopack for this app. These aliases
   // swap in the right `build-target.*.ts` and developer-mode no-op modules.
   turbopack: {

@@ -9,3 +9,10 @@ export function deterministicBytes(length) {
   }
   return content
 }
+
+export function clientManifestScript(route, manifest) {
+  return `(() => {
+    const m = ${JSON.stringify(manifest)};
+    (globalThis.__RSC_MANIFEST ??= {})[${JSON.stringify(route)}] = m;
+  })();`
+}
