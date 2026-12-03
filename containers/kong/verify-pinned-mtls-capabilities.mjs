@@ -15,6 +15,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import {
+  inspectKongCandidate,
+  kongCandidatePlatform,
+} from './candidate-image.mjs'
 
 const execFileAsync = promisify(execFile)
 const repositoryRoot = path.resolve(
@@ -22,8 +26,6 @@ const repositoryRoot = path.resolve(
   '../..',
 )
 const lockPath = path.join(repositoryRoot, 'containers/kong/image.lock.json')
-const probeImage =
-  'localhost/kravhantering/hsa-mtls-provisioner:kong-capability-probe'
 
 async function command(program, args, options = {}) {
   return execFileAsync(program, args, {
@@ -133,7 +135,13 @@ async function waitForKong(name) {
   throw new Error(`Kong did not become healthy: ${logs.stdout.slice(-1000)}`)
 }
 
-async function runNodeRequest({ certificate, key, network, expectedStatus }) {
+async function runNodeRequest({
+  certificate,
+  key,
+  network,
+  expectedStatus,
+  probeImage,
+}) {
   const requestProgram = [
     "const fs=require('node:fs'),https=require('node:https');",
     "const options={host:'kong',port:8443,path:'/probe',servername:'kong',",
@@ -171,12 +179,23 @@ async function runNodeRequest({ certificate, key, network, expectedStatus }) {
 const probeState = { dockerConfig: '', fixtureDir: '', fixtureUser: '' }
 
 async function main() {
+  const [candidate, ...extra] = process.argv.slice(2)
+  if (extra.length > 0) {
+    throw new Error('Pass one digest-pinned Kong image reference.')
+  }
   const lock = JSON.parse(await readFile(lockPath, 'utf8'))
-  const image = `${lock.image}@${lock.manifestDigest}`
+  const image = candidate ?? `${lock.image}@${lock.manifestDigest}`
+  const identity = await inspectKongCandidate(image)
+  if (candidate === undefined && identity.imageId !== lock.imageId) {
+    throw new Error(
+      'Kong manifest config digest does not match the image lock.',
+    )
+  }
   const suffix = randomUUID().slice(0, 8)
   const network = `hsa-kong-capability-${suffix}`
   const kongName = `hsa-kong-${suffix}`
   const adapterName = `hsa-adapter-${suffix}`
+  const probeImage = `localhost/kravhantering/hsa-mtls-provisioner:kong-capability-${suffix}`
   const dockerConfig = await mkdtemp(
     path.join(os.tmpdir(), 'kravhantering-hsa-kong-probe-docker-'),
   )
@@ -188,6 +207,7 @@ async function main() {
       () => undefined,
     )
     await command('docker', ['network', 'rm', network]).catch(() => undefined)
+    await command('docker', ['image', 'rm', probeImage]).catch(() => undefined)
     if (fixtureDir) await rm(fixtureDir, { force: true, recursive: true })
     await rm(dockerConfig, { force: true, recursive: true })
   }
@@ -200,8 +220,12 @@ async function main() {
     probeState.fixtureDir = fixtureDir
     const fixtureStat = await stat(fixtureDir)
     probeState.fixtureUser = `${fixtureStat.uid}:${fixtureStat.gid}`
-    await command('docker', ['pull', image])
-    await command('docker', ['image', 'inspect', image, '--format', '{{.Id}}'])
+    await command('docker', [
+      'pull',
+      '--platform',
+      kongCandidatePlatform,
+      image,
+    ])
     await command('docker', [
       'build',
       '--file',
@@ -317,6 +341,8 @@ async function main() {
       await command('docker', [
         'run',
         '-d',
+        '--platform',
+        kongCandidatePlatform,
         '--name',
         adapterName,
         '--network',
@@ -350,6 +376,8 @@ async function main() {
       await command('docker', [
         'run',
         '-d',
+        '--platform',
+        kongCandidatePlatform,
         '--name',
         kongName,
         '--network',
@@ -399,18 +427,26 @@ async function main() {
 
     await startAdapter('adapter-server.crt')
     await startKong()
+    const version = (
+      await command('docker', ['exec', kongName, 'kong', 'version'])
+    ).stdout
+      .trim()
+      .split(/\s+/u)
+      .at(-1)
     await runNodeRequest({
       certificate: path.join(fixtureDir, 'app-client.crt'),
       expectedStatus: 200,
       key: path.join(fixtureDir, 'app-client.key'),
       network,
+      probeImage,
     })
-    await runNodeRequest({ expectedStatus: 400, network })
+    await runNodeRequest({ expectedStatus: 400, network, probeImage })
     await runNodeRequest({
       certificate: path.join(fixtureDir, 'wrong-app-client.crt'),
       expectedStatus: 403,
       key: path.join(fixtureDir, 'wrong-app-client.key'),
       network,
+      probeImage,
     })
 
     const generated = (
@@ -455,6 +491,7 @@ async function main() {
       expectedStatus: 502,
       key: path.join(fixtureDir, 'app-client.key'),
       network,
+      probeImage,
     })
 
     process.stdout.write(
@@ -466,13 +503,11 @@ async function main() {
           downstreamClientChainRequired: true,
           downstreamExactRfc2253SubjectRequired: true,
           generatedDirectives: requiredGeneratedDirectives,
-          image: lock.image,
-          imageId: lock.imageId,
-          manifestDigest: lock.manifestDigest,
+          ...identity,
           upstreamClientCertificatePresented: true,
           upstreamServerChainVerified: true,
           upstreamServerDnsIdentityVerified: true,
-          version: lock.tag.split('-', 1)[0],
+          version,
         },
         null,
         2,

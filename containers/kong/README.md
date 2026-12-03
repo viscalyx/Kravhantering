@@ -84,6 +84,27 @@ verification behavior, and loopback-only Admin API behavior. Its safe result is
 recorded in `pinned-mtls-capability-evidence.json`. This evidence does not
 select the future role-specific bundles or change the deployed topology.
 
+### Check a Candidate Image
+
+Set `candidate` to the registry reference with its Linux AMD64 platform
+manifest digest, for example `docker.io/kong/kong-gateway@sha256:<digest>`.
+Run the capability probe and the authenticated HSA topology from the
+repository root.
+
+```sh
+npm run kong:mtls:probe -- "$candidate"
+npm run hsa:mtls:kong-candidate -- "$candidate"
+```
+
+The capability probe prints the tested manifest digest, config digest, Kong
+version, and probe results as JSON. Run `npm run kong:mtls:probe` to select
+the committed lock. The HSA topology uses ephemeral certificates and a
+unique Compose project and removes its containers, networks, volumes, and
+helper tags after the run. Set `WORKSPACE_HOST_ROOT` to the Docker host's
+checkout path when the host and local paths differ.
+
+### Update the Lock
+
 The normal detection path is `.github/workflows/dependency-drift.yml`. It runs
 weekly from `main` and can also be started manually with `workflow_dispatch`.
 The detector opens or refreshes a dependency-drift issue for the Kong Gateway

@@ -1,7 +1,7 @@
 name: kravhantering-hsa-mtls-topology
 
 x-wrong-server-decoy: &wrong-server-decoy
-  image: localhost/kravhantering/hsa-transport-contract-test:topology
+  image: localhost/kravhantering/hsa-transport-contract-test:${HSA_MTLS_HELPER_TAG:-topology}
   command: ["node", "wrong-server-decoy.mjs"]
   profiles: ["wrong-server-probes"]
   user: "0:0"
@@ -13,7 +13,7 @@ x-wrong-server-decoy: &wrong-server-decoy
 
 services:
   provisioner:
-    image: localhost/kravhantering/hsa-mtls-provisioner:topology
+    image: localhost/kravhantering/hsa-mtls-provisioner:${HSA_MTLS_HELPER_TAG:-topology}
     build:
       context: ../..
       dockerfile: containers/hsa-mtls-provisioner/Dockerfile
@@ -32,7 +32,7 @@ services:
       - probe-material:/run/kravhantering/hsa-mtls-runtime/probe
 
   mock:
-    image: localhost/kravhantering/hsa-directory-mock:topology
+    image: localhost/kravhantering/hsa-directory-mock:${HSA_MTLS_HELPER_TAG:-topology}
     build:
       context: ../..
       dockerfile: containers/hsa-directory-mock/Dockerfile
@@ -56,7 +56,7 @@ services:
       retries: 30
 
   adapter:
-    image: localhost/kravhantering/hsa-person-lookup-adapter:topology
+    image: localhost/kravhantering/hsa-person-lookup-adapter:${HSA_MTLS_HELPER_TAG:-topology}
     build:
       context: ../..
       dockerfile: containers/hsa-person-lookup-adapter/Dockerfile
@@ -85,7 +85,8 @@ services:
       retries: 30
 
   kong:
-    image: docker.io/kong/kong-gateway:3.16.0.4-20261130-ubuntu
+    image: ${HSA_MTLS_KONG_IMAGE:-docker.io/kong/kong-gateway:3.16.0.4-20261130-ubuntu}
+    platform: ${HSA_MTLS_KONG_PLATFORM:-}
     depends_on:
       adapter:
         condition: service_healthy
@@ -101,7 +102,7 @@ services:
       retries: 30
 
   test:
-    image: localhost/kravhantering/hsa-transport-contract-test:topology
+    image: localhost/kravhantering/hsa-transport-contract-test:${HSA_MTLS_HELPER_TAG:-topology}
     build:
       context: ../..
       dockerfile: containers/hsa-mtls-topology/Dockerfile
