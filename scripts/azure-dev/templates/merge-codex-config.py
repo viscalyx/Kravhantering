@@ -20,6 +20,10 @@ PROFILE_END = "# <<< kravhantering azure dev managed profile"
 WORKSPACE_SECTION = 'projects."/workspace"'
 CODEX_SKILLS_PATH = "~/.codex/skills"
 AZURE_WORKTREE_PATH = "/mnt/krav-azure-dev-data/.worktrees"
+CONTAINER_TOOLS_PATH = "/var/tmp/krav-vscode/container-tools"
+SHELL_ENVIRONMENT_DEFAULTS = frozenset({
+    "XDG_CACHE_HOME", "BUILDX_CONFIG", "PLAYWRIGHT_BROWSERS_PATH",
+})
 MANAGED_PROFILE_NAMES = (
     "permissions.kravhantering-development",
     "permissions.kravhantering-azure-dev",
@@ -49,7 +53,10 @@ def merge_shell_environment(
         return lines
     existing = tomllib.loads("\n".join(lines))
     values = dict(existing.get("shell_environment_policy", {}).get("set", {}))
-    values.update(environment)
+    for key, value in environment.items():
+        if key in SHELL_ENVIRONMENT_DEFAULTS and values.get(key):
+            continue
+        values[key] = value
     result: list[str] = []
     section: str | None = None
     for line in lines:
@@ -285,10 +292,12 @@ def render_profile(managed: dict[str, Any]) -> tuple[list[str], str, list[str]]:
     if codex_skills_access != "write":
         raise ValueError(f"permission {CODEX_SKILLS_PATH} access must be write")
     filesystem_access = {CODEX_SKILLS_PATH: codex_skills_access}
-    if AZURE_WORKTREE_PATH in filesystem:
-        if filesystem[AZURE_WORKTREE_PATH] != "write":
-            raise ValueError(f"permission {AZURE_WORKTREE_PATH} access must be write")
-        filesystem_access[AZURE_WORKTREE_PATH] = "write"
+    for path in (AZURE_WORKTREE_PATH, CONTAINER_TOOLS_PATH):
+        if path not in filesystem:
+            continue
+        if filesystem[path] != "write":
+            raise ValueError(f"permission {path} access must be write")
+        filesystem_access[path] = "write"
     workspace_roots = require_table(
         filesystem.get(":workspace_roots"),
         "permission filesystem workspace roots",
@@ -434,8 +443,12 @@ def validate_merged_config(
         != managed["permissions"][default_permissions]["network"]
     ):
         raise ValueError("merged network permissions are incorrect")
+    shell_values = parsed.get("shell_environment_policy", {}).get("set", {})
     for key, value in managed.get("shell_environment_policy", {}).get("set", {}).items():
-        if parsed.get("shell_environment_policy", {}).get("set", {}).get(key) != value:
+        actual = shell_values.get(key)
+        if key in SHELL_ENVIRONMENT_DEFAULTS and isinstance(actual, str) and actual:
+            continue
+        if actual != value:
             raise ValueError(f"merged shell environment is incorrect for {key}")
     parsed_plugins = parsed.get("plugins", {})
     if not all(

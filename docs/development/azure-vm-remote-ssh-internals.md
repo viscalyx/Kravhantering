@@ -891,12 +891,12 @@ preserves unrelated user keys and tables, replaces Azure-owned root settings,
 updates `/workspace` trust, removes a legacy devcontainer profile if one was
 previously copied onto the VM, and writes the managed Azure permission profile.
 That profile limits user-level writes to `~/.codex/skills` while retaining the
-workspace grants and allowing writes to `/mnt/krav-azure-dev-data/.worktrees`.
-The merger preserves this Azure-specific grant; the devcontainer template does
-not grant access to the Azure data disk. Smoke validation checks the grant in
-the installed configuration and creates a temporary directory and file through
-`codex sandbox` using the managed profile from `/workspace`. This checks sandbox
-access in addition to the host write probe in `worktree-storage validate`.
+workspace grants and allowing writes to `/mnt/krav-azure-dev-data/.worktrees`
+and `/var/tmp/krav-vscode/container-tools`.
+The merger preserves both Azure-specific grants. Smoke validation creates a
+temporary directory and file in the worktree root through `codex sandbox`
+using the managed profile from `/workspace`. This checks sandbox access in
+addition to the host write probe in `worktree-storage validate`.
 Repeated merges produce the same configuration.
 
 The Azure template also manages `shell_environment_policy.set.CONTAINER_HOST`
@@ -912,9 +912,8 @@ remote mode. Native commands retain their original runtime and environment.
 Bootstrap enables the user `podman.socket` after
 the support stack starts and checks `podman info` through `codex sandbox`
 before starting the shared Codex app server. The socket activates the engine
-outside the agent's mount and user namespaces. The existing filesystem grants
-remain scoped to skills, the workspace, and worktrees; the sandbox does not
-need direct write access to Podman runtime or storage directories.
+outside the agent's mount and user namespaces. The sandbox reaches Podman
+runtime and storage through the socket.
 
 Smoke validation checks the installed socket and environment settings, socket
 enablement and activity, and remote Podman storage, listing, and container

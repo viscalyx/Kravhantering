@@ -891,10 +891,18 @@ the sandbox. Ordinary SSH terminals and Quadlet services use native Podman;
 run commands that are unavailable in remote Podman from an ordinary SSH
 terminal. The socket controls the user's existing containers and volumes.
 
-To repair only Podman access from Codex, run these commands as
+Managed Codex commands use writable `XDG_CACHE_HOME` and `BUILDX_CONFIG`
+directories under `/var/tmp/krav-vscode/container-tools` on the data disk.
+Setup keeps any paths already set in the Codex shell environment policy.
+To select a different writable directory for one run, set the corresponding
+variable on that command. Playwright uses the browser installation provisioned
+under `/home/vscode/.cache/ms-playwright` by default.
+
+To repair the Codex container tooling, run these commands as
 `vscode` in a regular Remote SSH terminal from `/workspace`:
 
 ```bash
+install -d -m 0700 /var/tmp/krav-vscode/container-tools{,/cache,/buildx}
 python3 scripts/azure-dev/templates/merge-codex-config.py \
   scripts/azure-dev/templates/codex-config.toml \
   "$HOME/.codex/config.toml"

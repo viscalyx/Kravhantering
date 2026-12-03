@@ -8,6 +8,7 @@ const mergerPath = 'scripts/azure-dev/templates/merge-codex-config.py'
 const managedConfigPath = 'scripts/azure-dev/templates/codex-config.toml'
 const devcontainerConfigPath = '.devcontainer/codex-config.toml'
 const azureWorktreePath = '/mnt/krav-azure-dev-data/.worktrees'
+const containerToolsPath = '/var/tmp/krav-vscode/container-tools'
 const temporaryDirectories: string[] = []
 const disabledSystemSkillPaths = [
   '/home/vscode/.codex/skills/.system/plugin-creator/SKILL.md',
@@ -93,12 +94,31 @@ CONTAINER_HOST = "unix:///old/podman.sock"
         PERSONAL_SETTING: 'keep me',
         EMPTY_SETTING: '',
         CONTAINER_HOST: `unix://${socket}`,
+        XDG_CACHE_HOME: `${containerToolsPath}/cache`,
+        BUILDX_CONFIG: `${containerToolsPath}/buildx`,
+        PLAYWRIGHT_BROWSERS_PATH: '/home/vscode/.cache/ms-playwright',
       },
     })
     expect(
       config.permissions['kravhantering-development'].network.unix_sockets,
     ).toEqual({ [socket]: 'allow' })
     expect(mergeConfig(configPath)).toBe(merged)
+    expect(mergeConfig(configPath)).toBe(merged)
+  })
+
+  it('keeps explicitly configured cache and browser paths', () => {
+    const configPath = createTemporaryConfig(`
+[shell_environment_policy.set]
+XDG_CACHE_HOME = "/tmp/custom-cache"
+BUILDX_CONFIG = "/tmp/custom-buildx"
+PLAYWRIGHT_BROWSERS_PATH = "/tmp/custom-browsers"
+`)
+    const merged = mergeConfig(configPath)
+    expect(merged).toContain('"XDG_CACHE_HOME" = "/tmp/custom-cache"')
+    expect(merged).toContain('"BUILDX_CONFIG" = "/tmp/custom-buildx"')
+    expect(merged).toContain(
+      '"PLAYWRIGHT_BROWSERS_PATH" = "/tmp/custom-browsers"',
+    )
     expect(mergeConfig(configPath)).toBe(merged)
   })
 
@@ -161,7 +181,10 @@ with patch.object(module.os, "getuid", return_value=2042):
   it.each([
     {
       source: managedConfigPath,
-      extraGrants: { [azureWorktreePath]: 'write' },
+      extraGrants: {
+        [azureWorktreePath]: 'write',
+        [containerToolsPath]: 'write',
+      },
     },
     { source: devcontainerConfigPath, extraGrants: {} },
   ])(

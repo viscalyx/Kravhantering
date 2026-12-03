@@ -209,7 +209,10 @@ digest and scan name. Release-role exceptions stay in the release scope.
 
 The command uses Docker and pinned scanner images. It reuses scanner caches
 under `${XDG_CACHE_HOME:-$HOME/.cache}/krav-container-vulnerability` and needs
-registry access to refresh scanner databases. Use a fresh evidence directory
+registry access to refresh scanner databases. The command checks that these
+cache directories are writable before starting the database refresh. If your
+environment has a read-only home directory, set `XDG_CACHE_HOME` to a writable
+directory that Docker can bind-mount. Use a fresh evidence directory
 for each candidate change. The report at
 `metadata/vulnerability-scan-summary.json` groups Grype and Trivy findings,
 marks which Grype findings block promotion, and flags every High or Critical

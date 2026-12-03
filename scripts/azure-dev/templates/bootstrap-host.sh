@@ -921,6 +921,8 @@ EOF
 }
 
 configure_codex_home() {
+  runuser -u "${VSCODE_USER}" -- install -d -m 0700 \
+    "${VSCODE_TEMP_DIR}/container-tools"{,/cache,/buildx}
   install -d -o "${VSCODE_USER}" -g "${VSCODE_USER}" -m 0700 \
     "${CODEX_HOME_DIR}" \
     "${CODEX_HOME_DIR}/sqlite" \
