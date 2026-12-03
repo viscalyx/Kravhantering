@@ -176,6 +176,14 @@ function compareVersions(config, left, right) {
 }
 
 export function parseArgs(argv, env) {
+  if (argv[0] === '--check') {
+    const unit = readNonEmpty(argv[1])
+    if (argv.length !== 2 || !unit || unit === 'all' || unit.startsWith('-')) {
+      throw new Error('Usage: npm run dependency-drift:check -- <unit>')
+    }
+    return { readOnly: true, unit }
+  }
+
   const options = {
     unit: readNonEmpty(env.DEPENDENCY_DRIFT_UNIT) ?? 'all',
   }
@@ -1426,6 +1434,13 @@ export async function main(
 
   const units = selectedUnits(registry, options.unit)
   const detections = await detectUnits(units, root, dependencies)
+  if (options.readOnly) {
+    const [detection] = detections
+    const consoleObj = dependencies.consoleObj ?? console
+    consoleObj.log(JSON.stringify(detection, null, 2))
+    return detection.drift ? 1 : 0
+  }
+
   const runCommand = dependencies.run ?? run
 
   // All registry and remote detection work succeeds before any GitHub mutation.
@@ -1449,8 +1464,14 @@ const isDirectRun =
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 
 if (isDirectRun) {
-  main().catch(error => {
-    console.error(error)
-    process.exitCode = 1
-  })
+  main().then(
+    exitCode => {
+      process.exitCode = exitCode
+    },
+    error => {
+      const readOnly = process.argv[2] === '--check'
+      console.error(readOnly && error instanceof Error ? error.message : error)
+      process.exitCode = readOnly ? 2 : 1
+    },
+  )
 }

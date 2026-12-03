@@ -161,6 +161,23 @@ maintainer to update. Dependency policy continues to validate package,
 installer, image-lock, and Dependabot configuration; it does not infer active
 GitHub Actions dependencies from workflow source when reviewing exclusions.
 
+### Check One Unit Locally
+
+Use the read-only detector before selecting an update and after changing its
+local references. Pass a unit ID or detector name from
+[the maintenance registry](../../.github/dependency-maintenance.json).
+
+```sh
+npm run dependency-drift:check -- kong
+```
+
+The command prints one JSON result with the current state, available state,
+and `drift` status. Image states include the tag and immutable digests.
+Exit status `0` means the states match, `1` means drift was detected, and `2`
+means the check could not complete. Use `npm run --silent` for JSON without
+npm's command banner. The command checks upstream metadata without reading
+or updating GitHub issues.
+
 ## Container Image Maintenance Workflow
 
 Start a container update by giving the Dependency Drift issue to

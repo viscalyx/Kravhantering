@@ -167,6 +167,14 @@ describe('dependency drift selection', () => {
     expect(() => parseArgs(['--unknown'], {})).toThrow('Unexpected argument')
   })
 
+  it('requires a single explicit unit in read-only mode', () => {
+    for (const args of [[], ['all'], [''], ['--unit'], ['kong', 'npm']]) {
+      expect(() =>
+        parseArgs(['--check', ...args], { DEPENDENCY_DRIFT_UNIT: 'kong' }),
+      ).toThrow('Usage: npm run dependency-drift:check -- <unit>')
+    }
+  })
+
   it('parses supported image lanes', () => {
     expect(parseDevcontainerBaseTag('2.0.5-ubuntu-24.04')).toMatchObject({
       major: 2,
@@ -937,6 +945,113 @@ describe('drift detection', () => {
     ).rejects.toThrow('registry unavailable')
     expect(detectImage).not.toHaveBeenCalled()
     expect(detectLychee).not.toHaveBeenCalled()
+  })
+})
+
+describe('read-only dependency drift check', () => {
+  it.each([false, true])(
+    'reports both image identities with drift %s and performs no writes',
+    async hasDrift => {
+      const root = temporaryDirectory()
+      const summaryPath = path.join(root, 'summary.md')
+      const config = IMAGE_CONFIGS.kong
+      const unit = {
+        detector: 'kong',
+        id: 'kong',
+        kind: 'image-lock',
+        lane: 'issue',
+        skill: 'resolve-dependency-drift',
+      }
+      const current = {
+        imageId: digest('a'),
+        manifestDigest: digest('b'),
+        tag: '3.16.0.3-20261119-ubuntu',
+      }
+      const available = {
+        ...current,
+        manifestDigest: hasDrift ? digest('c') : current.manifestDigest,
+      }
+      write(
+        root,
+        config.lockPath,
+        JSON.stringify({ ...current, image: config.image }),
+      )
+      write(
+        root,
+        '.github/dependency-maintenance.json',
+        JSON.stringify({
+          units: [
+            unit,
+            {
+              detector: 'npm',
+              id: 'npm-toolchain',
+              kind: 'npm-toolchain',
+              lane: 'issue',
+            },
+          ],
+        }),
+      )
+      const log = vi.fn()
+      const run = vi.fn()
+      const listDetectorIssues = vi.fn()
+      const executeIssueActions = vi.fn()
+      const detectNpmDrift = vi.fn()
+
+      await expect(
+        main(
+          ['--check', 'kong'],
+          { DEPENDENCY_DRIFT_UNIT: 'npm', GITHUB_STEP_SUMMARY: summaryPath },
+          {
+            consoleObj: { log },
+            detectNpmDrift,
+            executeIssueActions,
+            listDetectorIssues,
+            listTags: async () => [current.tag],
+            resolveImageIdentity: async () => available,
+            root,
+            run,
+            validateDependencyMaintenance: () => [],
+          },
+        ),
+      ).resolves.toBe(hasDrift ? 1 : 0)
+
+      expect(log).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(log.mock.calls[0][0])).toEqual({
+        available,
+        current,
+        drift: hasDrift,
+        skill: unit.skill,
+        unit: 'kong',
+      })
+      expect(detectNpmDrift).not.toHaveBeenCalled()
+      expect(listDetectorIssues).not.toHaveBeenCalled()
+      expect(executeIssueActions).not.toHaveBeenCalled()
+      expect(run).not.toHaveBeenCalled()
+      expect(fs.existsSync(summaryPath)).toBe(false)
+    },
+  )
+
+  it('rejects non-detector units before making upstream requests', async () => {
+    const log = vi.fn()
+    const run = vi.fn()
+    const listTags = vi.fn()
+
+    await expect(
+      main(
+        ['--check', 'github-actions'],
+        {},
+        {
+          consoleObj: { log },
+          listTags,
+          root: process.cwd(),
+          run,
+          validateDependencyMaintenance: () => [],
+        },
+      ),
+    ).rejects.toThrow('Unknown dependency drift unit "github-actions".')
+    expect(log).not.toHaveBeenCalled()
+    expect(listTags).not.toHaveBeenCalled()
+    expect(run).not.toHaveBeenCalled()
   })
 })
 
