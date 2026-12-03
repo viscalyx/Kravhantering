@@ -133,10 +133,7 @@ jobs:
       APP_RUNTIME_OCI_ARCHIVE: tmp/candidates/app-runtime/app-runtime.oci.tar
       DB_JOB_IMAGE: localhost/kravhantering/db-job
       DB_JOB_OCI_ARCHIVE: tmp/candidates/db-job/db-job.oci.tar
-      KEYCLOAK_IMAGE_REF: quay.io/keycloak/keycloak:26.8.2-3
       NEXT_PUBLIC_SITE_URL: https://kravhantering.test
-      NGINX_IMAGE_REF: docker.io/library/nginx:1.31.10-alpine3.24
-      SQLSERVER_IMAGE_REF: mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04
       CI_RUNTIME_EVIDENCE_DIR: tmp/container-pr-artifacts/runtime-diagnostics
       CI_RUNTIME_RELATED_EVIDENCE_DIR: tmp/production-smoke-evidence
       PRODUCTION_SMOKE_SCOPE: core
@@ -162,7 +159,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Validate production archive and runtime contracts
-        run: npm run test -- scripts/__tests__/production-smoke-startup.test.mjs scripts/__tests__/prepare-production-smoke-bundle.test.mjs scripts/__tests__/container-release.test.mjs scripts/__tests__/ci-container-runtime.test.mjs
+        run: npm run test -- scripts/__tests__/production-smoke-images.test.mjs scripts/__tests__/production-smoke-startup.test.mjs scripts/__tests__/prepare-production-smoke-bundle.test.mjs scripts/__tests__/container-release.test.mjs scripts/__tests__/ci-container-runtime.test.mjs
       - name: Download app-runtime candidate
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

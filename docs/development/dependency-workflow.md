@@ -198,6 +198,25 @@ workaround or covers only part of the case. Use `Closes #<ticket>` once the
 cleanup PR's exact commit passes checks for every affected image and advisory.
 Keep the ticket open while any workaround or check remains.
 
+### Validate a production smoke image update
+
+PR production assembly and release smoke use `container-stack.lock.json`
+from the deployment archive for nginx, SQL Server, and Keycloak. Release smoke
+also uses `container-hsa-integration-support.lock.json` from the archive for
+Kong. CI generates these locks from the reviewed
+`containers/<service>/image.lock.json` inputs and candidate build metadata.
+The smoke installer pulls the locked Linux AMD64 manifests and verifies their
+image IDs before starting services.
+
+For a deliberate update, verify the new platform manifest digest and image ID,
+review the vulnerability gate result, and update the vendor lock and any
+synchronized tag references. Run `npm run dependency-maintenance:check` and
+check that PR production assembly passes with the regenerated stack lock.
+For Kong, verify the release smoke HSA overlay with the regenerated HSA
+integration support lock. To reproduce PR assembly in an isolated local host,
+use a run that includes the updated lock.
+[Local production smoke reproduction](production-smoke-debug.md)
+
 ## Development Service Image References
 
 The image locks under `containers/` are canonical for both the reviewed tag and

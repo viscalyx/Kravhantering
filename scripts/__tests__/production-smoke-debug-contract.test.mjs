@@ -9,15 +9,10 @@ import {
   parseOciImageMetadata,
   selectOciManifest,
   selectRunArtifacts,
-  serviceImageReference,
   validateDownloadedArtifactCache,
 } from '../containers/production-smoke-debug-contract.mjs'
 
 const digest = character => `sha256:${character.repeat(64)}`
-
-function service(name) {
-  return { image: `registry.example/${name}`, name, tag: 'candidate' }
-}
 
 describe('production smoke debug contract', () => {
   it('parses the run and lifecycle commands', () => {
@@ -279,18 +274,7 @@ describe('production smoke debug contract', () => {
   })
 
   it('builds the exact stack environment', () => {
-    const stackLock = {
-      services: ['nginx', 'keycloak', 'sqlserver'].map(service),
-    }
-    const supportLock = { services: [service('kong')] }
-    const names = [
-      'app-runtime',
-      'db-job',
-      'demo-seed',
-      'hsa-directory-mock',
-      'hsa-mtls-provisioner',
-      'hsa-person-lookup-adapter',
-    ]
+    const names = ['app-runtime', 'db-job']
     const imageArchives = Object.fromEntries(
       names.map(name => [name, `/artifacts/${name}.tar`]),
     )
@@ -305,8 +289,6 @@ describe('production smoke debug contract', () => {
       imageArchives,
       imageMetadata,
       runId: '123',
-      stackLock,
-      supportLock,
     })
     expect(environment).toMatchObject({
       APP_RUNTIME_IMAGE_ID: digest('0'),
@@ -314,19 +296,15 @@ describe('production smoke debug contract', () => {
       APP_RUNTIME_OCI_ARCHIVE: '/artifacts/app-runtime.tar',
       DB_JOB_IMAGE_REF: 'localhost/db-job:tag',
       PRODUCTION_SMOKE_SCOPE: 'core',
-      KEYCLOAK_IMAGE_REF: 'registry.example/keycloak:candidate',
       PRODUCTION_SMOKE_EVIDENCE_DIR: '/evidence',
       RELEASE_SMOKE_RUN_ID: '123',
     })
-    expect(() => serviceImageReference({}, 'nginx')).toThrow('missing')
     expect(() =>
       buildSmokeEnvironment({
         evidenceDirectory: '/evidence',
         imageArchives: {},
         imageMetadata: {},
         runId: '123',
-        stackLock,
-        supportLock,
       }),
     ).toThrow('incomplete for app-runtime')
   })
