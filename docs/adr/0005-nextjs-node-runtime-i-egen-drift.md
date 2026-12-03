@@ -1,7 +1,5 @@
 # Next.js Node-runtime i egen drift
 
-Status: Antagen 2026-06-05.
-
 Kravhantering riktar sig mot en Next.js Node-runtime i egen drift med
 standalone container builds som arkitektonisk standard. Runtime-kontraktet är
 en Node.js

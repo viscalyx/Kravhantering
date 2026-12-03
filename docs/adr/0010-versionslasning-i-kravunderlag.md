@@ -1,7 +1,5 @@
 # Versionslåsning i kravunderlag
 
-Status: Antagen 2026-06-05.
-
 Ett `Kravunderlag` är en spårad sammansättning av kravtillämpningar och
 eventuella kravunderlagslokala krav.
 Bibliotekskrav läggs bara till genom en konkret `Publicerad kravversion`, och

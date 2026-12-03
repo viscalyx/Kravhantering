@@ -1,7 +1,5 @@
 # HSA-katalogmock som SOAP-upstream
 
-Status: Antagen 2026-06-08.
-
 Kravhantering inför HSA-katalogmocken som en fristående SOAP-upstream för
 test- och demomiljöer. Mocken implementerar `GetHsaPerson` nära det riktiga
 HSA Web Service-kontraktet.

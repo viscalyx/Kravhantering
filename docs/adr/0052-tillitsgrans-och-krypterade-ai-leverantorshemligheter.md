@@ -1,7 +1,5 @@
 # Tillitsgräns och krypterade AI-leverantörshemligheter
 
-Status: Antagen 2026-08-19.
-
 Varje AI-anslutning ligger utanför Kravhanterings tillitsgräns, även när en
 ansluten agentmiljö körs som sidecar i samma nätverk. Adaptern är betrodd kod i
 AI-integrationslagret, medan AI-leverantören eller agentmiljön är en separat

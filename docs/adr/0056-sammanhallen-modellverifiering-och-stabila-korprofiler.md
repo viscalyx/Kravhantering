@@ -1,7 +1,5 @@
 # Sammanhållen modellverifiering och stabila körprofiler
 
-Status: Antagen 2026-08-22.
-
 Bindning, delning, överlämning, kassering och giltighet för
 modellverifieringsförsök följer
 [ADR 0060](./0060-delade-modellverifieringsforsok.md).

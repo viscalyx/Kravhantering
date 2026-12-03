@@ -1,7 +1,5 @@
 # Extern OIDC och HSA-id som identitet
 
-Status: Antagen 2026-06-05.
-
 Kravhantering använder en extern OIDC identity provider som källa för identitet.
 Webbläsaranvändare autentiserar med Authorization Code + PKCE och får en
 stateless krypterad `iron-session` cookie, medan MCP clients autentiserar med

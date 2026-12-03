@@ -1,7 +1,5 @@
 # SQL Server-samordnad HSA-verifieringskvot
 
-Status: Antagen 2026-09-04.
-
 HSA-personverifiering använder en strikt applikationsgemensam
 HSA-verifieringskvot i SQL Server. Alla appnoder utvärderar aktör,
 aktör–mål och mål i den ordningen i en serializable-transaktion med separata

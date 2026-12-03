@@ -1,7 +1,5 @@
 # Kapacitetsobserverbarhet via plattformen
 
-Status: Antagen 2026-06-05.
-
 Kravhantering registrerar kapacitetsmätningar, threshold breaches och
 throttling som begränsade strukturerade JSON log events på
 `channel: "capacity-observability"`. Applikationen emitterar signalen, men

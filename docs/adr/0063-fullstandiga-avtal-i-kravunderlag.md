@@ -6,9 +6,6 @@ avtalsutkast äger de förberedda ändringarna. Fullständiga avtalsuppsättning
 valt avtal entydigt i kravlistan, avstegshanteringen och rapporterna; en samling
 fristående ändringsförslag ger inte samma avgränsning.
 
-Status: Antagen 2026-09-14 enligt den slutliga designen i
-[#1323](https://github.com/viscalyx/Kravhantering/issues/1323).
-
 ## Identitet och historik
 
 Oförändrade bibliotekskrav behåller sin valda version enligt

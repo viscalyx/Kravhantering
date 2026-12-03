@@ -1,7 +1,5 @@
 # AI-integrationslager med körprofiler och adaptrar
 
-Status: Antagen 2026-08-19.
-
 Kravhantering utför AI-anrop genom ett applikationsägt AI-integrationslager
 med två kontraktsnivåer. `AIIntegrationLayer.run(...)` tar anropstyp,
 uppgiftskuvert och teknisk körkontext, väljer den administratörsstyrda

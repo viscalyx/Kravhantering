@@ -1,7 +1,5 @@
 # Tidsbegränsat SQL-lager för AI-forensisk evidens
 
-Status: Antagen 2026-08-15.
-
 Kravhantering behåller metadata om AI-säkerhetsblockeringar i
 säkerhetsloggen. AI-forensisk evidensinsamling är i stället ett
 undantagsflöde för incidentutredning: en administratör begär en avgränsad

@@ -1,7 +1,5 @@
 # HSA-id-avgränsade dataskyddsflöden
 
-Status: Antagen 2026-06-05.
-
 Kravhantering avgränsar dataskyddsflöden till ett verifierat HSA-id i taget.
 `Radering av personuppgifter` och `Personuppgiftsutdrag` matchar
 personuppgifter enbart med exakt HSA-id. Namn, e-postadresser och visningsnamn

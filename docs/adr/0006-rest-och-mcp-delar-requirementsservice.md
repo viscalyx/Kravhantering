@@ -1,7 +1,5 @@
 # REST och MCP delar RequirementsService
 
-Status: Antagen 2026-06-05.
-
 REST routes och MCP tools är likvärdiga gränssnitt över en gemensam
 `RequirementsService` när deras arbetsflöden överlappar. Transport parsing,
 response status, content type och gränssnittsspecifik response shaping ligger

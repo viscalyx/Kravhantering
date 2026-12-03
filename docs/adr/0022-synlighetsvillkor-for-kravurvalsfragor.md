@@ -1,7 +1,5 @@
 # Synlighetsvillkor för kravurvalsfrågor
 
-Status: Antagen 2026-06-07.
-
 Kravurvalsfrågor kan vara fristående eller underordnade. En fristående
 kravurvalsfråga är varken styrd av synlighetsvillkor eller överliggande
 kravurvalsfråga i andra frågors synlighetsvillkor. En underordnad

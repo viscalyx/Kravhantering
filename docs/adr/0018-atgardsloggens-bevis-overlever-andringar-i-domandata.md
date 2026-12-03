@@ -1,7 +1,5 @@
 # Åtgärdsloggens bevis överlever ändringar i domändata
 
-Status: Antagen 2026-06-05.
-
 Kravhantering lagrar bevis i `Åtgärdslogg` i `action_audit_events` som
 varaktiga ögonblicksbilder, inte som relationella barn till krav,
 kravunderlag, ägaruppdrag eller andra domänrader. Rader i åtgärdsloggen

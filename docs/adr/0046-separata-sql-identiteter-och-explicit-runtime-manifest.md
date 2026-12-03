@@ -1,7 +1,5 @@
 # Separata SQL-identiteter och explicit runtime-manifest
 
-Status: Antagen 2026-08-08.
-
 Applikationens runtime och databasjobb använder separata SQL
 Server-identiteter i samma databas och med `dbo` som standardschema.
 Databasjobbet har `db_owner`

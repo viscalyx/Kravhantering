@@ -1,7 +1,5 @@
 # Innehållsfri AI-observerbarhet och syntetisk liveverifiering
 
-Status: Antagen 2026-08-19.
-
 AI-integrationslagret publicerar en gemensam strukturerad och innehållsfri
 drifttelemetri för alla adaptrar. Routes och verksamhetslager får inte lägga
 till leverantörsspecifik mätning. Varje telemetrihändelse använder opaka

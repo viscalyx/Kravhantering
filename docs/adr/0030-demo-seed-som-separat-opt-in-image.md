@@ -1,7 +1,5 @@
 # Demo-seed som separat opt-in-image
 
-Status: Antagen 2026-06-16.
-
 Kravhantering publicerar demo-seed som en separat container image med namnet
 `kravhantering-demo-seed` i stället för att lägga demo-seed-filer i
 produktionspaketet eller baka in dem i `kravhantering-db-job`.

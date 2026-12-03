@@ -1,7 +1,5 @@
 # Underlagsstyrd skrivbehörighet i kravunderlag
 
-Status: Antagen 2026-06-12.
-
 Skrivbehörighet i ett `Kravunderlag` styrs av kravunderlagets egna uppdrag:
 `Kravunderlagsansvarig`, `Kravunderlagsmedförfattare` och `Admin`.
 `Kravområdesägare` och `Kravområdesmedförfattare` får förvalta

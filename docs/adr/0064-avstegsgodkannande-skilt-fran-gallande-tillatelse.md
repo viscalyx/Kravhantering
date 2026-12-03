@@ -1,9 +1,5 @@
 # Avstegsgodkännande skilt från gällande tillåtelse
 
-Status: Beslutad för implementation i
-[#1325](https://github.com/viscalyx/Kravhantering/issues/1325), enligt
-bekräftad precisering efter #1323.
-
 Ett avstegsgodkännande är ett bevarat beslut som tillåter ett avsteg
 från ett bestämt granskat kravinnehåll. Beslutet är skilt från den
 tillåtelse som fortfarande gäller. Granskaren kan ange valfria

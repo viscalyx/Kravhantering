@@ -1,7 +1,5 @@
 # Kravpaket ersätter kravversion vid publicering
 
-Status: Antagen 2026-06-19.
-
 Kravpaket representerar aktuellt medlemskap för krav i kravbiblioteket, inte
 historik över vilka kravversioner som tidigare har ingått i paketet. Ett
 kravpaket pekar på den kravversion som får användas, så att ett nyare utkast

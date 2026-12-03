@@ -1,7 +1,5 @@
 # HSA-personuppslag som REST-gräns mot integrationsplattform
 
-Status: Antagen 2026-06-14.
-
 Kravhantering behåller en stabil appnära gräns för HSA-personuppslag:
 `POST /hsa/person-records/lookup` med REST/JSON och ett kontrakt som
 Kravhantering äger. Applikationen konfigureras fortsatt med

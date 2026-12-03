@@ -18,6 +18,6 @@ complete, call the Skill tool with "select-integration-tests" again with
 their results to update verification evidence before reporting completion,
 even when no code changes were made.
 
-Once done, call the Skill tool with "code-review" to review the work.
+Once done, commit your work to the current branch.
 
-Commit your work to the current branch.
+Then call the Skill tool with "code-review" to review the work. Commit any fixes on top.

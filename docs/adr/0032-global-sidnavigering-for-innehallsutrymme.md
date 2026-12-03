@@ -1,7 +1,5 @@
 # Global sidnavigering för innehållsutrymme
 
-Status: Antagen 2026-06-21.
-
 Applikationen använder global sidnavigering för att prioritera vertikalt
 utrymme för sidornas innehåll, tabeller och arbetsytor. Sidnavigeringen ligger
 till vänster så att den inte konkurrerar med flytande åtgärdsverktyg på höger

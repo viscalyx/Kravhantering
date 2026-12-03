@@ -1,7 +1,5 @@
 # Språkparad taxonomi och källspråksinnehåll
 
-Status: Antagen 2026-06-05.
-
 Kravhantering behandlar svenska och engelska som förstklassiga UI locales.
 Systemets UI-texter ligger i locale message files, och lookup- eller
 taxonomirader som namnger applikationsägda klassningar använder språkparade

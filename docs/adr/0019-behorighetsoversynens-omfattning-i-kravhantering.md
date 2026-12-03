@@ -1,7 +1,5 @@
 # Behörighetsöversynens omfattning i Kravhantering
 
-Status: Antagen 2026-06-05.
-
 Kravhanterings `Behörighetsöversyn` i appen omfattar de uppdrag som
 applikationen äger och kan ta ögonblicksbild av: kravområdesägare,
 kravområdesmedförfattare, kravpaketsansvariga, kravpaketsmedförfattare,

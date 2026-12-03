@@ -1,7 +1,5 @@
 # Uttrycklig extern behandling av produktionsdata
 
-Status: Antagen 2026-06-05.
-
 Kravhantering behandlar extern behandling av produktionsdata som ett uttryckligt
 driftsättnings- och integrationsval, inte som något som följer av att
 applikationen installeras. I en installation i egen drift där kunden kör
