@@ -1,7 +1,5 @@
 # Katalog för produktionskonfiguration
 
-Status: Antagen 2026-05-26.
-
 Produktionskonfiguration är host-wide configuration som ägs av drift/root, inte
 rootless Podman user configuration. Vi behåller `/etc/kravhantering` som
 kanonisk sökväg för kopierade miljöfiler, TLS-filer och platsspecifik Keycloak

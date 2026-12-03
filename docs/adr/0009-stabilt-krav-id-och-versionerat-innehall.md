@@ -1,7 +1,5 @@
 # Stabilt Krav-ID och versionerat innehåll
 
-Status: Antagen 2026-06-05.
-
 Ett `Krav` har ett stabilt `Krav-ID` över hela sin livstid, medan redigerbar
 kravtext, verifieringsinformation och verksamhetsmetadata ligger i
 `Kravversion`-rader. Ett nytt utkast eller en version i granskning ersätter

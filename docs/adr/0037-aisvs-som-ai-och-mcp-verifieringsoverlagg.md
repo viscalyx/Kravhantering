@@ -2,8 +2,6 @@
 
 <!-- cSpell:ignore AISVS -->
 
-Status: Antagen 2026-07-02.
-
 Kravhantering använder OWASP AISVS v1.0 som verifieringsöverlägg för
 AI-assisterat författande och MCP-ytan. AISVS ersätter inte befintliga
 applikationskontroller för autentisering, behörighet, loggning, SSDLC,

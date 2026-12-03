@@ -1,8 +1,5 @@
 # Aktörskvoter för exporter och rapporter
 
-Status: Antagen 2026-09-07. Implementering följer
-[#1310](https://github.com/viscalyx/Kravhantering/issues/1310).
-
 Alla autentiserade exporter och rapporter ska omfattas av en aktörskvot för
 både starttakt och samtidiga arbeten. Omfattningen inkluderar RFI-frågelistans
 CSV, behörighetsöversynens JSON och arkivexport, även när de inte använder

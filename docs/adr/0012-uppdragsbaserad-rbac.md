@@ -1,7 +1,5 @@
 # Uppdragsbaserad RBAC
 
-Status: Antagen 2026-06-05.
-
 Kravhantering använder en uppdragsbaserad auktoriseringstjänst för
 kravbibliotek, kravunderlag, avsteg, förbättringsförslag,
 kravurvalsfrågor, rapporter, exporter och AI-assisterat författande.

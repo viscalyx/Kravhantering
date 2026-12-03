@@ -1,7 +1,5 @@
 # Begränsad komplett CSV-export av åtgärdsloggen
 
-Status: Antagen 2026-07-25.
-
 Kravhantering exporterar hela det filtrerade urvalet från `Åtgärdslogg` med
 samma synkrona resursgränser och privata temporära fil som
 [ADR 0042](./0042-begransade-synkrona-exporter-och-rapporter.md). Exporten läser

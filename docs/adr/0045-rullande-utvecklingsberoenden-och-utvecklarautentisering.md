@@ -1,7 +1,5 @@
 # Rullande utvecklingsberoenden och utvecklarautentisering
 
-Status: Antagen 2026-07-31.
-
 Utvecklingsmiljöerna ska vara aktuella och snabba att använda utan löpande
 manuell uppdatering av varje verktyg. Projektet accepterar därför att en
 ombyggd utvecklingsmiljö kan skilja sig från en tidigare ombyggnad och

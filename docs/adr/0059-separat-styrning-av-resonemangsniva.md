@@ -1,7 +1,5 @@
 # Separat styrning av resonemangsnivå
 
-Status: Antagen 2026-09-05.
-
 [Issue #1100](https://github.com/viscalyx/Kravhantering/issues/1100).
 
 Resonemang är obligatoriskt, men styrning av resonemangsnivå är inte ett

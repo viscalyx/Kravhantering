@@ -51,8 +51,10 @@ function screenshotFixture(x: number, y: number, rightOutlineGray = 255) {
     getImageData,
   } as unknown as CanvasRenderingContext2D)
 
+  const screenshot = vi.fn().mockResolvedValue(Buffer.from('fixture'))
+  const boundingBox = vi.fn().mockResolvedValue(box)
   const page = {
-    screenshot: vi.fn().mockResolvedValue(Buffer.from('fixture')),
+    screenshot,
     evaluate: async (
       callback: (args: ScreenshotData) => unknown,
       args: ScreenshotData,
@@ -61,14 +63,16 @@ function screenshotFixture(x: number, y: number, rightOutlineGray = 255) {
   const target = {
     evaluate: vi.fn().mockResolvedValue(true),
     scrollIntoViewIfNeeded: vi.fn(),
-    boundingBox: vi.fn().mockResolvedValue(box),
+    boundingBox,
   } as unknown as Locator
   const attach = vi.fn()
   const testInfo = { attach } as unknown as TestInfo
 
   return {
     attach,
+    boundingBox,
     getImageData,
+    screenshot,
     check: () => expectPaintedFocus(page, target, testInfo, 'focus'),
   }
 }
@@ -119,6 +123,19 @@ describe('painted focus screenshot bounds', () => {
     const { check } = screenshotFixture(30, 30, 88)
 
     await expect(check()).rejects.toThrow('focus right: adjacent contrast')
+  })
+
+  it('recaptures the screenshot when the focused control moves during capture', async () => {
+    const { boundingBox, check, getImageData, screenshot } = screenshotFixture(
+      30,
+      30,
+    )
+    boundingBox.mockResolvedValueOnce({ x: 30, y: 48, width: 20, height: 20 })
+
+    await check()
+
+    expect(screenshot).toHaveBeenCalledTimes(2)
+    expect(getImageData).toHaveBeenCalledTimes(8)
   })
 
   it('records contrast when all sample pixels are inside the screenshot', async () => {

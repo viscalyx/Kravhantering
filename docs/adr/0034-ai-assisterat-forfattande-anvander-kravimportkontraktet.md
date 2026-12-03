@@ -1,7 +1,5 @@
 # AI-assisterat författande använder kravimportkontraktet
 
-Status: Antagen 2026-06-25.
-
 AI-assisterat författande producerar en `Kravimportfil` enligt samma
 importkontrakt som extern kravimport i stället för att använda ett separat
 AI-specifikt outputschema och en separat sparväg. Användaren kan granska

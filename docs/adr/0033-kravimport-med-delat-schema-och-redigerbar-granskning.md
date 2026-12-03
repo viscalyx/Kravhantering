@@ -1,7 +1,5 @@
 # Kravimport med delat schema och redigerbar granskning
 
-Status: Antagen 2026-06-23.
-
 Kravimport använder ett gemensamt strikt JSON Schema för kandidatkrav, men två
 separata importflöden: `Kravbiblioteksimport` och `Kravunderlagsimport`.
 Destinationen väljs utanför importfilen så att samma filformat kan användas för

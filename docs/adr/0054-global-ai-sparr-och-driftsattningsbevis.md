@@ -1,7 +1,5 @@
 # Global AI-spärr och driftsättningsbevis
 
-Status: Antagen 2026-08-19.
-
 Varje ny eller uppgraderad produktionsmiljö startar med den globala
 AI-spärren aktiv. AI-assisterat författande är valfritt och spärren får därför
 inte påverka applikationens health eller readiness. Driften släpper spärren

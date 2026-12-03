@@ -1,7 +1,5 @@
 # Persistensstack med SQL Server och TypeORM
 
-Status: Antagen 2026-06-05.
-
 Kravhantering använder Microsoft SQL Server och TypeORM Data Mapper som sin
 enda persistensstack. TypeORM-entiteter och handskrivna migreringar definierar
 schemakontraktet, medan repositories och QueryBuilder är standardmönstret för

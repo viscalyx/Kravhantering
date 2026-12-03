@@ -1,7 +1,5 @@
 # Kortlivade och klientbundna MCP-tjänsttoken
 
-Status: Antagen 2026-08-14.
-
 Kravhantering accepterar endast MCP-tjänsttoken vars skyddade JWT-huvud anger
 `typ: at+jwt`, vars `client_id` matchar den konfigurerade MCP-tjänstklienten
 och som innehåller alla konfigurerade MCP-åtkomstomfång. Tokenen måste ha

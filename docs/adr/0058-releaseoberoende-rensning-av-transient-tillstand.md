@@ -1,7 +1,5 @@
 # Releaseoberoende rensning av transient tillstånd
 
-Status: Antagen 2026-09-04.
-
 Den gemensamma schemalagda rensningen av transient tillstånd är en
 värdhanterad driftfunktion med en livscykel som är skild från den aktiva
 applikationsreleasen. En uppgradering eller återgång får inte ta bort eller

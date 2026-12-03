@@ -1,7 +1,5 @@
 # REST-registret som auktoritativ transportpolicy
 
-Status: Antagen 2026-07-29.
-
 Kravhantering registrerar atomärt varje explicit applikationsägd
 REST-operation under `app/api` med autentisering, CSRF, känslighet,
 cachebeteende och kontraktsomfattning. Registret är den gemensamma

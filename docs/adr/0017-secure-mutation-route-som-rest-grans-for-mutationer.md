@@ -1,7 +1,5 @@
 # secureMutationRoute som REST-gräns för mutationer
 
-Status: Antagen 2026-06-05.
-
 Kravhantering leder som huvudregel applikationsägda REST-mutationer (`POST`, `PUT`,
 `PATCH` och `DELETE`) genom `secureMutationRoute`. Omslaget är REST-gränsen för
 mutationer och ansvarar för request context creation, same-origin- och

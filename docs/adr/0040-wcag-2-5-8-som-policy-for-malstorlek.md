@@ -1,7 +1,5 @@
 # Målstorlek enligt WCAG 2.5.8
 
-Status: Antagen 2026-07-12.
-
 För funktioner som kan aktiveras med pekdon utgår Kravhantering från
 framgångskriterium 2.5.8 i WCAG 2.2. Huvudregeln är att varje mål ska ha en
 aktiveringsyta på minst 24 gånger 24 CSS-pixlar. Ett mindre mål är tillåtet

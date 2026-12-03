@@ -1,7 +1,5 @@
 # Anonym native CSP-rapportering inom REST-registret
 
-Status: Antagen 2026-09-09.
-
 Webbläsarens native CSP-rapportering kan inte sätta applikationens
 `X-Requested-With` och kan leverera efter att en session har upphört. Vi inför
 därför den explicita transportpolicyn `native-csp-report` enbart för
