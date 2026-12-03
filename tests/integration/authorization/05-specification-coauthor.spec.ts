@@ -137,7 +137,7 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
     `/api/requirements-specifications/${id}/agreement`
   const agreementRef = (id: number) => `Rollprov ${id}`
   const draftReference = 'Rollprov arbetskopia'
-  let cleanupErrors: unknown[] = []
+  const cleanupErrors: unknown[] = []
 
   try {
     const requirement = await owner.get(
@@ -381,8 +381,10 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
   } finally {
     try {
       // The serial suite owns these generated specifications and has completed its other case.
-      const cleanupResults = await Promise.allSettled(
-        targetIds.map(async id => {
+      // Agreement updates and specification deletion touch shared SQL tables.
+      // Clean up serially so the two fixture transactions do not deadlock.
+      for (const id of targetIds) {
+        try {
           const endpoint = agreementEndpoint(id)
           const response = await expectOk(
             await owner.get(endpoint),
@@ -430,11 +432,10 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
             await owner.delete(`/api/requirements-specifications/${id}`),
             'delete the temporary specification',
           )
-        }),
-      )
-      cleanupErrors = cleanupResults.flatMap(result =>
-        result.status === 'rejected' ? [result.reason] : [],
-      )
+        } catch (error) {
+          cleanupErrors.push(error)
+        }
+      }
       if (cleanupErrors.length) {
         await testInfo.attach('Fixture cleanup errors', {
           body: cleanupErrors.map(String).join('\n'),
