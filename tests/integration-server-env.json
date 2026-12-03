@@ -3,5 +3,6 @@
   "AI_CONNECTION_DEVELOPMENT_LOCAL_ORIGIN": "https://localhost:4443",
   "AI_CONNECTION_EGRESS_POLICIES_JSON": "{\"controlled_test\":{\"allowedOrigins\":[],\"privateSidecarAddresses\":[\"127.0.0.1\",\"::1\"],\"privateSidecarOrigins\":[\"https://localhost:4443\"]}}",
   "AI_CONNECTION_TLS_POLICIES_JSON": "{\"controlled_test\":\"public_web_pki\"}",
-  "ENABLE_ERROR_BOUNDARY_TEST_ROUTE": "1"
+  "ENABLE_ERROR_BOUNDARY_TEST_ROUTE": "1",
+  "PLAYWRIGHT_DISABLE_NEXT_DEV_INDICATOR": "1"
 }

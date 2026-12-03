@@ -87,7 +87,7 @@
       "detector": "ubi-node-runtime",
       "skill": "resolve-dependency-drift",
       "image": "registry.access.redhat.com/ubi10/nodejs-24-minimal",
-      "selectedReference": "registry.access.redhat.com/ubi10/nodejs-24-minimal:latest@sha256:af0b1aebf45a9c67ecd43f235c404bfbd7990201ef03f0a60ee900e596389673",
+      "selectedReference": "registry.access.redhat.com/ubi10/nodejs-24-minimal:latest@sha256:ec698afc010b394f4fd4f4dbf0ee483a2e997b50e5a8e2e5b25cf970204335cd",
       "paths": [
         "containers/app/Dockerfile",
         "containers/hsa-directory-mock/Dockerfile",
