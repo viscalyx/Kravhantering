@@ -91,7 +91,12 @@ test('A11Y-04: keyboard focus remains visible across navigation and dialogs', as
         await check(save, 'primary-save')
         await page.keyboard.press('Tab')
         await expect(close).toBeFocused()
-        await expectPaintedFocus(page, close, testInfo, 'form-close')
+        await expectPaintedFocus(
+          page,
+          close,
+          testInfo,
+          `${theme}-${palette}-form-close`,
+        )
         await page.keyboard.press('Shift+Tab')
         await expect(save).toBeFocused()
         await check(

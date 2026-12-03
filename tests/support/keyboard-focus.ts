@@ -18,6 +18,27 @@ export async function tabTo(page: Page, target: Locator, backwards = false) {
   )
 }
 
+async function captureFocusScreenshot(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded()
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const before = await target.boundingBox()
+    // Screenshots wait for fonts and finish finite transitions. A layout
+    // update during that wait can leave the image and bounds out of sync.
+    const screenshot = await page.screenshot({ animations: 'disabled' })
+    const box = await target.boundingBox()
+    if (!before || !box) throw new Error('Focused control has no bounds')
+    if (
+      before.x === box.x &&
+      before.y === box.y &&
+      before.width === box.width &&
+      before.height === box.height
+    ) {
+      return { screenshot, box }
+    }
+  }
+  throw new Error('Focused control moved during all three screenshot captures')
+}
+
 /** Inspect painted pixels on all four sides, so a clipped outline fails too. */
 export async function expectPaintedFocus(
   page: Page,
@@ -35,11 +56,7 @@ export async function expectPaintedFocus(
   expect(
     await target.evaluate(element => element.matches(':focus-visible')),
   ).toBe(true)
-  await target.scrollIntoViewIfNeeded()
-  // Screenshot waits for fonts and finishes finite transitions before sampling.
-  const screenshot = await page.screenshot({ animations: 'disabled' })
-  const box = await target.boundingBox()
-  if (!box) throw new Error('Focused control has no bounds')
+  const { screenshot, box } = await captureFocusScreenshot(page, target)
   const samples = await page.evaluate(
     async ({ data, box, outlineExtent }) => {
       const image = new Image()
