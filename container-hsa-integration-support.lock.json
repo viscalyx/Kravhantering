@@ -9,9 +9,9 @@
       "name": "kong",
       "role": "api-management",
       "image": "docker.io/kong/kong-gateway",
-      "tag": "3.16.0.3-20261119-ubuntu",
-      "manifestDigest": "sha256:f3d04a8c591847a0e24190e3a037b45ff1f83378b19f581a2dc53586bc0848ce",
-      "imageId": "sha256:b87ebdf41be0bc6fe2bb06afa983b23e8acdba4bd891d6de437afc9169967f38",
+      "tag": "3.16.0.4-20261130-ubuntu",
+      "manifestDigest": "sha256:b6b583a30a82a87a5e63c07e84d5771d4510fea8c715492f392df3367117bfe5",
+      "imageId": "sha256:dadf6eb245d693fd64256021680892914fdc208fe372c5c8a6e7111044598c58",
       "source": "https://hub.docker.com/r/kong/kong-gateway"
     },
     {
