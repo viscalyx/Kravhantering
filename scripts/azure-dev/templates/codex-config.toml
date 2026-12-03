@@ -13,6 +13,7 @@ extends = ":workspace"
 [permissions.kravhantering-development.filesystem]
 "~/.codex/skills" = "write"
 "/mnt/krav-azure-dev-data/.worktrees" = "write"
+"/var/tmp/krav-vscode/container-tools" = "write"
 
 [permissions.kravhantering-development.filesystem.":workspace_roots"]
 ".codex" = "write"
@@ -31,9 +32,14 @@ allow_local_binding = true
 [permissions.kravhantering-development.network.unix_sockets]
 "/run/user/@UID@/podman/podman.sock" = "allow"
 
-# Run the engine in the host user service; sandboxed commands use its client.
 [shell_environment_policy.set]
+# Run the engine in the host user service; sandboxed commands use its client.
 CONTAINER_HOST = "unix:///run/user/@UID@/podman/podman.sock"
+# Keep the writable container tooling state on the development data disk.
+XDG_CACHE_HOME = "/var/tmp/krav-vscode/container-tools/cache"
+BUILDX_CONFIG = "/var/tmp/krav-vscode/container-tools/buildx"
+# Reuse the browser install already provisioned for the SSH user.
+PLAYWRIGHT_BROWSERS_PATH = "/home/vscode/.cache/ms-playwright"
 
 [plugins.openai-templates]
 enabled = false
