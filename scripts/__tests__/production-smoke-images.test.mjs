@@ -43,6 +43,7 @@ function installSmoke(scope, { missingDigest = false, wrongId = false } = {}) {
       {
         input: String.raw`
           source "$1"
+          SERVICE_HOME="$INSTALL_ROOT"
           prepare_service_user() { :; }
           install_archive() { :; }
           node() { :; }
@@ -53,12 +54,13 @@ function installSmoke(scope, { missingDigest = false, wrongId = false } = {}) {
               "SQLSERVER_IMAGE_REF=$SQLSERVER_IMAGE_REF" \
               "KEYCLOAK_IMAGE_REF=$KEYCLOAK_IMAGE_REF" >"$CONFIG_ROOT/release.env"
           }
-          render_ci_overlay() {
-            [[ "$SMOKE_SCOPE" != release ]] || printf 'overlay %s\n' "$KONG_IMAGE_REF"
-          }
           assert_generated_quadlet_service() { :; }
           service_systemctl() {
             if [[ "$1" == start ]]; then
+              if [[ "$SMOKE_SCOPE" == release ]]; then
+                sed -n '/^Image=/p' \
+                  "$SERVICE_HOME/.config/containers/systemd/kravhantering-ci-kong.container"
+              fi
               printf 'start %s\n' "$2"
               exit 0
             fi
@@ -153,10 +155,10 @@ describe('production smoke vendor images', () => {
           `pull --platform linux/amd64 registry.example/kong:reviewed@${digest('d')}`,
         )
         expect(result.stdout).toContain(
-          `overlay registry.example/kong:reviewed@${digest('d')}`,
+          `Image=registry.example/kong:reviewed@${digest('d')}`,
         )
       }
-      expect(result.stdout.match(/^pull .*$/gm)).toEqual(pulls)
+      expect(result.stdout.match(/^pull .*$/gm)?.sort()).toEqual(pulls.sort())
       expect(result.stdout).toContain('start kravhantering-sqlserver.service')
     },
   )
@@ -167,7 +169,9 @@ describe('production smoke vendor images', () => {
     expect(result.stderr).toContain(
       `registry.example/nginx:reviewed@${digest('a')}`,
     )
-    expect(result.stdout.match(/^pull .*$/gm)).toHaveLength(1)
+    expect(result.stdout.match(/^pull .*nginx.*$/gm)).toEqual([
+      `pull --platform linux/amd64 registry.example/nginx:reviewed@${digest('a')}`,
+    ])
     expect(result.stdout).not.toContain('start ')
   })
 

@@ -7,7 +7,6 @@ SERVICE_HOME="/home/$SERVICE_USER"
 INSTALL_ROOT="${PRODUCTION_SMOKE_INSTALL_ROOT:-/opt/kravhantering}"
 CONFIG_ROOT="${PRODUCTION_SMOKE_CONFIG_ROOT:-/etc/kravhantering}"
 EVIDENCE_DIR="${PRODUCTION_SMOKE_EVIDENCE_DIR:-$PWD/tmp/production-smoke-evidence}"
-HSA_INTEGRATION_LOCK_FILE="${PRODUCTION_SMOKE_HSA_INTEGRATION_LOCK_FILE:-$INSTALL_ROOT/current/container-hsa-integration-support.lock.json}"
 TOPOLOGY=single-node
 SMOKE_SCOPE="${PRODUCTION_SMOKE_SCOPE:-release}"
 [[ "$SMOKE_SCOPE" == core || "$SMOKE_SCOPE" == release ]] || { echo "Unknown smoke scope: $SMOKE_SCOPE" >&2; exit 1; }
@@ -384,6 +383,7 @@ pull_locked_vendor_image() {
 
 prepare_images() {
   local stack_lock="$INSTALL_ROOT/current/container-stack.lock.json"
+  local hsa_integration_lock="$INSTALL_ROOT/current/container-hsa-integration-support.lock.json"
   local kong_image_id
   NGINX_IMAGE_REF="$(locked_vendor_image_ref nginx "$stack_lock")"
   SQLSERVER_IMAGE_REF="$(locked_vendor_image_ref sqlserver "$stack_lock")"
@@ -396,7 +396,7 @@ prepare_images() {
   verify_project_image_id "$APP_RUNTIME_IMAGE_REF" "$APP_RUNTIME_IMAGE_ID"
   verify_project_image_id "$DB_JOB_IMAGE_REF" "$DB_JOB_IMAGE_ID"
   if [[ "$SMOKE_SCOPE" == release ]]; then
-    KONG_IMAGE_REF="$(locked_vendor_image_ref kong "$HSA_INTEGRATION_LOCK_FILE")"
+    KONG_IMAGE_REF="$(locked_vendor_image_ref kong "$hsa_integration_lock")"
     load_project_image "$DEMO_SEED_IMAGE_REF" "${DEMO_SEED_OCI_ARCHIVE-}"
     load_project_image "$HSA_DIRECTORY_MOCK_IMAGE_REF" \
       "${HSA_DIRECTORY_MOCK_OCI_ARCHIVE-}"
@@ -415,7 +415,7 @@ prepare_images() {
       "$HSA_PERSON_LOOKUP_ADAPTER_IMAGE_ID"
     kong_image_id="$(jq -er \
       '.services[] | select(.name == "kong") | .imageId' \
-      "$HSA_INTEGRATION_LOCK_FILE")" || \
+      "$hsa_integration_lock")" || \
       fail 'HSA integration support lock has no Kong image ID'
     verify_project_image_id "$KONG_IMAGE_REF" "$kong_image_id"
   fi
