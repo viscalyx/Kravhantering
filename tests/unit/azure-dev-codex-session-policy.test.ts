@@ -11,7 +11,10 @@ import {
 import { tmpdir, userInfo } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { policyFixtureImage } from './fixtures/azure-codex-session-policy-image.mjs'
+import {
+  checkPolicyFixtureImage,
+  policyFixtureImage,
+} from './fixtures/azure-codex-session-policy-image.mjs'
 
 const policyPath = path.join(
   process.cwd(),
@@ -346,15 +349,7 @@ for policy_name in ssh bash zsh; do
   emit_observation "$policy_name"ActualMetadata "$(stat -c '%u:%g %a' "$restored_path")"
 done
 `
-    const imageAvailability = spawnSync(
-      'docker',
-      ['image', 'inspect', policyFixtureImage],
-      { encoding: 'utf8' },
-    )
-    expect(
-      imageAvailability.status,
-      'Provision the policy fixture first: npm run test:azure-codex-policy:prepare',
-    ).toBe(0)
+    checkPolicyFixtureImage()
     const result = spawnSync(
       'docker',
       [

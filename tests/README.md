@@ -24,6 +24,8 @@ npm run test -- tests/unit/azure-dev-codex-session-policy.test.ts
 
 The fixture reuses the maintained UBI Node.js 24 Minimal digest. The preparation
 step installs `useradd` and `runuser` before the network-disabled test runs.
+`npm run check` first inspects the local fixture image. If the image is
+missing, run the preparation command above, then rerun the check.
 
 ## Integration tests
 
