@@ -673,7 +673,8 @@ intervallets gränser i [ADMIN-46](#admin-46) och omräkning av Stockholmstid i
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Skapa en tillfällig åtkomstöversyn med en väntande rad.
+**Förutsättningar:** Använd en översyn med både kravområdesansvarig och
+kravpaketsansvarig.
 Ta bort testdata enligt områdets återställning efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
@@ -697,9 +698,9 @@ begärs i JSON och PDF.
     "coverage": "partial",
     "purpose": "Beslut och kommentar syns på raden. Exporten begärs i JSON och PDF."
   },
-  "reference": "Skapa en tillfällig åtkomstöversyn med en väntande rad. Ta bort testdata enligt områdets återställning efter provet.",
+  "reference": "Använd en översyn med både kravområdesansvarig och kravpaketsansvarig. Ta bort testdata enligt områdets återställning efter provet.",
   "outcomes": [
-    "Raden visar **Godkänd** och den sparade kommentaren. JSON- och PDF-exporten gäller samma översyn."
+    "Raden visar **Godkänd** och den sparade kommentaren. PDF-filen visar samma uppdragsnamn som översynen. JSON- och PDF-exporten gäller samma översyn."
   ]
 }
 ```
@@ -711,12 +712,14 @@ begärs i JSON och PDF.
 1. Öppna den tillfälliga översynen och välj en väntande rad.
 2. Skriv kommentaren `Fortsatt uppdrag` och välj **Rad behöver granskas**.
 3. Exportera översynen som JSON respektive PDF. Jämför mål och
-   granskningsuppgifter med översynen.
+   granskningsuppgifter med översynen. Jämför också uppdragens namn i PDF-filen
+   med namnen på raderna i översynen.
 
 **Förväntat resultat:**
 
 - Raden visar **Godkänd** och den sparade kommentaren. JSON- och PDF-exporten
-  gäller samma översyn.
+  gäller samma översyn. I PDF-filen visas **Kravområdesansvarig** och
+  **Kravpaketsansvarig** vid respektive område och paket.
 
 För fel vid inläsning, följ [ADMIN-36](#admin-36). För beslutsfel, följ
 [ADMIN-37](#admin-37) och [ADMIN-38](#admin-38). För exportfel, följ

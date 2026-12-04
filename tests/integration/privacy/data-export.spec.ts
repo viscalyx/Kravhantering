@@ -918,6 +918,9 @@ test.describe(() => {
       .fill(target)
     await page.getByRole('button', { name: 'Förhandsgranska' }).click()
 
+    await expect(
+      page.getByRole('row').filter({ hasText: 'Kravansvarspersoner' }),
+    ).toContainText('Identitet')
     const exported = await downloadSubjectExport(page)
     expect(exported.subject.hsaId).toBe(target)
     const source = exportedSource(

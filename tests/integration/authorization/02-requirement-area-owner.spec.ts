@@ -125,6 +125,21 @@ test('AUTHZ-02: requirement area leads can manage their area and co-authors', as
     await expect(
       form.getByRole('textbox', { name: 'Kravområdesansvarig' }),
     ).toHaveValue(HSA.areaOwner)
+    await form.getByRole('button', { name: 'Byt kravområdesansvarig' }).click()
+    const handover = page.getByRole('dialog', {
+      name: 'Byt kravområdesansvarig',
+    })
+    await expect(
+      handover.getByRole('textbox', {
+        name: 'HSA-id för tidigare kravområdesansvarig',
+      }),
+    ).toHaveValue(HSA.areaOwner)
+    await expect(
+      handover.getByRole('textbox', {
+        name: 'HSA-id för ny kravområdesansvarig',
+      }),
+    ).toHaveValue('')
+    await handover.getByRole('button', { name: 'Avbryt' }).click()
     await form
       .getByRole('textbox', { name: 'Beskrivning' })
       .fill(updatedDescription)

@@ -16,7 +16,7 @@ function accessReviewDetail(decision = 'pending') {
               },
         decision,
         id: 7,
-        permissionType: 'area_co_author',
+        permissionType: 'area_owner',
         principal: {
           displayName: 'Kalle Svensson',
           hsaId: 'SE5560000001-kalle1',
@@ -26,8 +26,24 @@ function accessReviewDetail(decision = 'pending') {
           label: 'INT Integration',
           type: 'requirement_area',
         },
-        sourceKey: 'requirement_area_co_authors.hsa_id',
-        sourceTable: 'requirement_area_co_authors',
+        sourceKey: 'requirement_areas.owner',
+        sourceTable: 'requirement_areas',
+      },
+      {
+        comment: null,
+        createdAt: '2026-05-12T12:00:00.000Z',
+        decidedAt: null,
+        decidedBy: null,
+        decision: 'pending',
+        id: 8,
+        permissionType: 'package_owner',
+        principal: {
+          displayName: 'Linnea Berg',
+          hsaId: 'SE5560000001-linneab',
+        },
+        scope: { key: '2', label: 'Mobil', type: 'requirement_package' },
+        sourceKey: 'requirement_packages.owner',
+        sourceTable: 'requirement_packages',
       },
     ],
     run: {
@@ -51,9 +67,9 @@ function accessReviewDetail(decision = 'pending') {
       summary: {
         approvedCount: decision === 'approved' ? 1 : 0,
         changedCount: 0,
-        itemCount: 1,
+        itemCount: 2,
         notApplicableCount: 0,
-        pendingCount: decision === 'pending' ? 1 : 0,
+        pendingCount: decision === 'pending' ? 2 : 1,
         revokeRequiredCount: 0,
       },
       updatedAt: '2026-05-12T12:00:00.000Z',
@@ -195,6 +211,10 @@ test('ADMIN-08: admin can decide and export an access review run', async ({
   await expect(page.getByText('Kalle Svensson')).toBeVisible()
 
   const row = page.getByRole('row').filter({ hasText: 'Kalle Svensson' })
+  await expect(row).toContainText('Kravområdesansvarig')
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Linnea Berg' }),
+  ).toContainText('Kravpaketsansvarig')
   await row.getByRole('textbox').fill('Fortsatt uppdrag')
   await row.getByRole('button', { name: 'Rad behöver granskas' }).click()
 

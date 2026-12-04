@@ -1033,7 +1033,9 @@ co-authors”.
 1. Öppna kravområdet `AUTHZ-AREA-2026` eller skapa en isolerad testyta.
 1. Kontrollera att listan visar den kravområdesansvarigas namn och HSA-id samt
    medförfattarnas namn utan deras HSA-id eller e-postadress.
-1. Gör en liten tillåten ändring i kravområdets metadata.
+1. Välj **Redigera** och sedan **Byt kravområdesansvarig**. Kontrollera
+   HSA-id för tidigare kravområdesansvarig och fältet för ny ansvarig. Välj
+   **Avbryt** och gör en liten tillåten ändring i kravområdets metadata.
 1. Välj ”Hantera medförfattare för” följt av kravområdets namn. Verifiera att
    dialogen visar ett tilläggsfält överst, laddningsläge vid hämtning och en
    sparad tabell med kravområdesmedförfattare.

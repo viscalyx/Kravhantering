@@ -134,8 +134,8 @@ PRIV-02.
 
 **Användare:** `disa.privacy` (dataskyddshandläggare).
 
-**Förutsättningar:** Använd lokala testpersoner. Anteckna personens HSA-id så
-att du kan jämföra målpersonen med exporten eller loggen.
+**Förutsättningar:** Använd en kravansvarsperson med uppdrag som både
+kravområdesansvarig och kravpaketsansvarig. Anteckna personens HSA-id.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -159,9 +159,9 @@ preview target”.
     "purpose": "Både PDF och JSON hämtas för personen i förhandsgranskningen.",
     "caseId": "PRIV-03"
   },
-  "reference": "Använd lokala testpersoner. Anteckna personens HSA-id så att du kan jämföra målpersonen med exporten eller loggen.",
+  "reference": "Använd en kravansvarsperson med uppdrag som både kravområdesansvarig och kravpaketsansvarig. Anteckna personens HSA-id.",
   "outcomes": [
-    "JSON och PDF laddas ned och avser samma målperson."
+    "JSON och PDF laddas ned och avser samma målperson. PDF-filen visar Kravområdesansvarig och Kravpaketsansvarig under Aktiva uppdrag."
   ]
 }
 ```
@@ -171,10 +171,12 @@ preview target”.
 **Steg:**
 
 1. Kör dataskyddsförhandsgranskning och exportera i båda formaten.
+2. Öppna PDF-filen och läs rubrikerna under **Aktiva uppdrag**.
 
 **Förväntat resultat:**
 
-- JSON och PDF laddas ned och avser samma målperson.
+- JSON och PDF laddas ned och avser samma målperson. PDF-filen visar
+  **Kravområdesansvarig** och **Kravpaketsansvarig** under **Aktiva uppdrag**.
 
 <a id="priv-04"></a>
 
@@ -488,7 +490,7 @@ only”.
   },
   "reference": "Prova med den lokalt lagrade kravansvarspersonen retentionorphan. Använd retentionfresh som jämförelse för en annan person utan tilldelning.",
   "outcomes": [
-    "JSON-filen har samma målperson som förhandsgranskningen. Källan för lokalt lagrade kravansvarspersoner innehåller målpersonens HSA-id och saknar den andra testpersonens HSA-id."
+    "Förhandsgranskningen visar kravansvarspersonens identitet. JSON-filen har samma målperson som förhandsgranskningen. Källan för lokalt lagrade kravansvarspersoner innehåller målpersonens HSA-id och saknar den andra testpersonens HSA-id."
   ]
 }
 ```
@@ -500,7 +502,8 @@ only”.
 1. Öppna **Dataskydd** i Admincenter. Skriv
    `SE5560000001-retentionorphan` i **HSA-id att söka efter** och välj
    **Förhandsgranska**.
-2. Välj **Exportera JSON** och öppna filen som laddas ned.
+2. Kontrollera att raden **Kravansvarspersoner** visar fältet **Identitet**.
+   Välj **Exportera JSON** och öppna filen som laddas ned.
 3. Jämför `subject.hsaId` med det HSA-id du sökte efter. Hitta källan
    `requirement_responsibility_people.identity` i `sources` och läs
    HSA-id i dess poster. Sök efter `SE5560000001-retentionfresh` i filen.

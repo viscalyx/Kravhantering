@@ -1,4 +1,7 @@
-import { getAccessReviewPermissionLabel } from '@/lib/access-review/permission-label'
+import {
+  accessReviewPermissionLabels,
+  getAccessReviewPermissionLabel,
+} from '@/lib/access-review/permission-label'
 import type {
   DataSubjectExportItem,
   DataSubjectExportRelatedObject,
@@ -301,7 +304,7 @@ const SOURCE_TEXT: Record<LocaleKey, Record<string, SourceInfo>> = {
     'requirement_areas.owner': {
       description: 'The person leads a requirement area.',
       section: 'activeAssignments',
-      title: 'Requirement area lead',
+      title: accessReviewPermissionLabels.en.area_owner,
     },
     'requirement_responsibility_people.identity': {
       description:
@@ -312,7 +315,7 @@ const SOURCE_TEXT: Record<LocaleKey, Record<string, SourceInfo>> = {
     'requirement_packages.owner': {
       description: 'The person leads a requirements package.',
       section: 'activeAssignments',
-      title: 'Requirements package lead',
+      title: accessReviewPermissionLabels.en.package_owner,
     },
     'requirement_versions.created_by': {
       description: 'This person is stored as creator of a requirement version.',
@@ -461,7 +464,7 @@ const SOURCE_TEXT: Record<LocaleKey, Record<string, SourceInfo>> = {
     'requirement_areas.owner': {
       description: 'Personen ansvarar för ett kravområde.',
       section: 'activeAssignments',
-      title: 'Kravområdesansvarig',
+      title: accessReviewPermissionLabels.sv.area_owner,
     },
     'requirement_responsibility_people.identity': {
       description:
@@ -472,7 +475,7 @@ const SOURCE_TEXT: Record<LocaleKey, Record<string, SourceInfo>> = {
     'requirement_packages.owner': {
       description: 'Personen ansvarar för ett kravpaket.',
       section: 'activeAssignments',
-      title: 'Kravpaketsansvarig',
+      title: accessReviewPermissionLabels.sv.package_owner,
     },
     'requirement_versions.created_by': {
       description: 'Personen står sparad som skapare av en kravversion.',
