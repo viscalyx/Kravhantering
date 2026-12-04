@@ -421,9 +421,9 @@ leaving the workflow.
 The workflow matches by HSA-id only. The UI accepts a replacement display name,
 optional explicit first/last name values, and optional replacement email address
 when a replacement person is supplied, but target matching never uses names or
-email addresses and name-only erasure requests are rejected. Requirement-area
-owner switches update `requirement_areas.owner_hsa_id` directly. Requirement
-package lead switches update the package lead HSA-id and display-name snapshot.
+email addresses and name-only erasure requests are rejected. Transferring lead
+assignments updates
+the HSA-id on the affected requirement areas or requirements packages.
 
 The preview groups HSA-id occurrences by object and field, shows the affected
 objects by name or stable identifier, shows the current actor display snapshot,
@@ -466,22 +466,11 @@ items, and file bytes, timeout, per-node concurrency, and worker memory all
 apply. A result at the configured item maximum succeeds; a larger result is
 rejected without a partial file.
 
-Requirement-area ownership is direct HSA-id data on
-`requirement_areas.owner_hsa_id`, not a separate owner catalog. Preview rows for
-requirement areas are shown as greyed informational rows; their available
-actions are governed by the requirement-area owner assignment. Requirement
-package leads remain separate HSA-id/display-name snapshot rows governed by
-their package-lead rows.
-
-When one or more requirement areas reference the target HSA-id, the
-requirement-area owner assignment allows only `Switch` or `Skip`. `Switch`
-updates the linked requirement areas to the replacement `owner_hsa_id` in one
-transaction. `Anonymize` and `Delete` are rejected while those requirement-area
-references exist. When no requirement area references the target HSA-id, there
-is no requirement-area owner assignment to change; only unrelated rows can keep
-their own valid actions, and `Switch`/`Anonymize` are not valid for a
-non-existent requirement-area owner assignment. There is no standalone
-owner-catalog fallback action for unreferenced owner rows.
+The preview shows which requirement areas and requirements packages the person
+leads. Each assignment group allows `Switch` or `Skip` when a replacement is
+supplied, and only `Skip` otherwise. Switching a group transfers its assignments
+to the replacement HSA-id. The requirement responsibility person record is
+listed separately from these assignments.
 
 If no replacement person is supplied, display snapshots are anonymized with the
 internal sentinel `no-user`, shown through localization as `Anonym` in Swedish
@@ -642,11 +631,11 @@ through the run list's retry control.
 
 The in-app scope is deliberately limited to permissions Kravhantering owns:
 
-- requirement-area owner references
+- requirement area lead references
 - requirement-area co-authors
 - specification lead
 - specification co-authors
-- requirement-package leads
+- requirements package leads
 - requirement-package co-authors
 
 Global IdP roles such as `Admin`, `Reviewer`, and `PrivacyOfficer`, source-code
@@ -704,7 +693,7 @@ The `Taxonomy` tab is the curated navigation surface for classification pages
 used for filtering, reporting and AI support. It links to the existing stable
 routes for:
 
-- requirement areas (including owner assignment)
+- requirement areas (including the lead assignment)
 - categories
 - types
 - priority scale
@@ -789,18 +778,19 @@ The priority administration table combines code and name in one Priority
 column and has no standalone color marker. The color field contains a native
 color picker beside a compact hexadecimal `#RRGGBB` text field.
 
-### Requirement Area Owner
+### Requirement Area Lead
 
-Each requirement area must have an assigned owner HSA-id. A new requirement area
+Each requirement area must identify its lead by HSA-id. A new requirement area
 is created in a modal with an editable HSA-id field. When an existing
 requirement area is edited, the modal contains metadata and the read-only
-current owner HSA-id. The icon button next to the owner opens the owner-change
-dialog where admins enter the replacement HSA-id and confirm with `Byt ägare`.
+current lead HSA-id. The button beside the field opens the handover
+dialog where admins enter the replacement HSA-id and confirm with
+`Byt kravområdesansvarig`.
 To manage co-authors, choose the button that names the area, such as
 `Hantera medförfattare för Drift`. The dialog shows the add field above the
 saved co-author table.
 
-The owner is displayed:
+The requirement area lead is displayed:
 
 - as HSA-id in the requirement area taxonomy table
 - as HSA-id under the requirement area dropdown in the requirement

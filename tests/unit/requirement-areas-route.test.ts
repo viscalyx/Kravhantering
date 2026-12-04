@@ -607,7 +607,7 @@ describe('requirement-areas route', () => {
       const { validationError } = await import('@/lib/requirements/errors')
       mocks.updateAreaWithOwnerCheck.mockRejectedValueOnce(
         validationError(
-          'Requirement area owner cannot also be requirement area co-author',
+          'Requirement area lead cannot also be requirement area co-author',
           { reason: 'area_owner_cannot_be_co_author' },
         ),
       )
@@ -627,7 +627,7 @@ describe('requirement-areas route', () => {
       expect(res.status).toBe(400)
       await expect(res.json()).resolves.toMatchObject({
         error:
-          'Requirement area owner cannot also be requirement area co-author',
+          'Requirement area lead cannot also be requirement area co-author',
       })
       expect(mocks.updateArea).not.toHaveBeenCalled()
     })

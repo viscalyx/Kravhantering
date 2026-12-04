@@ -12,7 +12,7 @@ Anteckna commit, webbläsare och resultat för varje provad variant.
 
 ## Konfigurerade användare
 
-Ada är administratör. Olle äger testområdet och Cora är medförfattare där.
+Ada är administratör. Olle ansvarar för testområdet där Cora är medförfattare.
 Se [testkonton och roller](./forberedelser.md#konfigurerade-användare).
 
 ## Allmän förberedelse
@@ -2015,7 +2015,7 @@ avvisar en granskning som gjordes före gränsändringen.
 
 **Syfte:** Granska vad en import kommer att skapa i det valda kravområdet.
 
-**Användare:** `olle.areaowner` (ägare till det valda kravområdet).
+**Användare:** `olle.areaowner` (ansvarig för det valda kravområdet).
 
 **Förutsättningar:** Använd ett testområde där du får importera krav. Ha en
 importfil och referensdata för området till hands.
@@ -2265,7 +2265,7 @@ request template and reference data file for the requirements library”.
 **Syfte:** Förstå vad en extern klient behöver rätta innan kraven kan
 granskas.
 
-**Användare:** `olle.areaowner` (ägare till det valda kravområdet).
+**Användare:** `olle.areaowner` (ansvarig för det valda kravområdet).
 
 **Förutsättningar:** Använd ett testområde där du får importera krav. Ha en
 importfil och referensdata för området till hands.
@@ -4611,8 +4611,8 @@ selected widths”.
 **Användare:** `ada.admin`.
 
 **Förutsättningar:** Använd ett krav med lång text i samtliga tre fält och ett
-kravområde med ägare. För fellägena används kontrollerade svar för läsningen
-av det valda kravområdet.
+kravområde med en kravområdesansvarig. För fellägena används kontrollerade svar
+för läsningen av det valda kravområdet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -4636,7 +4636,7 @@ inline and full-page detail”.
     "coverage": "partial",
     "purpose": "Huvudtext och områdesinformation kan läsas i utfälld detalj och på detaljsidan."
   },
-  "reference": "Använd ett krav med lång text i samtliga tre fält och ett kravområde med ägare. För fellägena används kontrollerade svar för läsningen av det valda kravområdet.",
+  "reference": "Använd ett krav med lång text i samtliga tre fält och ett kravområde med en kravområdesansvarig. För fellägena används kontrollerade svar för läsningen av det valda kravområdet.",
   "outcomes": [
     "De tre texterna går att läsa i både listdetaljen och på detaljsidan. Escape återför fokus till informationsknappen. Hämtningsfel och saknad beskrivning har olika meddelanden.",
     "Verifieringsmetoden visas en gång. Om hämtningen misslyckas går det att försöka igen genom att stänga och öppna informationspanelen."
@@ -4651,7 +4651,7 @@ inline and full-page detail”.
 1. Öppna en utfälld detalj i kravbiblioteket. Läs hela kravtexten,
    acceptanskriteriet och verifieringsmetoden.
 1. Gå till knappen **Information om** kravområdet med Tab. Tryck Enter, läs
-   vem som är kravområdesägare och stäng med Escape. Öppna igen med musen och
+   vem som är kravområdesansvarig och stäng med Escape. Öppna igen med musen och
    stäng genom att klicka utanför.
 1. Öppna informationspanelen dels när området inte kan hämtas, dels när det
    saknar beskrivning. Öppna därefter kravets egen sida och läs de tre

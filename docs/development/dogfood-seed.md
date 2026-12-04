@@ -56,7 +56,7 @@ law, standard or framework.
 Use the ID constants in that module and check the complete `SEED_DATA` in
 [typeorm/seed.mjs](../../typeorm/seed.mjs) before allocating new fixture IDs.
 Other demo builders add rows too. Person fixture IDs are inventory keys;
-area and package ownership is resolved to HSA-id values by the builder.
+the builder identifies area and package leads by HSA-id.
 
 The builder
 [typeorm/seed-dogfood-build.mjs](../../typeorm/seed-dogfood-build.mjs)

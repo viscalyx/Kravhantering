@@ -6,7 +6,7 @@ matching during requirement import.
 
 ## Why This Is Out of Scope
 
-The requirement area owner is responsible for analyzing the requirements they
+The requirement area lead is responsible for analyzing the requirements they
 import and deciding whether an existing requirement already covers the intended
 obligation. This assessment remains part of their review of the import.
 

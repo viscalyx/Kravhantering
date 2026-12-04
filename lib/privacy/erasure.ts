@@ -1174,7 +1174,7 @@ async function applyOwnerReferences(
   if (table === 'requirement_packages') {
     if (!replacement) {
       throw validationError(
-        'Replacement owner is required for switching package leads',
+        'A replacement is required when changing requirements package leads',
         {
           groupKey: policy.key,
           reason: 'replacement_required',
@@ -1193,7 +1193,7 @@ async function applyOwnerReferences(
   }
   if (!replacement) {
     throw validationError(
-      'Replacement HSA-id is required for switching requirement area owners',
+      'Replacement HSA-id is required for switching requirement area leads',
       {
         groupKey: policy.key,
         reason: 'replacement_required',

@@ -1020,7 +1020,7 @@ for (const { name, viewport } of viewportVariants) {
         ).toHaveText(`Norsk testorganisation - ${TEMPORARY_HSA_ID_PREFIX}`)
 
         const suffixInput = page.getByRole('textbox', {
-          name: 'Kravområdesägare',
+          name: 'Kravområdesansvarig',
         })
         await expect(suffixInput).toBeEnabled()
         await expect(suffixInput).toHaveAttribute('placeholder', 'Suffix')

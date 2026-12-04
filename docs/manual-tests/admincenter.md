@@ -1073,7 +1073,7 @@ saved evidence before retrying”.
 
 ### ADMIN-13: kravområdesansvar visas i listan
 
-**Syfte:** Identifiera rätt kravområde, ägare och medförfattare från listan.
+**Syfte:** Identifiera rätt kravområde, ansvarig och medförfattare från listan.
 
 **Användare:** `ada.admin`, `olle.areaowner` och `cora.coauthor` för
 respektive tilldelning.
@@ -1094,7 +1094,7 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
   },
   "reference": "Använd lokala testdata. Skriv upp ursprungliga inställningar och använd tillfälliga poster när du sparar ändringar.",
   "outcomes": [
-    "Knappnamnet och verktygstipset anger åtgärden på valt språk och visar kravområdets lagrade namn. Knappen öppnar det valda områdets dialog och visas bara för den som får hantera tilldelningar. Medförfattare hanteras i en separat modal, inte i metadataformuläret. Kravområdesägaren visas med lokaliserat namn och HSA-id i listan och sparas som HSA-id. Listans medförfattarkolumn visar endast lokaliserade namn och uppdateras efter tillägg och borttagning. Dialogen för medförfattare visar befintliga HSA-id-rader samt sparar tillagd rad och tar bort den efter omladdning."
+    "Knappnamnet och verktygstipset anger åtgärden på valt språk och visar kravområdets lagrade namn. Knappen öppnar det valda områdets dialog och visas bara för den som får hantera tilldelningar. Medförfattare hanteras i en separat modal, inte i metadataformuläret. Den kravområdesansvariga visas med lokaliserat namn och HSA-id i listan och sparas som HSA-id. Listans medförfattarkolumn visar endast lokaliserade namn och uppdateras efter tillägg och borttagning. Dialogen för medförfattare visar befintliga HSA-id-rader samt sparar tillagd rad och tar bort den efter omladdning."
   ],
   "evidence": [
     {
@@ -1114,7 +1114,7 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
       "spec": "tests/integration/authorization/02-requirement-area-owner.spec.ts",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Områdesraden visar ägare och medförfattare för rätt område.",
+      "purpose": "Områdesraden visar ansvarig och medförfattare för rätt område.",
       "caseId": "AUTHZ-02"
     },
     {
@@ -1140,10 +1140,10 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
   [taxonomy-row-actions.spec.ts](../../tests/integration/admin/taxonomy-row-actions.spec.ts)
   ”chromium > ADMIN-13: co-author actions identify and open the displayed
   requirement area in both languages”.
-- Utveckling · användarflöde. Områdesraden visar ägare och medförfattare för
+- Utveckling · användarflöde. Områdesraden visar ansvarig och medförfattare för
   rätt område.
   [02-requirement-area-owner.spec.ts](../../tests/integration/authorization/02-requirement-area-owner.spec.ts)
-  ”chromium > AUTHZ-02: requirement area owners can manage their area and
+  ”chromium > AUTHZ-02: requirement area leads can manage their area and
   co-authors”.
 - Utveckling · användarflöde. Raden visar områdets ansvariga även när
   medförfattaren saknar rätt att ändra tilldelningen.
@@ -1153,7 +1153,7 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
 
 **Steg:**
 
-1. Öppna `/sv/requirement-areas` som `ada.admin`. Kontrollera att ägarens
+1. Öppna `/sv/requirement-areas` som `ada.admin`. Kontrollera att den ansvarigas
    namn och HSA-id visas på separata rader och att områdesnamnet inte är
    klickbart. Medförfattarkolumnen ska visa namnen kommaseparerade utan HSA-id
    eller e-postadress och `—` när medförfattare saknas.
@@ -1168,8 +1168,8 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
    ”Manage co-authors for Drift” och ”Manage co-authors for Säkerhet”.
 5. Kontrollera laddningsläget i dialogen, lägg till en medförfattare och ta
    bort samma person. Öppna dialogen igen och kontrollera den sparade listan.
-   Kontrollera även radåtgärderna för redigering och borttagning samt ägarens
-   HSA-id i redigeringsformuläret.
+   Kontrollera även radåtgärderna för redigering och borttagning samt den
+   ansvarigas HSA-id i redigeringsformuläret.
 6. Logga in som `cora.coauthor`. Kontrollera att knappen för att hantera
    medförfattare saknas på raden för ett område där Cora är medförfattare.
 
@@ -1179,8 +1179,8 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
   språk och visar kravområdets lagrade namn. Knappen öppnar det valda områdets
   dialog och visas bara för den som får hantera tilldelningar.
   Medförfattare hanteras i en separat modal, inte i
-  metadataformuläret. Kravområdesägaren visas med lokaliserat namn och HSA-id i
-  listan och sparas som HSA-id. Listans medförfattarkolumn visar endast
+  metadataformuläret. Den kravområdesansvariga visas med lokaliserat namn och
+  HSA-id i listan och sparas som HSA-id. Listans medförfattarkolumn visar endast
   lokaliserade namn och uppdateras efter tillägg och borttagning. Dialogen för
   medförfattare visar befintliga HSA-id-rader samt sparar tillagd rad och tar bort
   den efter omladdning.

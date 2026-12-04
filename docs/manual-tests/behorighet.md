@@ -36,7 +36,7 @@ Kontrollera användarnamnet i varje webbläsarprofil innan du byter roll.
 1. Kontrollera testkonton och tilldelningar i [AUTHZ-00](#authz-00).
 2. Prova utan global roll eller uppdrag i [AUTHZ-01](#authz-01),
    [AUTHZ-20](#authz-20) och [AUTH-08](#auth-08).
-3. Prova kravområdesägarens och kravområdesmedförfattarens uppdrag i
+3. Prova den kravområdesansvarigas och kravområdesmedförfattarens uppdrag i
    [AUTHZ-02](#authz-02), [AUTHZ-03](#authz-03) och [AUTHZ-12](#authz-12).
 4. Prova ansvar, medförfattarskap och skrivning i kravunderlag i
    [AUTHZ-04](#authz-04), [AUTHZ-05](#authz-05) och [AUTHZ-11](#authz-11).
@@ -966,7 +966,7 @@ ett krav med publicerad version 1 och ett nyare utkast, version 2. Läs båda
 versionerna som `noah.noroles` via
 `GET /api/requirements/{id}/versions/{version}`. Version 1 kan läsas, medan
 version 2 ger 403 utan kravtext eller acceptanskriterier. Upprepa efter att
-version 2 skickats till granskning. Kravområdesägare,
+version 2 skickats till granskning. Kravområdesansvarig,
 kravområdesmedförfattare, `Admin` och `Reviewer` kan läsa version 2 i båda
 lägena. Publicera sedan version 2 och kontrollera att den kan läsas utan
 ansvarstilldelning, medan den nu arkiverade version 1 ger 403. Ett saknat
@@ -976,7 +976,7 @@ versionsnummer på samma krav ger 404.
 och välj `v1 Publicerad` i versionshistoriken. Version 2 saknar versionsknapp.
 En direkt sidlänk till version 2 visar den publicerade version 1 utan
 version 2:s kravtext eller acceptanskriterier. Kontrollera både utkast och
-granskning. Öppna samma krav som kravområdesägare, kravområdesmedförfattare,
+granskning. Öppna samma krav som kravområdesansvarig, kravområdesmedförfattare,
 `Admin` och `Reviewer` och välj version 2 i versionshistoriken. Alla fyra kan
 läsa dess kravtext och acceptanskriterier i båda lägena. Publicera version 2,
 öppna kravet som `noah.noroles` och välj `v2 Publicerad`. Version 1 saknar nu
@@ -987,9 +987,9 @@ version 2.
 
 <a id="authz-02"></a>
 
-### AUTHZ-02: kravområdesägare
+### AUTHZ-02: kravområdesansvarig
 
-**Syfte:** Kontrollera positiv och negativ behörighet för kravområdesägare.
+**Syfte:** Kontrollera positiv och negativ behörighet för kravområdesansvarig.
 
 **Användare:** `olle.areaowner`.
 
@@ -998,10 +998,10 @@ kontot i varje session före rollbytet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · användarflöde. Kravområdesägaren kan hantera sitt område och dess
-medförfattare.
+Utveckling · användarflöde. Den kravområdesansvariga kan hantera sitt område och
+dess medförfattare.
 [02-requirement-area-owner.spec.ts](../../tests/integration/authorization/02-requirement-area-owner.spec.ts)
-”chromium > AUTHZ-02: requirement area owners can manage their area and
+”chromium > AUTHZ-02: requirement area leads can manage their area and
 co-authors”.
 
 <!-- markdownlint-disable MD013 -->
@@ -1015,12 +1015,12 @@ co-authors”.
     "spec": "tests/integration/authorization/02-requirement-area-owner.spec.ts",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Kravområdesägaren kan hantera sitt område och dess medförfattare.",
+    "purpose": "Den kravområdesansvariga kan hantera sitt område och dess medförfattare.",
     "caseId": "AUTHZ-02"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
-    "Olle kan arbeta inom sitt kravområde men kan inte ta global Admin-behörighet utanför sin tilldelning. Dialogens sparade tabell visar tillagd medförfattare efter sparande och saknar samma rad efter borttagning och omladdning. Listan visar ägarens namn och HSA-id samt en kommaseparerad, namnbaserad sammanfattning av medförfattarna och läses om efter ändringar."
+    "Olle kan arbeta inom sitt kravområde men kan inte ta global Admin-behörighet utanför sin tilldelning. Dialogens sparade tabell visar tillagd medförfattare efter sparande och saknar samma rad efter borttagning och omladdning. Listan visar den ansvarigas namn och HSA-id samt en kommaseparerad, namnbaserad sammanfattning av medförfattarna och läses om efter ändringar."
   ]
 }
 ```
@@ -1031,7 +1031,7 @@ co-authors”.
 
 1. Logga in som `olle.areaowner`.
 1. Öppna kravområdet `AUTHZ-AREA-2026` eller skapa en isolerad testyta.
-1. Kontrollera att listan visar kravområdesägarens namn och HSA-id samt
+1. Kontrollera att listan visar den kravområdesansvarigas namn och HSA-id samt
    medförfattarnas namn utan deras HSA-id eller e-postadress.
 1. Gör en liten tillåten ändring i kravområdets metadata.
 1. Välj ”Hantera medförfattare för” följt av kravområdets namn. Verifiera att
@@ -1048,8 +1048,9 @@ co-authors”.
 - Olle kan arbeta inom sitt kravområde men kan inte ta
   global Admin-behörighet utanför sin tilldelning. Dialogens sparade tabell visar
   tillagd medförfattare efter sparande och saknar samma rad efter borttagning och
-  omladdning. Listan visar ägarens namn och HSA-id samt en kommaseparerad,
-  namnbaserad sammanfattning av medförfattarna och läses om efter ändringar.
+  omladdning. Listan visar den ansvarigas namn och HSA-id samt en
+  kommaseparerad, namnbaserad sammanfattning av medförfattarna och läses om
+  efter ändringar.
 
 <a id="authz-03"></a>
 
@@ -1124,7 +1125,7 @@ assigned areas”.
    ett främmande kravområde med en behörig testanvändare. Läs RFI-frågor utan
    områdesfilter och försök sedan läsa det främmande kravområdet direkt via
    API.
-1. Försök ändra kravområdets ägare eller listan över medförfattare.
+1. Försök byta kravområdesansvarig eller ändra listan över medförfattare.
 1. Kör API-kontroll mot samma otillåtna tilldelningsändring.
 
 **Förväntat resultat:**
@@ -2197,7 +2198,7 @@ access”.
 1. Logga in som Cora och öppna **Kravområden**. Sök fram området där Cora är
    medförfattare.
 1. Kontrollera om **Hantera medförfattare** visas. Välj **Redigera** vid
-   området och läs vem som är kravområdesägare. Kontrollera om knappen
+   området och läs vem som är kravområdesansvarig. Kontrollera om knappen
    **Hämta** visas där. Välj **Avbryt**.
 
 **Förväntat resultat:**

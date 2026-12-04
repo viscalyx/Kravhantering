@@ -62,7 +62,7 @@ test.describe('Requirement selection question detail preview', () => {
       await info.focus()
       await page.keyboard.press('Enter')
       const panel = page.getByRole('region', { name: /^Information om /u })
-      await expect(panel).toContainText('Kravområdesägare')
+      await expect(panel).toContainText('Kravområdesansvarig')
       await page.keyboard.press('Tab')
       await expect(panel).toBeFocused()
       await page.keyboard.press('Escape')

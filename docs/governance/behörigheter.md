@@ -14,7 +14,7 @@ vilket arbete användaren kan utföra i Kravhantering. Kontakta lokal
 administratör eller identitetssupport om du behöver en roll som du inte har.
 
 Att ha ett uppdrag som applikationen äger i Kravhantering, till exempel
-kravområdesägare, kravunderlagsansvarig eller tilldelad granskningsperson, är
+kravområdesansvarig, kravunderlagsansvarig eller tilldelad granskningsperson, är
 inte samma sak som att ha en global IdP-roll.
 
 <!-- markdownlint-disable MD013 -->
@@ -34,7 +34,7 @@ som får ändra ett kravområde, kravpaket eller kravunderlag.
 <!-- markdownlint-disable MD013 -->
 | Uppdrag | Omfattning | Vad uppdraget styr |
 | --- | --- | --- |
-| Kravområdesägare | Ett kravområde | Huvudansvar för krav, kravurvalsfrågor och RFI-frågor inom området. |
+| Kravområdesansvarig | Ett kravområde | Huvudansvar för krav, kravurvalsfrågor och RFI-frågor inom området. |
 | Kravområdesmedförfattare | Ett kravområde | Författarstöd för krav, kravurvalsfrågor och RFI-frågor inom området. |
 | Kravpaketsansvarig | Ett kravpaket | Huvudansvar för kravpaketets syfte, sammanhållning och relevans. |
 | Kravpaketsmedförfattare | Ett kravpaket | Tilldelat författarstöd som ingår i dataskydd och behörighetsöversyn. |
@@ -50,7 +50,7 @@ syftesstyrt och kontrolleras mot det uppdrag som användaren försöker ändra.
 ## HSA-id och kravansvarspersoner
 
 Kravhantering sparar HSA-id som uppdragsbärande identitet för
-kravområdesägare, kravområdesmedförfattare, kravpaketsansvariga,
+kravområdesansvariga, kravområdesmedförfattare, kravpaketsansvariga,
 kravpaketsmedförfattare, kravunderlagsansvariga och
 kravunderlagsmedförfattare.
 
@@ -60,10 +60,11 @@ tillgängligt visar gränssnittet vägledning. Redan sparade kravansvarspersoner
 kan fortfarande återanvändas i tillåtna uppdrag. HSA-personuppslaget är
 behörighetsstyrt per syfte:
 
-- kravområdesägare får verifieras av `Admin` vid skapande av kravområde, eller
-  av aktuell kravområdesägare eller `Admin` vid överlämning av ett befintligt
+- kravområdesansvarig får verifieras av `Admin` vid skapande av kravområde,
+  eller
+  av aktuell kravområdesansvarig eller `Admin` vid överlämning av ett befintligt
   kravområde
-- kravområdesmedförfattare får verifieras av aktuell kravområdesägare eller
+- kravområdesmedförfattare får verifieras av aktuell kravområdesansvarig eller
   `Admin` för kravområdet
 - kravpaketsansvarig och kravpaketsmedförfattare får verifieras av
   kravpaketsansvarig eller `Admin` för ett befintligt kravpaket
@@ -77,26 +78,26 @@ behörighetsstyrt per syfte:
 ## Kravområden
 
 Kravområden skapas och tas bort av `Admin`. När ett kravområde finns kan
-aktuell kravområdesägare, utöver `Admin`, ändra namn, beskrivning, prefix,
-kravområdesmedförfattare och lämna över ägarskapet för sitt eget kravområde.
-Ett HSA-id för kravområdesägare måste vara verifierat som kravansvarsperson
+aktuell kravområdesansvarig, utöver `Admin`, ändra namn, beskrivning, prefix,
+kravområdesmedförfattare och lämna över ansvaret för sitt kravområde.
+Ett HSA-id för kravområdesansvarig måste vara verifierat som kravansvarsperson
 innan det sparas.
 
-Samma HSA-id får inte samtidigt vara kravområdesägare och
+Samma HSA-id får inte samtidigt vara kravområdesansvarig och
 kravområdesmedförfattare för samma kravområde. Om `Admin` eller aktuell
-kravområdesägare försöker byta ägare till en person som redan är
+kravområdesansvarig försöker lämna över ansvaret till en person som redan är
 medförfattare stoppar tjänsten ändringen.
 
-Kravområdesägare och kravområdesmedförfattare används som
+Kravområdesansvarig och kravområdesmedförfattare används som
 författarbehörighet inom kravområdet. Den behörigheten används bland annat när
 ett kravunderlagslokalt krav ska lyftas till kravbiblioteket, när en användare
 ska få skapa kravpaket och när RFI-frågor eller RFI-frågeförslag ska hanteras
 inom kravområdet.
 
 Kravområdesmedförfattare kan författa innehåll, inklusive RFI-frågor, men kan
-inte ändra kravområdets metadata, byta ägare eller hantera
+inte ändra kravområdets metadata, byta kravområdesansvarig eller hantera
 kravområdesmedförfattare. Kravområdets prefix kan bara ändras av `Admin` eller
-aktuell kravområdesägare så länge kravområdet saknar kravrader. När ett krav
+aktuell kravområdesansvarig så länge kravområdet saknar kravrader. När ett krav
 finns i området går prefixet inte längre att ändra.
 
 ## Kravpaket
@@ -104,7 +105,7 @@ finns i området går prefixet inte längre att ändra.
 Kravpaket har både uppdragsstyrning och särskilda Admin-steg.
 
 En användare får skapa kravpaket om användaren är inloggad med verifierat
-HSA-id och är kravområdesägare eller kravområdesmedförfattare i minst ett
+HSA-id och är kravområdesansvarig eller kravområdesmedförfattare i minst ett
 kravområde. `Admin` får också skapa kravpaket. Den som skapar kravpaketet blir
 kravpaketsansvarig.
 
@@ -133,7 +134,7 @@ kravunderlagets innehåll. Det omfattar metadata, behovsreferenser,
 kravurvalssvar, RFI-frågelistan, tillägg och borttag av publicerade
 bibliotekskrav, kravunderlagslokala krav och avsteg.
 
-En kravområdesägare eller kravområdesmedförfattare får inte automatiskt
+En kravområdesansvarig eller kravområdesmedförfattare får inte automatiskt
 skrivbehörighet till ett kravunderlag bara för att kravunderlaget använder krav
 från området. Om personen ska hjälpa till att ändra ett specifikt kravunderlag
 måste kravunderlagsansvarig eller en administratör lägga till personen som
@@ -181,10 +182,10 @@ behörighet i båda sammanhangen:
 
 - skrivbehörighet i kravunderlaget som källa, som
   kravunderlagsansvarig, kravunderlagsmedförfattare eller `Admin`
-- författarbehörighet i målkravområdet, som kravområdesägare,
+- författarbehörighet i målkravområdet, som kravområdesansvarig,
   kravområdesmedförfattare eller `Admin`
 
-Att vara kravområdesägare eller kravområdesmedförfattare ger inte full
+Att vara kravområdesansvarig eller kravområdesmedförfattare ger inte full
 läsbehörighet till varje kravunderlag där områdets krav används. Användning kan
 visas genom rapporter, statistik eller tillämpningsspårbarhet utan att hela
 kravunderlagets sammanhang exponeras.
@@ -194,7 +195,7 @@ kravunderlagets sammanhang exponeras.
 RFI-frågor hör till kravområdet i kravbiblioteksförvaltningen. Att skapa,
 redigera, arkivera, återaktivera eller läsa en enskild RFI-frågas
 förvaltningsdetaljer kräver författarbehörighet i frågans kravområde, som
-kravområdesägare, kravområdesmedförfattare eller `Admin`.
+kravområdesansvarig, kravområdesmedförfattare eller `Admin`.
 Den ofiltrerade förvaltningslistan visar bara RFI-frågor från kravområden där
 användaren har författarbehörighet; `Admin` kan läsa listan över alla
 kravområden. Att filtrera på ett kravområde ger inte tillgång till dess
@@ -218,18 +219,18 @@ kravpaketsmedförfattare ger ingen egen RFI-behörighet.
 
 Inloggade användare kan läsa publicerade bibliotekskrav och publik taxonomi.
 Utkast, granskning, historik och arkiveringsarbete kräver
-kravområdesägare, kravområdesmedförfattare, `Reviewer` eller `Admin` beroende
+kravområdesansvarig, kravområdesmedförfattare, `Reviewer` eller `Admin` beroende
 på åtgärd och kravområde.
 
 Läsbehörigheten för en bestämd kravversion beror på versionens aktuella
 status. En publicerad version kan läsas utan ansvarstilldelning även när
 kravet har ett nyare utkast. Utkast, granskning
-och arkiverade versioner kräver kravområdesägare, kravområdesmedförfattare,
+och arkiverade versioner kräver kravområdesansvarig, kravområdesmedförfattare,
 `Reviewer` eller `Admin`. Detta gäller även tidigare publicerade versioner
 som nu är arkiverade efter att en ny version publicerats; ett datum för
 tidigare publicering ger inte läsbehörighet.
 
-Kravområdesägare, kravområdesmedförfattare och `Admin` kan författa
+Kravområdesansvarig, kravområdesmedförfattare och `Admin` kan författa
 kravområdets krav, kravurvalsfrågor och RFI-frågor. Beslut i gransknings- och
 arkiveringsflöden kräver däremot `Reviewer`; `Admin` räcker inte ensamt för
 sådana beslut. En `Reviewer` får besluta om sitt eget avsteg.
@@ -269,7 +270,7 @@ författande i Kravhantering. Vid generering och AI-reparation av en kravimport
 måste användaren välja exakt ett kravområde eller kravunderlag som destination.
 En användare utan `Admin` behöver motsvarande uppdrag:
 
-- kravområdesägare eller kravområdesmedförfattare i det valda kravområdet
+- kravområdesansvarig eller kravområdesmedförfattare i det valda kravområdet
 - kravunderlagsansvarig eller kravunderlagsmedförfattare i det valda
   kravunderlaget
 
@@ -333,7 +334,7 @@ vanligt granskningsarbete, men inte kan öppna eller besluta
 behörighetsöversyner i Admin Center.
 
 Behörighetsöversynen omfattar de uppdrag som Kravhantering äger:
-kravområdesägare, kravområdesmedförfattare, kravpaketsansvarig,
+kravområdesansvarig, kravområdesmedförfattare, kravpaketsansvarig,
 kravpaketsmedförfattare, kravunderlagsansvarig och
 kravunderlagsmedförfattare. Globala IdP-roller granskas i identitetssystemet,
 inte i Kravhantering.

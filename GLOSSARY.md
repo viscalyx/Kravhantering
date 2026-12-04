@@ -478,18 +478,17 @@ separat roll.
 
 _Avoid_: Scope som svensk term, separat behörighet, roll.
 
-**Kravområdesägare**:
-Den person, identifierad med HSA-id, som har huvudansvar för förvaltning av ett
-**kravområde** och dess **krav** i **kravbiblioteket**. Kravområdesägare
-administreras på kravområdet, inte som en egen katalog.
+**Kravområdesansvarig**:
+Den person, identifierad med HSA-id, som har huvudansvar för förvaltningen av
+ett **kravområde** och dess **krav** i **kravbiblioteket**.
 
-- `en`: Requirement area owner
+- `en`: Requirement area lead
 
-_Avoid_: Områdesägare utanför tydligt kravområdessammanhang.
+_Avoid_: Kravområdesägare, områdesägare.
 
 **Kravområdesmedförfattare**:
-En person som stödjer **kravområdesägaren** i framtagning och underhåll av
-**krav** inom ett **kravområde**.
+En person som stödjer den **kravområdesansvariga** i framtagning och underhåll
+av **krav** inom ett **kravområde**.
 
 - `en`: Requirement area co-author
 
@@ -534,11 +533,11 @@ Granskare som huvudterm.
 **Administratör**:
 Ett systemövergripande behörighetsmandat för administration; granskningsbeslut
 kräver även rollen **kravgranskare**. Administratören blir inte
-verksamhetsansvarig ägare för innehållet bara genom rollen.
+verksamhetsansvarig för innehållet bara genom rollen.
 
 - `en`: Administrator
 
-_Avoid_: Kravområdesägare, kravunderlagsansvarig.
+_Avoid_: Kravområdesansvarig, kravunderlagsansvarig.
 
 **Dataskyddshandläggare**:
 En roll som hanterar dataskyddsärenden kopplade till personuppgifter, till
@@ -576,7 +575,7 @@ lagringstid har passerat.
 - `en`: Unassigned requirement responsibility person
 
 _Avoid_: Fristående Kravansvarsperson, fristående ägare, ej tilldelad person,
-oanvänd person, kravområdesägare när personen inte har en aktuell eller
+oanvänd person, kravområdesansvarig när personen inte har en aktuell eller
 påbörjad kravansvarstilldelning.
 
 **Kravansvarstilldelning**:
@@ -1445,7 +1444,7 @@ sammanhållning och relevans över **kravområden**.
 
 - `en`: Requirements package lead
 
-_Avoid_: Kravområdesägare, kravunderlagsansvarig.
+_Avoid_: Kravområdesansvarig, kravunderlagsansvarig.
 
 **Kravpaketsmedförfattare**:
 En person som stödjer **kravpaketsansvarig** i framtagning och underhåll av ett

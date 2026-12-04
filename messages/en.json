@@ -282,7 +282,7 @@
     "suggestionForArea": "The suggestion applies to requirement area {area} and is not linked to a specific RFI question.",
     "suggestionForQuestion": "The suggestion applies to RFI question {code}: {question}",
     "suggestionQuestion": "Existing RFI question",
-    "suggestionRecipientHint": "The suggestion is sent to the requirement area owners for {area}.",
+    "suggestionRecipientHint": "The suggestion is sent to the requirement area leads for {area}.",
     "viewAreaSuggestions": "Show {count, plural, one {# RFI question suggestion} other {# RFI question suggestions}} for requirement area {area}",
     "viewQuestionSuggestions": "Show {count, plural, one {# RFI question suggestion} other {# RFI question suggestions}} for {code}",
     "viewSuggestionsTitle": "{count, plural, one {# suggestion} other {# suggestions}}",
@@ -565,7 +565,7 @@
     "specificationCount": "Used in specification",
     "verificationMethod": "Verification method",
     "verificationMethodHelp": "<strong>Specify how the acceptance criteria will be verified.</strong>\nChoose or describe an appropriate method, such as inspection, analysis/simulation, demonstration, or test, in line with ISO/IEC/IEEE 29148:2018.\n\nDo not enter names or other details that can identify a living person.",
-    "areaHelp": "<strong>Select the requirement area this requirement belongs to.</strong>\nThe requirement area controls the requirement ID prefix and links the requirement to a responsible owner.",
+    "areaHelp": "<strong>Select the requirement area this requirement belongs to.</strong>\nThe requirement area controls the requirement ID prefix and links the requirement to the requirement area lead.",
     "areaHelpOptional": "<strong>Requirement areas are only used for requirements in the Requirements Library.</strong>\nUnique requirements stay within their specification until they are graduated to the Requirements Library.",
     "descriptionHelp": "<strong>Formulate the requirement clearly, concretely, and verifiably.</strong>\nDescribe who or what the requirement applies to and what should be achieved. Focus on what should apply, not how the solution should be implemented. Where relevant, specify measurable conditions such as time, threshold, precision, or capacity so the requirement can be understood and verified. Avoid vague words like fast, simple, appropriate, or as needed. This follows the principles in ISO/IEC/IEEE 29148:2018 for clear and unambiguous requirements and ISO/IEC 25030:2019 for measurable quality requirements.\n\nDo not enter names or other details that can identify a living person.\n\nExamples:\nGood: The system shall display search results within 2 seconds.\nLess good: The system should be fast and user-friendly.",
     "acceptanceCriteriaHelp": "<strong>Specify the objective conditions that must be met for the requirement to be accepted.</strong>\nWrite clearly, concretely, and measurably where relevant, such as time, threshold, precision, capacity, or observable outcome. Describe what should be fulfilled, not how it should be tested. The formulation should follow the principles in ISO/IEC 25010:2023, ISO/IEC 25030:2019, and ISO/IEC/IEEE 29148:2018.\n\nDo not enter names or other details that can identify a living person.",
@@ -652,7 +652,7 @@
     "draftVersionAvailableBanner": "A draft version (v{version}) is available",
     "viewingOlderVersion": "Viewing version {version}",
     "backToLatest": "Back to latest version",
-    "areaOwner": "Requirement area owner",
+    "areaOwner": "Requirement area lead",
     "shareLinkInline": "Copy link (list view)",
     "shareLinkPage": "Copy link (detail page)",
     "share": {
@@ -736,16 +736,16 @@
     "prefix": "Prefix",
     "name": "Name",
     "description": "Description",
-    "owner": "Requirement area owner",
-    "changeOwner": "Change owner",
-    "changeOwnerTitle": "Change requirement area owner",
-    "changeOwnerDescription": "Enter the HSA-id that should own this requirement area from now on.",
-    "currentOwner": "Previous owner's HSA-id",
-    "newOwner": "New owner's HSA-id",
-    "ownerChangeError": "Could not change owner.",
+    "owner": "Requirement area lead",
+    "changeOwner": "Change requirement area lead",
+    "changeOwnerTitle": "Change requirement area lead",
+    "changeOwnerDescription": "Enter the HSA-id of the person who will take over as requirement area lead.",
+    "currentOwner": "Previous requirement area lead HSA-id",
+    "newOwner": "New requirement area lead HSA-id",
+    "ownerChangeError": "Could not change requirement area lead.",
     "ownerChangeInvalid": "Enter a valid HSA-id.",
     "ownerChangeSame": "Enter a different HSA-id.",
-    "ownerChangeCoAuthorConflict": "The requirement area owner cannot also be requirement area co-author.",
+    "ownerChangeCoAuthorConflict": "The requirement area lead cannot also be requirement area co-author.",
     "coAuthors": "Requirement area co-authors",
     "coAuthorsHelp": "Add verified people who can author requirements in this requirement area.",
     "coAuthorHsaId": "Co-author HSA-id",
@@ -764,9 +764,9 @@
       "prefix": "Enter the short uppercase prefix used when requirement IDs are generated for this requirement area. The prefix can only be changed while the requirement area has no requirements.",
       "name": "Enter the display name for this requirement area.",
       "description": "Optionally describe what kinds of requirements belong in this requirement area. Do not enter names or other details that can identify a living person.",
-      "owner": "Enter the HSA-id for the person responsible for this requirement area. In edit mode the HSA-id is read-only; use the change-owner button to switch owner.",
+      "owner": "Enter the HSA-id for the person responsible for this requirement area. When editing, select Change requirement area lead to enter a different HSA-id.",
       "currentOwner": "Shows the HSA-id currently assigned to the requirement area.",
-      "newOwner": "Enter the replacement HSA-id. The value must use the HSA-id format and differ from the previous owner."
+      "newOwner": "Enter the replacement HSA-id. The value must use the HSA-id format and differ from the previous lead’s HSA-id."
     },
     "newArea": "New requirement area",
     "editArea": "Edit requirement area",
@@ -1460,9 +1460,9 @@
     "verifiedCoAuthorDraft": "Verified package co-author: {name}",
     "loadCoAuthorsFailed": "Could not load package co-authors.",
     "saveCoAuthorsFailed": "Could not save package co-authors.",
-    "owner": "Requirements package owner",
+    "owner": "Requirements package lead",
     "help": {
-      "owner": "Choose the owner responsible for this requirements package and its linked requirements."
+      "owner": "Choose the requirements package lead responsible for the package and its linked requirements."
     },
     "newRequirementPackage": "New requirements package",
     "editRequirementPackage": "Edit requirements package",
@@ -1828,11 +1828,11 @@
       "replacementEmailOptional": "Email address is optional.",
       "fieldHelp": {
         "targetHsaId": "Enter the HSA-id to search for before preview, export, or erasure. Every match uses the exact HSA-id. Names are not used for matching, so there is no separate name search field.",
-        "replacementHsaId": "Enter the HSA-id for the person who should take over live assignments, such as owner, co-author, or specification lead. This field must be combined with replacement name before the Switch action can be used.",
+        "replacementHsaId": "Enter the HSA-id for the person who should take over live assignments, as a requirement area lead, requirements package lead, co-author, or specification lead. This field must be combined with replacement name before the Switch action can be used.",
         "replacementName": "Enter the display name snapshot to store for the replacement person. The name helps the operator confirm the switch, but HSA-id remains the durable identity.",
-        "replacementFirstName": "Optional. Enter the exact first-name value for the owner record when the display name cannot be split reliably.",
-        "replacementLastName": "Optional. Enter the exact last-name value for the owner record when the display name cannot be split reliably.",
-        "replacementEmail": "Optional. Enter an email address when a replacement owner should be created or updated so requirement areas and packages keep the right contact details after the switch."
+        "replacementFirstName": "Optional. Enter the exact first-name value for the requirement responsibility person record when the display name cannot be split reliably.",
+        "replacementLastName": "Optional. Enter the exact last-name value for the requirement responsibility person record when the display name cannot be split reliably.",
+        "replacementEmail": "Optional. Enter an email address when creating or updating a replacement requirement responsibility person so requirement areas and packages keep the right contact details after the switch."
       },
       "preview": "Preview",
       "execute": "Execute erasure",
@@ -1888,10 +1888,10 @@
         "failed": "Failed: {reason}"
       },
       "executionErrors": {
-        "owner_area_references_blocking": "Requirement areas must be switched before the owner can be changed.",
-        "owner_references_blocking": "Owner references must be switched before the owner can be deleted.",
+        "owner_area_references_blocking": "Transfer the requirement area assignments before changing the requirement responsibility person.",
+        "owner_references_blocking": "Transfer the requirement area or package assignments before deleting the requirement responsibility person.",
         "replacement_required": "Replacement HSA-id and replacement name are required for the selected action.",
-        "unsupported_owner_action": "The owner row does not support the selected action.",
+        "unsupported_owner_action": "The requirement responsibility person record does not support the selected action.",
         "unsupported_privacy_action": "The row does not support the selected action."
       },
       "objects": {
@@ -1925,7 +1925,7 @@
       },
       "fields": {
         "identity": "Identity",
-        "owner": "Owner",
+        "owner": "Lead",
         "createdBy": "Created by",
         "completedBy": "Completed by",
         "decidedBy": "Decided by",
@@ -1955,12 +1955,12 @@
         "correctedBy": "Corrected by"
       },
       "warnings": {
-        "ownerSwitch": "Switch references to a replacement owner, or anonymize to the deleted-user sentinel when no replacement is supplied.",
-        "ownerDelete": "This owner is not assigned to requirement areas or packages. Delete the owner row, or skip it.",
-        "ownerAreaSwitchOnly": "This owner is assigned to requirement areas. Switch those assignments to the replacement owner, or skip the owner row.",
-        "ownerPackageSwitchOnly": "This owner is assigned to requirement packages. Switch those assignments to the replacement owner, or skip the owner row.",
-        "ownerAreaAndPackageSwitchOnly": "This owner is assigned to requirement areas and packages. Switch those assignments to the replacement owner, or skip the owner row.",
-        "liveAssignment": "Live assignments normally switch to the replacement HSA-id. Without a replacement, remove co-author rows or keep the anonymized owner.",
+        "ownerSwitch": "Transfer the assignments to a replacement requirement responsibility person, or anonymize to the deleted-user sentinel when no replacement is supplied.",
+        "ownerDelete": "This requirement responsibility person has no requirement area or package assignments. Delete or skip the person record.",
+        "ownerAreaSwitchOnly": "This person leads requirement areas. Switch those assignments to the replacement lead, or skip the person record.",
+        "ownerPackageSwitchOnly": "This person leads requirement packages. Switch those assignments to the replacement lead, or skip the person record.",
+        "ownerAreaAndPackageSwitchOnly": "This person leads requirement areas and packages. Switch those assignments to the replacement lead, or skip the person record.",
+        "liveAssignment": "Live assignments normally switch to the replacement HSA-id. Without a replacement, remove co-author rows or keep the anonymized requirement responsibility person.",
         "historySwitch": "Switching historical authorship can change the record's meaning. Anonymize is the default.",
         "decisionSwitch": "Decisions and resolutions should not be reassigned unless legally documented. Anonymize is the default.",
         "rateBucketDeletion": "Deleting the temporary rate-limit bucket resets the principal's current 10-minute creation count.",
@@ -1970,12 +1970,12 @@
         "exportActorQuotaDeletion": "Deletes this person’s temporary export and report usage. Wait for active work to finish first."
       },
       "blockers": {
-        "ownerAreaReplacementRequired": "This owner is assigned to requirement areas. Update those areas first or specify a replacement HSA-id and name.",
-        "ownerPackageReplacementRequired": "This owner is assigned to requirement packages. Update those packages first or specify a replacement HSA-id and name.",
-        "ownerAreaAndPackageReplacementRequired": "This owner is assigned to requirement areas and packages. Update those assignments first or specify a replacement HSA-id and name."
+        "ownerAreaReplacementRequired": "This person leads requirement areas. Update those areas first or specify a replacement HSA-id and name.",
+        "ownerPackageReplacementRequired": "This person leads requirement packages. Update those packages first or specify a replacement HSA-id and name.",
+        "ownerAreaAndPackageReplacementRequired": "This person leads requirement areas and packages. Update those assignments first or specify a replacement HSA-id and name."
       },
       "readOnly": {
-        "controlledByOwner": "Shown for information. Requirement areas and packages are switched automatically when the owner row is switched."
+        "controlledByOwner": "Shown for information. Requirement areas and packages are switched automatically when you switch the requirement responsibility person."
       },
       "refreshRequired": "Refresh the preview and review the records, selected actions, and replacement details before executing.",
       "activeExport": "Wait for the person’s export or report to finish, then refresh and review the preview."
@@ -2965,9 +2965,9 @@
       },
       "permissionTypes": {
         "area_co_author": "Requirement area co-author",
-        "area_owner": "Requirement area owner",
+        "area_owner": "Requirement area lead",
         "package_co_author": "Requirement package co-author",
-        "package_owner": "Requirement package owner",
+        "package_owner": "Requirements package lead",
         "specification_co_author": "Specification co-author",
         "specification_responsible": "Specification lead"
       }
@@ -3122,7 +3122,7 @@
         },
         "requirementPackages": {
           "heading": "Requirements packages",
-          "body": "Groups requirements for a specific area of concern, such as mobile use, data migration, integrations with other systems, case management, usability, cloud operations, normal operations, high load, or disaster recovery. Each requirements package has an owner responsible for the requirements in that grouping. Linking packages helps scope specifications and filter requirements by the groupings that matter for a delivery."
+          "body": "Groups requirements for a specific area of concern, such as mobile use, data migration, integrations with other systems, case management, usability, cloud operations, normal operations, high load, or disaster recovery. The requirements package lead keeps the requirements in that grouping up to date. Linking packages helps scope specifications and filter requirements by the groupings that matter for a delivery."
         },
         "normReferences": {
           "heading": "Norm references",
@@ -3195,7 +3195,7 @@
       "title": "New Requirement",
       "form": {
         "heading": "Filling in the form",
-        "body": "Select a requirement area first — it determines the requirement ID prefix and the responsible owner. Each field with a question-mark icon has inline guidance. Required fields are marked."
+        "body": "Select a requirement area first — it determines the requirement ID prefix and the requirement area lead. Each field with a question-mark icon has inline guidance. Required fields are marked."
       },
       "lifecycle": {
         "heading": "Lifecycle",
@@ -3466,7 +3466,7 @@
       "title": "Privacy",
       "overview": {
         "heading": "Purpose",
-        "body": "The Privacy tab is used when an authorized officer needs to preview and execute GDPR erasure for actor identities. It handles structured identity fields such as requirement area owner HSA-id values, package leads, creators, decision makers, and co-authors. Free-text fields are not scanned because users are instructed not to enter person-identifying details there."
+        "body": "The Privacy tab is used when an authorized officer needs to preview and execute GDPR erasure for actor identities. It handles structured identity fields such as HSA-id values for requirement area leads, requirements package leads, creators, decision makers, and co-authors. Free-text fields are not scanned because users are instructed not to enter person-identifying details there."
       },
       "permissions": {
         "heading": "Permission",
@@ -3509,7 +3509,7 @@
       },
       "scope": {
         "heading": "Scope",
-        "body": "The app inventories requirement area owners, requirement area co-authors, requirement package leads, requirement package co-authors, specification leads, and specification co-authors. Global IdP roles, source-code access, and external client provisioning are reviewed in their source tools."
+        "body": "The app inventories requirement area leads, requirement area co-authors, requirements package leads, requirement package co-authors, specification leads, and specification co-authors. Global IdP roles, source-code access, and external client provisioning are reviewed in their source tools."
       },
       "decisions": {
         "heading": "Decisions",
@@ -3524,7 +3524,7 @@
       "title": "Personal data export",
       "description": {
         "heading": "What is included",
-        "body": "The export contains structured personal data that is connected to your verified HSA-id, such as owner records, creator snapshots, decisions, co-author assignments, and current session claims."
+        "body": "The export contains structured personal data that is connected to your verified HSA-id, such as requirement responsibility person records, creator snapshots, decisions, co-author assignments, and current session claims."
       },
       "formats": {
         "heading": "JSON and PDF",
@@ -3539,11 +3539,11 @@
       "title": "Requirement areas",
       "overview": {
         "heading": "What are requirement areas?",
-        "body": "Requirement areas define the ID prefix for requirements (e.g. PERF-001) and assign a responsible owner. The list shows the owner's name and HSA-id together with a name-only summary of every co-author. A requirement must belong to a requirement area before it can be saved."
+        "body": "Requirement areas define the ID prefix for requirements (e.g. PERF-001) and identify the requirement area lead. The list shows the lead’s name and HSA-id together with a name-only summary of every co-author. A requirement must belong to a requirement area before it can be saved."
       },
       "manage": {
         "heading": "Managing",
-        "body": "Create a new requirement area using the New button. Choose the pencil button labeled Edit followed by the area name to update the prefix, name, description, or owner. If you can manage assignments, choose the button that names the area, such as “Manage co-authors for Drift”. The list refreshes after a successful assignment change. Choose the trash button labeled Delete followed by the area name to remove an area with no assigned requirements."
+        "body": "Create a new requirement area using the New button. Choose the pencil button labeled Edit followed by the area name to update the prefix, name, description, or requirement area lead. If you can manage assignments, choose the button that names the area, such as “Manage co-authors for Drift”. The list refreshes after a successful assignment change. Choose the trash button labeled Delete followed by the area name to remove an area with no assigned requirements."
       }
     },
     "requirementCategories": {

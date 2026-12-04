@@ -55,14 +55,16 @@ const updateAreaSchema = z
     if (body.ownerHsaId !== undefined && !body.verificationEvidence) {
       context.addIssue({
         code: 'custom',
-        message: 'Verification evidence is required when changing owner',
+        message:
+          'Verification evidence is required when changing the requirement area lead',
         path: ['verificationEvidence'],
       })
     }
     if (body.ownerHsaId === undefined && body.verificationEvidence) {
       context.addIssue({
         code: 'custom',
-        message: 'Verification evidence is only accepted when changing owner',
+        message:
+          'Verification evidence is only accepted when changing the requirement area lead',
         path: ['verificationEvidence'],
       })
     }

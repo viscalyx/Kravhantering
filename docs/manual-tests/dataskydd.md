@@ -234,8 +234,8 @@ only”.
 
 **Användare:** `disa.privacy` med rollen `PrivacyOfficer`.
 
-**Förutsättningar:** Ett test-HSA-id har ett kravområde med ägaransvar. Använd
-testdata som får byta ägare.
+**Förutsättningar:** Använd ett kravområde där testpersonens uppdrag som
+kravområdesansvarig får lämnas över.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -259,7 +259,7 @@ replacement data”.
     "coverage": "partial",
     "purpose": "Växlingsåtgärden skickar uppgifterna om ersättningspersonen."
   },
-  "reference": "Ett test-HSA-id har ett kravområde med ägaransvar. Använd testdata som får byta ägare.",
+  "reference": "Använd ett kravområde där testpersonens uppdrag som kravområdesansvarig får lämnas över.",
   "outcomes": [
     "Ny granskning krävs efter ändringen. Den granskade ersättaren och den nya e-postadressen används. Slutförd körning visas."
   ]
@@ -272,7 +272,8 @@ replacement data”.
 
 1. Öppna Admin Center > Dataskydd. Ange målpersonens HSA-id, ersättande HSA-id,
    namn, förnamn, efternamn och e-postadress. Välj **Förhandsgranska**.
-2. Kontrollera ägarraden och åtgärden **Byt**. Ändra ersättarens e-postadress.
+2. Kontrollera raden för kravområdesansvarig och åtgärden **Byt**. Ändra
+   ersättarens e-postadress.
 3. Kontrollera uppmaningen att uppdatera förhandsgranskningen och att
    **Kör radering** är inaktiverad.
 4. Välj **Förhandsgranska** igen, granska uppgifterna och bekräfta körningen.

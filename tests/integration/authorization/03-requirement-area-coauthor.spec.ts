@@ -144,7 +144,7 @@ test('AUTHZ-12: requirement area co-authors cannot delegate area access', async 
     const editForm = page.locator('form').filter({ hasText: 'Kravområde' })
     await expect(editForm).toBeVisible()
     await expect(
-      editForm.getByRole('textbox', { name: 'Kravområdesägare' }),
+      editForm.getByRole('textbox', { name: 'Kravområdesansvarig' }),
     ).toHaveValue(HSA.areaOwner)
     await expect(editForm.getByRole('button', { name: 'Hämta' })).toHaveCount(0)
     await editForm.getByRole('button', { name: 'Avbryt' }).click()

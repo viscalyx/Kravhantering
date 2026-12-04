@@ -27,12 +27,12 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
   fixture = await createAuthorizationFixture(testInfo)
 })
 
-test('AUTHZ-02: requirement area owners can manage their area and co-authors', async ({
+test('AUTHZ-02: requirement area leads can manage their area and co-authors', async ({
   page,
 }, testInfo) => {
   referenceManualCase(testInfo)
   const areaOwner = await newRoleContext(testInfo, 'areaOwner')
-  const updatedDescription = `Updated by area owner ${Date.now()}`
+  const updatedDescription = `Updated by area lead ${Date.now()}`
   const originalCoAuthors = [HSA.areaCoauthor]
   const temporaryCoAuthor = HSA.admin
 
@@ -120,10 +120,10 @@ test('AUTHZ-02: requirement area owners can manage their area and co-authors', a
       })
       .click()
 
-    const form = page.locator('form').filter({ hasText: 'Kravområdesägare' })
+    const form = page.locator('form').filter({ hasText: 'Kravområdesansvarig' })
     await expect(form).toBeVisible()
     await expect(
-      form.getByRole('textbox', { name: 'Kravområdesägare' }),
+      form.getByRole('textbox', { name: 'Kravområdesansvarig' }),
     ).toHaveValue(HSA.areaOwner)
     await form
       .getByRole('textbox', { name: 'Beskrivning' })

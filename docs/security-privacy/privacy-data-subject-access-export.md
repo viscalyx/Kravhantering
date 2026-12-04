@@ -85,7 +85,7 @@ sources include:
 - improvement suggestions
 - specification lead
 - requirement-area and specification co-authors
-- requirement-area and package owner references
+- requirement area lead and requirements package lead assignments
 - local requirement responsibility person identity rows, including standalone
   rows until retention deletes them
 - access review assignments and decisions, and action-log actor snapshots

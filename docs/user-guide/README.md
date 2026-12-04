@@ -1,16 +1,16 @@
 <!-- AUTO-GENERERAD — redigera inte manuellt. Kör: npm run generate:guide -->
 # Kravhantering — Användarguide
 
-> Guiden genererades automatiskt av Playwright 2026-11-15.
+> Guiden genererades automatiskt av Playwright 2026-12-04.
 > Alla skärmdumpar visar det svenska gränssnittet.
 
 ## När en databasåtgärd inte kan bekräftas
 
-Felmeddelandet visar en referens, koden `sql_failure` och en UTC-tidpunkt.
-Lämna dessa uppgifter till driftpersonalen som kan söka i den skyddade
-driftloggen. Kontrollera sparat tillstånd innan du upprepar en ändring.
-Ett felsvar eller ett lokalt återställt fält bevisar inte att databasen
-återställdes. Intern SQL och stack visas inte i felmeddelandet.
+Felmeddelandet visar en referens, koden `sql_failure` och en UTC-tidpunkt. Lämna
+dessa uppgifter till driftpersonalen som kan söka i den skyddade driftloggen.
+Kontrollera sparat tillstånd innan du upprepar en ändring. Ett felsvar eller ett
+lokalt återställt fält bevisar inte att databasen återställdes. Intern SQL och
+stack visas inte i felmeddelandet.
 
 ## Innehållsförteckning
 
@@ -124,7 +124,7 @@ följer en översikt av varje egenskap och hur den stödjer kravets livscykel.
 | **Prioritet** | Anger hur viktigt, angeläget eller kritiskt kravet är i förhållande till verksamhetens mål, nyttor, risker och intressenters behov. Högre prioritet signalerar att kravet bör granskas och följas upp noggrant. |
 | **Verifierbar** | Anger om kravversionen har objektiva villkor som kan kontrolleras. När du aktiverar detta måste du även ange en verifieringsmetod. Verifieringsmetoden används inom de kravunderlag där kravet ingår, till exempel i samband med en upphandling, ett införande eller förvaltning. |
 | **Verifieringsmetod** | Beskriver exakt hur kravet ska verifieras — till exempel genom automatiserade tester, manuell inspektion eller användartester. Fältet är obligatoriskt när Verifierbar är aktiverat. Metoden tillämpas inom de kravunderlag där kravet används och ger konkret vägledning för hur verifieringen ska genomföras i varje sammanhang. |
-| **Kravpaket** | Samlar krav för en specifik gruppering, till exempel mobil användning, datamigrering, integration med andra system, ärendehantering, användarvänlighet, molndrift, normal drift, hög belastning eller katastrofåterställning. Varje kravpaket har en ägare som ansvarar för kraven inom grupperingen. Kopplingen hjälper till att avgränsa kravunderlag och filtrera krav efter relevanta grupperingar. |
+| **Kravpaket** | Samlar krav för en specifik gruppering, till exempel mobil användning, datamigrering, integration med andra system, ärendehantering, användarvänlighet, molndrift, normal drift, hög belastning eller katastrofåterställning. Den kravpaketsansvariga håller kraven inom grupperingen aktuella. Kopplingen hjälper till att avgränsa kravunderlag och filtrera krav efter relevanta grupperingar. |
 | **Normreferenser** | Kopplar kravet till externa standarder, lagar eller föreskrifter. Dessa kopplingar stödjer efterlevnadsrevision och gör det möjligt att spåra varje krav tillbaka till sitt rättsliga eller normativa ursprung. |
 | **Kravversionsstatus** | Visar aktuell kravversionsstatus — Utkast, Granskning, Publicerad eller Arkiverad. Statusen hanteras automatiskt genom arbetsflödesåtgärder och styr vilka operationer som är tillgängliga. Se avsnitten Visuell processöversikt och Kravets process nedan för detaljer. |
 <!-- markdownlint-enable MD013 -->
@@ -906,8 +906,8 @@ användningslägen.
 ### Kravområden
 
 Kravområden organiserar krav efter organisatorisk domän. Varje kravområde har en
-ägare, ett prefix som används i krav-ID (t.ex. "SÄK" ger ID:n som "SÄK0001") och
-en beskrivning.
+kravområdesansvarig, ett prefix som används i krav-ID (t.ex. "SÄK" ger ID:n som
+"SÄK0001") och en beskrivning.
 
 ![Kravområden](images/073-kravomraden.png)
 

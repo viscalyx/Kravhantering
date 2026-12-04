@@ -1557,7 +1557,7 @@ stakeholder needs.
 
 Stores HSA-id-keyed person information used by live requirement responsibility
 assignments. The table is not an application user table; it exists to avoid
-duplicating names and e-mail addresses across active owner, lead and co-author
+duplicating names and e-mail addresses across active lead and co-author
 assignments.
 
 <!-- markdownlint-disable MD013 -->
@@ -1631,7 +1631,7 @@ validation.
 | Column | Type | Description |
 | -------- | ------ | ------------- |
 | `id` | integer PK | Auto-increment primary key |
-| `area_id` | integer FK → `requirement_areas.id` | Immutable requirement-area ownership |
+| `area_id` | integer FK → `requirement_areas.id` | Immutable requirement area responsibility |
 | `question_code` | text, unique | Stable `{AREA}-KUF###` code |
 | `question_text` | text | User-facing question |
 | `help_text` | text | Optional guidance |
@@ -2991,17 +2991,17 @@ requirement IDs.
 | `prefix` | text, unique | Short code (e.g. `INT`, `SÄK`, `PRE`) used in `unique_id` |
 | `name` | text | Requirement area display name |
 | `description` | text | Purpose of the requirement area |
-| `owner_hsa_id` | text FK → `requirement_responsibility_people.hsa_id` | Responsible owner's HSA-id |
+| `owner_hsa_id` | text FK → `requirement_responsibility_people.hsa_id` | Requirement area lead HSA-id |
 | `next_sequence` | integer (default 1) | Next sequence number to assign within this requirement area |
 | `created_at` | datetime2 | Creation timestamp |
 | `updated_at` | datetime2 | Last-modified timestamp |
 <!-- markdownlint-enable MD013 -->
 
-**Owner:** `owner_hsa_id` is required and stores the responsible person's
-HSA-id. The current name and e-mail presentation comes from
+**Requirement area lead:** `owner_hsa_id` is required. The current name and
+e-mail presentation comes from
 `requirement_responsibility_people`. New requirement areas are created with an
 editable HSA-id field. Existing requirement areas show the current HSA-id as
-read-only and use a dedicated owner-change dialog to replace it.
+read-only and use the Change requirement area lead dialog to replace it.
 
 ### `requirements`
 
@@ -3372,7 +3372,7 @@ Point-in-time snapshot of one app-managed assignment in an access-review run.
 | `scope_type` | text | Scope family, for example `requirement_area` or `requirements_specification` |
 | `scope_key` | text | Stable scope identifier inside the source family |
 | `scope_label` | text | Human-readable scope label |
-| `permission_type` | text | App permission type such as requirement area owner, co-author, or specification lead |
+| `permission_type` | text | App permission type such as requirement area lead, co-author, or specification lead |
 | `decision` | text | Review decision: `pending`, `approved`, `revoke_required`, `changed`, or `not_applicable` |
 | `decided_at` | datetime2 | Decision timestamp (nullable) |
 | `decided_by_hsa_id` | text | HSA-id for the actor that recorded the decision (nullable after privacy erasure) |
@@ -3971,7 +3971,7 @@ its purpose and the table/column(s) it covers.
 | `idx_specification_rfi_assessments_specification_id` | `specification_rfi_assessments` | `specification_id, id` | Ordered history per specification |
 | `idx_specification_rfi_assessments_rfi_question_version_id` | `specification_rfi_assessments` | `rfi_question_version_id` | Retention reference protection |
 | `idx_specification_rfi_assessments_created_by_hsa_id` | `specification_rfi_assessments` | `created_by_hsa_id` | Exact identity privacy lookup |
-| `idx_requirement_areas_owner_hsa_id` | `requirement_areas` | `owner_hsa_id` | Speed up requirement-area owner privacy and authorization lookups |
+| `idx_requirement_areas_owner_hsa_id` | `requirement_areas` | `owner_hsa_id` | Speed up requirement area lead privacy and authorization lookups |
 | `idx_quality_characteristics_requirement_type_id` | `quality_characteristics` | `requirement_type_id` | Speed up lookups of categories belonging to a type |
 | `idx_quality_characteristics_parent_id` | `quality_characteristics` | `parent_id` | Speed up tree traversal (parent → children) |
 | `idx_requirements_requirement_area_id` | `requirements` | `requirement_area_id` | Speed up listing requirements by area |

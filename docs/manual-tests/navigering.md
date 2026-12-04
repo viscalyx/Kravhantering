@@ -286,7 +286,7 @@ läsarens åtkomst.
   },
   "reference": "Skapa ett tillfälligt krav i Olles och Coras område. Publicera version 1. Skapa version 2 med annan kravtext och verifieringsuppgifter och låt den ha status Utkast.",
   "outcomes": [
-    "Läsaren ser version 1 och dess text. En direktlänk till version 2 läcker inga uppgifter. Kravområdesägaren, medförfattaren, administratören och granskaren kan öppna version 2 med status Utkast."
+    "Läsaren ser version 1 och dess text. En direktlänk till version 2 läcker inga uppgifter. Den kravområdesansvariga, medförfattaren, administratören och granskaren kan öppna version 2 med status Utkast."
   ]
 }
 ```
@@ -306,7 +306,7 @@ läsarens åtkomst.
 **Förväntat resultat:**
 
 - Läsaren ser version 1 och dess text. En direktlänk till version 2 läcker
-  inga uppgifter. Kravområdesägaren, medförfattaren, administratören och
+  inga uppgifter. Den kravområdesansvariga, medförfattaren, administratören och
   granskaren kan öppna version 2 med status Utkast.
 
 <a id="nav-04"></a>
@@ -345,7 +345,7 @@ läsarens åtkomst.
   },
   "reference": "Skapa ett tillfälligt krav i Olles och Coras område. Publicera version 1. Skapa version 2 med annan kravtext och verifieringsuppgifter och låt den ha status Granskning.",
   "outcomes": [
-    "Läsaren ser version 1 och dess text. En direktlänk till version 2 läcker inga uppgifter. Kravområdesägaren, medförfattaren, administratören och granskaren kan öppna version 2 med status Granskning."
+    "Läsaren ser version 1 och dess text. En direktlänk till version 2 läcker inga uppgifter. Den kravområdesansvariga, medförfattaren, administratören och granskaren kan öppna version 2 med status Granskning."
   ]
 }
 ```
@@ -365,7 +365,7 @@ läsarens åtkomst.
 **Förväntat resultat:**
 
 - Läsaren ser version 1 och dess text. En direktlänk till version 2 läcker
-  inga uppgifter. Kravområdesägaren, medförfattaren, administratören och
+  inga uppgifter. Den kravområdesansvariga, medförfattaren, administratören och
   granskaren kan öppna version 2 med status Granskning.
 
 <a id="nav-05"></a>

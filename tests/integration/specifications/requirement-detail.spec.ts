@@ -5865,7 +5865,7 @@ test('SPEC-104: reads requirement text and area information in the split workspa
       await page.keyboard.press('Space')
       await expect(
         page.getByRole('region', { name: /^Information om /u }),
-      ).toContainText('Kravområdesägare')
+      ).toContainText('Kravområdesansvarig')
       await page.keyboard.press('Escape')
       await expect(info).toBeFocused()
       await testInfo.attach(`split-detail-${width}`, {
