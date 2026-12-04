@@ -597,7 +597,7 @@ export async function updateAreaWithOwnerCheck(
       )) as Array<{ areaId: number }>
       if (coAuthorRows.length > 0) {
         throw validationError(
-          'Requirement area owner cannot also be requirement area co-author',
+          'Requirement area lead cannot also be requirement area co-author',
           { reason: 'area_owner_cannot_be_co_author' },
         )
       }
@@ -611,14 +611,14 @@ export async function updateAreaWithOwnerCheck(
               data.ownerPerson,
               ownerHsaId,
               'owner_person_hsa_id_mismatch',
-              'Requirement area owner person must match owner HSA-id',
+              'Verified person must match the requirement area lead HSA-id',
             )
           : data.resolveOwnerPerson
             ? assertResponsibilityPersonHsaId(
                 await data.resolveOwnerPerson(manager, ownerHsaId),
                 ownerHsaId,
                 'owner_person_hsa_id_mismatch',
-                'Requirement area owner person must match owner HSA-id',
+                'Verified person must match the requirement area lead HSA-id',
               )
             : undefined
     if (ownerPerson) {
@@ -749,7 +749,7 @@ export async function replaceRequirementAreaCoAuthors(
     )
     if (normalizedCoAuthorHsaIds.includes(normalizedOwnerHsaId)) {
       throw validationError(
-        'Requirement area owner cannot also be requirement area co-author',
+        'Requirement area lead cannot also be requirement area co-author',
         { reason: 'area_owner_cannot_be_co_author' },
       )
     }

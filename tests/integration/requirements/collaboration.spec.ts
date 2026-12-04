@@ -615,7 +615,7 @@ test.describe('Requirement collaboration', () => {
     )
   })
 
-  test('COL-07: requirement detail metadata shows owner, taxonomy, packages, and references', async ({
+  test('COL-07: requirement detail metadata shows the requirement area lead, taxonomy, packages, and references', async ({
     page,
   }) => {
     const detailPane = await openRequirementDetail(page)
@@ -629,7 +629,7 @@ test.describe('Requirement collaboration', () => {
     })
     await expect(areaInfoButton).toHaveAttribute('aria-expanded', 'true')
     await expect(
-      areaInfoPanel.getByText('Kravområdesägare', { exact: true }),
+      areaInfoPanel.getByText('Kravområdesansvarig', { exact: true }),
     ).toHaveCount(1)
     await page.keyboard.press('Escape')
     await expect(areaInfoButton).toHaveAttribute('aria-expanded', 'false')

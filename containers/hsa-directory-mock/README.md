@@ -133,17 +133,17 @@ Kravansvarstilldelningar.
 - `SE1000-NOTFOUND`: documented no-hit identity.
   Returns empty `userInformations`.
 - `SE5560000001-annaj`: Anna Johansson.
-  Seeded requirement-package lead and requirement-area owner.
+  Seeded requirements package lead and requirement area lead.
 - `SE5560000001-erikl`: Erik Lindberg.
-  Seeded requirement-package lead and requirement-area owner.
+  Seeded requirements package lead and requirement area lead.
 - `SE5560000001-marias`: Maria Svensson.
-  Seeded requirement-package lead and requirement-area owner.
+  Seeded requirements package lead and requirement area lead.
 - `SE5560000001-saraholm`: Sara Holm.
   Dogfood owner, specification lead, and co-author fixture.
 - `SE5560000001-karlpersson`: Karl Persson.
   Dogfood owner and specification lead fixture.
 - `SE5560000001-linneab`: Linnea Bergström.
-  Area owner, specification lead, and review-related seed fixture.
+  Requirement area lead, specification lead, and review-related seed fixture.
 - `SE5560000001-oscarn`: Oscar Nilsson.
   Dogfood owner and specification lead fixture.
 - `SE5560000001-emmal`: Emma Lindqvist.
@@ -153,7 +153,7 @@ Kravansvarstilldelningar.
 - `SE5560000001-kalle2`: Kalle Svensson.
   Duplicate-name privacy and co-author fixture.
 - `SE5560000001-areaowner1`: Olle AreaOwner.
-  Dev-auth requirement-area owner fixture.
+  Dev-auth requirement area lead fixture.
 - `SE5560000001-areaco1`: Cora CoAuthor.
   Dev-auth requirement-area co-author fixture.
 - `SE5560000001-specresp1`: Petra specresp.
@@ -174,7 +174,7 @@ Kravansvarstilldelningar.
 - `SE5560000001-noroles1`: Noah NoRoles.
   Authenticated user with no global roles.
 - `SE5560000001-2001`: Pia Paket.
-  Extra requirement-package lead fixture.
+  Extra requirements package lead fixture.
 - `SE5560000001-2002`: Pontus Paket.
   Extra requirement-package co-author fixture.
 - `SE5560000001-3001`: Beata Översyn.

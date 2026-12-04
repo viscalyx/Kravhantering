@@ -399,7 +399,7 @@ independently while keeping the sticky title bars visible”.
   },
   "reference": "Använd ett eget kravunderlag. För listproven behövs minst två underlag med olika namn.",
   "outcomes": [
-    "Panelerna påverkar inte varandras scrollposition. Flikar, filter och tabellhuvuden är fortsatt tillgängliga när listorna rullas. Sidfotens upphovsrättstext går att läsa. Kravets tre texter går att läsa i ordningen kravtext, acceptanskriterium och verifieringsmetod, före metadata. Områdesinformationen visar beskrivning och ägare; Escape återför fokus till infoikonen."
+    "Panelerna påverkar inte varandras scrollposition. Flikar, filter och tabellhuvuden är fortsatt tillgängliga när listorna rullas. Sidfotens upphovsrättstext går att läsa. Kravets tre texter går att läsa i ordningen kravtext, acceptanskriterium och verifieringsmetod, före metadata. Områdesinformationen visar beskrivning och kravområdesansvarig; Escape återför fokus till infoikonen."
   ],
   "evidence": [
     {
@@ -476,7 +476,7 @@ independently while keeping the sticky title bars visible”.
   Sidfotens upphovsrättstext går att läsa.
   Kravets tre texter går att läsa i ordningen kravtext, acceptanskriterium och
   verifieringsmetod, före metadata. Områdesinformationen visar beskrivning och
-  ägare; Escape återför fokus till infoikonen.
+  kravområdesansvarig; Escape återför fokus till infoikonen.
 
 <a id="spec-06"></a>
 
@@ -4974,7 +4974,7 @@ inspection”.
 
 **Förutsättningar:** Använd ett kravunderlag där bibliotekskravet ANV0002 är
 tillgängligt, eller välj ett annat krav med text, acceptanskriterium,
-verifieringsmetod och kravområdesägare. Prova vid cirka 1440 och 1920 pixlars
+verifieringsmetod och kravområdesansvarig. Prova vid cirka 1440 och 1920 pixlars
 bredd.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
@@ -4999,9 +4999,9 @@ workspace”.
     "coverage": "partial",
     "purpose": "Primärtext och områdesinformation ryms i den delade arbetsytan. Testet provar 1440 och 1920 pixlars bredd."
   },
-  "reference": "Använd ett kravunderlag där bibliotekskravet ANV0002 är tillgängligt, eller välj ett annat krav med text, acceptanskriterium, verifieringsmetod och kravområdesägare. Prova vid cirka 1440 och 1920 pixlars bredd.",
+  "reference": "Använd ett kravunderlag där bibliotekskravet ANV0002 är tillgängligt, eller välj ett annat krav med text, acceptanskriterium, verifieringsmetod och kravområdesansvarig. Prova vid cirka 1440 och 1920 pixlars bredd.",
   "outcomes": [
-    "Kravtext, Acceptanskriterium och Verifieringsmetod står i den ordningen och går att läsa i panelen. Informationen visar kravområdesägaren. Escape lägger tillbaka fokus på informationsknappen."
+    "Kravtext, Acceptanskriterium och Verifieringsmetod står i den ordningen och går att läsa i panelen. Informationen visar den kravområdesansvariga. Escape lägger tillbaka fokus på informationsknappen."
   ]
 }
 ```
@@ -5019,8 +5019,8 @@ workspace”.
 **Förväntat resultat:**
 
 - Kravtext, Acceptanskriterium och Verifieringsmetod står i den ordningen och
-  går att läsa i panelen. Informationen visar kravområdesägaren. Escape lägger
-  tillbaka fokus på informationsknappen.
+  går att läsa i panelen. Informationen visar den kravområdesansvariga. Escape
+  lägger tillbaka fokus på informationsknappen.
 
 <a id="spec-106"></a>
 

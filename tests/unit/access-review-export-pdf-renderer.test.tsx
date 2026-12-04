@@ -17,18 +17,28 @@ vi.mock('@react-pdf/renderer', () => ({
 }))
 
 describe('AccessReviewExportPdfRenderer', () => {
-  it.each(['en', 'sv'])(
+  it.each([
+    ['en', 'Requirement area lead', 'Requirements package lead'],
+    ['sv', 'Kravområdesansvarig', 'Kravpaketsansvarig'],
+  ])(
     'renders complete access-review evidence in %s',
-    locale => {
+    (locale, areaLead, packageLead) => {
+      const data = accessReviewExportFixture()
+      data.items[0] = {
+        ...data.items[0],
+        permissionType: 'package_owner',
+        scope: { key: '2', label: 'Mobile', type: 'requirement_package' },
+        sourceKey: 'requirement_packages.owner',
+        sourceTable: 'requirement_packages',
+      }
       render(
-        <AccessReviewExportPdfRenderer
-          exportData={accessReviewExportFixture()}
-          locale={locale}
-        />,
+        <AccessReviewExportPdfRenderer exportData={data} locale={locale} />,
       )
       expect(
         screen.getByText(/access review export|export av behörighetsöversyn/i),
       ).toBeVisible()
+      expect(screen.getAllByText(`Area / ${areaLead}`)[0]).toBeVisible()
+      expect(screen.getByText(`Mobile / ${packageLead}`)).toBeVisible()
       expect(screen.getByText('Reviewed')).toBeVisible()
       expect(screen.getAllByText(/Anonymous|Anonym/).length).toBeGreaterThan(0)
     },

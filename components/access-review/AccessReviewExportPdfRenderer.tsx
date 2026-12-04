@@ -1,4 +1,5 @@
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import { getAccessReviewPermissionLabel } from '@/lib/access-review/permission-label'
 import type {
   AccessReviewActor,
   AccessReviewDecision,
@@ -223,7 +224,11 @@ export default function AccessReviewExportPdfRenderer({
           {exportData.items.map(item => (
             <View key={item.id} style={styles.sourceBox}>
               <Text style={styles.sourceTitle}>
-                {item.scope.label} / {item.permissionType}
+                {item.scope.label} /{' '}
+                {getAccessReviewPermissionLabel(
+                  item.permissionType,
+                  localeName,
+                ) ?? item.permissionType}
               </Text>
               <MetadataRow
                 label={t.principal}

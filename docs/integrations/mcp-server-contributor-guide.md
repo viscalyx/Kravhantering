@@ -396,7 +396,8 @@ Copies a specification-local requirement into a target library requirement area
 as a new Draft library requirement, regardless of its usage status. The workflow
 is copy-only: it does not replace, delete, or link the source
 specification-local row, and it does not move local deviations. The service
-enforces target requirement-area ownership or co-authorship and source
+requires a lead or co-author assignment in the target requirement area and
+source
 specification authorship before calling the transactional DAL copy operation.
 
 ### `requirements_remove_from_specification`

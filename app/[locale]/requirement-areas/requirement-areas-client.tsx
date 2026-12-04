@@ -437,7 +437,7 @@ export default function RequirementAreasClient() {
           currentInputId="area-current-owner"
           currentLabel={t('currentOwner')}
           description={t('changeOwnerDescription')}
-          developerModeValue="change requirement area owner"
+          developerModeValue="change requirement area lead"
           emailLabel={tc('hsaVerifyEmail')}
           errorFallback={tc('hsaVerifyError')}
           fetchingLabel={tc('fetchingHsaPerson')}

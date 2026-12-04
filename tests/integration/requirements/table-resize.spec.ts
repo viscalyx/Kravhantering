@@ -343,12 +343,12 @@ test('REQ-91: reads full-width primary texts and area information in inline and 
     await page.keyboard.press('Enter')
     const panel = page.getByRole('region', { name: /^Information om /u })
     await expect(button).toHaveAttribute('aria-expanded', 'true')
-    await expect(panel).toContainText('Kravområdesägare')
+    await expect(panel).toContainText('Kravområdesansvarig')
     await page.keyboard.press('Escape')
     await expect(button).toHaveAttribute('aria-expanded', 'false')
     await expect(button).toBeFocused()
     await button.click()
-    await expect(panel).toContainText('Kravområdesägare')
+    await expect(panel).toContainText('Kravområdesansvarig')
     await page.getByRole('heading', { name: 'Kravtext', exact: true }).click()
     await expect(button).toHaveAttribute('aria-expanded', 'false')
     await page.route(/\/api\/requirement-areas\/\d+$/, route =>
@@ -633,7 +633,7 @@ test('REQ-94: expanded requirement detail remains readable across widths and the
                 const panel = page.getByRole('region', {
                   name: /^Information om /u,
                 })
-                await expect(panel).toContainText('Kravområdesägare')
+                await expect(panel).toContainText('Kravområdesansvarig')
                 const bounds = await panel.boundingBox()
                 if (!bounds)
                   throw new Error('Area information panel has no bounds')

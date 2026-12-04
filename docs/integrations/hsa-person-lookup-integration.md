@@ -12,8 +12,8 @@ directory.
 ## Scope
 
 Kravhantering uses HSA person lookup only for live responsibility-assignment
-editing surfaces such as requirement-area owners and co-authors, requirement
-specification responsible persons and co-authors, and requirement-package
+editing surfaces such as requirement area leads and co-authors, requirement
+specification responsible persons and co-authors, and requirements package
 leads and co-authors. The browser never calls Kong or the HSA directory
 directly. It only talks to the app's protected same-origin routes.
 

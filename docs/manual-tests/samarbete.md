@@ -483,10 +483,10 @@ suggestions”.
 
 <a id="col-07"></a>
 
-### COL-07: metadata visar kravområdesägare och taxonomi
+### COL-07: metadata visar kravområdesansvarig och taxonomi
 
-**Syfte:** Identifiera kravets ägare, klassificering och kopplingar från
-detaljen.
+**Syfte:** Se vem som ansvarar för kravområdet och läs kravets klassificering
+och kopplingar i kravdetaljen.
 
 **Användare:** `ada.admin` (Admin).
 
@@ -495,11 +495,11 @@ detaljen.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · användarflöde. Kravdetaljen visar ägare, klassificering, paket
-och referenser.
+Utveckling · användarflöde. Kravdetaljen visar kravområdesansvarig,
+klassificering, paket och referenser.
 [collaboration.spec.ts](../../tests/integration/requirements/collaboration.spec.ts)
 ”chromium > Requirement collaboration > COL-07: requirement detail metadata
-shows owner, taxonomy, packages, and references”.
+shows the requirement area lead, taxonomy, packages, and references”.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -510,14 +510,14 @@ shows owner, taxonomy, packages, and references”.
     "suite": "integration",
     "environment": "dev",
     "spec": "tests/integration/requirements/collaboration.spec.ts",
-    "title": "chromium > Requirement collaboration > COL-07: requirement detail metadata shows owner, taxonomy, packages, and references",
+    "title": "chromium > Requirement collaboration > COL-07: requirement detail metadata shows the requirement area lead, taxonomy, packages, and references",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Kravdetaljen visar ägare, klassificering, paket och referenser."
+    "purpose": "Kravdetaljen visar kravområdesansvarig, klassificering, paket och referenser."
   },
   "reference": "Använd ett eget krav. Förbered ett förslag i det läge som åtgärden kräver och anteckna kravets ID.",
   "outcomes": [
-    "Kravområdesägare, kategori, typ, kvalitetsegenskap, paket och referenser visas."
+    "Kravområdesansvarig, kategori, typ, kvalitetsegenskap, paket och referenser visas."
   ]
 }
 ```
@@ -530,7 +530,7 @@ shows owner, taxonomy, packages, and references”.
 
 **Förväntat resultat:**
 
-- Kravområdesägare, kategori, typ, kvalitetsegenskap,
+- Kravområdesansvarig, kategori, typ, kvalitetsegenskap,
   paket och referenser visas.
 
 <a id="col-08"></a>

@@ -1,6 +1,17 @@
+import { readFile } from 'node:fs/promises'
 import { expect, type Page, test } from '@playwright/test'
+import { renderToBuffer } from '@react-pdf/renderer'
+import { createElement, type JSX } from 'react'
+import { extractText } from 'unpdf'
+import AccessReviewExportPdfRenderer from '@/components/access-review/AccessReviewExportPdfRenderer'
+import type {
+  AccessReviewExportV1,
+  AccessReviewRunDetail,
+} from '@/lib/access-review/types'
 
-function accessReviewDetail(decision = 'pending') {
+function accessReviewDetail(
+  decision: 'pending' | 'approved' = 'pending',
+): AccessReviewRunDetail {
   return {
     items: [
       {
@@ -16,7 +27,7 @@ function accessReviewDetail(decision = 'pending') {
               },
         decision,
         id: 7,
-        permissionType: 'area_co_author',
+        permissionType: 'area_owner',
         principal: {
           displayName: 'Kalle Svensson',
           hsaId: 'SE5560000001-kalle1',
@@ -26,8 +37,24 @@ function accessReviewDetail(decision = 'pending') {
           label: 'INT Integration',
           type: 'requirement_area',
         },
-        sourceKey: 'requirement_area_co_authors.hsa_id',
-        sourceTable: 'requirement_area_co_authors',
+        sourceKey: 'requirement_areas.owner',
+        sourceTable: 'requirement_areas',
+      },
+      {
+        comment: null,
+        createdAt: '2026-05-12T12:00:00.000Z',
+        decidedAt: '2026-05-12T12:05:00.000Z',
+        decidedBy: { displayName: 'Ada Admin', hsaId: 'SE5560000001-admin1' },
+        decision: 'changed',
+        id: 8,
+        permissionType: 'package_owner',
+        principal: {
+          displayName: 'Linnea Berg',
+          hsaId: 'SE5560000001-linneab',
+        },
+        scope: { key: '2', label: 'Mobil', type: 'requirement_package' },
+        sourceKey: 'requirement_packages.owner',
+        sourceTable: 'requirement_packages',
       },
     ],
     run: {
@@ -50,8 +77,8 @@ function accessReviewDetail(decision = 'pending') {
       status: 'in_review',
       summary: {
         approvedCount: decision === 'approved' ? 1 : 0,
-        changedCount: 0,
-        itemCount: 1,
+        changedCount: 1,
+        itemCount: 2,
         notApplicableCount: 0,
         pendingCount: decision === 'pending' ? 1 : 0,
         revokeRequiredCount: 0,
@@ -61,9 +88,11 @@ function accessReviewDetail(decision = 'pending') {
   }
 }
 
-function accessReviewExport() {
+function accessReviewExport(
+  detail: AccessReviewRunDetail,
+): AccessReviewExportV1 {
   return {
-    ...accessReviewDetail('approved'),
+    ...detail,
     generatedAt: '2026-05-12T12:30:00.000Z',
     generatedBy: {
       displayName: 'Ada Admin',
@@ -83,17 +112,18 @@ async function routeAccessReviewApis(
 ) {
   const exportRequests: unknown[] = []
   const decisionRequests: unknown[] = []
+  let detail = accessReviewDetail()
 
   await page.route('**/api/admin/access-reviews', async route => {
     await route.fulfill({
       contentType: 'application/json',
-      json: { runs: [accessReviewDetail().run] },
+      json: { runs: [detail.run] },
     })
   })
   await page.route('**/api/admin/access-reviews/42', async route => {
     await route.fulfill({
       contentType: 'application/json',
-      json: accessReviewDetail(),
+      json: detail,
     })
   })
   await page.route('**/api/admin/access-reviews/42/items/7', async route => {
@@ -106,13 +136,15 @@ async function routeAccessReviewApis(
       })
       return
     }
+    detail = accessReviewDetail('approved')
     await route.fulfill({
       contentType: 'application/json',
-      json: accessReviewDetail('approved'),
+      json: detail,
     })
   })
   await page.route('**/api/admin/access-reviews/42/export', async route => {
-    exportRequests.push(route.request().postDataJSON())
+    const optionsRequested = route.request().postDataJSON()
+    exportRequests.push(optionsRequested)
     if (options.exportError) {
       await route.fulfill({
         contentType: 'application/json',
@@ -121,9 +153,24 @@ async function routeAccessReviewApis(
       })
       return
     }
+    const exportData = accessReviewExport(detail)
+    if (optionsRequested.delivery === 'pdf') {
+      const document: JSX.Element = createElement(
+        AccessReviewExportPdfRenderer,
+        {
+          exportData,
+          locale: optionsRequested.locale,
+        },
+      )
+      await route.fulfill({
+        body: await renderToBuffer(document),
+        contentType: 'application/pdf',
+      })
+      return
+    }
     await route.fulfill({
       contentType: 'application/json',
-      json: accessReviewExport(),
+      json: exportData,
     })
   })
 
@@ -195,6 +242,10 @@ test('ADMIN-08: admin can decide and export an access review run', async ({
   await expect(page.getByText('Kalle Svensson')).toBeVisible()
 
   const row = page.getByRole('row').filter({ hasText: 'Kalle Svensson' })
+  await expect(row).toContainText('Kravområdesansvarig')
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Linnea Berg' }),
+  ).toContainText('Kravpaketsansvarig')
   await row.getByRole('textbox').fill('Fortsatt uppdrag')
   await row.getByRole('button', { name: 'Rad behöver granskas' }).click()
 
@@ -206,11 +257,28 @@ test('ADMIN-08: admin can decide and export an access review run', async ({
   await expect(row).toContainText('Godkänd')
   await expect(row).toContainText('Fortsatt uppdrag')
 
+  const jsonDownload = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Exportera JSON' }).click()
+  const jsonFile = await jsonDownload
+  const jsonText = await readFile(await jsonFile.path(), 'utf8')
+  expect(JSON.parse(jsonText.trimStart()).run.id).toBe(42)
   await expect.poll(() => exportRequests.length).toBe(1)
   expect(exportRequests[0]).toEqual({ delivery: 'json' })
 
+  const pdfDownload = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Exportera PDF' }).click()
+  const pdfFile = await pdfDownload
+  const pdf = await readFile(await pdfFile.path())
+  expect(pdf.subarray(0, 4).toString()).toBe('%PDF')
+  const { text } = await extractText(new Uint8Array(pdf), { mergePages: true })
+  const pdfText = text.replace(/\s+/g, ' ')
+  expect(pdfText).toContain('ID 42')
+  expect(pdfText).toContain(
+    'INT Integration / Kravområdesansvarig Behörig Kalle Svensson (SE5560000001-kalle1) Beslut Godkänd',
+  )
+  expect(pdfText).toContain(
+    'Mobil / Kravpaketsansvarig Behörig Linnea Berg (SE5560000001-linneab) Beslut Ändrad',
+  )
   await expect.poll(() => exportRequests.length).toBe(2)
   expect(exportRequests[1]).toEqual({ delivery: 'pdf', locale: 'sv' })
 })

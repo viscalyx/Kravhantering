@@ -565,7 +565,7 @@
     "specificationCount": "Används i kravunderlag",
     "verificationMethod": "Verifieringsmetod",
     "verificationMethodHelp": "<strong>Ange hur det ska verifieras att acceptanskriterierna är uppfyllda.</strong>\nVälj eller beskriv lämplig metod, till exempel inspektion, analys/simulering, demonstration eller test, i linje med ISO/IEC/IEEE 29148:2018.\n\nAnge inte namn eller andra uppgifter som kan identifiera en levande person.",
-    "areaHelp": "<strong>Välj det kravområde som kravet tillhör.</strong>\nKravområdet styr prefix för krav-ID och kopplar kravet till en ansvarig ägare.",
+    "areaHelp": "<strong>Välj det kravområde som kravet tillhör.</strong>\nKravområdet styr prefix för krav-ID och kopplar kravet till den kravområdesansvariga.",
     "areaHelpOptional": "<strong>Kravområden används bara för krav i kravbiblioteket.</strong>\nUnika krav ligger kvar i sitt kravunderlag tills de lyfts till kravbiblioteket.",
     "descriptionHelp": "<strong>Formulera kravet tydligt, konkret och verifierbart.</strong>\nBeskriv vem eller vad kravet gäller och vad som ska uppnås. Fokusera på vad som ska gälla, inte hur lösningen ska implementeras. När det är relevant, ange mätbara villkor, till exempel tid, gränsvärde, precision eller kapacitet, så att kravet kan förstås och verifieras. Undvik vaga ord som snabb, enkel, lämplig eller vid behov. Detta följer principerna i ISO/IEC/IEEE 29148:2018 för tydliga och entydiga krav samt ISO/IEC 25030:2019 för mätbara kvalitetskrav.\n\nAnge inte namn eller andra uppgifter som kan identifiera en levande person.\n\nExempel:\nBra: Systemet ska visa sökresultat inom 2 sekunder.\nMindre bra: Systemet ska vara snabbt och användarvänligt.",
     "acceptanceCriteriaHelp": "<strong>Ange de objektiva villkor som måste vara uppfyllda för att kravet ska godkännas.</strong>\nSkriv tydligt, konkret och mätbart när det är relevant, till exempel tid, gränsvärde, precision, kapacitet eller observerbart resultat. Beskriv vad som ska vara uppfyllt, inte hur det ska testas. Formuleringen bör följa principerna i ISO/IEC 25010:2023, ISO/IEC 25030:2019 och ISO/IEC/IEEE 29148:2018.\n\nAnge inte namn eller andra uppgifter som kan identifiera en levande person.",
@@ -652,7 +652,7 @@
     "draftVersionAvailableBanner": "Det finns en utkastsversion (v{version})",
     "viewingOlderVersion": "Visar version {version}",
     "backToLatest": "Tillbaka till senaste versionen",
-    "areaOwner": "Kravområdesägare",
+    "areaOwner": "Kravområdesansvarig",
     "shareLinkInline": "Kopiera länk (listvy)",
     "shareLinkPage": "Kopiera länk (detaljsida)",
     "share": {
@@ -736,16 +736,16 @@
     "prefix": "Prefix",
     "name": "Namn",
     "description": "Beskrivning",
-    "owner": "Kravområdesägare",
-    "changeOwner": "Byt ägare",
-    "changeOwnerTitle": "Byt kravområdesägare",
-    "changeOwnerDescription": "Ange det HSA-id som ska äga kravområdet framöver.",
-    "currentOwner": "Förra ägarens HSA-id",
-    "newOwner": "Nya ägarens HSA-id",
-    "ownerChangeError": "Det gick inte att byta ägare.",
+    "owner": "Kravområdesansvarig",
+    "changeOwner": "Byt kravområdesansvarig",
+    "changeOwnerTitle": "Byt kravområdesansvarig",
+    "changeOwnerDescription": "Ange HSA-id för den person som ska ta över som kravområdesansvarig.",
+    "currentOwner": "HSA-id för tidigare kravområdesansvarig",
+    "newOwner": "HSA-id för ny kravområdesansvarig",
+    "ownerChangeError": "Det gick inte att byta kravområdesansvarig.",
     "ownerChangeInvalid": "Ange ett giltigt HSA-id.",
     "ownerChangeSame": "Ange ett annat HSA-id.",
-    "ownerChangeCoAuthorConflict": "Kravområdesägare kan inte samtidigt vara kravområdesmedförfattare.",
+    "ownerChangeCoAuthorConflict": "En kravområdesansvarig kan inte samtidigt vara kravområdesmedförfattare.",
     "coAuthors": "Kravområdesmedförfattare",
     "coAuthorsHelp": "Lägg till verifierade personer som får författa krav i detta kravområde.",
     "coAuthorHsaId": "Medförfattares HSA-id",
@@ -764,9 +764,9 @@
       "prefix": "Ange det korta prefix med versaler som används när krav-ID:n skapas för kravområdet. Prefixet kan bara ändras så länge kravområdet saknar krav.",
       "name": "Ange visningsnamnet för kravområdet.",
       "description": "Beskriv vid behov vilka typer av krav som hör hemma i kravområdet. Ange inte namn eller andra uppgifter som kan identifiera en levande person.",
-      "owner": "Ange HSA-id för personen som ansvarar för kravområdet. Vid redigering är HSA-id:t låst; använd knappen för att byta ägare.",
+      "owner": "Ange HSA-id för personen som ansvarar för kravområdet. Vid redigering är HSA-id:t låst; använd knappen för att byta kravområdesansvarig.",
       "currentOwner": "Visar HSA-id:t som är tilldelat kravområdet idag.",
-      "newOwner": "Ange det ersättande HSA-id:t. Värdet måste följa HSA-id-formatet och skilja sig från förra ägaren."
+      "newOwner": "Ange det ersättande HSA-id:t. Värdet måste följa HSA-id-formatet och skilja sig från den tidigare ansvarigas HSA-id."
     },
     "newArea": "Nytt kravområde",
     "editArea": "Redigera kravområde",
@@ -1460,9 +1460,9 @@
     "verifiedCoAuthorDraft": "Verifierad kravpaketsmedförfattare: {name}",
     "loadCoAuthorsFailed": "Det gick inte att läsa in kravpaketsmedförfattare.",
     "saveCoAuthorsFailed": "Det gick inte att spara kravpaketsmedförfattare.",
-    "owner": "Ägare",
+    "owner": "Kravpaketsansvarig",
     "help": {
-      "owner": "Välj ägaren som ansvarar för kravpaketet och dess kopplade krav."
+      "owner": "Välj vem som ska vara kravpaketsansvarig för paketet och dess kopplade krav."
     },
     "newRequirementPackage": "Nytt kravpaket",
     "editRequirementPackage": "Redigera kravpaket",
@@ -1828,11 +1828,11 @@
       "replacementEmailOptional": "E-postadress är valfri.",
       "fieldHelp": {
         "targetHsaId": "Ange HSA-id för personen som ska sökas fram för förhandsgranskning, export eller radering. Alla träffar görs med exakt HSA-id. Namn används inte för matchning och därför finns inget separat namn att söka på.",
-        "replacementHsaId": "Ange HSA-id för personen som ska ta över aktiva tilldelningar, till exempel ägare, medförfattare eller kravunderlagsansvarig. Fältet måste kombineras med ersättande namn för att åtgärden Byt ska kunna användas.",
+        "replacementHsaId": "Ange HSA-id för personen som ska ta över aktiva tilldelningar, som kravområdesansvarig, kravpaketsansvarig, medförfattare eller kravunderlagsansvarig. Fältet måste kombineras med ersättande namn för att åtgärden Byt ska kunna användas.",
         "replacementName": "Ange visningsnamnet som ska sparas som ögonblicksbild för den ersättande personen. Namnet hjälper användaren att kontrollera bytet, men HSA-id är den beständiga identiteten.",
-        "replacementFirstName": "Valfritt. Ange exakt förnamn för ägarposten när visningsnamnet inte kan delas upp säkert.",
-        "replacementLastName": "Valfritt. Ange exakt efternamn för ägarposten när visningsnamnet inte kan delas upp säkert.",
-        "replacementEmail": "Valfritt. Ange e-postadress när en ersättande ägare ska skapas eller uppdateras så att kravområden och kravpaket får rätt kontaktuppgift efter bytet."
+        "replacementFirstName": "Valfritt. Ange exakt förnamn för kravansvarspersonen när visningsnamnet inte kan delas upp säkert.",
+        "replacementLastName": "Valfritt. Ange exakt efternamn för kravansvarspersonen när visningsnamnet inte kan delas upp säkert.",
+        "replacementEmail": "Valfritt. Ange e-postadress när en ersättande kravansvarsperson ska skapas eller uppdateras så att kravområden och kravpaket får rätt kontaktuppgift efter bytet."
       },
       "preview": "Förhandsgranska",
       "execute": "Kör radering",
@@ -1888,10 +1888,10 @@
         "failed": "Misslyckades: {reason}"
       },
       "executionErrors": {
-        "owner_area_references_blocking": "Kravområden måste bytas innan ägaren kan ändras.",
-        "owner_references_blocking": "Ägarreferenser måste bytas innan ägaren kan tas bort.",
+        "owner_area_references_blocking": "Flytta ansvaret för kravområdena innan du ändrar kravansvarspersonen.",
+        "owner_references_blocking": "Flytta ansvaret för berörda kravområden eller kravpaket innan du tar bort kravansvarspersonen.",
         "replacement_required": "Ersättande HSA-id och ersättande namn krävs för den valda åtgärden.",
-        "unsupported_owner_action": "Ägarraden stöder inte den valda åtgärden.",
+        "unsupported_owner_action": "Raden för kravansvarspersonen stöder inte den valda åtgärden.",
         "unsupported_privacy_action": "Raden stöder inte den valda åtgärden."
       },
       "objects": {
@@ -1925,7 +1925,7 @@
       },
       "fields": {
         "identity": "Identitet",
-        "owner": "Ägare",
+        "owner": "Ansvarig",
         "createdBy": "Skapad av",
         "completedBy": "Slutförd av",
         "decidedBy": "Beslutad av",
@@ -1955,12 +1955,12 @@
         "correctedBy": "Rättad av"
       },
       "warnings": {
-        "ownerSwitch": "Byt referenser till en ersättande ägare, eller anonymisera till den raderade användaren när ingen ersättare anges.",
-        "ownerDelete": "Ägaren är inte kopplad till kravområden eller kravpaket. Ta bort ägarraden, eller hoppa över den.",
-        "ownerAreaSwitchOnly": "Ägaren är kopplad till kravområden. Byt tilldelningarna till den ersättande ägaren, eller hoppa över ägarraden.",
-        "ownerPackageSwitchOnly": "Ägaren är kopplad till kravpaket. Byt tilldelningarna till den ersättande ägaren, eller hoppa över ägarraden.",
-        "ownerAreaAndPackageSwitchOnly": "Ägaren är kopplad till kravområden och kravpaket. Byt tilldelningarna till den ersättande ägaren, eller hoppa över ägarraden.",
-        "liveAssignment": "Aktiva tilldelningar byts normalt till ersättande HSA-id. Utan ersättare tas rader för medförfattare bort eller så behålls den anonymiserade ägaren.",
+        "ownerSwitch": "Flytta tilldelningarna till en ersättande kravansvarsperson, eller anonymisera till den raderade användaren när ingen ersättare anges.",
+        "ownerDelete": "Kravansvarspersonen saknar tilldelningar för kravområden och kravpaket. Ta bort personposten eller hoppa över den.",
+        "ownerAreaSwitchOnly": "Personen ansvarar för kravområden. Byt tilldelningarna till den nya ansvariga eller hoppa över personposten.",
+        "ownerPackageSwitchOnly": "Personen ansvarar för kravpaket. Byt tilldelningarna till den nya ansvariga eller hoppa över personposten.",
+        "ownerAreaAndPackageSwitchOnly": "Personen ansvarar för kravområden och kravpaket. Byt tilldelningarna till den nya ansvariga eller hoppa över personposten.",
+        "liveAssignment": "Ange ersättarens HSA-id och namn för att flytta ett uppdrag. Utan ersättare måste du hoppa över uppdrag som kravområdesansvarig eller kravpaketsansvarig. Medförfattaruppdrag kan tas bort.",
         "historySwitch": "Att byta historiskt författarskap kan ändra postens innebörd. Anonymisering är standard.",
         "decisionSwitch": "Beslut och åtgärder ska inte tilldelas om utan dokumenterad rättslig grund. Anonymisering är standard.",
         "rateBucketDeletion": "När den tillfälliga anropsgränsposten tas bort nollställs principalens aktuella antal skapanden under 10-minutersfönstret.",
@@ -1970,12 +1970,12 @@
         "exportActorQuotaDeletion": "Raderar personens tillfälliga export- och rapportförbrukning. Vänta först tills pågående arbeten är klara."
       },
       "blockers": {
-        "ownerAreaReplacementRequired": "Ägaren är kopplad till kravområden. Uppdatera de kravområdena först eller ange ersättande HSA-id och namn.",
-        "ownerPackageReplacementRequired": "Ägaren är kopplad till kravpaket. Uppdatera de kravpaketen först eller ange ersättande HSA-id och namn.",
-        "ownerAreaAndPackageReplacementRequired": "Ägaren är kopplad till kravområden och kravpaket. Uppdatera tilldelningarna först eller ange ersättande HSA-id och namn."
+        "ownerAreaReplacementRequired": "Personen ansvarar för kravområden. Uppdatera de kravområdena först eller ange ersättande HSA-id och namn.",
+        "ownerPackageReplacementRequired": "Personen ansvarar för kravpaket. Uppdatera de kravpaketen först eller ange ersättande HSA-id och namn.",
+        "ownerAreaAndPackageReplacementRequired": "Personen ansvarar för kravområden och kravpaket. Uppdatera tilldelningarna först eller ange ersättande HSA-id och namn."
       },
       "readOnly": {
-        "controlledByOwner": "Visas som information. Kravområden och kravpaket byts automatiskt när ägarraden byts."
+        "controlledByOwner": "Visas som information. Kravområden och kravpaket byts automatiskt när du byter kravansvarsperson."
       },
       "refreshRequired": "Uppdatera förhandsgranskningen och granska poster, valda åtgärder och ersättningsuppgifter innan du kör raderingen.",
       "activeExport": "Vänta tills personens export eller rapport är klar. Uppdatera och granska sedan förhandsgranskningen."
@@ -2965,7 +2965,7 @@
       },
       "permissionTypes": {
         "area_co_author": "Kravområdesmedförfattare",
-        "area_owner": "Kravområdesägare",
+        "area_owner": "Kravområdesansvarig",
         "package_co_author": "Kravpaketsmedförfattare",
         "package_owner": "Kravpaketsansvarig",
         "specification_co_author": "Kravunderlagsmedförfattare",
@@ -3122,7 +3122,7 @@
         },
         "requirementPackages": {
           "heading": "Kravpaket",
-          "body": "Samlar krav för en specifik gruppering, till exempel mobil användning, datamigrering, integration med andra system, ärendehantering, användarvänlighet, molndrift, normal drift, hög belastning eller katastrofåterställning. Varje kravpaket har en ägare som ansvarar för kraven inom grupperingen. Kopplingen hjälper till att avgränsa kravunderlag och filtrera krav efter relevanta grupperingar."
+          "body": "Samlar krav för en specifik gruppering, till exempel mobil användning, datamigrering, integration med andra system, ärendehantering, användarvänlighet, molndrift, normal drift, hög belastning eller katastrofåterställning. Den kravpaketsansvariga håller kraven inom grupperingen aktuella. Kopplingen hjälper till att avgränsa kravunderlag och filtrera krav efter relevanta grupperingar."
         },
         "normReferences": {
           "heading": "Normreferenser",
@@ -3195,7 +3195,7 @@
       "title": "Nytt krav",
       "form": {
         "heading": "Fylla i formuläret",
-        "body": "Välj ett kravområde först - det bestämmer krav-ID-prefixet och ansvarig ägare. Varje fält med en frågeteckensikon har inline-vägledning. Obligatoriska fält är markerade."
+        "body": "Välj ett kravområde först - det bestämmer krav-ID-prefixet och vem som är kravområdesansvarig. Varje fält med en frågeteckensikon har inline-vägledning. Obligatoriska fält är markerade."
       },
       "lifecycle": {
         "heading": "Livscykel",
@@ -3466,7 +3466,7 @@
       "title": "Dataskydd",
       "overview": {
         "heading": "Syfte",
-        "body": "Dataskyddsfliken används när en behörig handläggare behöver förhandsgranska och genomföra GDPR-radering av aktörsidentiteter. Den hanterar strukturerade identitetsfält som HSA-id för kravområdesägare, ansvariga för kravpaket, skapare, beslutsfattare och medförfattare. Fritextfält skannas inte, eftersom användare instrueras att inte skriva personidentifierande uppgifter där."
+        "body": "Dataskyddsfliken används när en behörig handläggare behöver förhandsgranska och genomföra GDPR-radering av aktörsidentiteter. Den hanterar strukturerade identitetsfält som HSA-id för kravområdesansvariga, kravpaketsansvariga, skapare, beslutsfattare och medförfattare. Fritextfält skannas inte, eftersom användare instrueras att inte skriva personidentifierande uppgifter där."
       },
       "permissions": {
         "heading": "Behörighet",
@@ -3509,7 +3509,7 @@
       },
       "scope": {
         "heading": "Omfattning",
-        "body": "Applikationen inventerar kravområdesägare, kravområdesmedförfattare, kravpaketsansvariga, kravpaketsmedförfattare, kravunderlagsansvariga och kravunderlagsmedförfattare. Globala roller, källkodsåtkomst och extern klientåtkomst granskas i sina källverktyg."
+        "body": "Applikationen inventerar kravområdesansvariga, kravområdesmedförfattare, kravpaketsansvariga, kravpaketsmedförfattare, kravunderlagsansvariga och kravunderlagsmedförfattare. Globala roller, källkodsåtkomst och extern klientåtkomst granskas i sina källverktyg."
       },
       "decisions": {
         "heading": "Beslut",
@@ -3524,7 +3524,7 @@
       "title": "Export av personuppgifter",
       "description": {
         "heading": "Vad som ingår",
-        "body": "Exporten innehåller strukturerade personuppgifter som är kopplade till ditt verifierade HSA-id, till exempel ägarposter, ögonblicksbilder av skapare, beslut, tilldelningar som medförfattare och aktuella sessionsuppgifter."
+        "body": "Exporten innehåller strukturerade personuppgifter som är kopplade till ditt verifierade HSA-id, till exempel personposter för kravansvarspersoner, ögonblicksbilder av skapare, beslut, tilldelningar som medförfattare och aktuella sessionsuppgifter."
       },
       "formats": {
         "heading": "JSON och PDF",
@@ -3539,11 +3539,11 @@
       "title": "Kravområden",
       "overview": {
         "heading": "Vad är kravområden?",
-        "body": "Kravområden definierar ID-prefixet för krav (t.ex. PERF-001) och tilldelar en ansvarig ägare. Listan visar ägarens namn och HSA-id tillsammans med en sammanfattning av samtliga medförfattares namn. Ett krav måste tillhöra ett kravområde innan det kan sparas."
+        "body": "Kravområden definierar ID-prefixet för krav (t.ex. PERF-001) och har var sin kravområdesansvarig. Listan visar den ansvarigas namn och HSA-id tillsammans med en sammanfattning av samtliga medförfattares namn. Ett krav måste tillhöra ett kravområde innan det kan sparas."
       },
       "manage": {
         "heading": "Hantera",
-        "body": "Skapa ett nytt kravområde med Nytt-knappen. Välj knappen med pennan för Redigera följt av kravområdets namn för att uppdatera prefix, namn, beskrivning eller ägare. Om du får hantera tilldelningar väljer du knappen med områdets namn, till exempel ”Hantera medförfattare för Drift”. Listan läses om efter en lyckad ändring. Välj knappen med papperskorgen för Ta bort följt av kravområdets namn för att ta bort ett område utan kopplade krav."
+        "body": "Skapa ett nytt kravområde med Nytt-knappen. Välj knappen med pennan för Redigera följt av kravområdets namn för att uppdatera prefix, namn, beskrivning eller kravområdesansvarig. Om du får hantera tilldelningar väljer du knappen med områdets namn, till exempel ”Hantera medförfattare för Drift”. Listan läses om efter en lyckad ändring. Välj knappen med papperskorgen för Ta bort följt av kravområdets namn för att ta bort ett område utan kopplade krav."
       }
     },
     "requirementCategories": {

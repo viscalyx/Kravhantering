@@ -180,7 +180,7 @@ All accounts use the password `devpass` (clearly dev-only, do not reuse).
 | --- | --- | --- |
 | `olle.areaowner` | _(none)_ | `SE5560000001-areaowner1` |
 | `cora.coauthor` | _(none)_ | `SE5560000001-areaco1` |
-| `linnea.areaowner` | _(none; owns two areas)_ | `SE5560000001-linneab` |
+| `linnea.areaowner` | _(none; leads two areas)_ | `SE5560000001-linneab` |
 | `petra.specresp` | _(none)_ | `SE5560000001-specresp1` |
 | `signe.speccoauthor` | _(none)_ | `SE5560000001-specco1` |
 | `leo.pkglead` | _(none)_ | `SE5560000001-pkglead1` |

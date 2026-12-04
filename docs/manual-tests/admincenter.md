@@ -673,13 +673,15 @@ intervallets gränser i [ADMIN-46](#admin-46) och omräkning av Stockholmstid i
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Skapa en tillfällig åtkomstöversyn med en väntande rad.
+**Förutsättningar:** Använd en tillfällig översyn med både kravområdesansvarig och
+kravpaketsansvarig. Minst en rad ska vänta på beslut.
 Ta bort testdata enligt områdets återställning efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · användarflöde. Beslut och kommentar syns på raden. Exporten
-begärs i JSON och PDF.
+Utveckling · användarflöde med simulerade API-svar. Testet läser beslut och
+kommentar på raden, jämför översynens ID i JSON- och PDF-filerna och
+kontrollerar uppdragsnamn, person och beslut för båda uppdragen i PDF-filen.
 [access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
 ”chromium > ADMIN-08: admin can decide and export an access review run”.
 
@@ -695,11 +697,11 @@ begärs i JSON och PDF.
     "title": "chromium > ADMIN-08: admin can decide and export an access review run",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Beslut och kommentar syns på raden. Exporten begärs i JSON och PDF."
+    "purpose": "Testet läser beslut och kommentar på raden, jämför översynens ID i JSON- och PDF-filerna och kontrollerar uppdragsnamn, person och beslut för båda uppdragen i PDF-filen."
   },
-  "reference": "Skapa en tillfällig åtkomstöversyn med en väntande rad. Ta bort testdata enligt områdets återställning efter provet.",
+  "reference": "Använd en tillfällig översyn med både kravområdesansvarig och kravpaketsansvarig. Minst en rad ska vänta på beslut. Ta bort testdata enligt områdets återställning efter provet. Det automatiska testet använder simulerade API-svar.",
   "outcomes": [
-    "Raden visar **Godkänd** och den sparade kommentaren. JSON- och PDF-exporten gäller samma översyn."
+    "Raden visar **Godkänd** och den sparade kommentaren. JSON- och PDF-filerna gäller samma översyn. PDF-filen visar Kravområdesansvarig och Kravpaketsansvarig med rätt person och beslut vid respektive område och paket."
   ]
 }
 ```
@@ -711,12 +713,15 @@ begärs i JSON och PDF.
 1. Öppna den tillfälliga översynen och välj en väntande rad.
 2. Skriv kommentaren `Fortsatt uppdrag` och välj **Rad behöver granskas**.
 3. Exportera översynen som JSON respektive PDF. Jämför mål och
-   granskningsuppgifter med översynen.
+   granskningsuppgifter med översynen. Jämför uppdragsnamn, person och beslut
+   i PDF-filen med raderna för området och paketet.
 
 **Förväntat resultat:**
 
 - Raden visar **Godkänd** och den sparade kommentaren. JSON- och PDF-exporten
-  gäller samma översyn.
+  gäller samma översyn. I PDF-filen visas **Kravområdesansvarig** och
+  **Kravpaketsansvarig** med rätt person och beslut vid respektive område och
+  paket.
 
 För fel vid inläsning, följ [ADMIN-36](#admin-36). För beslutsfel, följ
 [ADMIN-37](#admin-37) och [ADMIN-38](#admin-38). För exportfel, följ
@@ -1073,7 +1078,7 @@ saved evidence before retrying”.
 
 ### ADMIN-13: kravområdesansvar visas i listan
 
-**Syfte:** Identifiera rätt kravområde, ägare och medförfattare från listan.
+**Syfte:** Identifiera rätt kravområde, ansvarig och medförfattare från listan.
 
 **Användare:** `ada.admin`, `olle.areaowner` och `cora.coauthor` för
 respektive tilldelning.
@@ -1094,7 +1099,7 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
   },
   "reference": "Använd lokala testdata. Skriv upp ursprungliga inställningar och använd tillfälliga poster när du sparar ändringar.",
   "outcomes": [
-    "Knappnamnet och verktygstipset anger åtgärden på valt språk och visar kravområdets lagrade namn. Knappen öppnar det valda områdets dialog och visas bara för den som får hantera tilldelningar. Medförfattare hanteras i en separat modal, inte i metadataformuläret. Kravområdesägaren visas med lokaliserat namn och HSA-id i listan och sparas som HSA-id. Listans medförfattarkolumn visar endast lokaliserade namn och uppdateras efter tillägg och borttagning. Dialogen för medförfattare visar befintliga HSA-id-rader samt sparar tillagd rad och tar bort den efter omladdning."
+    "Knappnamnet och verktygstipset anger åtgärden på valt språk och visar kravområdets lagrade namn. Knappen öppnar det valda områdets dialog och visas bara för den som får hantera tilldelningar. Medförfattare hanteras i en separat modal, inte i metadataformuläret. Den kravområdesansvariga visas med lokaliserat namn och HSA-id i listan och sparas som HSA-id. Listans medförfattarkolumn visar endast lokaliserade namn och uppdateras efter tillägg och borttagning. Dialogen för medförfattare visar befintliga HSA-id-rader samt sparar tillagd rad och tar bort den efter omladdning."
   ],
   "evidence": [
     {
@@ -1114,7 +1119,7 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
       "spec": "tests/integration/authorization/02-requirement-area-owner.spec.ts",
       "kind": "overlap",
       "coverage": "partial",
-      "purpose": "Områdesraden visar ägare och medförfattare för rätt område.",
+      "purpose": "Områdesraden visar ansvarig och medförfattare för rätt område.",
       "caseId": "AUTHZ-02"
     },
     {
@@ -1140,10 +1145,10 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
   [taxonomy-row-actions.spec.ts](../../tests/integration/admin/taxonomy-row-actions.spec.ts)
   ”chromium > ADMIN-13: co-author actions identify and open the displayed
   requirement area in both languages”.
-- Utveckling · användarflöde. Områdesraden visar ägare och medförfattare för
+- Utveckling · användarflöde. Områdesraden visar ansvarig och medförfattare för
   rätt område.
   [02-requirement-area-owner.spec.ts](../../tests/integration/authorization/02-requirement-area-owner.spec.ts)
-  ”chromium > AUTHZ-02: requirement area owners can manage their area and
+  ”chromium > AUTHZ-02: requirement area leads can manage their area and
   co-authors”.
 - Utveckling · användarflöde. Raden visar områdets ansvariga även när
   medförfattaren saknar rätt att ändra tilldelningen.
@@ -1153,7 +1158,7 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
 
 **Steg:**
 
-1. Öppna `/sv/requirement-areas` som `ada.admin`. Kontrollera att ägarens
+1. Öppna `/sv/requirement-areas` som `ada.admin`. Kontrollera att den ansvarigas
    namn och HSA-id visas på separata rader och att områdesnamnet inte är
    klickbart. Medförfattarkolumnen ska visa namnen kommaseparerade utan HSA-id
    eller e-postadress och `—` när medförfattare saknas.
@@ -1168,8 +1173,8 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
    ”Manage co-authors for Drift” och ”Manage co-authors for Säkerhet”.
 5. Kontrollera laddningsläget i dialogen, lägg till en medförfattare och ta
    bort samma person. Öppna dialogen igen och kontrollera den sparade listan.
-   Kontrollera även radåtgärderna för redigering och borttagning samt ägarens
-   HSA-id i redigeringsformuläret.
+   Kontrollera även radåtgärderna för redigering och borttagning samt den
+   ansvarigas HSA-id i redigeringsformuläret.
 6. Logga in som `cora.coauthor`. Kontrollera att knappen för att hantera
    medförfattare saknas på raden för ett område där Cora är medförfattare.
 
@@ -1179,8 +1184,8 @@ knapplista. Testet av gränssnittet kan inte höra uppläsningen.
   språk och visar kravområdets lagrade namn. Knappen öppnar det valda områdets
   dialog och visas bara för den som får hantera tilldelningar.
   Medförfattare hanteras i en separat modal, inte i
-  metadataformuläret. Kravområdesägaren visas med lokaliserat namn och HSA-id i
-  listan och sparas som HSA-id. Listans medförfattarkolumn visar endast
+  metadataformuläret. Den kravområdesansvariga visas med lokaliserat namn och
+  HSA-id i listan och sparas som HSA-id. Listans medförfattarkolumn visar endast
   lokaliserade namn och uppdateras efter tillägg och borttagning. Dialogen för
   medförfattare visar befintliga HSA-id-rader samt sparar tillagd rad och tar bort
   den efter omladdning.

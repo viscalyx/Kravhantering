@@ -574,7 +574,9 @@ test('PRIV-05: replacement-person action sends switch execution with replacement
       .fill('linnea@example.test')
     await page.getByRole('button', { name: 'Förhandsgranska' }).click()
 
-    await expect(page.getByText('INT Integration')).toHaveCount(1)
+    await expect(
+      page.getByRole('row').filter({ hasText: 'INT Integration' }),
+    ).toContainText('Ansvarig')
     await page
       .getByRole('textbox', { name: 'Ersättande e-postadress' })
       .fill('reviewed@example.test')
@@ -916,6 +918,9 @@ test.describe(() => {
       .fill(target)
     await page.getByRole('button', { name: 'Förhandsgranska' }).click()
 
+    await expect(
+      page.getByRole('row').filter({ hasText: 'Kravansvarspersoner' }),
+    ).toContainText('Identitet')
     const exported = await downloadSubjectExport(page)
     expect(exported.subject.hsaId).toBe(target)
     const source = exportedSource(

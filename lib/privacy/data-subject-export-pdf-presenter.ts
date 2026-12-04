@@ -1,3 +1,7 @@
+import {
+  accessReviewPermissionLabels,
+  getAccessReviewPermissionLabel,
+} from '@/lib/access-review/permission-label'
 import type {
   DataSubjectExportItem,
   DataSubjectExportRelatedObject,
@@ -298,9 +302,9 @@ const SOURCE_TEXT: Record<LocaleKey, Record<string, SourceInfo>> = {
       title: 'Requirements package co-author',
     },
     'requirement_areas.owner': {
-      description: 'The person is assigned as owner for a requirement area.',
+      description: 'The person leads a requirement area.',
       section: 'activeAssignments',
-      title: 'Requirement area owner',
+      title: accessReviewPermissionLabels.en.area_owner,
     },
     'requirement_responsibility_people.identity': {
       description:
@@ -309,10 +313,9 @@ const SOURCE_TEXT: Record<LocaleKey, Record<string, SourceInfo>> = {
       title: 'Requirement responsibility person',
     },
     'requirement_packages.owner': {
-      description:
-        'The person is assigned as owner for a requirements package.',
+      description: 'The person leads a requirements package.',
       section: 'activeAssignments',
-      title: 'Requirements package owner',
+      title: accessReviewPermissionLabels.en.package_owner,
     },
     'requirement_versions.created_by': {
       description: 'This person is stored as creator of a requirement version.',
@@ -459,9 +462,9 @@ const SOURCE_TEXT: Record<LocaleKey, Record<string, SourceInfo>> = {
       title: 'Medförfattare i kravpaket',
     },
     'requirement_areas.owner': {
-      description: 'Personen är utsedd ägare för ett kravområde.',
+      description: 'Personen ansvarar för ett kravområde.',
       section: 'activeAssignments',
-      title: 'Ägare för kravområde',
+      title: accessReviewPermissionLabels.sv.area_owner,
     },
     'requirement_responsibility_people.identity': {
       description:
@@ -470,9 +473,9 @@ const SOURCE_TEXT: Record<LocaleKey, Record<string, SourceInfo>> = {
       title: 'Kravansvarsperson',
     },
     'requirement_packages.owner': {
-      description: 'Personen är utsedd ägare för ett kravpaket.',
+      description: 'Personen ansvarar för ett kravpaket.',
       section: 'activeAssignments',
-      title: 'Ägare för kravpaket',
+      title: accessReviewPermissionLabels.sv.package_owner,
     },
     'requirement_versions.created_by': {
       description: 'Personen står sparad som skapare av en kravversion.',
@@ -673,25 +676,6 @@ const STATUS_LABELS: Record<LocaleKey, Record<string, string>> = {
   },
 }
 
-const PERMISSION_LABELS: Record<LocaleKey, Record<string, string>> = {
-  en: {
-    area_co_author: 'Requirement area co-author',
-    area_owner: 'Requirement area owner',
-    package_co_author: 'Requirements package co-author',
-    package_owner: 'Requirements package owner',
-    specification_co_author: 'Requirements specification co-author',
-    specification_responsible: 'Requirements specification lead',
-  },
-  sv: {
-    area_co_author: 'Medförfattare i kravområde',
-    area_owner: 'Ägare för kravområde',
-    package_co_author: 'Medförfattare i kravpaket',
-    package_owner: 'Ägare för kravpaket',
-    specification_co_author: 'Medförfattare i kravunderlag',
-    specification_responsible: 'Ansvarig för kravunderlag',
-  },
-}
-
 const SCOPE_LABELS: Record<LocaleKey, Record<string, string>> = {
   en: {
     requirement_area: 'Requirement area',
@@ -791,7 +775,7 @@ const RELATED_OBJECT_LABELS: Record<LocaleKey, Record<string, string>> = {
     auth_session: 'Current sign-in session',
     deviation: 'Deviation',
     improvement_suggestion: 'Improvement suggestion',
-    owner: 'Owner profile',
+    owner: 'Requirement responsibility person',
     requirement_area: 'Requirement area',
     requirement_package: 'Requirements package',
     requirement_version: 'Requirement version',
@@ -805,7 +789,7 @@ const RELATED_OBJECT_LABELS: Record<LocaleKey, Record<string, string>> = {
     auth_session: 'Aktuell inloggningssession',
     deviation: 'Avvikelse',
     improvement_suggestion: 'Förbättringsförslag',
-    owner: 'Ägarprofil',
+    owner: 'Kravansvarsperson',
     requirement_area: 'Kravområde',
     requirement_package: 'Kravpaket',
     requirement_version: 'Kravversion',
@@ -963,7 +947,10 @@ function formatFieldValue(
     return mappedValue(stringified, DECISION_LABELS, locale)
   }
   if (fieldName === 'permission_type') {
-    return mappedValue(stringified, PERMISSION_LABELS, locale)
+    return (
+      getAccessReviewPermissionLabel(stringified, locale) ??
+      TEXT[locale].availableInJson
+    )
   }
   if (fieldName === 'scope_type') {
     return mappedValue(stringified, SCOPE_LABELS, locale)

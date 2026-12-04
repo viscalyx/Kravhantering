@@ -15,7 +15,7 @@ HSA-id-bundna kravansvarstilldelningar i applikationens databas.
 Roll- och uppdragsnamnen nedan är formulerade för
 verksamhetsdokumentation. Underliggande tekniska rollvärden i
 identitetsintyg är fortsatt `Reviewer`, `Admin` och `PrivacyOfficer`.
-Uppdrag som kravområdesägare, kravpaketsmedförfattare eller
+Uppdrag som kravområdesansvarig, kravpaketsmedförfattare eller
 kravunderlagsansvarig ska inte införas som globala IdP-roller.
 
 ## Roll/Uppdrag: Autentiserad användare
@@ -58,23 +58,23 @@ personen är kravunderlagsansvarig eller kravunderlagsmedförfattare.
 - Exportera egna personuppgifter via självservice när HSA-id:t är
   verifierat.
 
-## Roll/Uppdrag: Kravområdesägare
+## Roll/Uppdrag: Kravområdesansvarig
 
 **Syfte med rollen/uppdraget:**
 Att ge en namngiven person huvudansvar för ett kravområde.
-Kravområdesägaren är den primära författar- och
+Den kravområdesansvariga är den primära författar- och
 förvaltningsansvariga för krav inom kravområdet och är den person vars
-HSA-id kopplas till kravområdets ägarpost. Uppdraget säkerställer
+HSA-id kopplas till kravområdet. Uppdraget säkerställer
 tydligt ansvar för kvalitet, aktualitet och livscykelhantering av
 kravområdets krav.
 
 **Ansvar:**
-Kravområdesägaren ansvarar för att krav inom det egna kravområdet tas
+Den kravområdesansvariga ansvarar för att krav inom det egna kravområdet tas
 fram, hålls aktuella, skickas till granskning och vid behov initieras för
 arkiveringsgranskning. Slutliga gransknings- och arkiveringsbeslut
 kräver `Reviewer`. Rollen ansvarar också för att medförfattare används
 korrekt, att områdets RFI-frågor hålls användbara och att kravområdet inte
-lämnas utan ansvarig ägare.
+lämnas utan kravområdesansvarig.
 
 **Kompetenser och erfarenheter:**
 
@@ -98,24 +98,24 @@ lämnas utan ansvarig ägare.
   gälla.
 - Återskapa arkiverade kravversioner som nytt utkast vid behov.
 - Hantera kravområdets medförfattare enligt behörighetsreglerna.
-- Lämna över kravområdesägarskap till verifierad kravansvarsperson.
+- Lämna över ansvaret för kravområdet till verifierad kravansvarsperson.
 - Bedöma och hantera förbättringsförslag som avser kravområdets krav.
-- Säkerställa att kravområdet har korrekt ägarinformation.
+- Säkerställa att kravområdet har rätt kravområdesansvarig.
 
 ## Roll/Uppdrag: Kravområdesmedförfattare
 
 **Syfte med rollen/uppdraget:**
-Att ge en eller flera personer möjlighet att stödja kravområdesägaren i
+Att ge en eller flera personer möjlighet att stödja den kravområdesansvariga i
 framtagning och underhåll av krav inom ett kravområde. Uppdraget ger
 författarbehörighet utan att flytta huvudansvaret från
-kravområdesägaren.
+den kravområdesansvariga.
 
 **Ansvar:**
 Kravområdesmedförfattaren ansvarar för att bidra till kravens innehåll,
 kvalitet och uppdatering inom tilldelat kravområde. Uppdraget ska
-utföras i samverkan med kravområdesägaren. Medförfattaren får bidra i
+utföras i samverkan med den kravområdesansvariga. Medförfattaren får bidra i
 kravens livscykel och RFI-frågeförvaltning men får inte ändra kravområdets
-metadata, byta ägare eller hantera kravområdets medförfattare.
+metadata, byta kravområdesansvarig eller hantera kravområdets medförfattare.
 
 **Kompetenser och erfarenheter:**
 
@@ -123,7 +123,7 @@ metadata, byta ägare eller hantera kravområdets medförfattare.
 - Praktisk erfarenhet av att formulera, granska eller underhålla krav.
 - Förmåga att arbeta strukturerat enligt fastställd kravprocess.
 - Förståelse för versionshantering och spårbar dokumentation.
-- Förmåga att samverka med kravområdesägare och granskare.
+- Förmåga att samverka med kravområdesansvariga och granskare.
 - God skriftlig förmåga på svenska.
 
 **Exempel på arbetsuppgifter:**
@@ -171,7 +171,7 @@ livscykel och metadata.
   kravunderlag.
 - Kännedom om kravens livscykel och skillnaden mellan paketmetadata och
   kravversioners innehåll.
-- Förmåga att samordna med kravområdesägare,
+- Förmåga att samordna med kravområdesansvariga,
   kravpaketsmedförfattare och kravunderlagsansvariga.
 
 **Exempel på arbetsuppgifter:**
@@ -182,7 +182,7 @@ livscykel och metadata.
 - Hantera kravpaketets medförfattare enligt behörighetsreglerna.
 - Bedöma när ett kravpaket bör arkiveras eller återaktiveras och vid
   behov samordna med administratör.
-- Samordna med kravområdesägare när paketets kravurval behöver förändras.
+- Samordna med kravområdesansvariga när paketets kravurval behöver förändras.
 - Stödja kravurvalsfrågor där svar pekar på kravpaket.
 - Överlämna paketansvar till annan verifierad kravansvarsperson.
 
@@ -208,7 +208,7 @@ medförfattare, arkivera, återaktivera eller ta bort kravpaketet.
 - Förmåga att bidra till tydliga paketnamn samt syfte och avgränsning.
 - Förståelse för kravpaketets roll som urvalsgrund, inte som egen
   kravversion.
-- Förmåga att samverka med kravpaketsansvarig och kravområdesägare.
+- Förmåga att samverka med kravpaketsansvarig och kravområdesansvarig.
 
 **Exempel på arbetsuppgifter:**
 
@@ -361,7 +361,7 @@ kravområde, kravpaket eller kravunderlag.
 **Ansvar:**
 Administratören ansvarar för att grunddata, behörighetskritiska
 tilldelningar och administrativa kataloger hanteras korrekt. Rollen ska
-säkerställa att kravområden har kravområdesägare, att kravunderlag har
+säkerställa att kravområden har kravområdesansvariga, att kravunderlag har
 kravunderlagsansvariga och att systemets styrande konfiguration stödjer
 verksamhetens processer.
 
@@ -383,14 +383,14 @@ avstegsbeslut.
 
 **Exempel på arbetsuppgifter:**
 
-- Administrera kravområden och tilldela eller ändra kravområdesägare.
+- Administrera kravområden och tilldela eller ändra kravområdesansvarig.
 - Hantera administrativa kataloger och terminologi.
 - Konfigurera kravversionsstatusar, användningsstatusar, kolumner och
   grunddata.
 - Tilldela eller ändra kravunderlagsansvarig när verksamheten kräver det.
 - Administrera kravpaket, inklusive arkivering, återaktivering och borttag.
 - Administrera RFI-frågor och stödja behörighetsstyrda RFI-liståtgärder.
-- Hantera situationer där ett kravområde saknar ägare.
+- Hantera situationer där ett kravområde saknar ansvarig.
 - Utföra övergripande kontroller av behörighets- och tilldelningsdata.
 - Läsa åtgärdsloggen och stödja felsökning av åtkomstproblem.
 
@@ -454,7 +454,7 @@ inventerad behörighetsrad fortfarande är korrekt, ska ändras, ska
 spårbart och med hänsyn till principen om minsta behörighet.
 
 Behörighetsöversynen omfattar de uppdrag som Kravhantering äger:
-kravområdesägare, kravområdesmedförfattare, kravpaketsansvarig,
+kravområdesansvarig, kravområdesmedförfattare, kravpaketsansvarig,
 kravpaketsmedförfattare, kravunderlagsansvarig och
 kravunderlagsmedförfattare. Globala IdP-roller, källkodsåtkomst och
 externt tilldelade MCP-klienter granskas i de system där de
@@ -512,7 +512,7 @@ Följande benämningar ska inte införas som globala
 IdP-roller i den nuvarande modellen:
 
 - **Författare / Author**: författarbehörighet styrs genom uppdrag som
-  kravområdesägare, kravområdesmedförfattare, kravunderlagsansvarig eller
+  kravområdesansvarig, kravområdesmedförfattare, kravunderlagsansvarig eller
   kravunderlagsmedförfattare.
 - **Förvaltare / Steward**: förvaltningsansvar följer av
   kravunderlagsansvarig när kravunderlagets livscykel går över i

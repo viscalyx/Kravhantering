@@ -31,7 +31,7 @@ utveckling och test.
 <!-- markdownlint-disable MD013 -->
 | Användare | Visningsnamn | Roller | `employeeHsaId` | Testsyfte |
 | --- | --- | --- | --- | --- |
-| `olle.areaowner` | Olle AreaOwner | _(ingen)_ | `SE5560000001-areaowner1` | Kravområdesägare. |
+| `olle.areaowner` | Olle AreaOwner | _(ingen)_ | `SE5560000001-areaowner1` | Kravområdesansvarig. |
 | `cora.coauthor` | Cora CoAuthor | _(ingen)_ | `SE5560000001-areaco1` | Kravområdesmedförfattare. |
 | `linnea.areaowner` | Linnéa AreaOwner | _(ingen)_ | `SE5560000001-linneab` | Bred dataskyddsyta och data för kravområden. |
 | `petra.specresp` | Petra specresp | _(ingen)_ | `SE5560000001-specresp1` | Kravunderlagsansvarig. |

@@ -223,7 +223,7 @@ endpoint and `/api/auth/me` reports an unauthenticated session.
 This test proves that the release-smoke stack contains the locked test support
 path for HSA verification: Kong, `hsa-person-lookup-adapter`, and the HSA
 directory mock. It uses the admin session because verifying a new
-kravområdesägare requires the `Admin` role.
+kravområdesansvarig requires the `Admin` role.
 
 ### HSA Flow
 

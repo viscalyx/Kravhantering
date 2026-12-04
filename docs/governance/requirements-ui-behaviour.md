@@ -136,8 +136,8 @@ code inspection findings, not browser-verified behavior:
   their reference-data catalogs load. Requirement text, acceptance criteria,
   verifier selection, and other independent fields remain editable.
 - A successful empty optional catalog is ready. An empty requirement-area
-  catalog blocks a Requirements Library save because no valid owner context can
-  be selected.
+  catalog blocks a Requirements Library save because no valid requirement area
+  can be selected.
 - Controls backed by a catalog remain unavailable until that catalog has a
   trustworthy snapshot. Save is unavailable until every catalog shown by the
   form variant is ready, and the submit handler repeats this check for
@@ -909,12 +909,12 @@ previews.
   including cases where active library filters require the selected requirement
   to stay pinned in the list.
 
-### Requirement Area Owner
+### Requirement Area Lead
 
-- The requirement area owner is a property of the requirement area, not of the
+- The requirement area lead is a property of the requirement area, not of the
   requirement itself.
 - The area name has an info button in the metadata grid. Mouse activation or
-  Enter/Space opens the area's description and owner. Escape dismisses the
+  Enter/Space opens the area's description and lead. Escape dismisses the
   panel and returns focus to the button; clicking outside also dismisses it.
 - Loading, missing descriptions and read failures appear inside the panel.
   Close and reopen the panel to retry a failed read.
@@ -1110,7 +1110,7 @@ previews.
 ## Requirement Selection Question Stewardship
 
 - The server marks each question with whether the current actor may manage its
-  stored requirement area. Requirement-area owners, co-authors and `Admin` see
+  stored requirement area. Requirement area leads, co-authors and `Admin` see
   the applicable create, edit, reorder, visibility, answer and lifecycle
   controls. Other users keep the read-only question, hierarchy and requirement
   preview surfaces, but are not offered mutation controls.

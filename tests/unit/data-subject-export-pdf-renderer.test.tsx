@@ -171,6 +171,13 @@ function exportPayload(): DataSubjectExportV1 {
         fieldKey: 'principal',
         items: [
           {
+            fieldName: 'permission_type',
+            relationToSubject: 'access_review_principal',
+            sourceKey: 'access_review_items.principal',
+            table: 'access_review_items',
+            value: 'package_owner',
+          },
+          {
             fieldName: 'scope_type',
             relatedObject: {
               key: '42:7',
@@ -314,8 +321,8 @@ describe('DataSubjectExportPdfRenderer', () => {
 
     expect(text).toContain('Export av personuppgifter')
     expect(text).toContain('Aktiva uppdrag')
-    expect(text).toContain('Kravpaket')
-    expect(text).toContain('Kravområde')
+    expect(text).toContain('Kravpaketsansvarig')
+    expect(text).toContain('Kravområdesansvarig')
     expect(text).toContain('Skapad av')
     expect(text).toContain('Anonym')
     expect(text).toContain('Krav skapades')
@@ -338,8 +345,8 @@ describe('DataSubjectExportPdfRenderer', () => {
 
     expect(text).toContain('Personal data export')
     expect(text).toContain('Active assignments')
-    expect(text).toContain('Requirements package')
-    expect(text).toContain('Requirement area')
+    expect(text).toContain('Requirements package lead')
+    expect(text).toContain('Requirement area lead')
     expect(text).toContain('Created by')
     expect(text).toContain('Anonymous')
     expect(text).toContain('Requirement created')

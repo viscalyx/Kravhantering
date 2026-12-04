@@ -28,8 +28,9 @@ applyTo: '{app/[locale]/requirements/**/*.tsx,components/RequirementDetail*.tsx,
 
 ## Area Information
 
-- Show an info button beside the area name. Open its description and owner
-  with mouse or keyboard; dismiss with Escape or an outside click.
+- Show an info button beside the area name. Show the area description and requirement
+  area lead on mouse or keyboard activation. Dismiss the panel with Escape or
+  an outside click.
 - Keep loading, empty-description and read-error states inside the panel.
-- Treat the owner as a property of the area. Keep owner editing in area
-  management and the read-only owner hint below the create/edit area selector.
+- Manage the requirement area lead on the area. Show the lead as a read-only
+  hint below the create/edit area selector.

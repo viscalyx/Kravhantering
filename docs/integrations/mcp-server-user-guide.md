@@ -639,10 +639,10 @@ For `quality_characteristics`, `typeId` filters rows to one requirement type.
 > Requirements must have a published version to be added to a specification.
 > Graduation is copy-only: it creates a new Draft library requirement and leaves
 > the source unique requirement unchanged. Graduation requires
-> authorship of the source specification and ownership or co-authorship of the
-> target requirement area. Use `requirements_list_graduation_target_areas` before
-> graduating so the target `requirementAreaId` comes from the actor's allowed
-> target requirement areas.
+> authorship of the source specification and a lead or co-author assignment in
+> the target requirement area. Use `requirements_list_graduation_target_areas`
+> before graduating so the target `requirementAreaId` comes from the actor's
+> allowed target requirement areas.
 
 Removal requires usage status **Included** (`specificationItemStatusId: 1`)
 for every targeted application. Permission, agreement and deviation checks

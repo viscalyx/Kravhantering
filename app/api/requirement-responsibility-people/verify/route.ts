@@ -110,7 +110,7 @@ export const POST = secureMutationRoute({
         )
         if (!allowed) {
           throw forbiddenError(
-            'Missing requirement area owner management permission',
+            'Missing requirement area lead management permission',
             { reason: 'requirement_area_owner_manager_required' },
           )
         }

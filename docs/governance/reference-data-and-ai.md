@@ -50,17 +50,16 @@ query arrays are bounded, and route IDs must be positive integers.
 When `normReferenceId` is provided and non-empty after trim, creation uses the
 trimmed value; uniqueness remains enforced by the DB unique index.
 
-## 2 — Requirement Area Ownership
+## 2 — Requirement Area Leads
 
-Requirement-area ownership is stored on the requirement area row as
-`owner_hsa_id`. The stewardship list shows the owner's stored display name
-with the HSA-id, falling back to the HSA-id when no name is available.
-Creation and owner replacement require a valid HSA-id and matching person
-verification evidence. Editing shows the current HSA-id as read-only and uses
-a dedicated owner-change action for replacement.
+The stewardship list shows the requirement area lead’s name and HSA-id.
+When no name is available, it shows the HSA-id stored in `owner_hsa_id`.
+Creating an area or changing its lead requires a valid HSA-id and matching
+person verification evidence. The edit form shows the current HSA-id as
+read-only. Use **Change requirement area lead** to transfer responsibility.
 
 Verified person details supply the display name; the HSA-id remains the
-ownership identifier.
+identifier for the assigned lead.
 
 ## 3 — Specification Lookups
 

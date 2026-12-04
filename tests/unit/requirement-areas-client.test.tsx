@@ -609,7 +609,7 @@ describe('RequirementAreasClient', () => {
     })
   })
 
-  it('changes owner through the owner-change modal', async () => {
+  it('changes the requirement area lead through the handover dialog', async () => {
     render(<RequirementAreasClient />)
     await waitFor(() => {
       expect(screen.getByText('Integration')).toBeInTheDocument()
@@ -623,6 +623,10 @@ describe('RequirementAreasClient', () => {
     const dialog = screen.getByRole('dialog', {
       name: /area\.changeOwnerTitle/,
     })
+    expect(dialog).toHaveAttribute(
+      'data-developer-mode-value',
+      'change requirement area lead',
+    )
     expect(
       within(dialog).getByRole('textbox', { name: /area\.currentOwner/ }),
     ).toHaveValue('SE5560000001-annaj')

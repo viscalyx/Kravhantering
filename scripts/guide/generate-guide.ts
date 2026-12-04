@@ -538,7 +538,7 @@ async function ensureAiGuideRequirementArea(
   )
   if (!verifyResponse.ok || !verifyResponse.body?.evidence) {
     throw new Error(
-      `Could not verify guide requirement area owner: HTTP ${verifyResponse.status} ${verifyResponse.text.slice(0, 300)}`,
+      `Could not verify guide requirement area lead: HTTP ${verifyResponse.status} ${verifyResponse.text.slice(0, 300)}`,
     )
   }
 
@@ -2782,7 +2782,7 @@ test.describe('Kravhantering — Guidegenerering', () => {
         page,
         'kravomraden',
         'Kravområden',
-        'Kravområden organiserar krav efter organisatorisk domän. Varje kravområde har en ägare, ett prefix som används i krav-ID (t.ex. "SÄK" ger ID:n som "SÄK0001") och en beskrivning.',
+        'Kravområden organiserar krav efter organisatorisk domän. Varje kravområde har en kravområdesansvarig, ett prefix som används i krav-ID (t.ex. "SÄK" ger ID:n som "SÄK0001") och en beskrivning.',
       )
     })
 

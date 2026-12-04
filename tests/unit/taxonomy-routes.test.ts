@@ -686,7 +686,7 @@ async function expectInvalidRequest(
 describe('responsibility assignment evidence contract', () => {
   it.each([
     [
-      'requirement area owner',
+      'requirement area lead',
       () =>
         postReqArea(
           jsonReq('POST', {
@@ -806,7 +806,7 @@ describe('requirement responsibility person verify route', () => {
     ])
   })
 
-  it('returns short-lived evidence without storing a refreshed area owner', async () => {
+  it('returns short-lived evidence without storing a refreshed area lead', async () => {
     authState.context.actor.roles = ['Admin']
 
     const r = await postRequirementResponsibilityPersonVerify(
@@ -1232,7 +1232,7 @@ describe('requirement responsibility person verify route', () => {
     )
   })
 
-  it('rejects non-Admin requirement area owner verification before HSA lookup', async () => {
+  it('rejects non-Admin requirement area lead verification before HSA lookup', async () => {
     authState.context.actor.roles = []
 
     const r = await postRequirementResponsibilityPersonVerify(
@@ -1247,7 +1247,7 @@ describe('requirement responsibility person verify route', () => {
     expect(hsaLookupState.lookupHsaPersonStrict).not.toHaveBeenCalled()
   })
 
-  it('allows current requirement area owner to verify a new owner for handover', async () => {
+  it('allows current requirement area lead to verify a new lead for handover', async () => {
     authState.context.actor.roles = []
     requirementAreaPermissionState.canManageAreaCoAuthors.mockResolvedValueOnce(
       true,
@@ -2070,7 +2070,7 @@ describe('requirement-areas/[id] routes', () => {
       }),
     )
   })
-  it('PUT allows the current requirement area owner without Admin', async () => {
+  it('PUT allows the current requirement area lead without Admin', async () => {
     authState.context.actor = {
       displayName: 'Olle Owner',
       hsaId: 'SE5560000001-owner1',
@@ -2116,7 +2116,7 @@ describe('requirement-areas/[id] routes', () => {
   it('PUT rejects changing the owner to an existing area co-author', async () => {
     mockUpdateReqArea.mockRejectedValueOnce(
       validationError(
-        'Requirement area owner cannot also be requirement area co-author',
+        'Requirement area lead cannot also be requirement area co-author',
         { reason: 'area_owner_cannot_be_co_author' },
       ),
     )
@@ -2135,7 +2135,7 @@ describe('requirement-areas/[id] routes', () => {
 
     expect(r.status).toBe(400)
     await expect(r.json()).resolves.toMatchObject({
-      error: 'Requirement area owner cannot also be requirement area co-author',
+      error: 'Requirement area lead cannot also be requirement area co-author',
     })
     expect(mockUpdateReqArea).toHaveBeenCalledWith(
       expect.anything(),

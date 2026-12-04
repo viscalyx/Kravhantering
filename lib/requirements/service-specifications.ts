@@ -173,7 +173,7 @@ async function assertGraduationTargetAreaAuthor(
   }
 
   const error = forbiddenError(
-    'Missing owner or co-author access to the target requirement area',
+    'Missing lead or co-author access to the target requirement area',
     {
       reason: 'target_area_author_required',
       requirementAreaId,
