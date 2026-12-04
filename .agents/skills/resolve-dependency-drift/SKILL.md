@@ -12,6 +12,10 @@ disable-model-invocation: true
 
 ## Choose the path
 
+When the caller supplies an issue, assign it to the authenticated GitHub
+user with `gh issue edit <issue-url> --add-assignee @me`. Verify that the
+issue's assignees include the login returned by `gh api user --jq .login`.
+
 - **Drift ticket:** Read its maintenance unit, current and available state,
   and completion checklist. Find the unit in the repository's dependency
   maintenance configuration. Read the [toolchain update](references/toolchain-update.md)

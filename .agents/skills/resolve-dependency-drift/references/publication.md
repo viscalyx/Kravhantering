@@ -19,15 +19,18 @@
    use `gh pr create` against the upstream default branch with the fork head.
    Use the repository's PR template, complete the operator and SSDLC
    declarations, and preserve unrelated content when editing an existing PR.
-   In **Related Issues**, apply the [ticket lifecycle](tracking.md#lifecycle)
-   to each affected ticket. Link the detector-owned drift issue separately.
+   In **Related Issues**, write `Closes #<number>` for the supplied drift
+   issue when the PR resolves it. For remediation tickets, including one
+   supplied by the caller, apply the [ticket lifecycle](tracking.md#lifecycle).
 4. Link the published PR back from each affected remediation ticket and
    record the verification and next check. If closure depends on running PR
    checks, follow them and update the PR links when the exact head passes.
    Reassess the closing references after any head change.
 5. Read back the PR head, body, and `closingIssuesReferences` with
-   `gh pr view`. Compare the remediation issues GitHub will close against
-   the verified cleanup list. Read back the affected tickets' labels, state,
-   and PR links. Correct discrepancies before reporting the PR and tickets.
+   `gh pr view`. Verify that the published description contains a closing
+   line for the resolved input issue and each verified cleanup, and that
+   GitHub lists exactly those issues by repository and number. Correct the
+   description and repeat the readback if they differ. Read back the affected
+   tickets' labels, state, and PR links and correct any discrepancies.
    If publication fails partway, resume from the existing branch, PR, and
    tickets and report any write or verification that remains blocked.
