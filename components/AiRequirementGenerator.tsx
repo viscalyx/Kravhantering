@@ -1407,6 +1407,7 @@ export default function AiRequirementGenerator({
                       <select
                         aria-label={t('areaLabel')}
                         className="min-h-11 w-full rounded-lg border border-secondary-300 bg-white px-3 py-2 text-sm text-secondary-900 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-600 dark:bg-secondary-800 dark:text-secondary-100"
+                        disabled={inProgress}
                         id="ai-area"
                         onChange={event => {
                           setAreaId(

@@ -1501,13 +1501,17 @@ status vid inaktivering, aktivering och arkivering.
 **Användare:** `ada.admin` (Admin).
 
 **Förutsättningar:** Använd det svenska gränssnittet och syntetiska testdata.
-Kontrollera i Admincenter att körprofilen för generering utan bilder använder
-anslutningen `Open Router demo` och modellen `openai/gpt-5.4-mini`.
+Kontrollera i Administrationscenter att körprofilen `Kravgenerering utan bilder`
+är aktiv med anslutningen `Open Router demo` och modellen
+`openai/gpt-5.4-mini`. För konfiguration av modell och körprofil, se
+[ADMIN-20](./admincenter.md#admin-20). Om du behöver ändra körprofilen,
+anteckna dess ursprungliga inställningar och återställ dem efter testet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
 Integrationstestet använder ett simulerat AI-svar och håller kvar
 förhandsgranskningen för att kontrollera vänteläget innan förslagen visas.
+Det provar både ett svar med analys och ett utan analys.
 Förslagen från AI-steget förs över till importgranskning för kravbiblioteket.
 [ai-assisted-authoring-import-review.spec.ts](../../tests/integration/requirements/ai-assisted-authoring-import-review.spec.ts)
 ”chromium > REQ-15: AI-assisted authoring hands library candidates to
@@ -1529,7 +1533,7 @@ requirement import review”.
   },
   "reference": "Svenskt gränssnitt och syntetiskt behov utan bilder. Vid manuell körning används Open Router demo med openai/gpt-5.4-mini. Integrationstestet använder kontrollerade svar.",
   "outcomes": [
-    "Väntetexten syns tills kravkandidaterna visas. Hela den granskade analysen visas först när användaren öppnar AI-analys. Om analys saknas visar fliken meddelandet `Ingen AI-analys är laddad.`.",
+    "Väntetexten syns och kravområdet är låst tills kravkandidaterna visas. Hela den granskade analysen visas först när användaren öppnar AI-analys. Om analys saknas visar fliken meddelandet `Ingen AI-analys är laddad.`.",
     "Sektionen `Fortsätt i en extern AI-assistent` ligger sist i `Så byggs AI-anropet`, efter `Visa exakt text som skickas`. Filnamnet står under varje knapp och är detsamma som den nedladdade filens namn och som i importdialogen: `kravimport-ai-anropsmall-kravbibliotek.md` och `kravimport-referensdata-kravbibliotek.json`. Den genererade kandidaten skickas som `requirement-import.v4` till importgranskningen för valt kravområde. En resolverad prioritet visas i AI-förhandsgranskningen med P-kod och lokaliserat namn. Ett ogiltigt förslag visas i stället med en varning. Importgranskningen öppnas direkt med kandidaten synlig och utan att visa `Import-JSON`-formuläret. Fliken `AI-analys` visar analysen utan klickbara länkar, fjärrladdade bilder eller aktiv HTML. Råresultat visas fortfarande separat från analysen. Dialogen visar inga val för modell, leverantör, pris, krediter, förmågepolicy, datapolicy eller resonemangsnivå. När AI-assisterat författande aktiveras öppnas dialogen omedelbart med en översatt laddningsstatus tills innehållet är klart, och fokus stannar i dialogflödet. `Förhandsgranska krav i import` flyttar fokus direkt till importgranskningen utan att fokusera sidan emellan, behåller valt kravområde och den genererade `requirement-import.v4`-nyttolasten samt visar kandidaten utan formuläret `Import-JSON`."
   ]
 }
@@ -1553,7 +1557,8 @@ requirement import review”.
 **Förväntat resultat:**
 
 - Dialogen visar väntetext under generering och förhandsgranskning och går
-  direkt till kravkandidaterna. Hela den granskade analysen visas först när
+  direkt till kravkandidaterna. Under väntan är kravområdet låst. När
+  kandidaterna visas går det att byta igen. Hela analysen visas först när
   du öppnar `AI-analys`. Om svaret saknar analys visar fliken
   `Ingen AI-analys är laddad.`
 - Sektionen `Fortsätt i en extern AI-assistent` ligger

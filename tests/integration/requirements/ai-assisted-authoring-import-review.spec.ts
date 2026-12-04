@@ -106,8 +106,7 @@ async function mockAiReferenceData(page: Page) {
   })
 }
 
-async function mockAiAuthoring(page: Page) {
-  await mockAiReferenceData(page)
+async function mockAiGeneration(page: Page, thinking: string) {
   await page.route('**/api/ai/generate-requirement-import', async route => {
     const body = {
       payload: generatedPayload,
@@ -119,10 +118,10 @@ async function mockAiAuthoring(page: Page) {
         reasoningTokens: 2,
         totalTokens: 24,
       },
-      thinking: generatedAnalysis,
+      thinking,
     }
     await route.fulfill({
-      body: `event: done\ndata: ${JSON.stringify(body)}\n\n`,
+      body: `event: generating\ndata: {"chunk":""}\n\nevent: done\ndata: ${JSON.stringify(body)}\n\n`,
       contentType: 'text/event-stream',
     })
   })
@@ -170,7 +169,8 @@ async function startGeneration(page: Page) {
 test('REQ-15: AI-assisted authoring hands library candidates to requirement import review', async ({
   page,
 }) => {
-  await mockAiAuthoring(page)
+  await mockAiReferenceData(page)
+  await mockAiGeneration(page, generatedAnalysis)
   const previewGate = Promise.withResolvers<void>()
   const preview = await mockImportPreview(
     page,
@@ -225,23 +225,31 @@ test('REQ-15: AI-assisted authoring hands library candidates to requirement impo
     await expect(explanation).toBeHidden()
   })
 
-  const analysisHeading = dialog.getByRole('heading', {
-    name: 'Analys av betygskrav',
-  })
   const candidate = dialog.getByText(generatedDescription)
-  try {
-    await startGeneration(page)
-    await expect.poll(() => preview.callCount).toBe(1)
-    await expect(
-      dialog.getByRole('status').filter({ hasText: 'Analyserar behov…' }),
-    ).toBeVisible()
+  await test.step('show the waiting status until candidates are ready', async () => {
+    const analysisHeading = dialog.getByRole('heading', {
+      name: 'Analys av betygskrav',
+    })
+    try {
+      await startGeneration(page)
+      await expect.poll(() => preview.callCount).toBe(1)
+      await expect(
+        dialog
+          .getByRole('status')
+          .filter({ hasText: 'Skapar kravkandidater…' }),
+      ).toBeVisible()
+      await expect(
+        dialog.getByLabel('Kravområde', { exact: true }),
+      ).toBeDisabled()
+      await expect(analysisHeading).toBeHidden()
+      await expect(candidate).toBeHidden()
+    } finally {
+      previewGate.resolve()
+    }
+    await expect(candidate).toBeVisible()
+    await expect(dialog.getByLabel('Kravområde', { exact: true })).toBeEnabled()
     await expect(analysisHeading).toBeHidden()
-    await expect(candidate).toBeHidden()
-  } finally {
-    previewGate.resolve()
-  }
-  await expect(candidate).toBeVisible()
-  await expect(analysisHeading).toBeHidden()
+  })
   const priorityBadge = dialog.locator('.status-badge').filter({
     hasText: 'P2 – Låg',
   })
@@ -256,6 +264,16 @@ test('REQ-15: AI-assisted authoring hands library candidates to requirement impo
   await expect(dialog.getByRole('link')).toHaveCount(0)
   await expect(dialog.locator('img')).toHaveCount(0)
 
+  await test.step('show the empty analysis message after regeneration', async () => {
+    await mockAiGeneration(page, '')
+    await dialog
+      .getByRole('button', { name: 'Skapa nya kravkandidater' })
+      .click()
+    await expect(candidate).toBeVisible()
+    await dialog.getByRole('button', { name: 'AI-analys' }).click()
+    await expect(dialog.getByText('Ingen AI-analys är laddad.')).toBeVisible()
+  })
+
   await dialog
     .getByRole('button', { name: 'Förhandsgranska krav i import' })
     .click()
@@ -267,7 +285,7 @@ test('REQ-15: AI-assisted authoring hands library candidates to requirement impo
   await expect(importDialog.locator(':focus')).toHaveCount(1)
   await expect(importDialog.getByLabel(/Import-JSON/)).toBeHidden()
   await expect(importDialog).toContainText(generatedDescription)
-  expect(preview.callCount).toBe(1)
+  expect(preview.callCount).toBe(2)
   expect(preview.bodies[preview.bodies.length - 1]).toMatchObject({
     payload: generatedPayload,
   })
@@ -681,7 +699,8 @@ test('REQ-15D: only the authoring action with an unavailable profile is disabled
 test('SPEC-43: AI-assisted authoring hands kravunderlag candidates to local import review', async ({
   page,
 }) => {
-  await mockAiAuthoring(page)
+  await mockAiReferenceData(page)
+  await mockAiGeneration(page, generatedAnalysis)
   const preview = await mockImportPreview(
     page,
     '**/api/specification-local-requirements/import/preview',

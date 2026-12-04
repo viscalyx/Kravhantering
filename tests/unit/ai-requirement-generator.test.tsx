@@ -1803,10 +1803,15 @@ describe('AiRequirementGenerator', () => {
     await userEvent.click(
       screen.getByRole('button', { name: /generateButton/i }),
     )
-    expect(screen.getByText('Analyzing need…')).toHaveAttribute(
+    const status = screen.getByText('Analyzing need…')
+    expect(status).toHaveRole('status')
+    expect(status).toBeVisible()
+    expect(status).toHaveAttribute(
       'data-developer-mode-value',
       'generation progress',
     )
+
+    expect(screen.getByLabelText('areaLabel')).toBeDisabled()
 
     await act(async () => finishGeneration.resolve())
     expect(mockFetch).toHaveBeenCalledWith(
@@ -1817,7 +1822,9 @@ describe('AiRequirementGenerator', () => {
     expect(screen.queryByText('Reviewed analysis')).not.toBeInTheDocument()
     expect(screen.queryByText(description)).not.toBeInTheDocument()
 
+    expect(screen.getByLabelText('areaLabel')).toBeDisabled()
     await act(async () => finishPreview.resolve())
+    expect(screen.getByLabelText('areaLabel')).toBeEnabled()
     expect(screen.getByText(description)).toBeVisible()
     expect(screen.queryByText('Analyzing need…')).not.toBeInTheDocument()
     expect(screen.queryByText('Reviewed analysis')).not.toBeInTheDocument()
