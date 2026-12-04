@@ -227,8 +227,6 @@ function isAuthoringProfilesResponse(
 
 const MAX_IMAGES = 3
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
-const SCROLL_FOLLOW_BOTTOM_TOLERANCE_PX = 24
-const THINKING_STREAM_UPDATE_INTERVAL_MS = 150
 const ALLOWED_IMAGE_TYPES = [
   'image/png',
   'image/jpeg',
@@ -244,13 +242,6 @@ const richTags = {
 const textareaBaseClassName =
   'w-full rounded-lg border border-secondary-300 bg-white px-3 py-2 text-sm text-secondary-900 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 disabled:opacity-50 dark:border-secondary-600 dark:bg-secondary-800 dark:text-secondary-100 dark:placeholder:text-secondary-500'
 const textareaRows4ClassName = `${textareaBaseClassName} ${modalResizableTextareaRows4ClassName}`
-
-function isNearScrollBottom(element: HTMLElement) {
-  return (
-    element.scrollTop + element.clientHeight >=
-    element.scrollHeight - SCROLL_FOLLOW_BOTTOM_TOLERANCE_PX
-  )
-}
 
 function formatRawResult(value: string): string {
   if (!value) return ''
@@ -415,13 +406,6 @@ export default function AiRequirementGenerator({
   const repairButtonRef = useRef<HTMLButtonElement | null>(null)
   const resultsHeadingRef = useRef<HTMLHeadingElement | null>(null)
   const abortRef = useRef<AbortController | null>(null)
-  const thinkingScrollRef = useRef<HTMLDivElement | null>(null)
-  const thinkingEndRef = useRef<HTMLSpanElement | null>(null)
-  const shouldFollowThinkingRef = useRef(true)
-  const pendingThinkingRef = useRef<string | null>(null)
-  const thinkingUpdateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  )
 
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -528,60 +512,6 @@ export default function AiRequirementGenerator({
     ].join('\n')
   }, [rawResponse, schemaIssues, t])
 
-  const handleThinkingScroll = useCallback(() => {
-    const element = thinkingScrollRef.current
-    if (!element) return
-    shouldFollowThinkingRef.current = isNearScrollBottom(element)
-  }, [])
-
-  const clearThinkingUpdateTimer = useCallback(() => {
-    if (thinkingUpdateTimerRef.current === null) return
-    clearTimeout(thinkingUpdateTimerRef.current)
-    thinkingUpdateTimerRef.current = null
-  }, [])
-
-  const flushQueuedThinking = useCallback(() => {
-    clearThinkingUpdateTimer()
-    const nextThinking = pendingThinkingRef.current
-    pendingThinkingRef.current = null
-    if (nextThinking !== null) {
-      setThinking(nextThinking)
-    }
-  }, [clearThinkingUpdateTimer])
-
-  const cancelQueuedThinking = useCallback(() => {
-    clearThinkingUpdateTimer()
-    pendingThinkingRef.current = null
-  }, [clearThinkingUpdateTimer])
-
-  const applyThinkingImmediately = useCallback(
-    (nextThinking: string) => {
-      cancelQueuedThinking()
-      setThinking(nextThinking)
-    },
-    [cancelQueuedThinking],
-  )
-
-  const queueThinkingUpdate = useCallback((nextThinking: string) => {
-    pendingThinkingRef.current = nextThinking
-    if (thinkingUpdateTimerRef.current !== null) return
-
-    thinkingUpdateTimerRef.current = setTimeout(() => {
-      thinkingUpdateTimerRef.current = null
-      const queuedThinking = pendingThinkingRef.current
-      pendingThinkingRef.current = null
-      if (queuedThinking !== null) {
-        setThinking(queuedThinking)
-      }
-    }, THINKING_STREAM_UPDATE_INTERVAL_MS)
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      cancelQueuedThinking()
-    }
-  }, [cancelQueuedThinking])
-
   useEffect(() => {
     if (phase !== 'error' || !error) return
     const target =
@@ -609,14 +539,6 @@ export default function AiRequirementGenerator({
 
     return () => window.clearTimeout(timeout)
   }, [phase, shouldFocusResults])
-
-  useEffect(() => {
-    if (!inProgress) return
-    if (!shouldFollowThinkingRef.current) return
-    thinkingEndRef.current?.scrollIntoView?.({
-      block: thinking ? 'end' : 'nearest',
-    })
-  }, [inProgress, thinking])
 
   useEffect(() => {
     if (!open || !isAiGenerationEnabled) return
@@ -680,7 +602,7 @@ export default function AiRequirementGenerator({
       setStatusAnnouncement('')
       setShouldFocusResults(false)
       setRepairing(false)
-      applyThinkingImmediately('')
+      setThinking('')
       setRawResponse('')
       setStats(null)
       setGeneratedPayload(null)
@@ -703,7 +625,7 @@ export default function AiRequirementGenerator({
       return
     }
     resetAuthoringSession()
-  }, [applyThinkingImmediately, open])
+  }, [open])
 
   const loadImportInstruction = useCallback(async () => {
     if (
@@ -866,7 +788,7 @@ export default function AiRequirementGenerator({
     setErrorAnnouncement('')
     setStatusAnnouncement('')
     setShouldFocusResults(false)
-    applyThinkingImmediately('')
+    setThinking('')
     setRawResponse('')
     setStats(null)
     setGeneratedPayload(null)
@@ -877,7 +799,7 @@ export default function AiRequirementGenerator({
     setSelectedRows(new Set())
     setSelectedProposals(new Set())
     setSchemaIssues([])
-  }, [applyThinkingImmediately])
+  }, [])
 
   const handleGenerate = useCallback(async () => {
     if (!need.trim() || inProgress || generationProfile?.available !== true) {
@@ -898,7 +820,6 @@ export default function AiRequirementGenerator({
     const nextFailureKind: FailureKind =
       phase === 'error' ? 'generation-retry' : 'generation'
     resetGeneratedResult()
-    shouldFollowThinkingRef.current = true
     setPhase('thinking')
 
     try {
@@ -940,20 +861,18 @@ export default function AiRequirementGenerator({
           const payload = parsed.data as Record<string, unknown>
           if (parsed.event === 'thinking') {
             setPhase('thinking')
-            queueThinkingUpdate(String(payload.thinkingSoFar ?? ''))
           } else if (parsed.event === 'generating') {
             setPhase('generating')
             setRawResponse(
               current => `${current}${String(payload.chunk ?? '')}`,
             )
           } else if (parsed.event === 'done') {
-            flushQueuedThinking()
             const generated = payload.payload as ImportRequirementsPayload
             const rawContent = String(
               payload.rawContent ?? JSON.stringify(generated),
             )
             setRawResponse(rawContent)
-            applyThinkingImmediately(String(payload.thinking ?? ''))
+            setThinking(String(payload.thinking ?? ''))
             setStats((payload.stats as GenerationStats | undefined) ?? null)
             await loadPreview(generated)
             setPhase('done')
@@ -962,11 +881,10 @@ export default function AiRequirementGenerator({
             }
             return
           } else if (parsed.event === 'validation_error') {
-            flushQueuedThinking()
             const issues = (payload.issues as SchemaIssue[] | undefined) ?? []
             setSchemaIssues(issues)
             setRawResponse(String(payload.rawContent ?? ''))
-            applyThinkingImmediately(String(payload.thinking ?? ''))
+            setThinking(String(payload.thinking ?? ''))
             setStats((payload.stats as GenerationStats | undefined) ?? null)
             reportTerminalFailure(
               String(payload.message ?? t('validationErrors')),
@@ -974,7 +892,6 @@ export default function AiRequirementGenerator({
             )
             return
           } else if (parsed.event === 'error') {
-            flushQueuedThinking()
             throw new Error(
               (payload.code === 'sql_failure'
                 ? getResponseMessage(payload, locale)
@@ -991,11 +908,7 @@ export default function AiRequirementGenerator({
       }
       throw new Error(t('createError'))
     } catch (generateError) {
-      if (controller.signal.aborted) {
-        cancelQueuedThinking()
-        return
-      }
-      flushQueuedThinking()
+      if (controller.signal.aborted) return
       reportTerminalFailure(
         generateError instanceof Error
           ? generateError.message
@@ -1015,10 +928,6 @@ export default function AiRequirementGenerator({
     mode,
     need,
     phase,
-    applyThinkingImmediately,
-    cancelQueuedThinking,
-    flushQueuedThinking,
-    queueThinkingUpdate,
     providerFailureMessage,
     reportTerminalFailure,
     resetGeneratedResult,
@@ -1650,25 +1559,19 @@ export default function AiRequirementGenerator({
               ) : null}
 
               {inProgress ? (
-                <div className="absolute inset-6 flex min-h-0 flex-col">
-                  <div
-                    aria-live="polite"
-                    className="min-h-0 flex-1 overflow-y-auto pr-2"
-                    onScroll={handleThinkingScroll}
-                    ref={thinkingScrollRef}
-                  >
-                    {thinking ? (
-                      <SafeMarkdown>{thinking}</SafeMarkdown>
-                    ) : (
-                      <p className="text-secondary-500 dark:text-secondary-400">
-                        {phase === 'thinking'
-                          ? t('thinkingPhase')
-                          : t('generatingPhase')}
-                      </p>
-                    )}
-                    <span ref={thinkingEndRef} />
-                  </div>
-                </div>
+                <p
+                  className="absolute inset-6 text-secondary-500 dark:text-secondary-400"
+                  role="status"
+                  {...devMarker({
+                    context: 'ai-requirement-generator',
+                    name: 'status',
+                    value: 'generation progress',
+                  })}
+                >
+                  {phase === 'thinking'
+                    ? t('thinkingPhase')
+                    : t('generatingPhase')}
+                </p>
               ) : null}
 
               {phase === 'error' ? (

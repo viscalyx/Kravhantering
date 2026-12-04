@@ -132,12 +132,14 @@ async function mockImportPreview(
   page: Page,
   endpoint: string,
   tokenPrefix: string,
+  holdPreview?: Promise<void>,
 ) {
   let callCount = 0
   const bodies: unknown[] = []
   await page.route(endpoint, async route => {
     callCount += 1
     bodies.push(route.request().postDataJSON())
+    if (holdPreview) await holdPreview
     await fulfillJson(route, previewBody(`${tokenPrefix}-${callCount}`))
   })
   return {
@@ -148,7 +150,7 @@ async function mockImportPreview(
   }
 }
 
-async function generateCandidate(page: Page) {
+async function startGeneration(page: Page) {
   const dialog = page.getByRole('dialog', {
     name: 'AI-assisterat författande',
   })
@@ -163,17 +165,18 @@ async function generateCandidate(page: Page) {
     dialog.getByRole('button', { name: 'Skapa kravkandidater' }),
   ).toBeEnabled()
   await dialog.getByRole('button', { name: 'Skapa kravkandidater' }).click()
-  await expect(page.getByText(generatedDescription)).toBeVisible()
 }
 
 test('REQ-15: AI-assisted authoring hands library candidates to requirement import review', async ({
   page,
 }) => {
   await mockAiAuthoring(page)
+  const previewGate = Promise.withResolvers<void>()
   const preview = await mockImportPreview(
     page,
     '**/api/requirements/import/preview',
     'library-preview',
+    previewGate.promise,
   )
 
   // Compile the cold development route before the timed browser navigation.
@@ -183,20 +186,17 @@ test('REQ-15: AI-assisted authoring hands library candidates to requirement impo
   await page.goto('/sv/requirements')
   const aiTrigger = page.getByRole('button', { name: 'AI-assistera' }).first()
   await aiTrigger.click()
-  const initialAiDialog = page.getByRole('dialog', {
+  const dialog = page.getByRole('dialog', {
     name: 'AI-assisterat författande',
   })
-  await expect(initialAiDialog).toBeVisible()
-  await expect(initialAiDialog.locator(':focus')).toHaveCount(1)
-  await page
-    .getByRole('dialog', { name: 'AI-assisterat författande' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator(':focus')).toHaveCount(1)
+  await dialog
     .getByLabel('Kravområde', { exact: true })
     .selectOption({ index: 1 })
 
   await test.step('download the AI request files from the explanation dialog', async () => {
-    await initialAiDialog
-      .getByRole('button', { name: /Så byggs AI-anropet/ })
-      .click()
+    await dialog.getByRole('button', { name: /Så byggs AI-anropet/ }).click()
     const explanation = page.getByRole('dialog', {
       name: 'Så byggs AI-anropet',
     })
@@ -225,11 +225,23 @@ test('REQ-15: AI-assisted authoring hands library candidates to requirement impo
     await expect(explanation).toBeHidden()
   })
 
-  await generateCandidate(page)
-
-  const dialog = page.getByRole('dialog', {
-    name: 'AI-assisterat författande',
+  const analysisHeading = dialog.getByRole('heading', {
+    name: 'Analys av betygskrav',
   })
+  const candidate = dialog.getByText(generatedDescription)
+  try {
+    await startGeneration(page)
+    await expect.poll(() => preview.callCount).toBe(1)
+    await expect(
+      dialog.getByRole('status').filter({ hasText: 'Analyserar behov…' }),
+    ).toBeVisible()
+    await expect(analysisHeading).toBeHidden()
+    await expect(candidate).toBeHidden()
+  } finally {
+    previewGate.resolve()
+  }
+  await expect(candidate).toBeVisible()
+  await expect(analysisHeading).toBeHidden()
   const priorityBadge = dialog.locator('.status-badge').filter({
     hasText: 'P2 – Låg',
   })
@@ -690,7 +702,8 @@ test('SPEC-43: AI-assisted authoring hands kravunderlag candidates to local impo
   })
   await expect(aiDialog).toBeVisible()
   await expect(aiDialog.locator(':focus')).toHaveCount(1)
-  await generateCandidate(page)
+  await startGeneration(page)
+  await expect(aiDialog.getByText(generatedDescription)).toBeVisible()
 
   await page
     .getByRole('dialog', { name: 'AI-assisterat författande' })
