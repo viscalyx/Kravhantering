@@ -1498,6 +1498,9 @@ status vid inaktivering, aktivering och arkivering.
 
 **Syfte:** För över AI-förslag till granskning före import.
 
+**Manuellt utfall för övergången:** Godkänd. Vid testet visades
+kravkandidaterna utan att analystexten blinkade till.
+
 **Användare:** `ada.admin` (Admin).
 
 **Förutsättningar:** Använd det svenska gränssnittet och syntetiska testdata.
