@@ -543,6 +543,8 @@ describe('AI connection financial details', () => {
     const input = await screen.findByLabelText(/credentialLabel/u, {
       selector: 'input',
     })
+    expect(input).toHaveAttribute('autocomplete', 'off')
+    expect(input.closest('form')).toHaveAttribute('method', 'post')
     await userEvent.type(input, 'management-test-secret')
     await userEvent.click(screen.getByRole('button', { name: 'register' }))
     expect(input).toHaveValue('')
