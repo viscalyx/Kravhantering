@@ -674,7 +674,7 @@ intervallets gränser i [ADMIN-46](#admin-46) och omräkning av Stockholmstid i
 **Användare:** `ada.admin` (Admin).
 
 **Förutsättningar:** Använd en översyn med både kravområdesansvarig och
-kravpaketsansvarig.
+kravpaketsansvarig. Minst en rad ska vänta på beslut.
 Ta bort testdata enligt områdets återställning efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
@@ -698,7 +698,7 @@ begärs i JSON och PDF.
     "coverage": "partial",
     "purpose": "Beslut och kommentar syns på raden. Exporten begärs i JSON och PDF."
   },
-  "reference": "Använd en översyn med både kravområdesansvarig och kravpaketsansvarig. Ta bort testdata enligt områdets återställning efter provet.",
+  "reference": "Använd en översyn med både kravområdesansvarig och kravpaketsansvarig. Minst en rad ska vänta på beslut. Ta bort testdata enligt områdets återställning efter provet.",
   "outcomes": [
     "Raden visar **Godkänd** och den sparade kommentaren. PDF-filen visar samma uppdragsnamn som översynen. JSON- och PDF-exporten gäller samma översyn."
   ]
