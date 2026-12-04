@@ -673,14 +673,15 @@ intervallets gränser i [ADMIN-46](#admin-46) och omräkning av Stockholmstid i
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Använd en översyn med både kravområdesansvarig och
+**Förutsättningar:** Använd en tillfällig översyn med både kravområdesansvarig och
 kravpaketsansvarig. Minst en rad ska vänta på beslut.
 Ta bort testdata enligt områdets återställning efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · användarflöde. Beslut och kommentar syns på raden. Exporten
-begärs i JSON och PDF.
+Utveckling · användarflöde med simulerade API-svar. Testet läser beslut och
+kommentar på raden, jämför översynens ID i JSON- och PDF-filerna och
+kontrollerar uppdragsnamn, person och beslut för båda uppdragen i PDF-filen.
 [access-review.spec.ts](../../tests/integration/admin/access-review.spec.ts)
 ”chromium > ADMIN-08: admin can decide and export an access review run”.
 
@@ -696,11 +697,11 @@ begärs i JSON och PDF.
     "title": "chromium > ADMIN-08: admin can decide and export an access review run",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Beslut och kommentar syns på raden. Exporten begärs i JSON och PDF."
+    "purpose": "Testet läser beslut och kommentar på raden, jämför översynens ID i JSON- och PDF-filerna och kontrollerar uppdragsnamn, person och beslut för båda uppdragen i PDF-filen."
   },
-  "reference": "Använd en översyn med både kravområdesansvarig och kravpaketsansvarig. Minst en rad ska vänta på beslut. Ta bort testdata enligt områdets återställning efter provet.",
+  "reference": "Använd en tillfällig översyn med både kravområdesansvarig och kravpaketsansvarig. Minst en rad ska vänta på beslut. Ta bort testdata enligt områdets återställning efter provet. Det automatiska testet använder simulerade API-svar.",
   "outcomes": [
-    "Raden visar **Godkänd** och den sparade kommentaren. PDF-filen visar samma uppdragsnamn som översynen. JSON- och PDF-exporten gäller samma översyn."
+    "Raden visar **Godkänd** och den sparade kommentaren. JSON- och PDF-filerna gäller samma översyn. PDF-filen visar Kravområdesansvarig och Kravpaketsansvarig med rätt person och beslut vid respektive område och paket."
   ]
 }
 ```
@@ -712,14 +713,15 @@ begärs i JSON och PDF.
 1. Öppna den tillfälliga översynen och välj en väntande rad.
 2. Skriv kommentaren `Fortsatt uppdrag` och välj **Rad behöver granskas**.
 3. Exportera översynen som JSON respektive PDF. Jämför mål och
-   granskningsuppgifter med översynen. Jämför också uppdragens namn i PDF-filen
-   med namnen på raderna i översynen.
+   granskningsuppgifter med översynen. Jämför uppdragsnamn, person och beslut
+   i PDF-filen med raderna för området och paketet.
 
 **Förväntat resultat:**
 
 - Raden visar **Godkänd** och den sparade kommentaren. JSON- och PDF-exporten
   gäller samma översyn. I PDF-filen visas **Kravområdesansvarig** och
-  **Kravpaketsansvarig** vid respektive område och paket.
+  **Kravpaketsansvarig** med rätt person och beslut vid respektive område och
+  paket.
 
 För fel vid inläsning, följ [ADMIN-36](#admin-36). För beslutsfel, följ
 [ADMIN-37](#admin-37) och [ADMIN-38](#admin-38). För exportfel, följ
