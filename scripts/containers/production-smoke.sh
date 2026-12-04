@@ -7,7 +7,6 @@ SERVICE_HOME="/home/$SERVICE_USER"
 INSTALL_ROOT="${PRODUCTION_SMOKE_INSTALL_ROOT:-/opt/kravhantering}"
 CONFIG_ROOT="${PRODUCTION_SMOKE_CONFIG_ROOT:-/etc/kravhantering}"
 EVIDENCE_DIR="${PRODUCTION_SMOKE_EVIDENCE_DIR:-$PWD/tmp/production-smoke-evidence}"
-HSA_INTEGRATION_LOCK_FILE="${PRODUCTION_SMOKE_HSA_INTEGRATION_LOCK_FILE:-$PWD/container-hsa-integration-support.lock.json}"
 TOPOLOGY=single-node
 SMOKE_SCOPE="${PRODUCTION_SMOKE_SCOPE:-release}"
 [[ "$SMOKE_SCOPE" == core || "$SMOKE_SCOPE" == release ]] || { echo "Unknown smoke scope: $SMOKE_SCOPE" >&2; exit 1; }
@@ -365,16 +364,39 @@ verify_project_image_id() {
     fail "loaded image ID for $reference does not match the candidate"
 }
 
+locked_vendor_image_ref() {
+  local name="$1" lock_file="$2" reference
+  reference="$(jq -er --arg name "$name" '
+    [.services[] | select(.name == $name)]
+    | select(length == 1) | .[0]
+    | select(.manifestDigest | test("^sha256:[0-9a-f]{64}$"))
+    | "\(.image):\(.tag)@\(.manifestDigest)"
+  ' "$lock_file")" || fail "could not resolve the locked $name manifest in $lock_file"
+  printf '%s\n' "$reference"
+}
+
+pull_locked_vendor_image() {
+  local reference="$1"
+  as_service podman pull --platform linux/amd64 "$reference" || \
+    fail "could not pull locked linux/amd64 image $reference"
+}
+
 prepare_images() {
+  local stack_lock="$INSTALL_ROOT/current/container-stack.lock.json"
+  local hsa_integration_lock="$INSTALL_ROOT/current/container-hsa-integration-support.lock.json"
   local kong_image_id
+  NGINX_IMAGE_REF="$(locked_vendor_image_ref nginx "$stack_lock")"
+  SQLSERVER_IMAGE_REF="$(locked_vendor_image_ref sqlserver "$stack_lock")"
+  KEYCLOAK_IMAGE_REF="$(locked_vendor_image_ref keycloak "$stack_lock")"
   load_project_image "$APP_RUNTIME_IMAGE_REF" "${APP_RUNTIME_OCI_ARCHIVE-}"
   load_project_image "$DB_JOB_IMAGE_REF" "${DB_JOB_OCI_ARCHIVE-}"
-  as_service podman pull "$NGINX_IMAGE_REF"
-  as_service podman pull "$SQLSERVER_IMAGE_REF"
-  as_service podman pull "$KEYCLOAK_IMAGE_REF"
+  pull_locked_vendor_image "$NGINX_IMAGE_REF"
+  pull_locked_vendor_image "$SQLSERVER_IMAGE_REF"
+  pull_locked_vendor_image "$KEYCLOAK_IMAGE_REF"
   verify_project_image_id "$APP_RUNTIME_IMAGE_REF" "$APP_RUNTIME_IMAGE_ID"
   verify_project_image_id "$DB_JOB_IMAGE_REF" "$DB_JOB_IMAGE_ID"
   if [[ "$SMOKE_SCOPE" == release ]]; then
+    KONG_IMAGE_REF="$(locked_vendor_image_ref kong "$hsa_integration_lock")"
     load_project_image "$DEMO_SEED_IMAGE_REF" "${DEMO_SEED_OCI_ARCHIVE-}"
     load_project_image "$HSA_DIRECTORY_MOCK_IMAGE_REF" \
       "${HSA_DIRECTORY_MOCK_OCI_ARCHIVE-}"
@@ -382,7 +404,7 @@ prepare_images() {
       "${HSA_MTLS_PROVISIONER_OCI_ARCHIVE-}"
     load_project_image "$HSA_PERSON_LOOKUP_ADAPTER_IMAGE_REF" \
       "${HSA_PERSON_LOOKUP_ADAPTER_OCI_ARCHIVE-}"
-    as_service podman pull "$KONG_IMAGE_REF"
+    pull_locked_vendor_image "$KONG_IMAGE_REF"
     verify_project_image_id "$DEMO_SEED_IMAGE_REF" "$DEMO_SEED_IMAGE_ID"
     verify_project_image_id \
       "$HSA_DIRECTORY_MOCK_IMAGE_REF" "$HSA_DIRECTORY_MOCK_IMAGE_ID"
@@ -391,18 +413,12 @@ prepare_images() {
     verify_project_image_id \
       "$HSA_PERSON_LOOKUP_ADAPTER_IMAGE_REF" \
       "$HSA_PERSON_LOOKUP_ADAPTER_IMAGE_ID"
-    kong_image_id="$(jq -r \
+    kong_image_id="$(jq -er \
       '.services[] | select(.name == "kong") | .imageId' \
-      "$HSA_INTEGRATION_LOCK_FILE")"
-    [[ "$kong_image_id" != null && -n "$kong_image_id" ]] || \
+      "$hsa_integration_lock")" || \
       fail 'HSA integration support lock has no Kong image ID'
     verify_project_image_id "$KONG_IMAGE_REF" "$kong_image_id"
   fi
-  as_service "$INSTALL_ROOT/current/bin/kravhantering-images.sh" \
-    --topology single-node \
-    --lock-file "$INSTALL_ROOT/current/container-stack.lock.json" \
-    --env-file "$CONFIG_ROOT/release.env" \
-    verify
 }
 
 render_ci_overlay() {
@@ -1769,7 +1785,7 @@ up() {
   required_env APP_RUNTIME_IMAGE_ID DB_JOB_IMAGE_ID
   if [[ "$SMOKE_SCOPE" == release ]]; then
     required_env DEMO_SEED_IMAGE_REF HSA_DIRECTORY_MOCK_IMAGE_REF \
-      HSA_MTLS_PROVISIONER_IMAGE_REF HSA_PERSON_LOOKUP_ADAPTER_IMAGE_REF KONG_IMAGE_REF \
+      HSA_MTLS_PROVISIONER_IMAGE_REF HSA_PERSON_LOOKUP_ADAPTER_IMAGE_REF \
       APP_RUNTIME_IMAGE_ID DB_JOB_IMAGE_ID DEMO_SEED_IMAGE_ID \
       HSA_DIRECTORY_MOCK_IMAGE_ID HSA_MTLS_PROVISIONER_IMAGE_ID \
       HSA_PERSON_LOOKUP_ADAPTER_IMAGE_ID
@@ -1783,8 +1799,13 @@ up() {
     [[ -z "${CLEANUP_SOURCE_RELEASE:-}" ]] || source_args+=("$CLEANUP_SOURCE_RELEASE")
     node scripts/release/prepare-cleanup-source.mjs "${source_args[@]}"
   fi
-  render_runtime_configuration
   prepare_images
+  render_runtime_configuration
+  as_service "$INSTALL_ROOT/current/bin/kravhantering-images.sh" \
+    --topology single-node \
+    --lock-file "$INSTALL_ROOT/current/container-stack.lock.json" \
+    --env-file "$CONFIG_ROOT/release.env" \
+    verify
   as_service "$INSTALL_ROOT/current/bin/kravhantering-quadlet.sh" \
     install --topology "$TOPOLOGY"
   render_ci_overlay

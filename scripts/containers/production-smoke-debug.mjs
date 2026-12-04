@@ -187,7 +187,6 @@ function prepareInputs(downloads, runId) {
     'container-stack.lock.json',
   )
   const build = JSON.parse(fs.readFileSync(buildPath, 'utf8'))
-  const stackLock = JSON.parse(fs.readFileSync(stackLockPath, 'utf8'))
   const imageArchives = {}
   const imageMetadata = {}
   for (const [name, file] of Object.entries(OCI_ARCHIVES)) {
@@ -228,7 +227,6 @@ function prepareInputs(downloads, runId) {
         imageArchives,
         imageMetadata,
         runId,
-        stackLock,
       }),
     },
   }

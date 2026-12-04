@@ -57,6 +57,8 @@ The command downloads the exact candidate OCI archives and build metadata from
 the selected run. It combines those artifacts with the currently checked-out
 deployment scripts and Quadlet templates. This makes it useful for proving a
 fix without rebuilding the candidate application images.
+The selected run's production stack lock supplies the Linux AMD64 manifest
+digests and image IDs for nginx, SQL Server, and Keycloak.
 
 1. The debugger builds a privileged Ubuntu 24.04 host from the digest in the
    [shared devcontainer base lock](../../containers/devcontainer-base/image.lock.json)

@@ -156,20 +156,11 @@ export function parseOciImageMetadata(index, manifest) {
   return { descriptor, imageId, reference }
 }
 
-export function serviceImageReference(lock, name) {
-  const service = lock?.services?.find(candidate => candidate.name === name)
-  if (!service?.image || !service?.tag) {
-    throw new Error(`Stack lock is missing the ${name} image reference.`)
-  }
-  return `${service.image}:${service.tag}`
-}
-
 export function buildSmokeEnvironment({
   evidenceDirectory,
   imageArchives,
   imageMetadata,
   runId,
-  stackLock,
 }) {
   const projectImages = {
     APP_RUNTIME: 'app-runtime',
@@ -178,11 +169,8 @@ export function buildSmokeEnvironment({
   const environment = {
     CONTAINER_STACK_RUN_ID: runId,
     PRODUCTION_SMOKE_SCOPE: 'core',
-    KEYCLOAK_IMAGE_REF: serviceImageReference(stackLock, 'keycloak'),
-    NGINX_IMAGE_REF: serviceImageReference(stackLock, 'nginx'),
     PRODUCTION_SMOKE_EVIDENCE_DIR: evidenceDirectory,
     RELEASE_SMOKE_RUN_ID: runId,
-    SQLSERVER_IMAGE_REF: serviceImageReference(stackLock, 'sqlserver'),
   }
   for (const [prefix, name] of Object.entries(projectImages)) {
     const metadata = imageMetadata[name]
