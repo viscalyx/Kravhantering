@@ -49,3 +49,11 @@ Issues (tickets) are tracked as GitHub issues in repository `viscalyx/Kravhanter
   with a file-editing tool, then run `gh ... --body-file /absolute/path`
   as a separate command with literal arguments. Verify real line breaks
   with `gh ... view --json body --jq .body` before finishing.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
