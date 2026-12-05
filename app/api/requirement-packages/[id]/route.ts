@@ -14,7 +14,6 @@ import { getRequestSqlServerDataSource } from '@/lib/db'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
   contextMutationPolicy,
-  customMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -105,7 +104,7 @@ export async function GET(
 export const PUT = secureMutationRoute({
   bodySchema: updateRequirementPackageSchema,
   paramsSchema: idParamSchema,
-  policy: customMutationPolicy<
+  policy: contextMutationPolicy<
     z.infer<typeof updateRequirementPackageSchema>,
     z.infer<typeof idParamSchema>
   >('requirement_package.update', async ({ context, params }) => {

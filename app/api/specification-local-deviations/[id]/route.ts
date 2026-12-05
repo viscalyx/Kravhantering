@@ -81,12 +81,14 @@ export const PUT = secureMutationRoute({
   bodySchema: updateSpecificationLocalDeviationSchema,
   errorMessage: 'Failed to update specification-local deviation',
   paramsSchema: idParamSchema,
-  policy: requirementsMutationPolicy<unknown, { id: number }>(({ params }) => ({
-    deviationKind: 'specification-local',
-    deviationId: params.id,
-    kind: 'manage_deviation',
-    operation: 'edit',
-  })),
+  policy: requirementsMutationPolicy<unknown, { id: number }>({
+    fromParams: params => ({
+      deviationKind: 'specification-local',
+      deviationId: params.id,
+      kind: 'manage_deviation',
+      operation: 'edit',
+    }),
+  }),
   handler: async ({ body, context, db: authorizedDb, params }) => {
     try {
       requireHumanActorSnapshot(context)

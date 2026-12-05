@@ -18,12 +18,14 @@ export const POST = secureMutationRoute({
   bodyReader: readOptionalAgreementContext,
   errorMessage: 'Failed to request review',
   paramsSchema: idParamSchema,
-  policy: requirementsMutationPolicy<unknown, { id: number }>(({ params }) => ({
-    deviationKind: 'specification-local',
-    deviationId: params.id,
-    kind: 'manage_deviation',
-    operation: 'request_review',
-  })),
+  policy: requirementsMutationPolicy<unknown, { id: number }>({
+    fromParams: params => ({
+      deviationKind: 'specification-local',
+      deviationId: params.id,
+      kind: 'manage_deviation',
+      operation: 'request_review',
+    }),
+  }),
   handler: async ({ body, context, db: authorizedDb, params }) => {
     try {
       requireHumanActorSnapshot(context)

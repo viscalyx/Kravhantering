@@ -197,9 +197,9 @@ export const POST = secureMutationRoute({
   bodySchema: createDeviationSchema,
   errorMessage: 'Failed to create deviation',
   paramsSchema: itemDeviationParamSchema,
-  policy: requirementsMutationPolicy<unknown, { itemId: string }>(
-    ({ params }) => createDeviationAction(params.itemId),
-  ),
+  policy: requirementsMutationPolicy<unknown, { itemId: string }>({
+    fromParams: params => createDeviationAction(params.itemId),
+  }),
   handler: async ({ body, context, db: authorizedDb, params }) => {
     const itemIdResult = parseItemId(params.itemId)
     if (!itemIdResult.ok) {

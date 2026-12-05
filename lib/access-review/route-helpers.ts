@@ -1,4 +1,9 @@
 import { NextResponse } from 'next/server'
+import {
+  accessReviewServiceActor,
+  recordAccessReviewAuthorizationDenied,
+} from '@/lib/access-review/route-audit'
+import { requireAccessReviewRole } from '@/lib/access-review/service'
 import { CsrfError } from '@/lib/auth/csrf'
 import {
   getErrorMessage,
@@ -6,6 +11,7 @@ import {
   redactSensitiveText,
   reportSqlFailure,
 } from '@/lib/http/safe-errors'
+import type { SecureMutationPreParseArgs } from '@/lib/http/secure-mutation-route'
 import { isRequirementsServiceError } from '@/lib/requirements/errors'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 
@@ -47,4 +53,16 @@ export function accessReviewErrorResponse(
   }
 
   return response
+}
+
+export async function checkAccessReviewMutationRole(
+  { context, request }: SecureMutationPreParseArgs,
+  detail: { actionKind: string; reviewId?: number; itemId?: number },
+) {
+  try {
+    requireAccessReviewRole(accessReviewServiceActor(context))
+  } catch (error) {
+    await recordAccessReviewAuthorizationDenied(context, request, detail, error)
+    return accessReviewErrorResponse('Failed to authorize access review', error)
+  }
 }

@@ -129,14 +129,16 @@ export const PATCH = secureMutationRoute({
   policy: requirementsMutationPolicy<
     z.infer<typeof patchSpecificationItemSchema>,
     z.infer<typeof specificationItemRefParamSchema>
-  >(({ params }) => {
-    const itemRef = decodeItemRef(params.itemId)
-    return {
-      itemRefs: [itemRef],
-      kind: 'manage_requirement_applications',
-      operation: 'update',
-      specificationId: params.id,
-    }
+  >({
+    fromParams: params => {
+      const itemRef = decodeItemRef(params.itemId)
+      return {
+        itemRefs: [itemRef],
+        kind: 'manage_requirement_applications',
+        operation: 'update',
+        specificationId: params.id,
+      }
+    },
   }),
   handler: async ({ body, context, db, params, request }) => {
     const itemRef = decodeItemRef(params.itemId)

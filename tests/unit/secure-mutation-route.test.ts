@@ -253,6 +253,40 @@ describe('secureMutationRoute', () => {
     )
   })
 
+  it('denies access using the validated deviation ID before reading JSON', async () => {
+    authState.assertAuthorized.mockRejectedValueOnce(
+      forbiddenError('Forbidden'),
+    )
+    const handler = vi.fn()
+    const route = secureMutationRoute({
+      bodySchema: z.string(),
+      handler,
+      paramsSchema: z.object({ id: z.coerce.number().int().positive() }),
+      policy: requirementsMutationPolicy<unknown, { id: number }>({
+        fromParams: params => ({
+          deviationId: params.id,
+          deviationKind: 'library',
+          kind: 'manage_deviation',
+          operation: 'record_decision',
+        }),
+      }),
+    })
+    const request = new Request('http://localhost/api/deviations/42/decision', {
+      body: '{',
+      method: 'POST',
+    })
+    const response = await route(request, {
+      params: Promise.resolve({ id: '42' }),
+    })
+    expect(response.status).toBe(403)
+    expect(request.bodyUsed).toBe(false)
+    expect(authState.assertAuthorized).toHaveBeenCalledWith(
+      expect.objectContaining({ deviationId: 42 }),
+      expect.anything(),
+    )
+    expect(handler).not.toHaveBeenCalled()
+  })
+
   it('authorizes a static requirements action before the route-owned reader', async () => {
     const order: string[] = []
     const bodyReader = vi.fn(async () => {

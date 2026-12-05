@@ -32,11 +32,13 @@ export const POST = secureMutationRoute({
   policy: requirementsMutationPolicy<
     z.infer<typeof restoreBodySchema>,
     z.infer<typeof requirementRefParamsSchema>
-  >(({ params }) => ({
-    ...parseRequirementRef(params.id),
-    kind: 'manage_requirement',
-    operation: 'restore_version',
-  })),
+  >({
+    fromParams: params => ({
+      ...parseRequirementRef(params.id),
+      kind: 'manage_requirement',
+      operation: 'restore_version',
+    }),
+  }),
   handler: async ({ body, context, params, request }) => {
     try {
       const { service } = await createRequirementsRestRuntime(request, {

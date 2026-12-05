@@ -6,7 +6,10 @@ import {
   recordAccessReviewActionSucceeded,
   recordAccessReviewAuthorizationDenied,
 } from '@/lib/access-review/route-audit'
-import { accessReviewErrorResponse } from '@/lib/access-review/route-helpers'
+import {
+  accessReviewErrorResponse,
+  checkAccessReviewMutationRole,
+} from '@/lib/access-review/route-helpers'
 import {
   createAccessReviewRun,
   listAccessReviewRuns,
@@ -14,7 +17,7 @@ import {
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
-  customMutationPolicy,
+  authenticatedMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { nullableBoundedDbStringSchema } from '@/lib/http/validation'
@@ -68,7 +71,9 @@ export async function GET(request: NextRequest) {
 
 export const POST = secureMutationRoute({
   bodySchema: createAccessReviewSchema,
-  policy: customMutationPolicy('access_review.create', () => {}),
+  policy: authenticatedMutationPolicy('access_review.create'),
+  preParse: args =>
+    checkAccessReviewMutationRole(args, { actionKind: 'access_review.create' }),
   handler: async ({ body, context, request }) => {
     try {
       const db = await getRequestSqlServerDataSource()

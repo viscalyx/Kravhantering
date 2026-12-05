@@ -9,6 +9,7 @@ import {
 } from '@/lib/dal/requirements-specifications'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
+  contextMutationPolicy,
   customMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
@@ -77,7 +78,7 @@ export async function GET(
 export const PUT = secureMutationRoute({
   bodySchema: updateSpecificationSchema,
   paramsSchema: specificationParamSchema,
-  policy: customMutationPolicy(
+  policy: contextMutationPolicy(
     'specification.update',
     async ({ context, params }) => {
       const db = await getRequestSqlServerDataSource()

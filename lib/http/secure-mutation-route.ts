@@ -97,8 +97,9 @@ export interface SecureMutationHandlerArgs<TBody, TParams> {
   request: Request
 }
 
-export interface SecureMutationPreParseArgs {
+export interface SecureMutationPreParseArgs<TParams = unknown> {
   context: RequestContext
+  params: TParams
   request: Request
 }
 
@@ -130,7 +131,7 @@ export interface SecureMutationRouteOptions<TBody, TParams> {
   paramsSchema?: ZodType<TParams>
   policy: MutationPolicy<NoInferMutation<TBody>, NoInferMutation<TParams>>
   preParse?: (
-    args: SecureMutationPreParseArgs,
+    args: SecureMutationPreParseArgs<TParams>,
   ) => Promise<Response | undefined> | Response | undefined
 }
 
@@ -329,15 +330,23 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       )
     }
 
+    const { policy } = options
+    let params: TParams
     try {
       requireAuthenticated(context)
-      const preParseResponse = await options.preParse?.({ context, request })
-      if (preParseResponse) {
-        return decorateResponse(options, request, preParseResponse)
+      const parsedParams =
+        options.paramsSchema && routeContext?.params
+          ? await parseRouteParams(routeContext.params, options.paramsSchema)
+          : ({ data: undefined as TParams, ok: true } as const)
+      if (!parsedParams.ok) {
+        return decorateErrorResponse(options, request, parsedParams.response)
       }
+      params = parsedParams.data
+      const response = await options.preParse?.({ context, params, request })
+      if (response) return decorateResponse(options, request, response)
     } catch (error) {
       const response = await authorizationErrorResponse(
-        options.policy,
+        policy,
         context,
         error,
         errorMessage,
@@ -345,19 +354,10 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       return decorateErrorResponse(options, request, response)
     }
 
-    const parsedParams =
-      options.paramsSchema && routeContext?.params
-        ? await parseRouteParams(routeContext.params, options.paramsSchema)
-        : ({ data: undefined as TParams, ok: true } as const)
-    if (!parsedParams.ok) {
-      return decorateErrorResponse(options, request, parsedParams.response)
-    }
-
-    const { policy } = options
     const earlyArgs: SecureMutationHandlerArgs<undefined, TParams> = {
       body: undefined,
       context,
-      params: parsedParams.data,
+      params,
       request,
     }
     async function checkPolicy<Body>(
@@ -388,7 +388,7 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       parsedBody = options.bodyReader
         ? await options.bodyReader({
             context,
-            params: parsedParams.data,
+            params,
             request,
           })
         : options.bodySchema

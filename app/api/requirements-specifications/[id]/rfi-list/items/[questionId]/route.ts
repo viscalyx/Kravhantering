@@ -18,11 +18,13 @@ type RfiListItemBody = z.infer<typeof rfiListItemUpdateSchema>
 type RfiListItemParams = z.infer<typeof specificationRfiListItemParamsSchema>
 
 const policy = {
-  action: ({ params }) => ({
-    kind: 'manage_specification_rfi',
-    operation: 'update_item',
-    specificationId: params.id,
-  }),
+  action: {
+    fromParams: params => ({
+      kind: 'manage_specification_rfi',
+      operation: 'update_item',
+      specificationId: params.id,
+    }),
+  },
   kind: 'requirements',
 } satisfies MutationPolicy<RfiListItemBody, RfiListItemParams>
 

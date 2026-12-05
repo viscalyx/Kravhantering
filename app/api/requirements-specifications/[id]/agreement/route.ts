@@ -109,13 +109,13 @@ export const GET = withRestResponsePolicy(
 export const POST = secureMutationRoute({
   paramsSchema: idParamSchema,
   bodySchema: agreementMutationSchema,
-  policy: requirementsMutationPolicy(
-    ({ params }: { params: { id: number } }) => ({
+  policy: requirementsMutationPolicy({
+    fromParams: (params: z.infer<typeof idParamSchema>) => ({
       kind: 'manage_requirement_applications',
       operation: 'update',
       specificationId: params.id,
     }),
-  ),
+  }),
   handler: async ({ context, db, params, body }) => {
     const result = await createSpecificationAgreementWorkflow(
       db ?? (await getRequestSqlServerDataSource()),

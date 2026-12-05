@@ -283,7 +283,7 @@ describe('deviation mutation routes', () => {
     expect(response.status).toBe(400)
     expect(routeState.createDeviation).not.toHaveBeenCalled()
     expect(routeState.createDeviationForItemRef).not.toHaveBeenCalled()
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
   })
 
   it('lists deviations for a numeric requirement application identifier', async () => {
@@ -961,7 +961,7 @@ describe('deviation mutation routes', () => {
 
     expect(response.status).toBe(400)
     expect(routeState.updateSpecificationLocalDeviation).not.toHaveBeenCalled()
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
   })
 
   it('gets a specification-local deviation and maps read failures', async () => {

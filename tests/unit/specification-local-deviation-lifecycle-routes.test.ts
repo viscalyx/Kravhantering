@@ -371,7 +371,7 @@ describe('specification-local deviation lifecycle routes', () => {
 
     expect(response.status).toBe(400)
     await expectInvalidRequest(response, '$')
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
     expect(routeState.recordSpecificationLocalDecision).not.toHaveBeenCalled()
   })
 
@@ -390,7 +390,7 @@ describe('specification-local deviation lifecycle routes', () => {
 
     expect(response.status).toBe(400)
     await expectInvalidRequest(response, 'decisionMotivation')
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
     expect(routeState.recordSpecificationLocalDecision).not.toHaveBeenCalled()
   })
 
@@ -413,7 +413,7 @@ describe('specification-local deviation lifecycle routes', () => {
 
     expect(response.status).toBe(400)
     await expectInvalidRequest(response, 'decision')
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
     expect(routeState.recordSpecificationLocalDecision).not.toHaveBeenCalled()
   })
 

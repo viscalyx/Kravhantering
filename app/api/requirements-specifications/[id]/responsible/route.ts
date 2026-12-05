@@ -8,7 +8,7 @@ import {
 } from '@/lib/dal/requirements-specifications'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema } from '@/lib/http/validation'
@@ -44,7 +44,7 @@ function isAdmin(roles: readonly string[]): boolean {
 export const PUT = secureMutationRoute({
   bodySchema: updateSpecificationResponsibleSchema,
   paramsSchema: specificationParamSchema,
-  policy: customMutationPolicy(
+  policy: contextMutationPolicy(
     'specification.responsible.update',
     async ({ context, params }) => {
       const db = await getRequestSqlServerDataSource()

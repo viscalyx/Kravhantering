@@ -76,11 +76,13 @@ export const POST = secureMutationRoute<
   policy: requirementsMutationPolicy<
     z.infer<typeof createNeedsReferenceSchema>,
     z.infer<typeof specificationParamSchema>
-  >(({ params }) => ({
-    kind: 'manage_specification_needs_reference',
-    operation: 'create',
-    specificationId: params.id,
-  })),
+  >({
+    fromParams: params => ({
+      kind: 'manage_specification_needs_reference',
+      operation: 'create',
+      specificationId: params.id,
+    }),
+  }),
   handler: async ({ body, context, db, params, request }) => {
     const { service } = await createRequirementsRestRuntime(request, {
       context,

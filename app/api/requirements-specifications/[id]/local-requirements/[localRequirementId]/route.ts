@@ -110,9 +110,9 @@ export const PUT = secureMutationRoute<
 >({
   bodySchema: localUpdateSchema,
   paramsSchema: specificationLocalRequirementParamSchema,
-  policy: requirementsMutationPolicy(({ params }) =>
-    specificationLocalRequirementAction('update', params),
-  ),
+  policy: requirementsMutationPolicy({
+    fromParams: params => specificationLocalRequirementAction('update', params),
+  }),
   handler: async ({ body, context, db: authorizationDb, params }) => {
     const { id, localRequirementId: numericLocalRequirementId } = params
     const db = authorizationDb ?? (await getRequestSqlServerDataSource())
@@ -174,9 +174,9 @@ export const DELETE = secureMutationRoute<
       ? Promise.resolve({ ok: true as const, data: {} })
       : readJsonWithSchema(request, localDeleteSchema),
   paramsSchema: specificationLocalRequirementParamSchema,
-  policy: requirementsMutationPolicy(({ params }) =>
-    specificationLocalRequirementAction('delete', params),
-  ),
+  policy: requirementsMutationPolicy({
+    fromParams: params => specificationLocalRequirementAction('delete', params),
+  }),
   handler: async ({ body, context, db: authorizationDb, params }) => {
     const { id, localRequirementId: numericLocalRequirementId } = params
     const db = authorizationDb ?? (await getRequestSqlServerDataSource())

@@ -18,12 +18,14 @@ export const POST = secureMutationRoute({
   bodyReader: readOptionalAgreementContext,
   errorMessage: 'Failed to revert to draft',
   paramsSchema: idParamSchema,
-  policy: requirementsMutationPolicy<unknown, { id: number }>(({ params }) => ({
-    deviationKind: 'library',
-    deviationId: params.id,
-    kind: 'manage_deviation',
-    operation: 'revert_to_draft',
-  })),
+  policy: requirementsMutationPolicy<unknown, { id: number }>({
+    fromParams: params => ({
+      deviationKind: 'library',
+      deviationId: params.id,
+      kind: 'manage_deviation',
+      operation: 'revert_to_draft',
+    }),
+  }),
   handler: async ({ body, context, db: authorizedDb, params }) => {
     try {
       requireHumanActorSnapshot(context)
