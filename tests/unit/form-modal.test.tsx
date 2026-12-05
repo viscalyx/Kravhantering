@@ -170,6 +170,29 @@ function mockViewportScrolling(initialScrollTop: number) {
 }
 
 describe('FormModal', () => {
+  it('leaves the password manager notification under its own control while isolating the page', async () => {
+    const { container } = render(
+      <FormModal onClose={vi.fn()} open title="Secret" titleId="secret-title">
+        <button type="button">Save</button>
+      </FormModal>,
+    )
+    const notification = document.createElement('com-1password-notification')
+    const background = document.createElement('button')
+    document.body.append(notification, background)
+    try {
+      await waitFor(() => expect(background).toHaveAttribute('inert'))
+      expect(container).toHaveAttribute('inert')
+      expect(notification).not.toHaveAttribute('inert')
+      expect(notification).not.toHaveAttribute('aria-hidden')
+      const save = screen.getByRole('button', { name: 'Save' })
+      await userEvent.click(save)
+      expect(save).toHaveFocus()
+    } finally {
+      notification.remove()
+      background.remove()
+    }
+  })
+
   it('keeps a portalled description belonging to the active modal available', async () => {
     const user = userEvent.setup()
     const { container } = render(

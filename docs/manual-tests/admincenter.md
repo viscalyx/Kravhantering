@@ -1666,9 +1666,15 @@ AI profile”.
 **Steg:**
 
 1. Öppna `Administrationscenter > Inställningar > AI`. Skapa en anslutning med
-   `controlled_test@1`, autentisering `Ingen applikationsuppgift`, testadressen
+   `controlled_test@1`, autentisering `Statisk leverantörshemlighet`, testadressen
    och de konfigurerade policynycklarna. Kontrollera att anslutningens
    administrativa livscykel och operativa hälsa visas separat.
+   Öppna `Hantera hemlighet`, ange en syntetisk leverantörshemlighet och välj
+   `Spara ny hemlighet`. Kontrollera att fältet töms och att dialogen visar
+   att hemligheten är klar för verifiering. Välj
+   `Verifiera och aktivera ny hemlighet` och kontrollera att dialogen stängs.
+   Vid kontroll med 1Password aktiverat ska fältet gå att använda utan att
+   tillägget erbjuder sig att spara hemligheten.
 2. Spara och godkänn en fullständig attest med syntetiska UUID-referenser,
    region `SE`, informationsklass `internal`, noll dagars lagring, inga
    personuppgifter, ingen leverantörsträning, aktuell granskningstid och ett
@@ -1893,8 +1899,11 @@ stale refresh remain independent”.
    anslutningen igen. Att fälla ut eller ihop
    anslutningen och ekonomidelen hämtar inte nya värden. Ladda om sidan och
    kontrollera att översikten hämtas på nytt.
-3. Välj livscykelfixturen med en redan aktiv management-nyckel. Registrera
-   en management-kandidat. Kontrollera att inmatningen töms. Låt verifieringen
+3. Välj livscykelfixturen med en redan aktiv management-nyckel. Ange en
+   syntetisk nyckel i `Ny management-nyckel` och välj `Registrera kandidat`.
+   Kontrollera att fältet töms och att du kan välja `Verifiera och aktivera`.
+   Med 1Password aktiverat ska du kunna göra detta utan att tillägget erbjuder
+   sig att fylla i eller spara nyckeln. Låt verifieringen
    misslyckas och kontrollera att den tidigare management-nyckeln förblir aktiv
    och att környckelns värden finns kvar. Uppdatera ekonomisk status och
    kontrollera att den aktiva nyckeln används. Den avvisade kandidaten förblir

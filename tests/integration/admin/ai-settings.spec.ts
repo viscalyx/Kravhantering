@@ -1216,9 +1216,11 @@ test.describe('Admin settings', () => {
           const secretDialog = page.getByRole('dialog', {
             name: 'Leverantörshemlighet',
           })
-          await secretDialog
-            .getByLabel(/^Ny leverantörshemlighet/)
-            .fill('pw-admin-20-controlled-secret')
+          const secretField = secretDialog.getByLabel(
+            /^Ny leverantörshemlighet/,
+          )
+          await expect(secretField).toHaveAttribute('data-1p-ignore', '')
+          await secretField.fill('pw-admin-20-controlled-secret')
           await secretDialog
             .getByRole('button', { name: 'Spara ny hemlighet' })
             .click()
@@ -1227,6 +1229,7 @@ test.describe('Admin settings', () => {
               'Den nya krypterade leverantörshemligheten är klar för verifiering och aktivering.',
             ),
           ).toBeVisible()
+          await expect(secretField).toHaveValue('')
           await secretDialog
             .getByRole('button', {
               name: 'Verifiera och aktivera ny hemlighet',
@@ -2109,6 +2112,7 @@ test('ADMIN-22: provider financial scopes, management lifecycle and stale refres
     )
     const activeBeforeRejection = await activeCredential.textContent()
     const input = panel.getByLabel(/^Ny management-nyckel/u)
+    await expect(input).toHaveAttribute('data-1p-ignore', '')
     await input.fill('synthetic-management-candidate')
     await panel.getByRole('button', { name: 'Registrera kandidat' }).click()
     await expect(input).toHaveValue('')

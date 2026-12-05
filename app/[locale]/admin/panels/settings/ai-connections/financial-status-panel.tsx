@@ -183,6 +183,7 @@ export default function FinancialStatusPanel({
                 {managementSupported ? (
                   <form
                     className="space-y-3"
+                    method="post"
                     onSubmit={event => {
                       event.preventDefault()
                       const form = event.currentTarget
@@ -200,8 +201,9 @@ export default function FinancialStatusPanel({
                       required
                     >
                       <input
-                        autoComplete="new-password"
+                        autoComplete="off"
                         className={inputClassName()}
+                        data-1p-ignore=""
                         disabled={busy}
                         id={`ai-management-${connection.id}`}
                         maxLength={16384}

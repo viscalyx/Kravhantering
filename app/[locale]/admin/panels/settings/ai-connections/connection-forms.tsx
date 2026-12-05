@@ -274,7 +274,7 @@ export function SecretForm({
           {t('secret.confirmRevocation')}
         </button>
       ) : null}
-      <form onSubmit={submit}>
+      <form method="post" onSubmit={submit}>
         <Field
           help={t('fields.secret.help')}
           id="ai-provider-secret"
@@ -282,8 +282,9 @@ export function SecretForm({
           required
         >
           <input
-            autoComplete="new-password"
+            autoComplete="off"
             className={inputClassName()}
+            data-1p-ignore=""
             id="ai-provider-secret"
             maxLength={16_384}
             name="secret"
