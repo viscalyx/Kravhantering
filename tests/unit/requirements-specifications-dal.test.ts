@@ -51,6 +51,8 @@ import { ARRAY_INPUT_MAX_ITEMS } from '@/lib/http/validation'
 import { DEFAULT_SPECIFICATION_ITEM_STATUS_ID } from '@/lib/specification-item-status-constants'
 import { withEditableAgreementState } from '../support/editable-agreement-database'
 
+const adminActor = { hsaId: 'SE5560000001-admin1', roles: ['Admin'] }
+
 function createSqlServerDb() {
   const query =
     vi.fn<(sql: string, parameters?: unknown[]) => Promise<unknown[]>>()
@@ -813,9 +815,14 @@ describe('requirements-specifications DAL (SQL Server path)', () => {
       ])
       .mockResolvedValueOnce([])
 
-    const result = await updateSpecificationResponsible(db, 11, {
-      responsibleHsaId: ' SE5560000001-rita1 ',
-    })
+    const result = await updateSpecificationResponsible(
+      db,
+      11,
+      {
+        responsibleHsaId: ' SE5560000001-rita1 ',
+      },
+      adminActor,
+    )
 
     expect(transaction).toHaveBeenCalledWith('SERIALIZABLE', expect.anything())
     expect(query.mock.calls[1]?.[1]).toEqual([11, 'SE5560000001-rita1'])
@@ -834,9 +841,14 @@ describe('requirements-specifications DAL (SQL Server path)', () => {
     const missing = createSqlServerDb()
     missing.query.mockResolvedValueOnce([])
     await expect(
-      updateSpecificationResponsible(missing.db, 404, {
-        responsibleHsaId: 'SE5560000001-rita1',
-      }),
+      updateSpecificationResponsible(
+        missing.db,
+        404,
+        {
+          responsibleHsaId: 'SE5560000001-rita1',
+        },
+        adminActor,
+      ),
     ).resolves.toBeNull()
 
     const conflicting = createSqlServerDb()
@@ -844,9 +856,14 @@ describe('requirements-specifications DAL (SQL Server path)', () => {
       .mockResolvedValueOnce([{ responsibleHsaId: 'SE5560000001-ada1' }])
       .mockResolvedValueOnce([{ specificationId: 11 }])
     await expect(
-      updateSpecificationResponsible(conflicting.db, 11, {
-        responsibleHsaId: 'SE5560000001-coa1',
-      }),
+      updateSpecificationResponsible(
+        conflicting.db,
+        11,
+        {
+          responsibleHsaId: 'SE5560000001-coa1',
+        },
+        adminActor,
+      ),
     ).rejects.toMatchObject({
       code: 'validation',
       details: { reason: 'specification_lead_cannot_be_co_author' },
@@ -889,16 +906,21 @@ describe('requirements-specifications DAL (SQL Server path)', () => {
     >[0]
 
     await expect(
-      updateSpecificationResponsible(db, 11, {
-        responsibleHsaId: 'SE5560000001-new1',
-        responsiblePerson: {
-          email: 'new.responsible@example.test',
-          givenName: 'New',
-          hsaId: 'SE5560000001-new1',
-          middleName: null,
-          surname: 'Responsible',
+      updateSpecificationResponsible(
+        db,
+        11,
+        {
+          responsibleHsaId: 'SE5560000001-new1',
+          responsiblePerson: {
+            email: 'new.responsible@example.test',
+            givenName: 'New',
+            hsaId: 'SE5560000001-new1',
+            middleName: null,
+            surname: 'Responsible',
+          },
         },
-      }),
+        adminActor,
+      ),
     ).rejects.toThrow('responsible update failed')
 
     expect(transaction).toHaveBeenCalledWith('SERIALIZABLE', expect.anything())
@@ -910,9 +932,14 @@ describe('requirements-specifications DAL (SQL Server path)', () => {
     query.mockResolvedValueOnce([{ responsibleHsaId: 'SE5560000001-ada1' }])
 
     await expect(
-      replaceSpecificationCoAuthors(db, 11, {
-        coAuthorHsaIds: ['not-a-hsa-id'],
-      }),
+      replaceSpecificationCoAuthors(
+        db,
+        11,
+        {
+          coAuthorHsaIds: ['not-a-hsa-id'],
+        },
+        adminActor,
+      ),
     ).rejects.toMatchObject({
       code: 'validation',
       details: { reason: 'invalid_responsible_hsa_id' },
@@ -933,18 +960,23 @@ describe('requirements-specifications DAL (SQL Server path)', () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
 
-    const result = await replaceSpecificationCoAuthors(db, 11, {
-      coAuthorHsaIds: [' SE5560000001-coa1 ', 'SE5560000001-coa1'],
-      coAuthorPeople: [
-        {
-          email: 'co.author@example.test',
-          givenName: 'Co',
-          hsaId: 'SE5560000001-coa1',
-          middleName: null,
-          surname: 'Author',
-        },
-      ],
-    })
+    const result = await replaceSpecificationCoAuthors(
+      db,
+      11,
+      {
+        coAuthorHsaIds: [' SE5560000001-coa1 ', 'SE5560000001-coa1'],
+        coAuthorPeople: [
+          {
+            email: 'co.author@example.test',
+            givenName: 'Co',
+            hsaId: 'SE5560000001-coa1',
+            middleName: null,
+            surname: 'Author',
+          },
+        ],
+      },
+      adminActor,
+    )
 
     expect(result).toEqual({
       coAuthorHsaIds: ['SE5560000001-coa1'],
@@ -1000,18 +1032,23 @@ describe('requirements-specifications DAL (SQL Server path)', () => {
     >[0]
 
     await expect(
-      replaceSpecificationCoAuthors(db, 11, {
-        coAuthorHsaIds: ['SE5560000001-coa1'],
-        coAuthorPeople: [
-          {
-            email: 'co.author@example.test',
-            givenName: 'Co',
-            hsaId: 'SE5560000001-coa1',
-            middleName: null,
-            surname: 'Author',
-          },
-        ],
-      }),
+      replaceSpecificationCoAuthors(
+        db,
+        11,
+        {
+          coAuthorHsaIds: ['SE5560000001-coa1'],
+          coAuthorPeople: [
+            {
+              email: 'co.author@example.test',
+              givenName: 'Co',
+              hsaId: 'SE5560000001-coa1',
+              middleName: null,
+              surname: 'Author',
+            },
+          ],
+        },
+        adminActor,
+      ),
     ).rejects.toThrow('co-author insert failed')
 
     expect(transaction).toHaveBeenCalledWith('SERIALIZABLE', expect.anything())
@@ -1032,22 +1069,27 @@ describe('requirements-specifications DAL (SQL Server path)', () => {
       .mockResolvedValueOnce([])
 
     await expect(
-      replaceSpecificationCoAuthors(db, 11, {
-        changedBy: {
-          displayName: 'Ada Admin',
-          hsaId: 'SE5560000001-ada1',
-        },
-        coAuthorHsaIds: ['SE5560000001-keep1', 'SE5560000001-new1'],
-        coAuthorPeople: [
-          {
-            email: 'new.coauthor@example.test',
-            givenName: 'New',
-            hsaId: 'SE5560000001-new1',
-            middleName: null,
-            surname: 'Coauthor',
+      replaceSpecificationCoAuthors(
+        db,
+        11,
+        {
+          changedBy: {
+            displayName: 'Ada Admin',
+            hsaId: 'SE5560000001-ada1',
           },
-        ],
-      }),
+          coAuthorHsaIds: ['SE5560000001-keep1', 'SE5560000001-new1'],
+          coAuthorPeople: [
+            {
+              email: 'new.coauthor@example.test',
+              givenName: 'New',
+              hsaId: 'SE5560000001-new1',
+              middleName: null,
+              surname: 'Coauthor',
+            },
+          ],
+        },
+        adminActor,
+      ),
     ).resolves.toEqual({
       coAuthorHsaIds: ['SE5560000001-keep1', 'SE5560000001-new1'],
       specificationId: 11,
@@ -1057,7 +1099,12 @@ describe('requirements-specifications DAL (SQL Server path)', () => {
     const missing = createSqlServerDb()
     missing.query.mockResolvedValueOnce([])
     await expect(
-      replaceSpecificationCoAuthors(missing.db, 404, { coAuthorHsaIds: [] }),
+      replaceSpecificationCoAuthors(
+        missing.db,
+        404,
+        { coAuthorHsaIds: [] },
+        adminActor,
+      ),
     ).resolves.toBeUndefined()
   })
 
@@ -1066,9 +1113,14 @@ describe('requirements-specifications DAL (SQL Server path)', () => {
     query.mockResolvedValueOnce([{ responsibleHsaId: 'SE5560000001-Coa1' }])
 
     await expect(
-      replaceSpecificationCoAuthors(db, 11, {
-        coAuthorHsaIds: [' SE5560000001-coa1 '],
-      }),
+      replaceSpecificationCoAuthors(
+        db,
+        11,
+        {
+          coAuthorHsaIds: [' SE5560000001-coa1 '],
+        },
+        adminActor,
+      ),
     ).rejects.toMatchObject({
       code: 'validation',
       details: { reason: 'specification_lead_cannot_be_co_author' },
@@ -2678,6 +2730,33 @@ describe('requirements-specifications DAL (SQL Server path)', () => {
     ).resolves.toBe(0)
     expect(transaction).not.toHaveBeenCalled()
   })
+})
+
+describe('specification assignment writes', () => {
+  it.each(['lead', 'co-authors'])(
+    'rejects a revoked assignment before the specification %s write',
+    async operation => {
+      const { db, query } = createSqlServerDb()
+      query
+        .mockResolvedValueOnce([{ responsibleHsaId: 'new-lead' }])
+        .mockResolvedValue([])
+      const actor = { hsaId: 'former-lead', roles: [] }
+      const update =
+        operation === 'lead'
+          ? updateSpecificationResponsible(
+              db,
+              11,
+              { responsibleHsaId: 'SE5560000001-rita1' },
+              actor,
+            )
+          : replaceSpecificationCoAuthors(db, 11, { coAuthorHsaIds: [] }, actor)
+      await expect(update).rejects.toMatchObject({ code: 'forbidden' })
+      expect(query.mock.calls[0][0]).toContain('UPDLOCK')
+      expect(query.mock.calls.map(call => call[0]).join(' ')).not.toMatch(
+        /\b(?:UPDATE|INSERT|DELETE)\b/i,
+      )
+    },
+  )
 })
 
 describe('application follow-up transaction boundary', () => {

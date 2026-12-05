@@ -31,24 +31,28 @@ export async function readBoundedJsonRequest(
     return { code: 'request_bytes_exceeded', ok: false }
   }
 
-  const reader = request.body?.getReader()
   const chunks: Uint8Array[] = []
   let measuredBytes = 0
-  if (reader) {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      measuredBytes += value.byteLength
-      if (measuredBytes > options.maxBytes) {
-        await reader.cancel().catch(() => undefined)
-        return {
-          code: 'request_bytes_exceeded',
-          measuredBytes,
-          ok: false,
+  try {
+    const reader = request.body?.getReader()
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        measuredBytes += value.byteLength
+        if (measuredBytes > options.maxBytes) {
+          await reader.cancel().catch(() => undefined)
+          return {
+            code: 'request_bytes_exceeded',
+            measuredBytes,
+            ok: false,
+          }
         }
+        chunks.push(value)
       }
-      chunks.push(value)
     }
+  } catch {
+    return { code: 'invalid_json', ok: false }
   }
 
   const bytes = new Uint8Array(measuredBytes)

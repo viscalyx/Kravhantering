@@ -45,20 +45,43 @@ export type MutationRouteHandler = (
   routeContext?: MutationRouteContext,
 ) => Promise<Response>
 
-export type MutationPolicy<TBody, TParams> =
+type BodyIndependentAction<TParams> =
+  | RequirementsAction
+  | { fromParams: (params: TParams) => RequirementsAction }
+
+type MutationAction<TBody, TParams> =
+  | BodyIndependentAction<TParams>
+  | ((
+      args: SecureMutationHandlerArgs<TBody, TParams>,
+    ) => Promise<RequirementsAction> | RequirementsAction)
+
+type BodyIndependentPolicy<TParams> =
   | {
       kind: 'admin'
       roles?: readonly string[]
     }
   | {
-      action:
-        | RequirementsAction
-        | ((
-            args: SecureMutationHandlerArgs<TBody, TParams>,
-          ) => Promise<RequirementsAction> | RequirementsAction)
+      kind: 'requirements'
+      action: BodyIndependentAction<TParams>
+    }
+  | {
+      kind: 'custom'
+      name: string
+      beforeBody: true
+      authorize: (args: {
+        context: RequestContext
+        params: TParams
+      }) => Promise<void> | void
+    }
+
+export type MutationPolicy<TBody, TParams> =
+  | BodyIndependentPolicy<TParams>
+  | {
+      action: MutationAction<TBody, TParams>
       kind: 'requirements'
     }
   | {
+      beforeBody?: false
       authorize: (
         args: SecureMutationHandlerArgs<TBody, TParams>,
       ) => Promise<void> | void
@@ -74,8 +97,9 @@ export interface SecureMutationHandlerArgs<TBody, TParams> {
   request: Request
 }
 
-export interface SecureMutationPreParseArgs {
+export interface SecureMutationPreParseArgs<TParams = unknown> {
   context: RequestContext
+  params: TParams
   request: Request
 }
 
@@ -103,10 +127,11 @@ export interface SecureMutationRouteOptions<TBody, TParams> {
     args: SecureMutationHandlerArgs<TBody, TParams>,
   ) => Promise<Response> | Response
   handlerErrorDetails?: HttpErrorPayloadOptions['safeDetails']
+  maxBodyBytes?: number
   paramsSchema?: ZodType<TParams>
   policy: MutationPolicy<NoInferMutation<TBody>, NoInferMutation<TParams>>
   preParse?: (
-    args: SecureMutationPreParseArgs,
+    args: SecureMutationPreParseArgs<TParams>,
   ) => Promise<Response | undefined> | Response | undefined
 }
 
@@ -181,6 +206,17 @@ function requireAuthenticated(context: RequestContext): void {
   }
 }
 
+function isBodyIndependent<TBody, TParams>(
+  policy: MutationPolicy<TBody, TParams>,
+): policy is BodyIndependentPolicy<TParams> {
+  return (
+    policy.kind === 'admin' ||
+    (policy.kind === 'requirements'
+      ? typeof policy.action !== 'function'
+      : policy.beforeBody === true)
+  )
+}
+
 async function authorizeMutation<TBody, TParams>(
   policy: MutationPolicy<TBody, TParams>,
   args: SecureMutationHandlerArgs<TBody, TParams>,
@@ -204,7 +240,9 @@ async function authorizeMutation<TBody, TParams>(
     const action =
       typeof policy.action === 'function'
         ? await policy.action(args)
-        : policy.action
+        : 'fromParams' in policy.action
+          ? policy.action.fromParams(args.params)
+          : policy.action
     args.db ??= await getRequestSqlServerDataSource()
     await createDefaultAuthorizationService(args.db).assertAuthorized(
       action,
@@ -292,15 +330,23 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       )
     }
 
+    const { policy } = options
+    let params: TParams
     try {
       requireAuthenticated(context)
-      const preParseResponse = await options.preParse?.({ context, request })
-      if (preParseResponse) {
-        return decorateResponse(options, request, preParseResponse)
+      const parsedParams =
+        options.paramsSchema && routeContext?.params
+          ? await parseRouteParams(routeContext.params, options.paramsSchema)
+          : ({ data: undefined as TParams, ok: true } as const)
+      if (!parsedParams.ok) {
+        return decorateErrorResponse(options, request, parsedParams.response)
       }
+      params = parsedParams.data
+      const response = await options.preParse?.({ context, params, request })
+      if (response) return decorateResponse(options, request, response)
     } catch (error) {
       const response = await authorizationErrorResponse(
-        options.policy,
+        policy,
         context,
         error,
         errorMessage,
@@ -308,12 +354,33 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       return decorateErrorResponse(options, request, response)
     }
 
-    const parsedParams =
-      options.paramsSchema && routeContext?.params
-        ? await parseRouteParams(routeContext.params, options.paramsSchema)
-        : ({ data: undefined as TParams, ok: true } as const)
-    if (!parsedParams.ok) {
-      return decorateErrorResponse(options, request, parsedParams.response)
+    const earlyArgs: SecureMutationHandlerArgs<undefined, TParams> = {
+      body: undefined,
+      context,
+      params,
+      request,
+    }
+    async function checkPolicy<Body>(
+      selected: MutationPolicy<Body, TParams>,
+      args: SecureMutationHandlerArgs<Body, TParams>,
+    ): Promise<Response | undefined> {
+      try {
+        await authorizeMutation(selected, args)
+      } catch (error) {
+        const response = await authorizationErrorResponse(
+          selected,
+          context,
+          error,
+          errorMessage,
+          args.db,
+        )
+        return decorateErrorResponse(options, request, response)
+      }
+    }
+    const beforeBody = isBodyIndependent(policy)
+    if (beforeBody) {
+      const denial = await checkPolicy(policy, earlyArgs)
+      if (denial) return denial
     }
 
     let parsedBody: SecureMutationBodyReadResult<TBody>
@@ -321,11 +388,13 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       parsedBody = options.bodyReader
         ? await options.bodyReader({
             context,
-            params: parsedParams.data,
+            params,
             request,
           })
         : options.bodySchema
-          ? await readJsonWithSchema(request, options.bodySchema)
+          ? await readJsonWithSchema(request, options.bodySchema, {
+              maxBytes: options.maxBodyBytes,
+            })
           : ({ data: undefined as TBody, ok: true } as const)
     } catch (error) {
       return decorateErrorResponse(
@@ -339,23 +408,19 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
     }
 
     const args: SecureMutationHandlerArgs<TBody, TParams> = {
+      ...earlyArgs,
       body: parsedBody.data,
-      context,
-      params: parsedParams.data,
-      request,
     }
 
-    try {
-      await authorizeMutation(options.policy, args)
-    } catch (error) {
-      const response = await authorizationErrorResponse(
-        options.policy,
-        context,
-        error,
-        errorMessage,
-        args.db,
-      )
-      return decorateErrorResponse(options, request, response)
+    // Resource assignments can change while the request body is being read.
+    const recheckAssignment =
+      (options.bodySchema || options.bodyReader) &&
+      policy.kind === 'requirements' &&
+      typeof policy.action === 'object' &&
+      'fromParams' in policy.action
+    if (!beforeBody || recheckAssignment) {
+      const denial = await checkPolicy(policy, args)
+      if (denial) return denial
     }
 
     try {
@@ -407,11 +472,7 @@ export function adminMutationPolicy<TBody = unknown, TParams = unknown>(
 }
 
 export function requirementsMutationPolicy<TBody = unknown, TParams = unknown>(
-  action:
-    | RequirementsAction
-    | ((
-        args: SecureMutationHandlerArgs<TBody, TParams>,
-      ) => Promise<RequirementsAction> | RequirementsAction),
+  action: MutationAction<TBody, TParams>,
 ): MutationPolicy<TBody, TParams> {
   return { action, kind: 'requirements' }
 }
@@ -425,10 +486,20 @@ export function customMutationPolicy<TBody = unknown, TParams = unknown>(
   return { authorize, kind: 'custom', name }
 }
 
+export function contextMutationPolicy<TBody = unknown, TParams = unknown>(
+  name: string,
+  authorize: (args: {
+    context: RequestContext
+    params: TParams
+  }) => Promise<void> | void,
+): MutationPolicy<TBody, TParams> {
+  return { authorize, beforeBody: true, kind: 'custom', name }
+}
+
 export function authenticatedMutationPolicy<TBody = unknown, TParams = unknown>(
   name: string,
 ): MutationPolicy<TBody, TParams> {
-  return customMutationPolicy(name, ({ context }) => {
+  return contextMutationPolicy(name, ({ context }) => {
     if (!context.actor?.isAuthenticated) {
       throw unauthorizedError()
     }

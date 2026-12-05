@@ -1986,6 +1986,10 @@ describe('requirement-areas/[id] routes', () => {
         }),
         coAuthorHsaIds: ['SE5560000001-coa1'],
       }),
+      expect.objectContaining({
+        hsaId: 'SE5560000001-admin1',
+        roles: ['Admin'],
+      }),
     )
   })
   it('co-author routes reject invalid, missing, and unauthorized areas', async () => {
@@ -2067,6 +2071,10 @@ describe('requirement-areas/[id] routes', () => {
         changedBy: expect.objectContaining({
           displayName: 'SE5560000001-admin1',
         }),
+      }),
+      expect.objectContaining({
+        hsaId: 'SE5560000001-admin1',
+        roles: ['Admin'],
       }),
     )
   })
@@ -2717,7 +2725,7 @@ describe('requirement-specifications routes', () => {
 
     expect(r.status).toBe(400)
     await expectInvalidRequest(r, 'specificationCode')
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
     expect(mockUpdatePkg).not.toHaveBeenCalled()
   })
   it('PUT rejects clearing specification lifecycle status', async () => {
@@ -2728,7 +2736,7 @@ describe('requirement-specifications routes', () => {
 
     expect(r.status).toBe(400)
     await expectInvalidRequest(r, 'specificationLifecycleStatusId')
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
     expect(mockUpdatePkg).not.toHaveBeenCalled()
   })
   it('PUT rejects specification assignment fields', async () => {
@@ -2741,7 +2749,7 @@ describe('requirement-specifications routes', () => {
 
     expect(r.status).toBe(400)
     await expectInvalidRequest(r)
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
     expect(mockUpdatePkg).not.toHaveBeenCalled()
   })
 
@@ -2781,6 +2789,10 @@ describe('requirement-specifications routes', () => {
           hsaId: 'SE5560000001-rita1',
         }),
       }),
+      expect.objectContaining({
+        hsaId: 'SE5560000001-route',
+        roles: ['RequirementsEditor'],
+      }),
     )
   })
   it('PUT rejects clearing the specification lead HSA-id', async () => {
@@ -2793,7 +2805,7 @@ describe('requirement-specifications routes', () => {
 
     expect(r.status).toBe(400)
     await expectInvalidRequest(r)
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
     expect(mockUpdatePkg).not.toHaveBeenCalled()
   })
   it('PUT returns 403 without specification author permission', async () => {
@@ -2877,6 +2889,10 @@ describe('requirement-specifications routes', () => {
         coAuthorPeople: [
           expect.objectContaining({ hsaId: 'SE5560000001-coa1' }),
         ],
+      }),
+      expect.objectContaining({
+        hsaId: 'SE5560000001-route',
+        roles: ['RequirementsEditor'],
       }),
     )
   })
@@ -3002,6 +3018,10 @@ describe('requirement-specifications routes', () => {
               actorIdentity.id ||
               ('hsaId' in actorIdentity ? actorIdentity.hsaId : undefined),
           }),
+        }),
+        expect.objectContaining({
+          hsaId: 'SE5560000001-route',
+          roles: ['RequirementsEditor'],
         }),
       )
     },
@@ -3237,7 +3257,7 @@ describe('requirement-packages routes', () => {
     )
     expect(r.status).toBe(400)
     await expectInvalidRequest(r)
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(mockCreateRequirementPackage).not.toHaveBeenCalled()
   })
   it('POST rejects package co-author fields in metadata payloads', async () => {
     const r = await postRequirementPackage(
@@ -3250,7 +3270,6 @@ describe('requirement-packages routes', () => {
 
     expect(r.status).toBe(400)
     await expectInvalidRequest(r)
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
     expect(mockCreateRequirementPackage).not.toHaveBeenCalled()
   })
   it('POST rejects client-supplied package lead fields', async () => {
@@ -3265,7 +3284,6 @@ describe('requirement-packages routes', () => {
 
     expect(r.status).toBe(400)
     await expectInvalidRequest(r)
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
     expect(mockCreateRequirementPackage).not.toHaveBeenCalled()
   })
   it('POST returns 403 when actor lacks requirement area author access', async () => {
@@ -3357,7 +3375,7 @@ describe('requirement-packages routes', () => {
 
     expect(r.status).toBe(400)
     await expectInvalidRequest(r)
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
     expect(mockUpdateRequirementPackage).not.toHaveBeenCalled()
   })
   it('PUT rejects package co-author fields in metadata payloads', async () => {
@@ -3368,7 +3386,7 @@ describe('requirement-packages routes', () => {
 
     expect(r.status).toBe(400)
     await expectInvalidRequest(r)
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
     expect(mockUpdateRequirementPackage).not.toHaveBeenCalled()
   })
   it('GET co-authors returns package co-author assignments', async () => {

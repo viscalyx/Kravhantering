@@ -61,11 +61,13 @@ export const POST = secureMutationRoute({
   policy: requirementsMutationPolicy<
     z.infer<typeof createSuggestionSchema>,
     { id: number }
-  >(({ params }) => ({
-    kind: 'manage_suggestion',
-    operation: 'create',
-    requirementId: params.id,
-  })),
+  >({
+    fromParams: params => ({
+      kind: 'manage_suggestion',
+      operation: 'create',
+      requirementId: params.id,
+    }),
+  }),
   handler: async ({ body, context, params, request }) => {
     const { content, createdBy, requirementVersionId } = body
     try {

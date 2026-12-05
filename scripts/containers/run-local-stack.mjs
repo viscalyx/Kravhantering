@@ -650,6 +650,8 @@ function runNginx(config, options = {}) {
       '--volume',
       `${path.resolve(cwd, 'containers/production/nginx/templates/api-docs-security-headers.conf')}:/etc/nginx/snippets/api-docs-security-headers.conf:ro`,
       '--volume',
+      `${path.resolve(cwd, 'containers/production/nginx/templates/api-body-limits.conf')}:/etc/nginx/snippets/api-body-limits.conf:ro`,
+      '--volume',
       `${path.resolve(cwd, 'containers/production/nginx/templates/readiness-locations.conf')}:/etc/nginx/snippets/readiness-locations.conf:ro`,
       '--volume',
       `${path.resolve(cwd, 'containers/nginx/readiness-probes.conf')}:/etc/nginx/snippets/readiness-probes.conf:ro`,

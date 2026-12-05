@@ -9,7 +9,7 @@ import {
 } from '@/lib/dal/requirement-areas'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -17,6 +17,7 @@ import {
   idParamSchema,
   parseRouteParams,
 } from '@/lib/http/validation'
+import { CO_AUTHOR_JSON_MAX_BYTES } from '@/lib/http/validation-constants'
 import {
   createRequestContext,
   type RequestContext,
@@ -103,9 +104,10 @@ export async function GET(
 }
 
 export const PUT = secureMutationRoute({
+  maxBodyBytes: CO_AUTHOR_JSON_MAX_BYTES,
   bodySchema: updateRequirementAreaCoAuthorsSchema,
   paramsSchema: idParamSchema,
-  policy: customMutationPolicy(
+  policy: contextMutationPolicy(
     'requirement_area.co_authors.update',
     async ({ context, params }) => {
       const db = await getRequestSqlServerDataSource()
@@ -141,11 +143,16 @@ export const PUT = secureMutationRoute({
         scopeId: params.id,
       },
     )
-    const result = await replaceRequirementAreaCoAuthors(db, params.id, {
-      changedBy: assignmentActor(context),
-      coAuthorHsaIds: body.coAuthorHsaIds,
-      coAuthorPeople,
-    })
+    const result = await replaceRequirementAreaCoAuthors(
+      db,
+      params.id,
+      {
+        changedBy: assignmentActor(context),
+        coAuthorHsaIds: body.coAuthorHsaIds,
+        coAuthorPeople,
+      },
+      context.actor,
+    )
     if (!result) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }

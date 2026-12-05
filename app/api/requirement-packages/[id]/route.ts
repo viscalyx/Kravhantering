@@ -13,7 +13,7 @@ import {
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -104,7 +104,7 @@ export async function GET(
 export const PUT = secureMutationRoute({
   bodySchema: updateRequirementPackageSchema,
   paramsSchema: idParamSchema,
-  policy: customMutationPolicy<
+  policy: contextMutationPolicy<
     z.infer<typeof updateRequirementPackageSchema>,
     z.infer<typeof idParamSchema>
   >('requirement_package.update', async ({ context, params }) => {
@@ -163,7 +163,7 @@ export const PUT = secureMutationRoute({
 
 export const DELETE = secureMutationRoute({
   paramsSchema: idParamSchema,
-  policy: customMutationPolicy('requirement_package.delete', ({ context }) => {
+  policy: contextMutationPolicy('requirement_package.delete', ({ context }) => {
     requireRequirementPackagePermission(context, 'requirement_package.delete')
   }),
   handler: async ({ context, params }) => {

@@ -39,12 +39,14 @@ export const POST = secureMutationRoute({
   bodySchema: decisionBodySchema,
   errorMessage: 'Failed to record decision',
   paramsSchema: idParamSchema,
-  policy: requirementsMutationPolicy<unknown, { id: number }>(({ params }) => ({
-    deviationKind: 'specification-local',
-    deviationId: params.id,
-    kind: 'manage_deviation',
-    operation: 'record_decision',
-  })),
+  policy: requirementsMutationPolicy<unknown, { id: number }>({
+    fromParams: params => ({
+      deviationKind: 'specification-local',
+      deviationId: params.id,
+      kind: 'manage_deviation',
+      operation: 'record_decision',
+    }),
+  }),
   handler: async ({ body, context, db: authorizedDb, params }) => {
     try {
       const actor = requireHumanActorSnapshot(context)

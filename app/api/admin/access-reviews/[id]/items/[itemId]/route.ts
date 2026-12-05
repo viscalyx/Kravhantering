@@ -6,12 +6,15 @@ import {
   recordAccessReviewActionSucceeded,
   recordAccessReviewAuthorizationDenied,
 } from '@/lib/access-review/route-audit'
-import { accessReviewErrorResponse } from '@/lib/access-review/route-helpers'
+import {
+  accessReviewErrorResponse,
+  checkAccessReviewMutationRole,
+} from '@/lib/access-review/route-helpers'
 import { decideAccessReviewItem } from '@/lib/access-review/service'
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
-  customMutationPolicy,
+  authenticatedMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -43,7 +46,13 @@ const decisionSchema = z
 export const PATCH = secureMutationRoute({
   bodySchema: decisionSchema,
   paramsSchema,
-  policy: customMutationPolicy('access_review.item_decide', () => {}),
+  policy: authenticatedMutationPolicy('access_review.item_decide'),
+  preParse: args =>
+    checkAccessReviewMutationRole(args, {
+      actionKind: 'access_review.item_decide',
+      reviewId: args.params.id,
+      itemId: args.params.itemId,
+    }),
   handler: async ({ body, context, params, request }) => {
     try {
       const db = await getRequestSqlServerDataSource()

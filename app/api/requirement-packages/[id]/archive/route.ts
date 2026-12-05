@@ -4,7 +4,7 @@ import { recordRequirementSelectionCleanupAudit } from '@/lib/audit/requirement-
 import { archiveRequirementPackage } from '@/lib/dal/requirement-packages'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema } from '@/lib/http/validation'
@@ -12,9 +12,15 @@ import { requireRequirementPackagePermission } from '@/lib/requirements/requirem
 
 export const POST = secureMutationRoute({
   paramsSchema: idParamSchema,
-  policy: customMutationPolicy('requirement_package.archive', ({ context }) => {
-    requireRequirementPackagePermission(context, 'requirement_package.archive')
-  }),
+  policy: contextMutationPolicy(
+    'requirement_package.archive',
+    ({ context }) => {
+      requireRequirementPackagePermission(
+        context,
+        'requirement_package.archive',
+      )
+    },
+  ),
   handler: async ({ context, params }) => {
     const db = await getRequestSqlServerDataSource()
     const result = await archiveRequirementPackage(db, params.id)

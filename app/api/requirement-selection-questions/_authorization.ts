@@ -23,20 +23,24 @@ export function requirementSelectionQuestionCreatePolicy<
 export function requirementSelectionQuestionPolicy<TBody = unknown>(
   operation: string,
 ): MutationPolicy<TBody, RequirementSelectionQuestionParams> {
-  return requirementsMutationPolicy(({ params }) => ({
-    kind: 'manage_requirement_selection_question',
-    operation,
-    questionId: params.id,
-  }))
+  return requirementsMutationPolicy({
+    fromParams: params => ({
+      kind: 'manage_requirement_selection_question',
+      operation,
+      questionId: params.id,
+    }),
+  })
 }
 
 export function requirementSelectionAnswerPolicy<TBody = unknown>(
   operation: string,
 ): MutationPolicy<TBody, RequirementSelectionAnswerParams> {
-  return requirementsMutationPolicy(({ params }) => ({
-    answerId: params.answerId,
-    kind: 'manage_requirement_selection_question',
-    operation,
-    questionId: params.id,
-  }))
+  return requirementsMutationPolicy({
+    fromParams: params => ({
+      answerId: params.answerId,
+      kind: 'manage_requirement_selection_question',
+      operation,
+      questionId: params.id,
+    }),
+  })
 }

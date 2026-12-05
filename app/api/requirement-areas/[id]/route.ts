@@ -13,7 +13,7 @@ import { getRequestSqlServerDataSource } from '@/lib/db'
 import { isForeignKeyViolation } from '@/lib/http/safe-errors'
 import {
   adminMutationPolicy,
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -109,7 +109,7 @@ export async function GET(request: Request, { params }: { params: Params }) {
 export const PUT = secureMutationRoute({
   bodySchema: updateAreaSchema,
   paramsSchema: idParamSchema,
-  policy: customMutationPolicy(
+  policy: contextMutationPolicy(
     'requirement_area.update',
     async ({ context, params }) => {
       const db = await getRequestSqlServerDataSource()
@@ -161,6 +161,7 @@ export const PUT = secureMutationRoute({
           ownerPerson,
         },
         {
+          actor: context.actor,
           audit: executor =>
             audit(
               executor,

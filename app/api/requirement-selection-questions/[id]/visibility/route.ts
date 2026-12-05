@@ -14,6 +14,7 @@ import {
 } from '../../_schemas'
 
 export const PUT = secureMutationRoute({
+  maxBodyBytes: 6 * 1024 * 1024,
   bodySchema: visibilityUpdateSchema,
   paramsSchema: questionRouteParamsSchema,
   policy: requirementSelectionQuestionPolicy('visibility.update'),

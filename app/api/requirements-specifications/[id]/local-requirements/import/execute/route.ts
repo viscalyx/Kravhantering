@@ -42,11 +42,13 @@ export const POST = secureMutationRoute<Body, Params>({
     })
   },
   paramsSchema,
-  policy: requirementsMutationPolicy<Body, Params>(({ params }) => ({
-    kind: 'manage_specification_local_requirement',
-    operation: 'create',
-    specificationId: params.id,
-  })),
+  policy: requirementsMutationPolicy<Body, Params>({
+    fromParams: params => ({
+      kind: 'manage_specification_local_requirement',
+      operation: 'create',
+      specificationId: params.id,
+    }),
+  }),
   handler: async ({ body, context, params, request }) => {
     try {
       const { service } = await createRequirementsRestRuntime(request, {

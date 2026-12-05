@@ -148,7 +148,179 @@ describe('secureMutationRoute', () => {
     )
   })
 
-  it('supports a route-owned bounded body reader before authorization', async () => {
+  it.each([
+    { extraBytes: 0, contentLength: undefined, status: 200 },
+    { extraBytes: 1, contentLength: undefined, status: 413 },
+    { extraBytes: 1, contentLength: '2', status: 413 },
+  ])(
+    'enforces the byte boundary for a streamed body ($extraBytes extra, length $contentLength)',
+    async ({ extraBytes, contentLength, status }) => {
+      const validate = vi.fn(() => true)
+      const handler = vi.fn(() => NextResponse.json({ ok: true }))
+      const route = secureMutationRoute({
+        bodySchema: z.string().refine(validate),
+        handler,
+        policy: adminMutationPolicy(),
+      })
+      const bytes = new TextEncoder().encode(
+        JSON.stringify(`å${'x'.repeat(256 * 1024 - 4 + extraBytes)}`),
+      )
+      const request = new Request('http://localhost/api/example', {
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(bytes.subarray(0, -1))
+            controller.enqueue(bytes.subarray(-1))
+            controller.close()
+          },
+        }),
+        duplex: 'half',
+        headers: contentLength ? { 'Content-Length': contentLength } : {},
+        method: 'POST',
+      } as RequestInit)
+
+      const response = await route(request)
+
+      expect(response.status).toBe(status)
+      expect(validate).toHaveBeenCalledTimes(status === 200 ? 1 : 0)
+      expect(handler).toHaveBeenCalledTimes(status === 200 ? 1 : 0)
+    },
+  )
+
+  it('applies the declared operation limit before body-dependent authorization', async () => {
+    const authorize = vi.fn(({ body }: { body: string }) => {
+      if (body === 'denied')
+        throw forbiddenError('Resource permission required')
+    })
+    const handler = vi.fn(() => NextResponse.json({ ok: true }))
+    const route = secureMutationRoute({
+      bodySchema: z.string().trim(),
+      maxBodyBytes: 12,
+      handler,
+      policy: customMutationPolicy('example.update', authorize),
+    })
+    expect((await route(jsonRequest(' denied '))).status).toBe(403)
+    expect(authorize).toHaveBeenCalledWith(
+      expect.objectContaining({ body: 'denied' }),
+    )
+    const response = await route(jsonRequest('01234567890'))
+    expect(response.status).toBe(413)
+    expect(await response.json()).toMatchObject({
+      code: 'request_bytes_exceeded',
+      details: { maxBytes: 12 },
+    })
+    expect(authorize).toHaveBeenCalledTimes(1)
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('rejects excessive JSON nesting before schema validation', async () => {
+    const validate = vi.fn(() => true)
+    const handler = vi.fn(() => NextResponse.json({ ok: true }))
+    const route = secureMutationRoute({
+      bodySchema: z.unknown().refine(validate),
+      handler,
+      policy: adminMutationPolicy(),
+    })
+    let nested: unknown = 'leaf'
+    for (let depth = 0; depth < 32; depth++) nested = [nested]
+    expect((await route(jsonRequest(nested))).status).toBe(200)
+    const response = await route(jsonRequest({ nested }))
+    expect(response.status).toBe(400)
+    await expect(response.json()).resolves.toMatchObject({
+      issues: [{ code: 'json_depth_exceeded', path: '$' }],
+    })
+    expect(validate).toHaveBeenCalledTimes(1)
+    expect(handler).toHaveBeenCalledTimes(1)
+  })
+
+  it('audits a missing admin role before consuming the request', async () => {
+    adminAuditState.createAdminPrivilegedAuditContext.mockResolvedValue(
+      context(['Reviewer']),
+    )
+    const handler = vi.fn()
+    const route = secureMutationRoute({
+      bodySchema: z.string(),
+      handler,
+      policy: adminMutationPolicy(),
+    })
+    const request = jsonRequest({})
+    const response = await route(request)
+    expect(response.status).toBe(403)
+    expect(request.bodyUsed).toBe(false)
+    expect(handler).not.toHaveBeenCalled()
+    expect(auditState.query).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO action_audit_events'),
+      expect.arrayContaining(['admin.authorization.denied', 'admin', 'denied']),
+    )
+  })
+
+  it('denies access using the validated deviation ID before reading JSON', async () => {
+    authState.assertAuthorized.mockRejectedValueOnce(
+      forbiddenError('Forbidden'),
+    )
+    const handler = vi.fn()
+    const route = secureMutationRoute({
+      bodySchema: z.string(),
+      handler,
+      paramsSchema: z.object({ id: z.coerce.number().int().positive() }),
+      policy: requirementsMutationPolicy<unknown, { id: number }>({
+        fromParams: params => ({
+          deviationId: params.id,
+          deviationKind: 'library',
+          kind: 'manage_deviation',
+          operation: 'record_decision',
+        }),
+      }),
+    })
+    const request = new Request('http://localhost/api/deviations/42/decision', {
+      body: '{',
+      method: 'POST',
+    })
+    const response = await route(request, {
+      params: Promise.resolve({ id: '42' }),
+    })
+    expect(response.status).toBe(403)
+    expect(request.bodyUsed).toBe(false)
+    expect(authState.assertAuthorized).toHaveBeenCalledWith(
+      expect.objectContaining({ deviationId: 42 }),
+      expect.anything(),
+    )
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('rejects a revoked assignment after reading a deviation update', async () => {
+    let authorized = true
+    const checkAssignment = async () => {
+      if (!authorized) throw forbiddenError('Assignment revoked')
+    }
+    authState.assertAuthorized
+      .mockImplementationOnce(checkAssignment)
+      .mockImplementationOnce(checkAssignment)
+    const handler = vi.fn(() => NextResponse.json({ ok: true }))
+    const route = secureMutationRoute({
+      bodyReader: async () => {
+        authorized = false
+        return { ok: true as const, data: { motivation: 'Updated' } }
+      },
+      handler,
+      paramsSchema: z.object({ id: z.coerce.number() }),
+      policy: requirementsMutationPolicy<unknown, { id: number }>({
+        fromParams: params => ({
+          deviationKind: 'library',
+          deviationId: params.id,
+          kind: 'manage_deviation',
+          operation: 'edit',
+        }),
+      }),
+    })
+    const response = await route(jsonRequest({}), {
+      params: Promise.resolve({ id: '42' }),
+    })
+    expect(response.status).toBe(403)
+    expect(authState.assertAuthorized).toHaveBeenCalledTimes(2)
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('authorizes a static requirements action before the route-owned reader', async () => {
     const order: string[] = []
     const bodyReader = vi.fn(async () => {
       order.push('body')
@@ -170,7 +342,7 @@ describe('secureMutationRoute', () => {
     const response = await route(jsonRequest({ ignored: true }))
 
     expect(response.status).toBe(200)
-    expect(order).toEqual(['body', 'authorize', 'handler'])
+    expect(order).toEqual(['authorize', 'body', 'handler'])
     expect(handler).toHaveBeenCalledWith(
       expect.objectContaining({ body: { name: 'Bounded' } }),
     )
@@ -183,7 +355,7 @@ describe('secureMutationRoute', () => {
         throw new Error('database password must remain private')
       },
       handler,
-      policy: requirementsMutationPolicy({ kind: 'get_import_schema' }),
+      policy: requirementsMutationPolicy(() => ({ kind: 'get_import_schema' })),
     })
 
     const response = await route(jsonRequest({ ignored: true }))
@@ -266,7 +438,7 @@ describe('secureMutationRoute', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
-  it('rejects invalid JSON body before policy and handler work', async () => {
+  it('rejects invalid JSON before body-dependent policy and handler work', async () => {
     const handler = vi.fn(() => NextResponse.json({ ok: true }))
     const route = secureMutationRoute({
       bodySchema: z.object({ name: z.string() }).strict(),
@@ -277,7 +449,9 @@ describe('secureMutationRoute', () => {
       },
       decorateResponse: noStore,
       handler,
-      policy: requirementsMutationPolicy({ kind: 'generate_requirements' }),
+      policy: requirementsMutationPolicy(() => ({
+        kind: 'generate_requirements',
+      })),
     })
 
     const response = await route(

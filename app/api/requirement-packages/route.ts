@@ -8,7 +8,7 @@ import {
 } from '@/lib/dal/requirement-packages'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -72,7 +72,7 @@ export async function GET(request: Request) {
 
 export const POST = secureMutationRoute({
   bodySchema: requirementPackageSchema,
-  policy: customMutationPolicy('requirement_package.create', async args => {
+  policy: contextMutationPolicy('requirement_package.create', async args => {
     const db = await getRequestSqlServerDataSource()
     await requireRequirementPackageCreatePermission(db, args.context)
   }),

@@ -24,11 +24,13 @@ type RfiQuestionSuggestionResolutionBody = z.infer<
 >
 
 const policy = {
-  action: ({ params }) => ({
-    kind: 'manage_rfi_question_suggestion',
-    operation: 'resolve',
-    suggestionId: params.id,
-  }),
+  action: {
+    fromParams: params => ({
+      kind: 'manage_rfi_question_suggestion',
+      operation: 'resolve',
+      suggestionId: params.id,
+    }),
+  },
   kind: 'requirements',
 } satisfies MutationPolicy<
   RfiQuestionSuggestionResolutionBody,

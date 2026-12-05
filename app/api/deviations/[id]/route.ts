@@ -72,12 +72,14 @@ export const PUT = secureMutationRoute({
   bodySchema: updateDeviationSchema,
   errorMessage: 'Failed to update deviation',
   paramsSchema: idParamSchema,
-  policy: requirementsMutationPolicy<unknown, { id: number }>(({ params }) => ({
-    deviationKind: 'library',
-    deviationId: params.id,
-    kind: 'manage_deviation',
-    operation: 'edit',
-  })),
+  policy: requirementsMutationPolicy<unknown, { id: number }>({
+    fromParams: params => ({
+      deviationKind: 'library',
+      deviationId: params.id,
+      kind: 'manage_deviation',
+      operation: 'edit',
+    }),
+  }),
   handler: async ({ body, context, db: authorizedDb, params }) => {
     try {
       requireHumanActorSnapshot(context)

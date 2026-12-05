@@ -1,6 +1,7 @@
 import { recordAllowedActionAuditEvent } from '@/lib/audit/action-audit'
 import {
   type CreatedSpecificationRecord,
+  canAuthorSpecification,
   createSpecificationWithExecutor,
   deleteSpecificationWithExecutor,
   type SpecificationCreateData,
@@ -14,6 +15,7 @@ import { getErrorMessage } from '@/lib/http/safe-errors'
 import type { RequestContext } from '@/lib/requirements/auth'
 import {
   conflictError,
+  forbiddenError,
   isRequirementsServiceError,
 } from '@/lib/requirements/errors'
 
@@ -147,6 +149,18 @@ export async function updateSpecificationWithAudit(
     db.transaction(async manager => {
       const snapshot = await lockSpecificationSnapshot(manager, id)
       if (!snapshot) return { status: 'not_found' }
+      if (
+        !(await canAuthorSpecification(
+          manager,
+          id,
+          context.actor.hsaId,
+          context.actor.roles.includes('Admin'),
+        ))
+      ) {
+        throw forbiddenError('Missing specification author permission', {
+          reason: 'specification_author_required',
+        })
+      }
 
       const specification = await updateSpecificationWithExecutor(
         manager,

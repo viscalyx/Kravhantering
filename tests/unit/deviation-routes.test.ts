@@ -283,7 +283,7 @@ describe('deviation mutation routes', () => {
     expect(response.status).toBe(400)
     expect(routeState.createDeviation).not.toHaveBeenCalled()
     expect(routeState.createDeviationForItemRef).not.toHaveBeenCalled()
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
   })
 
   it('lists deviations for a numeric requirement application identifier', async () => {
@@ -613,6 +613,20 @@ describe('deviation mutation routes', () => {
     expect(routeState.createDeviation).not.toHaveBeenCalled()
     expect(routeState.createDeviationForItemRef).not.toHaveBeenCalled()
     expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects a revoked assignment before updateDeviation', async () => {
+    const { PUT } = await import('@/app/api/deviations/[id]/route')
+    routeState.assertAuthorized
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(forbiddenError('Assignment revoked'))
+    const request = jsonRequest('https://example.test/api/deviations/7', {
+      motivation: 'Updated motivation',
+    })
+    const response = await PUT(request as never, params({ id: '7' }))
+    expect(response.status).toBe(403)
+    expect(request.bodyUsed).toBe(true)
+    expect(routeState.updateDeviation).not.toHaveBeenCalled()
   })
 
   it('updates deviations without mutating original creator fields', async () => {
@@ -961,7 +975,7 @@ describe('deviation mutation routes', () => {
 
     expect(response.status).toBe(400)
     expect(routeState.updateSpecificationLocalDeviation).not.toHaveBeenCalled()
-    expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
+    expect(routeState.getRequestSqlServerDataSource).toHaveBeenCalledTimes(1)
   })
 
   it('gets a specification-local deviation and maps read failures', async () => {

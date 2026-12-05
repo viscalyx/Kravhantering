@@ -3,7 +3,7 @@ import { toSpecificationMutationErrorResponse } from '@/app/api/requirements-spe
 import { createSpecificationSchema } from '@/app/api/requirements-specifications/schema'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { requireHumanActorSnapshot } from '@/lib/requirements/auth'
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
 
 export const POST = secureMutationRoute({
   bodySchema: createSpecificationSchema,
-  policy: customMutationPolicy('specification.create', ({ context }) => {
+  policy: contextMutationPolicy('specification.create', ({ context }) => {
     if (!canCreateSpecification(context)) {
       throw forbiddenError('Missing specification create permission', {
         reason: 'specification_create_requires_hsa_id',

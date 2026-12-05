@@ -7,17 +7,17 @@ import {
   accessReviewServiceActor,
   recordAccessReviewAuthorizationDenied,
 } from '@/lib/access-review/route-audit'
-import { accessReviewErrorResponse } from '@/lib/access-review/route-helpers'
 import {
-  buildAccessReviewExport,
-  requireAccessReviewRole,
-} from '@/lib/access-review/service'
+  accessReviewErrorResponse,
+  checkAccessReviewMutationRole,
+} from '@/lib/access-review/route-helpers'
+import { buildAccessReviewExport } from '@/lib/access-review/service'
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { throwIfGenerationAborted } from '@/lib/generated-output/operation'
 import { runBoundedStructuredOutput } from '@/lib/generated-output/structured-runner'
 import {
-  customMutationPolicy,
+  authenticatedMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema, localeSchema } from '@/lib/http/validation'
@@ -40,11 +40,15 @@ const exportSchema = z
 export const POST = secureMutationRoute({
   bodySchema: exportSchema,
   paramsSchema: idParamSchema,
-  policy: customMutationPolicy('access_review.export', () => {}),
+  policy: authenticatedMutationPolicy('access_review.export'),
+  preParse: args =>
+    checkAccessReviewMutationRole(args, {
+      actionKind: 'access_review.export',
+      reviewId: args.params.id,
+    }),
   handler: async ({ body, context, params, request }) => {
     try {
       const actor = accessReviewServiceActor(context)
-      requireAccessReviewRole(actor)
       const db = await getRequestSqlServerDataSource()
       if (body.delivery === 'pdf') {
         return await runSynchronousPdfGeneration(

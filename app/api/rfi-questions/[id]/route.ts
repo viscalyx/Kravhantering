@@ -67,11 +67,13 @@ export async function GET(
 
 const questionPolicy = <TBody>(operation: string) =>
   ({
-    action: ({ params }) => ({
-      kind: 'manage_rfi_question',
-      operation,
-      questionId: params.id,
-    }),
+    action: {
+      fromParams: params => ({
+        kind: 'manage_rfi_question',
+        operation,
+        questionId: params.id,
+      }),
+    },
     kind: 'requirements',
   }) satisfies MutationPolicy<TBody, RfiQuestionParams>
 

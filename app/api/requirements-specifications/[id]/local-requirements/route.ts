@@ -28,11 +28,13 @@ export const POST = secureMutationRoute({
   policy: requirementsMutationPolicy<
     z.infer<typeof specificationLocalRequirementSchema>,
     z.infer<typeof specificationParamSchema>
-  >(({ params }) => ({
-    kind: 'manage_specification_local_requirement',
-    operation: 'create',
-    specificationId: params.id,
-  })),
+  >({
+    fromParams: params => ({
+      kind: 'manage_specification_local_requirement',
+      operation: 'create',
+      specificationId: params.id,
+    }),
+  }),
   handler: async ({ body, db, params }) => {
     const { id } = params
     if (!db) {

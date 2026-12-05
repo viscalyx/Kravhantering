@@ -297,11 +297,9 @@ describe('privacy erasure routes', () => {
   it('rejects preview without PrivacyOfficer', async () => {
     routeState.createRequestContext.mockResolvedValueOnce(privacyContext([]))
     const { POST } = await import('@/app/api/privacy/erasure-preview/route')
-    const response = await POST(
-      jsonPost('http://localhost/api/privacy/erasure-preview', {
-        target: { hsaId: 'SE5560000001-kalle1' },
-      }) as never,
-    )
+    const request = jsonPost('http://localhost/api/privacy/erasure-preview', {})
+    const response = await POST(request as never)
+    expect(request.bodyUsed).toBe(false)
 
     expect(response.status).toBe(403)
     expect(routeState.previewPrivacyErasure).not.toHaveBeenCalled()

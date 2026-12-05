@@ -35,11 +35,13 @@ export const PUT = secureMutationRoute({
   policy: requirementsMutationPolicy<
     z.infer<typeof bodySchema>,
     z.infer<typeof paramsSchema>
-  >(({ params }) => ({
-    kind: 'manage_specification_requirement_selection_answers',
-    operation: 'replace',
-    specificationId: params.id,
-  })),
+  >({
+    fromParams: params => ({
+      kind: 'manage_specification_requirement_selection_answers',
+      operation: 'replace',
+      specificationId: params.id,
+    }),
+  }),
   handler: async ({ body, context, db: authorizedDb, params }) => {
     const db = authorizedDb ?? (await getRequestSqlServerDataSource())
     const workflow =

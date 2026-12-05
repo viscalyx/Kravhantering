@@ -9,6 +9,8 @@ import {
   updateAreaWithOwnerCheck,
 } from '@/lib/dal/requirement-areas'
 
+const adminActor = { hsaId: 'SE5560000001-admin1', roles: ['Admin'] }
+
 function createSqlServerDb() {
   const query = vi.fn().mockResolvedValue([
     {
@@ -48,6 +50,36 @@ describe('requirement-areas DAL', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
+
+  it.each(['metadata', 'prefix', 'co-authors'])(
+    'rejects a revoked assignment before the area %s write',
+    async operation => {
+      const { db, query } = createSqlServerDb()
+      query
+        .mockResolvedValueOnce([{ ownerHsaId: 'new-owner', prefix: 'KH' }])
+        .mockResolvedValue([])
+      const actor = { hsaId: 'former-owner', roles: [] }
+      const update =
+        operation === 'co-authors'
+          ? replaceRequirementAreaCoAuthors(
+              db,
+              11,
+              { coAuthorHsaIds: [] },
+              actor,
+            )
+          : updateAreaWithOwnerCheck(
+              db,
+              11,
+              operation === 'prefix' ? { prefix: 'X' } : { name: 'X' },
+              { actor },
+            )
+      await expect(update).rejects.toMatchObject({ code: 'forbidden' })
+      expect(query.mock.calls[0][0]).toContain('UPDLOCK')
+      expect(query.mock.calls.flatMap(call => call[0]).join(' ')).not.toMatch(
+        /\b(?:UPDATE|INSERT|DELETE)\b/i,
+      )
+    },
+  )
 
   it('creates an area with the required timestamp columns', async () => {
     const { db, query } = createSqlServerDb()
@@ -113,16 +145,21 @@ describe('requirement-areas DAL', () => {
     } as unknown as Parameters<typeof updateArea>[0]
 
     await expect(
-      updateArea(db, 99, {
-        ownerHsaId: 'SE5560000001-new1',
-        ownerPerson: {
-          email: 'new.owner@example.test',
-          givenName: 'New',
-          hsaId: 'SE5560000001-new1',
-          middleName: null,
-          surname: 'Owner',
+      updateArea(
+        db,
+        99,
+        {
+          ownerHsaId: 'SE5560000001-new1',
+          ownerPerson: {
+            email: 'new.owner@example.test',
+            givenName: 'New',
+            hsaId: 'SE5560000001-new1',
+            middleName: null,
+            surname: 'Owner',
+          },
         },
-      }),
+        { actor: adminActor },
+      ),
     ).resolves.toBeUndefined()
 
     expect(query).toHaveBeenCalledTimes(2)
@@ -160,10 +197,15 @@ describe('requirement-areas DAL', () => {
       surname: 'Owner',
     }))
 
-    const result = await updateAreaWithOwnerCheck(db, 11, {
-      ownerHsaId: 'SE5560000001-new1',
-      resolveOwnerPerson,
-    })
+    const result = await updateAreaWithOwnerCheck(
+      db,
+      11,
+      {
+        ownerHsaId: 'SE5560000001-new1',
+        resolveOwnerPerson,
+      },
+      { actor: adminActor },
+    )
 
     expect(transaction).toHaveBeenCalledTimes(1)
     expect(transaction.mock.calls[0]?.[0]).toBe('SERIALIZABLE')
@@ -194,10 +236,15 @@ describe('requirement-areas DAL', () => {
     const resolveOwnerPerson = vi.fn()
 
     await expect(
-      updateAreaWithOwnerCheck(db, 11, {
-        ownerHsaId: 'SE5560000001-coa1',
-        resolveOwnerPerson,
-      }),
+      updateAreaWithOwnerCheck(
+        db,
+        11,
+        {
+          ownerHsaId: 'SE5560000001-coa1',
+          resolveOwnerPerson,
+        },
+        { actor: adminActor },
+      ),
     ).rejects.toMatchObject({
       code: 'validation',
       details: { reason: 'area_owner_cannot_be_co_author' },
@@ -221,16 +268,21 @@ describe('requirement-areas DAL', () => {
       .mockResolvedValueOnce([])
 
     await expect(
-      updateAreaWithOwnerCheck(db, 11, {
-        ownerHsaId: 'SE5560000001-new1',
-        ownerPerson: {
-          email: 'other.owner@example.test',
-          givenName: 'Other',
-          hsaId: 'SE5560000001-other1',
-          middleName: null,
-          surname: 'Owner',
+      updateAreaWithOwnerCheck(
+        db,
+        11,
+        {
+          ownerHsaId: 'SE5560000001-new1',
+          ownerPerson: {
+            email: 'other.owner@example.test',
+            givenName: 'Other',
+            hsaId: 'SE5560000001-other1',
+            middleName: null,
+            surname: 'Owner',
+          },
         },
-      }),
+        { actor: adminActor },
+      ),
     ).rejects.toMatchObject({
       code: 'validation',
       details: { reason: 'owner_person_hsa_id_mismatch' },
@@ -254,18 +306,23 @@ describe('requirement-areas DAL', () => {
     query.mockResolvedValueOnce([{ ownerHsaId: 'SE5560000001-owner1' }])
 
     await expect(
-      replaceRequirementAreaCoAuthors(db, 11, {
-        coAuthorHsaIds: ['SE5560000001-coa1'],
-        coAuthorPeople: [
-          {
-            email: 'other.coauthor@example.test',
-            givenName: 'Other',
-            hsaId: 'SE5560000001-other1',
-            middleName: null,
-            surname: 'Coauthor',
-          },
-        ],
-      }),
+      replaceRequirementAreaCoAuthors(
+        db,
+        11,
+        {
+          coAuthorHsaIds: ['SE5560000001-coa1'],
+          coAuthorPeople: [
+            {
+              email: 'other.coauthor@example.test',
+              givenName: 'Other',
+              hsaId: 'SE5560000001-other1',
+              middleName: null,
+              surname: 'Coauthor',
+            },
+          ],
+        },
+        adminActor,
+      ),
     ).rejects.toMatchObject({
       code: 'validation',
       details: { reason: 'co_author_person_hsa_id_mismatch' },
@@ -291,9 +348,14 @@ describe('requirement-areas DAL', () => {
       .mockResolvedValueOnce([])
 
     await expect(
-      replaceRequirementAreaCoAuthors(db, 11, {
-        coAuthorHsaIds: ['SE5560000001-coa1'],
-      }),
+      replaceRequirementAreaCoAuthors(
+        db,
+        11,
+        {
+          coAuthorHsaIds: ['SE5560000001-coa1'],
+        },
+        adminActor,
+      ),
     ).rejects.toMatchObject({
       code: 'validation',
       details: {
@@ -349,18 +411,23 @@ describe('requirement-areas DAL', () => {
     >[0]
 
     await expect(
-      replaceRequirementAreaCoAuthors(db, 11, {
-        coAuthorHsaIds: ['SE5560000001-coa1'],
-        coAuthorPeople: [
-          {
-            email: 'co.author@example.test',
-            givenName: 'Co',
-            hsaId: 'SE5560000001-coa1',
-            middleName: null,
-            surname: 'Author',
-          },
-        ],
-      }),
+      replaceRequirementAreaCoAuthors(
+        db,
+        11,
+        {
+          coAuthorHsaIds: ['SE5560000001-coa1'],
+          coAuthorPeople: [
+            {
+              email: 'co.author@example.test',
+              givenName: 'Co',
+              hsaId: 'SE5560000001-coa1',
+              middleName: null,
+              surname: 'Author',
+            },
+          ],
+        },
+        adminActor,
+      ),
     ).rejects.toThrow('assignment insert failed')
 
     expect(transaction).toHaveBeenCalledWith('SERIALIZABLE', expect.anything())
@@ -403,16 +470,21 @@ describe('requirement-areas DAL', () => {
     >[0]
 
     await expect(
-      updateAreaWithOwnerCheck(db, 11, {
-        ownerHsaId: 'SE5560000001-new1',
-        ownerPerson: {
-          email: 'new.owner@example.test',
-          givenName: 'New',
-          hsaId: 'SE5560000001-new1',
-          middleName: null,
-          surname: 'Owner',
+      updateAreaWithOwnerCheck(
+        db,
+        11,
+        {
+          ownerHsaId: 'SE5560000001-new1',
+          ownerPerson: {
+            email: 'new.owner@example.test',
+            givenName: 'New',
+            hsaId: 'SE5560000001-new1',
+            middleName: null,
+            surname: 'Owner',
+          },
         },
-      }),
+        { actor: adminActor },
+      ),
     ).rejects.toThrow('owner update failed')
 
     expect(transaction).toHaveBeenCalledWith('SERIALIZABLE', expect.anything())
@@ -424,9 +496,14 @@ describe('requirement-areas DAL', () => {
     query.mockResolvedValueOnce([{ ownerHsaId: ' SE5560000001-Owner1 ' }])
 
     await expect(
-      replaceRequirementAreaCoAuthors(db, 11, {
-        coAuthorHsaIds: ['se5560000001-owner1'],
-      }),
+      replaceRequirementAreaCoAuthors(
+        db,
+        11,
+        {
+          coAuthorHsaIds: ['se5560000001-owner1'],
+        },
+        adminActor,
+      ),
     ).rejects.toMatchObject({
       code: 'validation',
       details: { reason: 'area_owner_cannot_be_co_author' },
@@ -460,7 +537,12 @@ describe('requirement-areas DAL', () => {
         },
       ])
 
-    const result = await updateAreaWithOwnerCheck(db, 11, { prefix: 'NY' })
+    const result = await updateAreaWithOwnerCheck(
+      db,
+      11,
+      { prefix: 'NY' },
+      { actor: adminActor },
+    )
 
     expect(transaction).toHaveBeenCalledWith('SERIALIZABLE', expect.anything())
     expect(query.mock.calls[1]?.[0]).toContain('FROM requirements')
@@ -478,7 +560,7 @@ describe('requirement-areas DAL', () => {
       .mockResolvedValueOnce([{ id: 99 }])
 
     await expect(
-      updateAreaWithOwnerCheck(db, 11, { prefix: 'NY' }),
+      updateAreaWithOwnerCheck(db, 11, { prefix: 'NY' }, { actor: adminActor }),
     ).rejects.toMatchObject({
       code: 'conflict',
       details: {
@@ -542,16 +624,21 @@ describe('requirement-areas DAL', () => {
       .mockRejectedValueOnce(new Error('cleanup failed'))
 
     await expect(
-      updateAreaWithOwnerCheck(db, 11, {
-        ownerHsaId: 'SE5560000001-new1',
-        ownerPerson: {
-          email: 'new.owner@example.test',
-          givenName: 'New',
-          hsaId: 'SE5560000001-new1',
-          middleName: null,
-          surname: 'Owner',
+      updateAreaWithOwnerCheck(
+        db,
+        11,
+        {
+          ownerHsaId: 'SE5560000001-new1',
+          ownerPerson: {
+            email: 'new.owner@example.test',
+            givenName: 'New',
+            hsaId: 'SE5560000001-new1',
+            middleName: null,
+            surname: 'Owner',
+          },
         },
-      }),
+        { actor: adminActor },
+      ),
     ).rejects.toThrow('cleanup failed')
 
     expect(transaction).toHaveBeenCalledWith('SERIALIZABLE', expect.anything())

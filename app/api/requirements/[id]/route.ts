@@ -185,9 +185,11 @@ export const PUT = secureMutationRoute({
   policy: requirementsMutationPolicy<
     z.infer<typeof requirementEditSchema>,
     z.infer<typeof requirementRefParamsSchema>
-  >(({ params }) => {
-    const ref = parseRequirementRef(params.id)
-    return { ...ref, kind: 'manage_requirement', operation: 'edit' }
+  >({
+    fromParams: params => {
+      const ref = parseRequirementRef(params.id)
+      return { ...ref, kind: 'manage_requirement', operation: 'edit' }
+    },
   }),
   handler: async ({ body, context, params, request }) => {
     try {

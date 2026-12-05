@@ -775,14 +775,27 @@ describe('access review routes', () => {
       '@/app/api/admin/access-reviews/[id]/export/route'
     )
 
-    const response = await POST(
-      jsonRequest('http://localhost/api/admin/access-reviews/42/export', {
+    const request = jsonRequest(
+      'http://localhost/api/admin/access-reviews/42/export',
+      {
         delivery: 'pdf',
-      }) as never,
-      { params: Promise.resolve({ id: '42' }) },
+      },
     )
+    const response = await POST(request as never, {
+      params: Promise.resolve({ id: '42' }),
+    })
 
     expect(response.status).toBe(403)
+    expect(request.bodyUsed).toBe(false)
+    expect(routeState.recordSecurityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'auth.authorization.denied',
+        detail: expect.objectContaining({
+          actionKind: 'access_review.export',
+          reviewId: 42,
+        }),
+      }),
+    )
     expect(routeState.getApplicationSettings).not.toHaveBeenCalled()
     expect(routeState.buildAccessReviewExport).not.toHaveBeenCalled()
   })

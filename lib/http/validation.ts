@@ -7,6 +7,7 @@ import {
   BUSINESS_TEXT_MAX_LENGTH,
 } from '@/lib/http/validation-constants'
 
+export const DEFAULT_MUTATION_JSON_MAX_BYTES = 256 * 1024
 export const DB_STRING_MAX_LENGTH = 450
 export const SEARCH_STRING_MAX_LENGTH = 250
 export const SQL_SERVER_INT_MAX = 2_147_483_647
@@ -32,7 +33,9 @@ export type BoundedValidationResult<T> =
   | { ok: false; response: NextResponse }
 
 export interface ReadBoundedJsonWithSchemaOptions {
+  allowEmptyObject?: boolean
   maxBytes: number
+  maxDepth?: number
   requestBytesExceededResponse: () => NextResponse
 }
 
@@ -211,15 +214,30 @@ export function parseWithSchema<T>(
 export async function readJsonWithSchema<T>(
   request: Request,
   schema: ZodType<T>,
-): Promise<ValidationResult<T>> {
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return { ok: false, response: invalidJsonResponse() }
-  }
+  { maxBytes = DEFAULT_MUTATION_JSON_MAX_BYTES, allowEmptyObject = false } = {},
+): Promise<BoundedValidationResult<T>> {
+  return readBoundedJsonWithSchema(request, schema, {
+    maxBytes,
+    maxDepth: 32,
+    allowEmptyObject,
+    requestBytesExceededResponse: () =>
+      NextResponse.json(
+        {
+          code: 'request_bytes_exceeded',
+          error: 'Request body is too large',
+          details: { maxBytes },
+        },
+        { status: 413 },
+      ),
+  })
+}
 
-  return parseWithSchema(schema, body)
+function exceedsJsonDepth(value: unknown, remaining: number): boolean {
+  if (value === null || typeof value !== 'object') return false
+  if (remaining === 0) return true
+  return Object.values(value).some(child =>
+    exceedsJsonDepth(child, remaining - 1),
+  )
 }
 
 export async function readBoundedJsonWithSchema<T>(
@@ -231,6 +249,13 @@ export async function readBoundedJsonWithSchema<T>(
     maxBytes: options.maxBytes,
   })
   if (!bounded.ok) {
+    if (
+      options.allowEmptyObject &&
+      bounded.code === 'invalid_json' &&
+      bounded.measuredBytes === 0
+    ) {
+      return parseWithSchema(schema, {})
+    }
     return {
       ok: false,
       response:
@@ -240,6 +265,21 @@ export async function readBoundedJsonWithSchema<T>(
     }
   }
 
+  if (
+    options.maxDepth !== undefined &&
+    exceedsJsonDepth(bounded.data, options.maxDepth)
+  ) {
+    return {
+      ok: false,
+      response: invalidRequestResponse([
+        {
+          code: 'json_depth_exceeded',
+          message: 'JSON body exceeds the allowed nesting depth',
+          path: '$',
+        },
+      ]),
+    }
+  }
   return parseWithSchema(schema, bounded.data)
 }
 

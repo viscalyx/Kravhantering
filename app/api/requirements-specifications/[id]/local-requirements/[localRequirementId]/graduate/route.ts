@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -30,7 +30,7 @@ const graduateBodySchema = z
 export const POST = secureMutationRoute({
   bodySchema: graduateBodySchema,
   paramsSchema: graduateParamSchema,
-  policy: customMutationPolicy(
+  policy: contextMutationPolicy(
     'specification_local_requirement.graduate',
     ({ context }) => {
       requireHumanActorSnapshot(context)

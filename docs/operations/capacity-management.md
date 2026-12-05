@@ -6,6 +6,35 @@ Use this guide to configure capacity dashboards and alerts, size export
 storage, and diagnose throttling in production. It is intended for operators
 collecting application logs through the platform log pipeline.
 
+## JSON request body limits
+
+Configure each upstream ingress to pass these body sizes to the application.
+The shipped Nginx profiles enforce the same ceilings. Size the entire encoded
+JSON request, including field names, verification tokens and base64 images.
+
+<!-- markdownlint-disable MD013 -->
+
+| Operation | Maximum |
+| --- | --- |
+| Ordinary REST mutation | 256 KiB |
+| Full HSA-id prefix catalog updates | 1 MiB |
+| Co-author updates for areas, packages and specifications | 1 MiB |
+| Selection-question visibility groups | 6 MiB |
+| Library and specification import preview and execute | 10 MiB |
+| AI import generation | 42 MiB |
+| AI import JSON repair | 1 MiB |
+| MCP transport | 10 MiB |
+
+<!-- markdownlint-enable MD013 -->
+
+The MCP setting can lower its application limit. Import content and row
+budgets and AI image limits also apply within their transport ceilings.
+Next.js can buffer up to 43 MiB while forwarding a request to the route.
+Keep the route-specific limits at each ingress in front of the runtime.
+An ingress that rejects a request returns HTTP 413 before the application
+reads it. The bundled edge returns a JSON-RPC error for MCP. Check each
+proxy when diagnosing a 413.
+
 ## Event Flow
 
 The application does not send events directly to an external service. Instead,

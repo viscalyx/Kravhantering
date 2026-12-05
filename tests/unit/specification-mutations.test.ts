@@ -7,6 +7,7 @@ const auditState = vi.hoisted(() => ({
 }))
 
 const dalState = vi.hoisted(() => ({
+  canAuthorSpecification: vi.fn(),
   createSpecificationWithExecutor: vi.fn(),
   deleteSpecificationWithExecutor: vi.fn(),
   updateSpecificationWithExecutor: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock('@/lib/audit/action-audit', () => ({
 }))
 
 vi.mock('@/lib/dal/requirements-specifications', () => ({
+  canAuthorSpecification: dalState.canAuthorSpecification,
   createSpecificationWithExecutor: dalState.createSpecificationWithExecutor,
   deleteSpecificationWithExecutor: dalState.deleteSpecificationWithExecutor,
   updateSpecificationWithExecutor: dalState.updateSpecificationWithExecutor,
@@ -99,6 +101,7 @@ function specificationCodeDuplicateError(
 describe('requirements specification audited mutations', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    dalState.canAuthorSpecification.mockResolvedValue(true)
     auditState.recordAllowedActionAuditEvent.mockResolvedValue(undefined)
     dalState.createSpecificationWithExecutor.mockResolvedValue(
       createdSpecification,
@@ -107,6 +110,37 @@ describe('requirements specification audited mutations', () => {
     dalState.updateSpecificationWithExecutor.mockResolvedValue(
       updatedSpecification,
     )
+  })
+
+  it('rejects a revoked assignment between admission and the locked metadata write', async () => {
+    const { db, manager } = makeTransactionDb()
+    const actor = { ...context.actor, roles: [] }
+    dalState.canAuthorSpecification
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false)
+    expect(
+      await dalState.canAuthorSpecification(db, 17, actor.hsaId, false),
+    ).toBe(true)
+    await expect(
+      updateSpecificationWithAudit(
+        db,
+        17,
+        { name: 'Updated' },
+        { ...context, actor },
+      ),
+    ).rejects.toMatchObject({ code: 'forbidden' })
+    expect(manager.query.mock.calls[0]).toEqual([
+      expect.stringContaining('UPDLOCK'),
+      [17],
+    ])
+    expect(dalState.canAuthorSpecification).toHaveBeenLastCalledWith(
+      manager,
+      17,
+      actor.hsaId,
+      false,
+    )
+    expect(dalState.updateSpecificationWithExecutor).not.toHaveBeenCalled()
+    expect(auditState.recordAllowedActionAuditEvent).not.toHaveBeenCalled()
   })
 
   it('creates business data before one privacy-bounded event in one transaction', async () => {

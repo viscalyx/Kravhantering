@@ -56,9 +56,9 @@ runs:
       shell: bash
       run: cp .env.sqlserver.ci .env.sqlserver
 
-    - name: Start local database service
+    - name: Start SQL Server and wait for its health check
       shell: bash
-      run: npm run db:up
+      run: npm run db:up -- --wait --wait-timeout 120
 
     - name: Setup local SQL Server database
       shell: bash

@@ -8,7 +8,7 @@ import { CsrfError } from '@/lib/auth/csrf'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -37,7 +37,7 @@ const archivingRunSchema = z
 
 export const POST = secureMutationRoute({
   bodySchema: archivingRunSchema,
-  policy: customMutationPolicy('admin.archiving.execute', ({ context }) => {
+  policy: contextMutationPolicy('admin.archiving.execute', ({ context }) => {
     assertPrivacyOfficer(context)
   }),
   handler: async ({ body, context, request }) => {

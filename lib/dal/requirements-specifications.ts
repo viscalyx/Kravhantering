@@ -6,8 +6,10 @@ import {
   upsertRequirementResponsibilityPerson,
 } from '@/lib/dal/requirement-responsibility-people'
 import type { SqlServerDatabase } from '@/lib/db'
+import type { AssignmentActor } from '@/lib/requirements/auth'
 import {
   conflictError,
+  forbiddenError,
   notFoundError,
   validationError,
 } from '@/lib/requirements/errors'
@@ -1067,7 +1069,7 @@ export async function listSpecificationCoAuthorHsaIds(
 }
 
 export async function canAuthorSpecification(
-  db: SqlServerDatabase,
+  db: SqlExecutor,
   specificationId: number,
   actorHsaId: string | null,
   isAdmin: boolean,
@@ -1099,7 +1101,7 @@ export async function canAuthorSpecification(
 }
 
 export async function canManageSpecificationAssignments(
-  db: SqlServerDatabase,
+  db: SqlExecutor,
   specificationId: number,
   actorHsaId: string | null,
   isAdmin: boolean,
@@ -1123,6 +1125,26 @@ export async function canManageSpecificationAssignments(
   )) as Array<{ id: number }>
 
   return rows.length > 0
+}
+
+async function assertSpecificationAssignmentManager(
+  executor: SqlExecutor,
+  id: number,
+  actor: AssignmentActor,
+) {
+  if (
+    !(await canManageSpecificationAssignments(
+      executor,
+      id,
+      actor.hsaId,
+      actor.roles.includes('Admin'),
+    ))
+  ) {
+    throw forbiddenError(
+      'Missing specification assignment management permission',
+      { reason: 'specification_assignment_manager_required' },
+    )
+  }
 }
 
 export async function isSpecificationCodeTaken(
@@ -1363,6 +1385,7 @@ export async function updateSpecificationResponsible(
     responsibleHsaId: string
     responsiblePerson?: RequirementResponsibilityPersonRecord | null
   },
+  actor: AssignmentActor,
 ) {
   return db.transaction('SERIALIZABLE', async manager => {
     const responsibleHsaId = normalizeRequiredResponsibleHsaId(
@@ -1377,6 +1400,7 @@ export async function updateSpecificationResponsible(
       [id],
     )) as Array<{ responsibleHsaId: string }>
     if (oldRows.length === 0) return null
+    await assertSpecificationAssignmentManager(manager, id, actor)
 
     const coAuthorRows = (await manager.query(
       `
@@ -1503,6 +1527,7 @@ export async function replaceSpecificationCoAuthors(
     coAuthorHsaIds: string[]
     coAuthorPeople?: RequirementResponsibilityPersonRecord[]
   },
+  actor: AssignmentActor,
 ): Promise<{ coAuthorHsaIds: string[]; specificationId: number } | undefined> {
   return db.transaction('SERIALIZABLE', async manager => {
     const specificationRows = (await manager.query(
@@ -1515,6 +1540,7 @@ export async function replaceSpecificationCoAuthors(
     )) as Array<{ responsibleHsaId: string }>
     const specification = specificationRows[0]
     if (!specification) return undefined
+    await assertSpecificationAssignmentManager(manager, specificationId, actor)
 
     const coAuthorHsaIds = uniqueHsaIds(data.coAuthorHsaIds)
     const normalizedResponsibleHsaId = normalizeHsaIdForComparison(

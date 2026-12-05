@@ -78,11 +78,13 @@ export const PUT = secureMutationRoute({
   policy: requirementsMutationPolicy<
     z.infer<typeof suggestionUpdateSchema>,
     { id: number }
-  >(({ params }) => ({
-    kind: 'manage_suggestion',
-    operation: 'edit',
-    suggestionId: params.id,
-  })),
+  >({
+    fromParams: params => ({
+      kind: 'manage_suggestion',
+      operation: 'edit',
+      suggestionId: params.id,
+    }),
+  }),
   handler: async ({ body, context, params, request }) => {
     try {
       const { service } = await createRequirementsRestRuntime(request, {

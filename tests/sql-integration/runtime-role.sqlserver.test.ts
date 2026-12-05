@@ -728,7 +728,14 @@ describe('least-privilege SQL Server runtime role', () => {
     })
     expect((await listAreas(runtimeDb)).map(({ id }) => id)).toContain(area.id)
     await expect(
-      updateArea(runtimeDb, area.id, { name: 'Updated runtime role probe' }),
+      updateArea(
+        runtimeDb,
+        area.id,
+        { name: 'Updated runtime role probe' },
+        {
+          actor: { hsaId: area.ownerHsaId, roles: [] },
+        },
+      ),
     ).resolves.toMatchObject({
       id: area.id,
       name: 'Updated runtime role probe',
@@ -1118,9 +1125,16 @@ describe('least-privilege SQL Server runtime role', () => {
       rollbackArea.id,
     )
     await expect(
-      updateArea(runtimeDb, rollbackArea.id, {
-        name: 'Updated runtime rollback probe',
-      }),
+      updateArea(
+        runtimeDb,
+        rollbackArea.id,
+        {
+          name: 'Updated runtime rollback probe',
+        },
+        {
+          actor: { hsaId: rollbackArea.ownerHsaId, roles: [] },
+        },
+      ),
     ).resolves.toMatchObject({
       id: rollbackArea.id,
       name: 'Updated runtime rollback probe',
