@@ -472,10 +472,10 @@ test('LIFE-01B: association drafts, fixed groups and nested creation persist thr
       )
       await page.goto(`/sv/requirements/${saved.requirement.uniqueId}/edit`)
       await expect(
-        page.getByRole('group').filter({ hasText: 'Kravpaket' }),
+        page.getByRole('group', { name: 'Kravpaket', exact: true }),
       ).toContainText(packageName)
       await expect(
-        page.getByRole('group').filter({ hasText: 'Normreferenser' }),
+        page.getByRole('group', { name: 'Normreferenser', exact: true }),
       ).toContainText(normId)
       await expect(
         page.getByRole('button', { name: 'Detaljsida', exact: true }),
