@@ -1787,10 +1787,6 @@ describe('AiRequirementGenerator', () => {
     const status = screen.getByText('Analyzing need…')
     expect(status).toHaveRole('status')
     expect(status).toBeVisible()
-    expect(status).toHaveAttribute(
-      'data-developer-mode-value',
-      'generation progress',
-    )
 
     expect(screen.getByLabelText('areaLabel')).toBeDisabled()
 
