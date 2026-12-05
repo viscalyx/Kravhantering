@@ -1539,11 +1539,6 @@ export default function AiRequirementGenerator({
                 <p
                   className="absolute inset-6 text-secondary-500 dark:text-secondary-400"
                   role="status"
-                  {...devMarker({
-                    context: 'ai-requirement-generator',
-                    name: 'status',
-                    value: 'generation progress',
-                  })}
                 >
                   {phase === 'thinking'
                     ? t('thinkingPhase')

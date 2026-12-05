@@ -89,16 +89,17 @@ test('AUTHZ-04: specification responsible users can manage assignments', async (
       .fill(updatedPurpose)
     await dialog.getByRole('button', { name: 'Spara' }).click()
     await expect(dialog).toBeHidden()
+    const headerDescription = page.locator('#specification-header-description')
     await page
       .getByRole('button', { name: 'Fäll ut sidhuvud', exact: true })
       .click()
-    await expect(page.getByText(updatedPurpose)).toBeVisible()
+    await expect(headerDescription).toHaveText(updatedPurpose)
 
     await page.reload()
     await page
       .getByRole('button', { name: 'Fäll ut sidhuvud', exact: true })
       .click()
-    await expect(page.getByText(updatedPurpose)).toBeVisible()
+    await expect(headerDescription).toHaveText(updatedPurpose)
 
     await page.goto('/sv/specifications')
     const specificationNamePattern = escapeRegExp(fixture.specificationName)

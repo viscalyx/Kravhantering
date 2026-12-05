@@ -59,16 +59,17 @@ test('AUTHZ-05: specification co-authors can edit content but not delegate acces
       .fill(updatedPurpose)
     await dialog.getByRole('button', { name: 'Spara' }).click()
     await expect(dialog).toBeHidden()
+    const headerDescription = page.locator('#specification-header-description')
     await page
       .getByRole('button', { name: 'Fäll ut sidhuvud', exact: true })
       .click()
-    await expect(page.getByText(updatedPurpose)).toBeVisible()
+    await expect(headerDescription).toHaveText(updatedPurpose)
 
     await page.reload()
     await page
       .getByRole('button', { name: 'Fäll ut sidhuvud', exact: true })
       .click()
-    await expect(page.getByText(updatedPurpose)).toBeVisible()
+    await expect(headerDescription).toHaveText(updatedPurpose)
 
     const readResponse = await specificationCoauthor.get(
       `/api/requirements-specifications/${fixture.specificationId}`,

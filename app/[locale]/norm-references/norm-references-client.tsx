@@ -556,11 +556,7 @@ export default function NormReferencesClient() {
           }}
           open={controller.showForm}
           title={formModalTitle}
-          titleId={
-            isEditing
-              ? 'norm-reference-edit-title'
-              : 'norm-reference-create-title'
-          }
+          titleId="norm-reference-form-title"
         >
           {isEditing ? (
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
