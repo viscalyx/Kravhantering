@@ -43,7 +43,8 @@ Every `secureMutationRoute` call needs an authorization `policy`:
 - `adminMutationPolicy` for Admin Center and reference-data mutations.
 - `requirementsMutationPolicy` for requirement, specification,
   improvement-suggestion, deviation, and AI requirement-generation mutations.
-- `contextMutationPolicy` for checks that need only the actor context, such
+  Use `{ fromParams }` for an action derived from validated route parameters.
+- `contextMutationPolicy` for checks that use the actor and route parameters, such
   as the PrivacyOfficer role. The wrapper audits denials before reading JSON.
 - `customMutationPolicy` for route-specific authorization, such as privacy
   self-export or assigned access-review reviewers. Do not use a no-op policy.

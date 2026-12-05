@@ -17,7 +17,10 @@ applyTo: "{app/api/**/route.ts,lib/http/secure-mutation-route.ts,tests/unit/secu
 - Use `adminMutationPolicy` for Admin Center and reference-data mutations.
 - Use `requirementsMutationPolicy` for requirement, specification,
   improvement-suggestion, deviation, and AI requirement-generation mutations.
-- Use `customMutationPolicy` only when route-specific authorization is required,
+- Use `contextMutationPolicy` for role checks based on the actor and validated
+  route parameters. For a requirements action derived from parameters, use
+  `requirementsMutationPolicy({ fromParams })`.
+- Use `customMutationPolicy` when authorization needs the validated payload,
   such as privacy self-export or assigned access-review reviewers.
 - Do not introduce an allow-all policy, an omitted policy, or a no-op custom
   policy.
@@ -28,8 +31,9 @@ applyTo: "{app/api/**/route.ts,lib/http/secure-mutation-route.ts,tests/unit/secu
 
 - Use wrapper-provided `context`, `params`, `body`, and `request` in handlers.
 - Validate route params with `paramsSchema`. Validate JSON bodies with
-  `bodySchema`, or use `bodyReader` with `readBoundedJsonWithSchema` when a
-  transport byte limit must run before parsing.
+  `bodySchema`. Set `maxBodyBytes` for an operation-specific limit and match
+  it at ingress. Use a bounded `bodyReader` for a specialized error contract
+  or optional payload.
 - Do not re-create request context or re-read session state inside a wrapped
   route.
 - Keep HTTP parsing, response status/content type, and REST-only shaping in the

@@ -17,6 +17,7 @@ JSON request, including field names, verification tokens and base64 images.
 | Operation | Maximum |
 | --- | --- |
 | Ordinary REST mutation | 256 KiB |
+| Full HSA-id prefix catalog updates | 1 MiB |
 | Co-author updates for areas, packages and specifications | 1 MiB |
 | Selection-question visibility groups | 6 MiB |
 | Library and specification import preview and execute | 10 MiB |
@@ -28,8 +29,11 @@ JSON request, including field names, verification tokens and base64 images.
 
 The MCP setting can lower its application limit. Import content and row
 budgets and AI image limits also apply within their transport ceilings.
-An ingress that rejects the request returns HTTP 413 before the application
-can return its JSON error. Check each proxy when diagnosing a 413.
+Next.js can buffer up to 43 MiB while forwarding a request to the route.
+Keep the route-specific limits at each ingress in front of the runtime.
+An ingress that rejects a request returns HTTP 413 before the application
+reads it. The bundled edge returns a JSON-RPC error for MCP. Check each
+proxy when diagnosing a 413.
 
 ## Event Flow
 

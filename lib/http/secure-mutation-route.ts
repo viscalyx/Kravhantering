@@ -45,30 +45,39 @@ export type MutationRouteHandler = (
   routeContext?: MutationRouteContext,
 ) => Promise<Response>
 
-type BodyIndependentPolicy =
+type BodyIndependentAction<TParams> =
+  | RequirementsAction
+  | { fromParams: (params: TParams) => RequirementsAction }
+
+type MutationAction<TBody, TParams> =
+  | BodyIndependentAction<TParams>
+  | ((
+      args: SecureMutationHandlerArgs<TBody, TParams>,
+    ) => Promise<RequirementsAction> | RequirementsAction)
+
+type BodyIndependentPolicy<TParams> =
   | {
       kind: 'admin'
       roles?: readonly string[]
     }
   | {
       kind: 'requirements'
-      action: RequirementsAction
+      action: BodyIndependentAction<TParams>
     }
   | {
       kind: 'custom'
       name: string
       beforeBody: true
-      authorize: (args: { context: RequestContext }) => Promise<void> | void
+      authorize: (args: {
+        context: RequestContext
+        params: TParams
+      }) => Promise<void> | void
     }
 
 export type MutationPolicy<TBody, TParams> =
-  | BodyIndependentPolicy
+  | BodyIndependentPolicy<TParams>
   | {
-      action:
-        | RequirementsAction
-        | ((
-            args: SecureMutationHandlerArgs<TBody, TParams>,
-          ) => Promise<RequirementsAction> | RequirementsAction)
+      action: MutationAction<TBody, TParams>
       kind: 'requirements'
     }
   | {
@@ -198,7 +207,7 @@ function requireAuthenticated(context: RequestContext): void {
 
 function isBodyIndependent<TBody, TParams>(
   policy: MutationPolicy<TBody, TParams>,
-): policy is BodyIndependentPolicy {
+): policy is BodyIndependentPolicy<TParams> {
   return (
     policy.kind === 'admin' ||
     (policy.kind === 'requirements'
@@ -230,7 +239,9 @@ async function authorizeMutation<TBody, TParams>(
     const action =
       typeof policy.action === 'function'
         ? await policy.action(args)
-        : policy.action
+        : 'fromParams' in policy.action
+          ? policy.action.fromParams(args.params)
+          : policy.action
     args.db ??= await getRequestSqlServerDataSource()
     await createDefaultAuthorizationService(args.db).assertAuthorized(
       action,
@@ -455,11 +466,7 @@ export function adminMutationPolicy<TBody = unknown, TParams = unknown>(
 }
 
 export function requirementsMutationPolicy<TBody = unknown, TParams = unknown>(
-  action:
-    | RequirementsAction
-    | ((
-        args: SecureMutationHandlerArgs<TBody, TParams>,
-      ) => Promise<RequirementsAction> | RequirementsAction),
+  action: MutationAction<TBody, TParams>,
 ): MutationPolicy<TBody, TParams> {
   return { action, kind: 'requirements' }
 }
@@ -475,7 +482,10 @@ export function customMutationPolicy<TBody = unknown, TParams = unknown>(
 
 export function contextMutationPolicy<TBody = unknown, TParams = unknown>(
   name: string,
-  authorize: (args: { context: RequestContext }) => Promise<void> | void,
+  authorize: (args: {
+    context: RequestContext
+    params: TParams
+  }) => Promise<void> | void,
 ): MutationPolicy<TBody, TParams> {
   return { authorize, beforeBody: true, kind: 'custom', name }
 }

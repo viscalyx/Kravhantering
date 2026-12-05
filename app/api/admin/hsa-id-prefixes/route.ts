@@ -82,6 +82,7 @@ export const GET = withRestResponsePolicy(getHandler)
 
 export const PUT = secureMutationRoute({
   bodySchema: hsaIdPrefixesPayloadSchema,
+  maxBodyBytes: 1024 * 1024,
   policy: adminMutationPolicy(),
   handler: async ({ body, context }) => {
     try {

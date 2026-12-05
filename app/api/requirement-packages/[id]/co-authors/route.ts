@@ -9,7 +9,7 @@ import {
 } from '@/lib/dal/requirement-packages'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -17,6 +17,7 @@ import {
   idParamSchema,
   parseRouteParams,
 } from '@/lib/http/validation'
+import { CO_AUTHOR_JSON_MAX_BYTES } from '@/lib/http/validation-constants'
 import {
   createRequestContext,
   type RequestContext,
@@ -106,10 +107,10 @@ export async function GET(
 }
 
 export const PUT = secureMutationRoute({
-  maxBodyBytes: 1024 * 1024,
+  maxBodyBytes: CO_AUTHOR_JSON_MAX_BYTES,
   bodySchema: updateRequirementPackageCoAuthorsSchema,
   paramsSchema: idParamSchema,
-  policy: customMutationPolicy<
+  policy: contextMutationPolicy<
     z.infer<typeof updateRequirementPackageCoAuthorsSchema>,
     z.infer<typeof idParamSchema>
   >('requirement_package.co_authors.update', async ({ context, params }) => {

@@ -1,2 +1,3 @@
 export const ARRAY_INPUT_MAX_ITEMS = 200
 export const BUSINESS_TEXT_MAX_LENGTH = 10_000
+export const CO_AUTHOR_JSON_MAX_BYTES = 1024 * 1024

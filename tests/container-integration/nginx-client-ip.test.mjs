@@ -489,6 +489,7 @@ describe.runIf(enabled)('nginx trusted client-IP boundary', () => {
     for (const [pathname, limit] of [
       ['/api/requirements', 256 * kib],
       ['/api/requirement-packages/1/co-authors', mib],
+      ['/api/admin/hsa-id-prefixes', mib],
       ['/api/requirement-selection-questions/1/visibility', 6 * mib],
       ['/api/requirements/import/preview', 10 * mib],
       ['/api/specification-local-requirements/import/execute', 10 * mib],
@@ -499,6 +500,9 @@ describe.runIf(enabled)('nginx trusted client-IP boundary', () => {
       ['/api/ai/repair-requirement-import-json', mib],
       ['/api/ai/generate-requirement-import', 42 * mib],
       ['/api/mcp', 10 * mib],
+      ['/api/mcp/', 10 * mib],
+      ['/api/ai/generate-requirement-import/', 42 * mib],
+      ['/api/ai/repair-requirement-import-json/', mib],
     ]) {
       for (const extra of [0, 1]) {
         const response = await fetch(`http://127.0.0.1:${port}${pathname}`, {
@@ -509,7 +513,20 @@ describe.runIf(enabled)('nginx trusted client-IP boundary', () => {
         expect(response.status, pathname).toBe(extra ? 413 : 204)
         if (!extra)
           expect(response.headers.get('X-Observed-Client-IP')).toBeTruthy()
-        await response.body?.cancel()
+        if (extra) {
+          expect(response.headers.get('Cache-Control')).toBe('no-store')
+          if (pathname.startsWith('/api/mcp')) {
+            expect(response.headers.get('Content-Type')).toContain(
+              'application/json',
+            )
+            expect(await response.json()).toMatchObject({
+              jsonrpc: '2.0',
+              id: null,
+              error: { code: -32000 },
+            })
+          }
+        }
+        if (!response.bodyUsed) await response.body?.cancel()
       }
     }
   }, 60_000)
