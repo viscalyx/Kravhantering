@@ -412,7 +412,13 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       body: parsedBody.data,
     }
 
-    if (!beforeBody) {
+    // Resource assignments can change while the request body is being read.
+    const recheckAssignment =
+      (options.bodySchema || options.bodyReader) &&
+      policy.kind === 'requirements' &&
+      typeof policy.action === 'object' &&
+      'fromParams' in policy.action
+    if (!beforeBody || recheckAssignment) {
       const denial = await checkPolicy(policy, args)
       if (denial) return denial
     }

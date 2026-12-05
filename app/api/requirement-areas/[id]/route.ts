@@ -161,6 +161,7 @@ export const PUT = secureMutationRoute({
           ownerPerson,
         },
         {
+          actor: context.actor,
           audit: executor =>
             audit(
               executor,

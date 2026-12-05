@@ -143,11 +143,16 @@ export const PUT = secureMutationRoute({
         scopeId: params.id,
       },
     )
-    const result = await replaceRequirementAreaCoAuthors(db, params.id, {
-      changedBy: assignmentActor(context),
-      coAuthorHsaIds: body.coAuthorHsaIds,
-      coAuthorPeople,
-    })
+    const result = await replaceRequirementAreaCoAuthors(
+      db,
+      params.id,
+      {
+        changedBy: assignmentActor(context),
+        coAuthorHsaIds: body.coAuthorHsaIds,
+        coAuthorPeople,
+      },
+      context.actor,
+    )
     if (!result) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }

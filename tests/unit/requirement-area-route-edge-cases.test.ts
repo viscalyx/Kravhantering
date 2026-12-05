@@ -156,6 +156,10 @@ describe('requirement-area routes', () => {
           hsaId: 'SE5560000001-actor',
         },
       }),
+      expect.objectContaining({
+        hsaId: 'SE5560000001-actor',
+        roles: ['Admin'],
+      }),
     )
 
     state.getAreaById

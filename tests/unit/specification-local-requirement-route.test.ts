@@ -120,6 +120,41 @@ describe('requirements-specifications/[id]/local-requirements/[localRequirementI
     })
   })
 
+  it.each([
+    { method: 'POST', route: postLocalRequirement },
+    { method: 'PUT', route: PUT },
+    { method: 'DELETE', route: DELETE },
+  ])(
+    'rejects a revoked assignment after reading local-requirement $method',
+    async ({ method, route }) => {
+      authState.assertAuthorized
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(forbiddenError('Assignment revoked'))
+      const base =
+        'http://localhost/api/requirements-specifications/5/local-requirements'
+      const request = new NextRequest(method === 'POST' ? base : base + '/41', {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          method === 'DELETE'
+            ? {}
+            : { description: 'Local requirement', verifiable: true },
+        ),
+      })
+      const params =
+        method === 'POST'
+          ? { params: Promise.resolve({ id: '5' }) }
+          : makeParams('5', '41')
+      const response = await route(request, params)
+      expect(response.status).toBe(403)
+      expect(request.bodyUsed).toBe(true)
+      expect(authState.recordDeniedActionAuditEvent).toHaveBeenCalledOnce()
+      expect(mocks.createSpecificationLocalRequirement).not.toHaveBeenCalled()
+      expect(mocks.updateSpecificationLocalRequirement).not.toHaveBeenCalled()
+      expect(mocks.deleteSpecificationLocalRequirement).not.toHaveBeenCalled()
+    },
+  )
+
   it('returns an existing specification-local requirement detail', async () => {
     const response = await GET(
       new NextRequest(

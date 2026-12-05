@@ -80,10 +80,15 @@ export const PUT = secureMutationRoute({
         scopeId: params.id,
       },
     )
-    const updated = await updateSpecificationResponsible(db, spec.id, {
-      responsibleHsaId: body.responsibleHsaId,
-      responsiblePerson,
-    })
+    const updated = await updateSpecificationResponsible(
+      db,
+      spec.id,
+      {
+        responsibleHsaId: body.responsibleHsaId,
+        responsiblePerson,
+      },
+      context.actor,
+    )
     if (!updated) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }

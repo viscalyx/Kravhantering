@@ -50,6 +50,8 @@ export interface ActorContext {
   source: ActorSource
 }
 
+export type AssignmentActor = Pick<ActorContext, 'hsaId' | 'roles'>
+
 export interface RequestContext {
   actor: ActorContext
   correlationId: string

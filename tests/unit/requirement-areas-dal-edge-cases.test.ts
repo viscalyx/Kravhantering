@@ -15,6 +15,8 @@ import {
   updateAreaWithOwnerCheck,
 } from '@/lib/dal/requirement-areas'
 
+const adminActor = { hsaId: 'SE5560000001-admin1', roles: ['Admin'] }
+
 const areaRow = {
   createdAt: new Date('2026-08-01T08:00:00.000Z'),
   description: null,
@@ -246,23 +248,35 @@ describe('requirement-area DAL coverage', () => {
     ])
   })
 
-  it('updates ordinary fields atomically and delegates no-owner/no-prefix checked updates', async () => {
+  it('updates ordinary fields atomically and checks the current owner for metadata edits', async () => {
     const query = vi.fn().mockResolvedValue([areaRow])
+    type Run = (executor: { query: typeof query }) => Promise<unknown>
     const db = {
       query,
-      transaction: async (
-        run: (executor: { query: typeof query }) => Promise<unknown>,
-      ) => run({ query }),
+      transaction: async (isolationOrRun: 'SERIALIZABLE' | Run, run?: Run) => {
+        if (typeof isolationOrRun === 'function')
+          return isolationOrRun({ query })
+        if (!run) throw new Error('Missing transaction callback')
+        return run({ query })
+      },
     } as unknown as Parameters<typeof updateArea>[0]
     await expect(
-      updateArea(db, 4, {
-        description: 'Updated',
-        name: 'Updated security',
-        ownerHsaId: 'SE5560000001-next',
-        prefix: 'NEW',
-      }),
+      updateArea(
+        db,
+        4,
+        {
+          description: 'Updated',
+          name: 'Updated security',
+          ownerHsaId: 'SE5560000001-next',
+          prefix: 'NEW',
+        },
+        { actor: adminActor },
+      ),
     ).resolves.toMatchObject({ id: 4 })
-    const [sql, params] = query.mock.calls[0] ?? []
+    const [sql, params] =
+      query.mock.calls.find(([sql]) =>
+        sql.includes('UPDATE requirement_areas'),
+      ) ?? []
     expect(sql).toContain('name = @0')
     expect(sql).toContain('description = @1')
     expect(sql).toContain('prefix = @2')
@@ -276,11 +290,16 @@ describe('requirement-area DAL coverage', () => {
       4,
     ])
     await expect(
-      updateAreaWithOwnerCheck(db, 4, { name: 'Ordinary edit' }),
+      updateAreaWithOwnerCheck(
+        db,
+        4,
+        { name: 'Ordinary edit' },
+        { actor: { hsaId: areaRow.ownerHsaId, roles: [] } },
+      ),
     ).resolves.toMatchObject({ id: 4 })
     query.mockResolvedValueOnce([])
     await expect(
-      updateArea(db, 404, { name: 'Missing' }),
+      updateArea(db, 404, { name: 'Missing' }, { actor: adminActor }),
     ).resolves.toBeUndefined()
   })
 
@@ -297,16 +316,21 @@ describe('requirement-area DAL coverage', () => {
     )
     const db = { transaction } as unknown as Parameters<typeof updateArea>[0]
     await expect(
-      updateArea(db, 4, {
-        name: 'Owner edit',
-        ownerPerson: {
-          email: 'owner@example.test',
-          givenName: 'Owner',
-          hsaId: 'SE5560000001-owner',
-          middleName: null,
-          surname: 'Person',
+      updateArea(
+        db,
+        4,
+        {
+          name: 'Owner edit',
+          ownerPerson: {
+            email: 'owner@example.test',
+            givenName: 'Owner',
+            hsaId: 'SE5560000001-owner',
+            middleName: null,
+            surname: 'Person',
+          },
         },
-      }),
+        { actor: adminActor },
+      ),
     ).resolves.toMatchObject({ id: 4 })
     expect(
       query.mock.calls.some(([sql]) => String(sql).includes('MERGE INTO')),
@@ -337,19 +361,24 @@ describe('requirement-area DAL coverage', () => {
       typeof replaceRequirementAreaCoAuthors
     >[0]
     await expect(
-      replaceRequirementAreaCoAuthors(db, 4, {
-        changedBy: { displayName: 'Admin', hsaId: 'SE5560000001-admin' },
-        coAuthorHsaIds: [' SE5560000001-new ', 'SE5560000001-new', ''],
-        coAuthorPeople: [
-          {
-            email: 'new@example.test',
-            givenName: 'New',
-            hsaId: 'SE5560000001-new',
-            middleName: null,
-            surname: 'Author',
-          },
-        ],
-      }),
+      replaceRequirementAreaCoAuthors(
+        db,
+        4,
+        {
+          changedBy: { displayName: 'Admin', hsaId: 'SE5560000001-admin' },
+          coAuthorHsaIds: [' SE5560000001-new ', 'SE5560000001-new', ''],
+          coAuthorPeople: [
+            {
+              email: 'new@example.test',
+              givenName: 'New',
+              hsaId: 'SE5560000001-new',
+              middleName: null,
+              surname: 'Author',
+            },
+          ],
+        },
+        adminActor,
+      ),
     ).resolves.toEqual({
       areaId: 4,
       coAuthorHsaIds: ['SE5560000001-new'],
@@ -367,7 +396,12 @@ describe('requirement-area DAL coverage', () => {
 
     query.mockReset().mockResolvedValueOnce([])
     await expect(
-      replaceRequirementAreaCoAuthors(db, 404, { coAuthorHsaIds: [] }),
+      replaceRequirementAreaCoAuthors(
+        db,
+        404,
+        { coAuthorHsaIds: [] },
+        adminActor,
+      ),
     ).resolves.toBeUndefined()
   })
 })

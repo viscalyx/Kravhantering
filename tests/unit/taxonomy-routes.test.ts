@@ -1986,6 +1986,10 @@ describe('requirement-areas/[id] routes', () => {
         }),
         coAuthorHsaIds: ['SE5560000001-coa1'],
       }),
+      expect.objectContaining({
+        hsaId: 'SE5560000001-admin1',
+        roles: ['Admin'],
+      }),
     )
   })
   it('co-author routes reject invalid, missing, and unauthorized areas', async () => {
@@ -2067,6 +2071,10 @@ describe('requirement-areas/[id] routes', () => {
         changedBy: expect.objectContaining({
           displayName: 'SE5560000001-admin1',
         }),
+      }),
+      expect.objectContaining({
+        hsaId: 'SE5560000001-admin1',
+        roles: ['Admin'],
       }),
     )
   })
@@ -2781,6 +2789,10 @@ describe('requirement-specifications routes', () => {
           hsaId: 'SE5560000001-rita1',
         }),
       }),
+      expect.objectContaining({
+        hsaId: 'SE5560000001-route',
+        roles: ['RequirementsEditor'],
+      }),
     )
   })
   it('PUT rejects clearing the specification lead HSA-id', async () => {
@@ -2877,6 +2889,10 @@ describe('requirement-specifications routes', () => {
         coAuthorPeople: [
           expect.objectContaining({ hsaId: 'SE5560000001-coa1' }),
         ],
+      }),
+      expect.objectContaining({
+        hsaId: 'SE5560000001-route',
+        roles: ['RequirementsEditor'],
       }),
     )
   })
@@ -3002,6 +3018,10 @@ describe('requirement-specifications routes', () => {
               actorIdentity.id ||
               ('hsaId' in actorIdentity ? actorIdentity.hsaId : undefined),
           }),
+        }),
+        expect.objectContaining({
+          hsaId: 'SE5560000001-route',
+          roles: ['RequirementsEditor'],
         }),
       )
     },

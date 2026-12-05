@@ -287,6 +287,39 @@ describe('secureMutationRoute', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
+  it('rejects a revoked assignment after reading a deviation update', async () => {
+    let authorized = true
+    const checkAssignment = async () => {
+      if (!authorized) throw forbiddenError('Assignment revoked')
+    }
+    authState.assertAuthorized
+      .mockImplementationOnce(checkAssignment)
+      .mockImplementationOnce(checkAssignment)
+    const handler = vi.fn(() => NextResponse.json({ ok: true }))
+    const route = secureMutationRoute({
+      bodyReader: async () => {
+        authorized = false
+        return { ok: true as const, data: { motivation: 'Updated' } }
+      },
+      handler,
+      paramsSchema: z.object({ id: z.coerce.number() }),
+      policy: requirementsMutationPolicy<unknown, { id: number }>({
+        fromParams: params => ({
+          deviationKind: 'library',
+          deviationId: params.id,
+          kind: 'manage_deviation',
+          operation: 'edit',
+        }),
+      }),
+    })
+    const response = await route(jsonRequest({}), {
+      params: Promise.resolve({ id: '42' }),
+    })
+    expect(response.status).toBe(403)
+    expect(authState.assertAuthorized).toHaveBeenCalledTimes(2)
+    expect(handler).not.toHaveBeenCalled()
+  })
+
   it('authorizes a static requirements action before the route-owned reader', async () => {
     const order: string[] = []
     const bodyReader = vi.fn(async () => {

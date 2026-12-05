@@ -3,7 +3,12 @@ import {
   upsertRequirementResponsibilityPerson,
 } from '@/lib/dal/requirement-responsibility-people'
 import type { SqlServerDatabase } from '@/lib/db'
-import { conflictError, validationError } from '@/lib/requirements/errors'
+import type { AssignmentActor } from '@/lib/requirements/auth'
+import {
+  conflictError,
+  forbiddenError,
+  validationError,
+} from '@/lib/requirements/errors'
 import type { RequirementResponsibilityPersonRecord } from '@/lib/requirements/responsibility-person'
 import {
   formatRequirementResponsibilityPersonName,
@@ -312,7 +317,7 @@ export async function canAuthorAnyArea(
 }
 
 export async function canManageAreaCoAuthors(
-  db: SqlServerDatabase,
+  db: QueryExecutor,
   areaId: number,
   actorHsaId: string | null,
   isAdmin: boolean,
@@ -335,6 +340,33 @@ export async function canManageAreaCoAuthors(
     [areaId, actorHsaId],
   )
   return rows.length > 0
+}
+
+async function assertAreaManager(
+  executor: QueryExecutor,
+  id: number,
+  actor: AssignmentActor,
+  action: 'metadata' | 'co-authors',
+) {
+  if (
+    await canManageAreaCoAuthors(
+      executor,
+      id,
+      actor.hsaId,
+      actor.roles.includes('Admin'),
+    )
+  )
+    return
+  if (action === 'metadata') {
+    throw forbiddenError(
+      'Missing requirement area metadata management permission',
+      { reason: 'requirement_area_manager_required' },
+    )
+  }
+  throw forbiddenError(
+    'Missing requirement area co-author management permission',
+    { reason: 'requirement_area_co_author_manager_required' },
+  )
 }
 
 export async function listRequirementAreaCoAuthors(
@@ -495,6 +527,11 @@ async function updateAreaFields(
     : undefined
 }
 
+interface AreaUpdateOptions {
+  actor: AssignmentActor
+  audit?: (executor: QueryExecutor, area: RequirementAreaRow) => Promise<void>
+}
+
 export async function updateArea(
   db: SqlServerDatabase,
   id: number,
@@ -505,33 +542,30 @@ export async function updateArea(
     ownerPerson?: RequirementResponsibilityPersonRecord
     prefix?: string
   },
-  options: {
-    audit?: (executor: QueryExecutor, area: RequirementAreaRow) => Promise<void>
-  } = {},
+  options: AreaUpdateOptions,
 ): Promise<RequirementAreaRow | undefined> {
   const ownerPerson = data.ownerPerson
 
   return db.transaction(async manager => {
-    if (!ownerPerson) {
-      const updated = await updateAreaFields(manager, id, data)
-      if (updated) await options.audit?.(manager, updated)
-      return updated
-    }
     const oldRows = (await manager.query(
       `
         SELECT owner_hsa_id AS ownerHsaId
-        FROM requirement_areas
+        FROM requirement_areas WITH (UPDLOCK, HOLDLOCK)
         WHERE id = @0
       `,
       [id],
     )) as Array<{ ownerHsaId: string }>
+    if (!oldRows.length) return undefined
+    await assertAreaManager(manager, id, options.actor, 'metadata')
     const updated = await updateAreaFields(manager, id, data)
     if (!updated) return undefined
-    await upsertRequirementResponsibilityPerson(manager, ownerPerson)
-    await cleanupUnassignedRequirementResponsibilityPeople(
-      manager,
-      oldRows.map(row => row.ownerHsaId),
-    )
+    if (ownerPerson) {
+      await upsertRequirementResponsibilityPerson(manager, ownerPerson)
+      await cleanupUnassignedRequirementResponsibilityPeople(
+        manager,
+        oldRows.map(row => row.ownerHsaId),
+      )
+    }
     await options.audit?.(manager, updated)
     return updated
   })
@@ -548,9 +582,7 @@ export async function updateAreaWithOwnerCheck(
     prefix?: string
     resolveOwnerPerson?: RequirementAreaOwnerPersonResolver
   },
-  options: {
-    audit?: (executor: QueryExecutor, area: RequirementAreaRow) => Promise<void>
-  } = {},
+  options: AreaUpdateOptions,
 ): Promise<RequirementAreaRow | undefined> {
   if (data.ownerHsaId === undefined && data.prefix === undefined) {
     return updateArea(db, id, data, options)
@@ -566,6 +598,7 @@ export async function updateAreaWithOwnerCheck(
       [id],
     )) as Array<{ ownerHsaId: string; prefix: string }>
     if (oldRows.length === 0) return undefined
+    await assertAreaManager(manager, id, options.actor, 'metadata')
 
     if (data.prefix !== undefined && data.prefix !== oldRows[0].prefix) {
       const requirementRows = (await manager.query(
@@ -729,6 +762,7 @@ export async function replaceRequirementAreaCoAuthors(
     coAuthorHsaIds: string[]
     coAuthorPeople?: RequirementResponsibilityPersonRecord[]
   },
+  actor: AssignmentActor,
 ): Promise<{ areaId: number; coAuthorHsaIds: string[] } | undefined> {
   return db.transaction('SERIALIZABLE', async manager => {
     const areaRows = (await manager.query(
@@ -741,6 +775,7 @@ export async function replaceRequirementAreaCoAuthors(
     )) as Array<{ ownerHsaId: string }>
     const area = areaRows[0]
     if (!area) return undefined
+    await assertAreaManager(manager, areaId, actor, 'co-authors')
 
     const coAuthorHsaIds = uniqueHsaIds(data.coAuthorHsaIds)
     const normalizedOwnerHsaId = normalizeHsaIdForComparison(area.ownerHsaId)
