@@ -2584,7 +2584,7 @@ describe('RequirementDetailClient', () => {
     renderSubject({ defaultVersion: 1, onChange })
     await screen.findByText('Draft transition failure')
     await userEvent.click(
-      screen.getByRole('button', { name: 'Send to review' }),
+      await screen.findByRole('button', { name: 'Send to review' }),
     )
 
     expect(await screen.findByText('Transition failed')).toBeInTheDocument()

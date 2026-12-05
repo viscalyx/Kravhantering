@@ -782,16 +782,18 @@ type ArrowSide = 'left' | 'right' | 'top' | 'bottom'
  */
 async function addAnnotation(
   page: Page,
-  selector: string,
+  selector: string | Locator,
   options: { arrowSide?: ArrowSide } = {},
 ): Promise<void> {
+  const target =
+    typeof selector === 'string' ? page.locator(selector) : selector
   // Wait up to 5s for the element — if not found, skip annotation gracefully
   try {
-    await page.locator(selector).waitFor({ state: 'visible', timeout: 5_000 })
+    await target.waitFor({ state: 'visible', timeout: 5_000 })
   } catch {
     return
   }
-  const box = await page.locator(selector).boundingBox()
+  const box = await target.boundingBox()
   if (!box) return
   const { arrowSide = 'left' } = options
   await page.evaluate(
@@ -1256,13 +1258,13 @@ test.describe('Kravhantering — Guidegenerering', () => {
     await guideStep(page, 'Inline-detaljvy — versionsnavigering', async () => {
       const detailPanel = page.locator('[data-expanded-detail-cell="true"]')
       await expect(detailPanel).toBeVisible()
-      const expandToggle = detailPanel.getByTitle('Visa äldre versioner')
+      const expandToggle = detailPanel.getByRole('button', { name: /^\+\d+$/ })
       await expect(expandToggle).toBeVisible()
       // Hide suggestions only for the screenshots that need it (010, 011)
       await setSuggestionSectionDisplay(page, 'none')
 
       // Annotate the expand toggle button
-      await addAnnotation(page, 'button[title="Visa äldre versioner"]', {
+      await addAnnotation(page, expandToggle, {
         arrowSide: 'top',
       })
       await snap(
@@ -1284,7 +1286,9 @@ test.describe('Kravhantering — Guidegenerering', () => {
         'Versionshistorik — expanderad lista',
         'När versionshistoriken är expanderad visas alla versioner som versionspillar i rad. Den aktuella versionen är markerad. Klicka på valfri pil för att navigera till den versionen.',
         {
-          locator: detailPanel.getByTitle('Dölj äldre versioner').locator('..'),
+          locator: detailPanel
+            .getByRole('button', { name: /^v1\b/ })
+            .locator('..'),
         },
       )
 
@@ -2898,29 +2902,25 @@ test.describe('Kravhantering — Guidegenerering', () => {
     })
 
     await guideStep(page, 'Rapporter från kravdetalj', async () => {
-      const detailUrl = createdRequirementUniqueId
-        ? selectedRequirementUrl(
-            createdRequirementUniqueId,
-            STATUS_PUBLISHED_ID,
-          )
-        : '/sv/requirements?selected=IDN0001&statuses=3'
-      await guideGoto(page, detailUrl)
-
-      const reportBtn = page
-        .getByRole('button', { name: /Rapport|Report/i })
-        .first()
-      if ((await reportBtn.count()) > 0) {
-        await reportBtn.click()
-        await page.waitForTimeout(300)
-        await snap(
-          page,
-          'rapporter-kravdetalj',
-          'Rapporter från kravdetaljsidan',
-          'Från kravdetaljsidan kan du öppna rapportmenyn för att generera **Historikrapport**, **Förbättringsförslagshistorik** och **Granskningsrapport** som PDF.',
-          { fullPage: false },
-        )
-        await page.keyboard.press('Escape')
-      }
+      await guideGoto(
+        page,
+        selectedRequirementUrl(createdRequirementUniqueId, STATUS_PUBLISHED_ID),
+      )
+      const detail = page.locator('[data-expanded-detail-cell="true"]')
+      await detail
+        .getByRole('button', { name: 'Rapporter', exact: true })
+        .click()
+      await expect(
+        page.getByRole('menuitem', { name: 'Historikrapport' }),
+      ).toBeVisible()
+      await snap(
+        page,
+        'rapporter-kravdetalj',
+        'Rapporter från kravdetaljsidan',
+        'Från kravdetaljsidan kan du öppna rapportmenyn för att generera **Historikrapport** och **Förbättringsförslagshistorik** som PDF. För krav i status **Granskning** visas även **Granskningsrapport**.',
+        { fullPage: false },
+      )
+      await page.keyboard.press('Escape')
     })
 
     currentSection = 'Dataskydd'

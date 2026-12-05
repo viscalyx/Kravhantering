@@ -205,23 +205,7 @@ async function assertForbiddenSpecificationSurface(page: Page): Promise<void> {
   await expect(page.getByText('Nytt unikt krav')).toHaveCount(0)
 }
 
-async function assertReadOnlyRequirementDetail(page: Page): Promise<void> {
-  const requirementsResponse = await page.request.get(
-    '/api/requirements?limit=1&locale=sv&statuses=3',
-  )
-  await expectOk(requirementsResponse, 'published requirement list for UI')
-  const requirements =
-    (await requirementsResponse.json()) as RequirementListResponse
-  const publishedRequirement = requirements.requirements[0]
-  expect(publishedRequirement).toBeDefined()
-
-  await page.goto(`/sv/requirements/${publishedRequirement.uniqueId}`)
-
-  await expect(
-    page.getByText(
-      'Du kan läsa kravet, men du kan inte ändra dess livscykel eller innehåll.',
-    ),
-  ).toBeVisible()
+async function assertNoLifecycleActions(page: Page) {
   await expect(
     page.getByRole('link', { name: 'Redigera', exact: true }),
   ).toHaveCount(0)
@@ -238,6 +222,28 @@ async function assertReadOnlyRequirementDetail(page: Page): Promise<void> {
   ]) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
   }
+}
+
+async function assertReadOnlyRequirementDetail(page: Page): Promise<void> {
+  const requirementsResponse = await page.request.get(
+    '/api/requirements?limit=1&locale=sv&statuses=3',
+  )
+  await expectOk(requirementsResponse, 'published requirement list for UI')
+  const requirements =
+    (await requirementsResponse.json()) as RequirementListResponse
+  const publishedRequirement = requirements.requirements[0]
+  expect(publishedRequirement).toBeDefined()
+
+  await page.goto(`/sv/requirements/${publishedRequirement.uniqueId}`)
+
+  const description = publishedRequirement.version.description
+  await expect(page.getByRole('main')).toContainText(description)
+  await expect(
+    page.getByText(
+      'Du kan läsa kravet, men du kan inte ändra dess livscykel eller innehåll.',
+    ),
+  ).toBeVisible()
+  await assertNoLifecycleActions(page)
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
     origin: new URL(page.url()).origin,
   })
@@ -248,6 +254,10 @@ async function assertReadOnlyRequirementDetail(page: Page): Promise<void> {
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe(sharedUrl.href)
+  await page.goto(await page.evaluate(() => navigator.clipboard.readText()))
+  await expect(
+    page.locator('[data-expanded-detail-cell="true"]'),
+  ).toContainText(description)
 }
 
 test.describe('forbidden requirement specification surface', () => {
@@ -398,6 +408,7 @@ for (const [caseId, phase] of [
         await reader.getByRole('button', { name: /^v1 Publicerad/ }).click()
         await expect(reader).toHaveURL(new RegExp(`/${requirement.id}/1$`))
         await expect(reader.locator('main')).toContainText(publishedText)
+        await assertNoLifecycleActions(reader)
         await expect(reader.getByRole('button', { name: /^v2 / })).toHaveCount(
           0,
         )
@@ -469,6 +480,7 @@ versionTest(
       )
       await expect(reader.getByRole('button', { name: /^v1 / })).toHaveCount(0)
       await expect(reader.locator('main')).not.toContainText(publishedText)
+      await assertNoLifecycleActions(reader)
     })
 
     for (const versionNumber of [1, 99]) {

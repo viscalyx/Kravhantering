@@ -843,9 +843,7 @@ test.describe('Requirements import', () => {
             name: 'Importera krav',
             exact: true,
           })
-          const input = dialog.locator(
-            'div.space-y-5:has(textarea):has(select)',
-          )
+          const input = dialog.getByLabel('Kravområde').locator('../..')
           const support = dialog.getByRole('complementary', {
             name: 'Låt en extern AI ta fram krav',
           })

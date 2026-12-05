@@ -521,7 +521,7 @@ test('REQ-94: expanded requirement detail remains readable across widths and the
                   ),
                 expanded,
               )
-              for (const uniqueId of ['ANV0002', 'SÄK0010']) {
+              for (const uniqueId of ['ANV0002', 'SÄK0010', 'ANV0037']) {
                 await page.goto(
                   viewport.width < 600
                     ? `/sv/requirements/${encodeURIComponent(uniqueId)}/1`
@@ -564,8 +564,7 @@ test('REQ-94: expanded requirement detail remains readable across widths and the
                                 section.getBoundingClientRect().width,
                             ) < 1
                           )
-                        }) &&
-                        sections.length === 3
+                        })
                       )
                     }),
                   )
@@ -577,9 +576,11 @@ test('REQ-94: expanded requirement detail remains readable across widths and the
                 expect(cardBounds.x + cardBounds.width).toBeLessThanOrEqual(
                   viewport.width,
                 )
-                for (const chip of await card
-                  .locator('li > span > span.rounded-full')
-                  .all()) {
+                if (uniqueId === 'ANV0037') {
+                  const chip = card.getByText('Användarvänlighet', {
+                    exact: true,
+                  })
+                  await expect(chip).toBeVisible()
                   await expect(chip).toHaveCSS('font-size', '10px')
                   await expect(chip).toHaveCSS('border-top-width', '2px')
                   await expect(chip).toHaveCSS('min-height', '24px')

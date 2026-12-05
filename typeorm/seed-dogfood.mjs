@@ -385,7 +385,8 @@ const DOGFOOD_REQUIREMENT_PACKAGES = [
 // Krav inventory: each row is
 // { area, desc, ac, vm, cat, type, qc, risk, test, pkg: [], norm:[], item }
 // The order here also defines the order of items in the KH specification.
-const DOGFOOD_KRAV = [
+// Retired slots reserve published seed identifiers and area sequences.
+const DOGFOOD_KRAV_SLOTS = [
   // ====== ARK – Arkitektur (4) ======
   {
     area: ID.area.ARK,
@@ -820,6 +821,8 @@ const DOGFOOD_KRAV = [
     item: ID.itemStatus.verifierad,
   },
 
+  { retired: true, area: ID.area.TIL },
+
   // ====== LAG – Lagring (3) ======
   {
     area: ID.area.LAG,
@@ -878,6 +881,7 @@ const DOGFOOD_KRAV = [
     norm: [ID.norm.iso27001],
     item: ID.itemStatus.verifierad,
   },
+  { retired: true, area: ID.area.LOG },
   {
     area: ID.area.LOG,
     desc: 'Statusändringar för underlagsposter ska spåras via fältet status_updated_at.',
@@ -1325,11 +1329,16 @@ const DOGFOOD_KH_INFOR_INDEXES = [
   51, // RAP PDF
 ]
 
+const DOGFOOD_KRAV = DOGFOOD_KRAV_SLOTS.filter(
+  krav => krav.retired === undefined,
+)
+
 export {
   AREA_PREFIX_BY_ID,
   DOGFOOD_AREAS,
   DOGFOOD_KH_INFOR_INDEXES,
   DOGFOOD_KRAV,
+  DOGFOOD_KRAV_SLOTS,
   DOGFOOD_NEEDS_REFS,
   DOGFOOD_NORMS,
   DOGFOOD_OWNERS,

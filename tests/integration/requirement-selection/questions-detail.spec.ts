@@ -237,9 +237,9 @@ test.describe('Compact requirement selection question summaries', () => {
               await test.step('read compact facts and measure rows and controls', async () => {
                 await expect(facts).toContainText('KUF')
                 await expectActiveQuestionBadge(
-                  row.locator(
-                    'button[aria-expanded] span.inline-flex:has(> svg)',
-                  ),
+                  row
+                    .locator('button[aria-expanded]')
+                    .getByText('Aktiv', { exact: true }),
                   theme,
                 )
                 await expect
@@ -282,7 +282,9 @@ test.describe('Compact requirement selection question summaries', () => {
                 }
               })
               await test.step('expand and collapse with the keyboard', async () => {
-                const disclosure = row.locator('button[aria-expanded]')
+                const disclosure = row.getByRole('button', {
+                  name: /^(?:Visa|Dölj) detaljer för kravurvalsfråga /,
+                })
                 await disclosure.focus()
                 await expect(disclosure).toBeFocused()
                 await page.keyboard.press('Enter')
@@ -411,14 +413,10 @@ test.describe('Compact requirement selection question summaries', () => {
                     element.classList.contains('dark') ? 'dark' : 'light',
                   )
                 await expectActiveQuestionBadge(
-                  preview.locator(
-                    'button[aria-expanded] span.inline-flex:has(> svg)',
-                  ),
+                  preview.getByText('Aktiv', { exact: true }),
                   theme,
                 )
-                const previewText = preview.locator(
-                  'button[aria-expanded] span.grid > span:first-child',
-                )
+                const previewText = preview.getByText(longText, { exact: true })
                 await expect
                   .poll(() =>
                     previewText.evaluate(
@@ -476,8 +474,8 @@ test('REQ-14e: inactive and archived question statuses remain distinct', async (
         await test.step(`read the ${label} label and icon without active styling`, async () => {
           const badge = page
             .locator('[data-question-id]')
-            .locator('button[aria-expanded] span.inline-flex:has(> svg)')
-            .filter({ hasText: new RegExp(`^${label}$`) })
+            .locator('button[aria-expanded]')
+            .getByText(label, { exact: true })
           await expect(badge).toHaveCount(1)
           await expect(badge.locator(`svg.${icon}`)).toHaveAttribute(
             'aria-hidden',
@@ -553,7 +551,7 @@ test('REQ-45: keeps the question status live region mounted through lifecycle ch
         )
         .toBe(true)
       await expect(
-        row.locator('button[aria-expanded] span.inline-flex:has(> svg)'),
+        row.locator('button[aria-expanded]').getByText(status, { exact: true }),
       ).toHaveText(status)
     })
   }

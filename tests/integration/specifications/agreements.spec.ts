@@ -32,7 +32,9 @@ const card = (page: Page) =>
     .locator('..')
 
 async function expectFullWidthAgreementStatus(page: Page) {
-  const status = card(page).locator('[role="status"]')
+  const status = card(page)
+    .getByRole('status')
+    .filter({ hasText: /^\d{4}-\d{2}-\d{2} · / })
   await expect(status).toBeVisible()
   await expect
     .poll(async () =>

@@ -511,15 +511,11 @@ describe('appendDogfoodSeed', () => {
 
     // All dogfood requirement_versions are v1 + Publicerad. Manual-case
     // fixtures appended by the demo/test seed include draft and archived rows.
-    const dogfoodVersionIds = new Set(
-      Array.from(
-        { length: DOGFOOD_KRAV.length },
-        (_, index) => VERSION_ID_BASE + index + 1,
-      ),
+    const versions = seed.requirement_versions.rows.filter(
+      row => row[0] > VERSION_ID_BASE && row[0] <= VERSION_ID_BASE + 59,
     )
-    const versions = seed.requirement_versions.rows.filter(row =>
-      dogfoodVersionIds.has(row[0] as number),
-    )
+    expect(versions.map(row => row[0])).not.toContain(VERSION_ID_BASE + 31)
+    expect(versions.map(row => row[0])).not.toContain(VERSION_ID_BASE + 36)
     expect(versions).toHaveLength(DOGFOOD_KRAV.length)
     for (const v of versions) {
       expect(v[2]).toBe(1) // version_number

@@ -89,7 +89,12 @@ test('NAV-25: skip link moves keyboard focus into the current page', async ({
                 )
                 .click()
               const firstPackage = page
-                .locator('fieldset:visible')
+                .getByRole('group', {
+                  name:
+                    locale === 'sv'
+                      ? 'Tillgängliga kravpaket'
+                      : 'Available requirements packages',
+                })
                 .getByRole('button')
                 .first()
               await expect(firstPackage).toBeEnabled()

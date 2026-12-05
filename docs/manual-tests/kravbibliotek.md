@@ -4784,7 +4784,7 @@ persisted widths”.
 
 **Användare:** `ada.admin`.
 
-**Förutsättningar:** Använd lokala testdata med ANV0002 och SÄK0010. Återställ
+**Förutsättningar:** Använd lokala testdata med ANV0002, SÄK0010 och ANV0037. Återställ
 fönster, tema och navigationsläge efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
@@ -4810,7 +4810,7 @@ and themes”.
     "coverage": "partial",
     "purpose": "Webbläsaren mäter hur den kompakta detaljen ryms vid vald bredd och valt tema. Detaljen provas vid 320, 375, 1440 och 1920 pixlar i ljust och mörkt tema."
   },
-  "reference": "Använd lokala testdata med ANV0002 och SÄK0010. Återställ fönster, tema och navigationsläge efter provet.",
+  "reference": "Använd lokala testdata med ANV0002, SÄK0010 och ANV0037. Återställ fönster, tema och navigationsläge efter provet.",
   "outcomes": [
     "Detaljens innehåll går att läsa i alla lägen. Informationen ryms i fönstret och Escape för tillbaka fokus till knappen som öppnade den."
   ]
@@ -4823,6 +4823,8 @@ and themes”.
 
 1. Öppna kravbiblioteket och fäll ut ANV0002 och därefter SÄK0010. Läs
    detaljens rubriker, uppgifter och statussteg.
+1. Öppna ANV0037 och kontrollera att kravpaketet Användarvänlighet visas
+   som en läsbar etikett med rundade kanter.
 1. Öppna **Information om** kravområdet, läs innehållet och stäng med Escape.
    Kontrollera var fokus hamnar.
 1. Upprepa i brett datorfönster och i smal mobilvy, i båda teman och med

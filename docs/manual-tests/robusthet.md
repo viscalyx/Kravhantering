@@ -22,6 +22,10 @@ Se [testkonton och roller](./forberedelser.md#konfigurerade-användare).
    testmiljö och återställ den efteråt.
 3. Efter provet, följ [anvisningarna för återställning](./forberedelser.md#efter-provet).
 
+De tidigare fallen DEVTOOLS-01 till DEVTOOLS-05 utgick när utvecklaröverlägget
+togs bort i [ärende 1827](https://github.com/viscalyx/Kravhantering/issues/1827).
+Deras ID är reserverade.
+
 ## Testfall
 
 <a id="mcp-01"></a>

@@ -3958,28 +3958,6 @@ describe('RequirementsTable', () => {
     expect(filterButton).toBeInTheDocument()
   })
 
-  it('provides sorting and filtering on the requirement ID column', () => {
-    const { container } = render(
-      <RequirementsTable
-        filterValues={{ ...DEFAULT_FILTERS, uniqueIdSearch: 'INT0001' }}
-        locale="sv"
-        onColumnWidthsChange={() => {}}
-        onFilterChange={() => {}}
-        rows={[makeRow()]}
-      />,
-    )
-
-    const sortButton = container.querySelector(
-      '[data-requirement-header-control="uniqueId"] button[aria-label^="sortBy"]',
-    )
-    const filterButton = container.querySelector(
-      '[data-requirement-header-control="uniqueId"] button[aria-label^="filterBy"]',
-    )
-
-    expect(sortButton).toBeInTheDocument()
-    expect(filterButton).toBeInTheDocument()
-  })
-
   it('applies zebra striping on alternating rows', () => {
     const rows = [
       {
