@@ -4,18 +4,16 @@ import { CheckCircle2, Eye, PenLine, XCircle } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { SuggestionData } from '@/app/[locale]/requirements/[id]/_detail/types'
 import { Link } from '@/i18n/routing'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { formatActorDisplayName } from '@/lib/privacy/display-name'
 
 interface SuggestionPillProps {
-  developerModeContext?: string
   muted?: boolean
   step?: 'draft' | 'review_requested' | 'resolved'
   suggestion: Omit<SuggestionData, 'requirementVersionId'>
 }
 
 export default function SuggestionPill({
-  developerModeContext,
   muted,
   step,
   suggestion,
@@ -96,12 +94,6 @@ export default function SuggestionPill({
           : colorClass
       }`}
       role="status"
-      {...devMarker({
-        context: developerModeContext,
-        name: 'suggestion pill',
-        priority: 350,
-        value: visualState,
-      })}
     >
       <div className="flex items-center justify-between gap-2 mb-1">
         <p className="font-medium text-secondary-900 dark:text-secondary-100">
@@ -150,15 +142,7 @@ export default function SuggestionPill({
             </p>
           )}
           {suggestion.implementation && (
-            <p
-              className="mb-1 text-secondary-700 dark:text-secondary-300"
-              {...devMarker({
-                context: developerModeContext,
-                name: 'implementation evidence',
-                value: 'suggestion-implementation',
-                priority: 350,
-              })}
-            >
+            <p className="mb-1 text-secondary-700 dark:text-secondary-300">
               {t('implementingVersion')}:{' '}
               {suggestion.implementation.version ? (
                 <>

@@ -56,25 +56,6 @@ test('AUTHZ-04: specification responsible users can manage assignments', async (
         })
       },
     )
-    const coAuthorLoadGate: { release?: () => void } = {}
-    const coAuthorLoadStarted = new Promise<void>(resolve => {
-      void page.route(
-        `**/api/requirements-specifications/${fixture.specificationId}/co-authors`,
-        async route => {
-          if (
-            route.request().method() === 'GET' &&
-            coAuthorLoadGate.release === undefined
-          ) {
-            await new Promise<void>(loadResolve => {
-              coAuthorLoadGate.release = loadResolve
-              resolve()
-            })
-          }
-          await route.continue()
-        },
-      )
-    })
-
     await page.goto(`/sv/specifications/${fixture.specificationId}`)
     await expect(
       page.getByRole('heading', { level: 1, name: fixture.specificationName }),
@@ -89,16 +70,17 @@ test('AUTHZ-04: specification responsible users can manage assignments', async (
       .fill(updatedPurpose)
     await dialog.getByRole('button', { name: 'Spara' }).click()
     await expect(dialog).toBeHidden()
+    const headerDescription = page.locator('#specification-header-description')
     await page
       .getByRole('button', { name: 'Fäll ut sidhuvud', exact: true })
       .click()
-    await expect(page.getByText(updatedPurpose)).toBeVisible()
+    await expect(headerDescription).toHaveText(updatedPurpose)
 
     await page.reload()
     await page
       .getByRole('button', { name: 'Fäll ut sidhuvud', exact: true })
       .click()
-    await expect(page.getByText(updatedPurpose)).toBeVisible()
+    await expect(headerDescription).toHaveText(updatedPurpose)
 
     await page.goto('/sv/specifications')
     const specificationNamePattern = escapeRegExp(fixture.specificationName)
@@ -106,16 +88,31 @@ test('AUTHZ-04: specification responsible users can manage assignments', async (
       name: new RegExp(specificationNamePattern),
     })
     await expect(row).toBeVisible()
-    await row.getByRole('button', { name: 'Hantera medförfattare' }).click()
     const coAuthorsDialog = page.getByRole('dialog', {
       name: 'Kravunderlagsmedförfattare',
     })
-    await expect(coAuthorsDialog).toBeVisible()
-    await coAuthorLoadStarted
-    await expect(coAuthorsDialog.getByRole('status')).toContainText(
-      /Hämtar .*medförfattare/u,
+    const coAuthorLoadStarted = Promise.withResolvers<void>()
+    const coAuthorLoadGate = Promise.withResolvers<void>()
+    await page.route(
+      `**/api/requirements-specifications/${fixture.specificationId}/co-authors`,
+      async route => {
+        if (route.request().method() === 'GET') {
+          coAuthorLoadStarted.resolve()
+          await coAuthorLoadGate.promise
+        }
+        await route.continue()
+      },
     )
-    coAuthorLoadGate.release?.()
+    try {
+      await row.getByRole('button', { name: 'Hantera medförfattare' }).click()
+      await expect(coAuthorsDialog).toBeVisible()
+      await coAuthorLoadStarted.promise
+      await expect(coAuthorsDialog.getByRole('status')).toContainText(
+        /Hämtar .*medförfattare/u,
+      )
+    } finally {
+      coAuthorLoadGate.resolve()
+    }
     await expect(
       coAuthorsDialog.getByText(HSA.specificationCoauthor),
     ).toBeVisible()

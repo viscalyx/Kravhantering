@@ -7,13 +7,13 @@ import type { ReactNode, RefObject } from 'react'
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useModalFocus } from '@/hooks/useModalFocus'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { dialogPanelMotion, fadeMotion } from '@/lib/reduced-motion'
 
 interface FormModalProps {
   children: ReactNode
   closeDisabled?: boolean
-  developerModeValue?: string
+
   initialFocusRef?: RefObject<HTMLElement | null>
   maxWidthClassName?: string
   onClose: () => void
@@ -27,7 +27,7 @@ interface FormModalProps {
 export default function FormModal({
   children,
   closeDisabled = false,
-  developerModeValue,
+
   initialFocusRef,
   maxWidthClassName = 'max-w-2xl',
   onClose,
@@ -73,11 +73,6 @@ export default function FormModal({
             aria-labelledby={titleId}
             aria-modal="true"
             className={`relative z-50 max-h-[calc(100dvh-2rem)] w-full overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl dark:bg-secondary-900 ${maxWidthClassName}`}
-            {...devMarker({
-              name: 'dialog',
-              priority: 420,
-              value: developerModeValue ?? title,
-            })}
             onKeyDown={handleKeyDown}
             ref={modalRef}
             role="dialog"
@@ -93,7 +88,6 @@ export default function FormModal({
                 </h2>
                 <button
                   aria-label={tc('close')}
-                  {...devMarker({ name: 'dialog action', value: 'close' })}
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-secondary-500 transition-colors hover:bg-secondary-100 hover:text-secondary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 dark:text-secondary-300 dark:hover:bg-secondary-800 dark:hover:text-secondary-50 dark:focus-visible:ring-offset-secondary-950"
                   disabled={closeDisabled}
                   onClick={close}

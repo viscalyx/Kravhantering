@@ -8,7 +8,6 @@ import {
   isStrictHexColor,
   pickReadableTextOn,
 } from '@/lib/color-contrast'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 interface StatusStep {
   color: string | null
@@ -72,7 +71,7 @@ function sliderClipPath(isFirst: boolean, inset = 0) {
 
 interface StatusStepperProps {
   currentStatusId: number
-  developerModeContext?: string
+
   /**
    * When true, the Review step (id = 2) renders with the
    * "Arkiveringsgranskning" / "Archiving Review" label so it can
@@ -83,12 +82,7 @@ interface StatusStepperProps {
   statuses?: StatusStep[]
 }
 
-function getStatusStepDeveloperModeValue(step: StatusStep) {
-  return step.nameEn.toLowerCase()
-}
-
 export default function StatusStepper({
-  developerModeContext,
   currentStatusId,
   isArchiving = false,
   statuses,
@@ -159,13 +153,8 @@ export default function StatusStepper({
     <div
       aria-label={tStepper('statusStepperAriaLabel')}
       className="flex w-full relative"
-      role="group"
-      {...devMarker({
-        context: developerModeContext,
-        name: 'status stepper',
-        priority: 330,
-      })}
       ref={containerRef}
+      role="group"
     >
       {/* Background (inactive) steps */}
       {steps.map((step, i) => (
@@ -173,12 +162,6 @@ export default function StatusStepper({
           aria-current={i === targetIndex ? 'step' : undefined}
           className="flex-1 min-w-max bg-secondary-500"
           key={`status-step-${step.id}`}
-          {...devMarker({
-            context: developerModeContext,
-            name: 'status step',
-            priority: 340,
-            value: getStatusStepDeveloperModeValue(step),
-          })}
           ref={el => {
             stepRefs.current[i] = el
           }}

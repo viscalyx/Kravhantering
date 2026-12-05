@@ -742,24 +742,6 @@ describe('RequirementForm', () => {
     expect(create).toHaveFocus()
   })
 
-  it('marks writing, classification, selection and the unified action row for Developer Mode', async () => {
-    const { container } = render(<RequirementForm mode="create" />)
-    await openPicker('Norms')
-    expect(screen.getByRole('table')).toHaveAttribute(
-      'data-developer-mode-name',
-      'association table',
-    )
-    for (const name of [
-      'requirement writing fields',
-      'requirement classification fields',
-      'requirement form actions',
-    ]) {
-      expect(
-        container.querySelector(`[data-developer-mode-name="${name}"]`),
-      ).toBeInTheDocument()
-    }
-  })
-
   it('submits create form and navigates', async () => {
     fetchMock.mockImplementation((url: string, opts?: RequestInit) => {
       if (opts?.method === 'POST')

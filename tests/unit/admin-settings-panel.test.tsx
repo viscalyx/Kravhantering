@@ -81,7 +81,7 @@ describe('SettingsPanel', () => {
     vi.stubGlobal('fetch', fetchMock)
   })
 
-  it('autosaves the CSP switch with Boolean data, help and a curated marker', async () => {
+  it('autosaves the CSP switch with Boolean data, help', async () => {
     fetchMock
       .mockResolvedValueOnce(okJson(settingsResponse()))
       .mockResolvedValueOnce(
@@ -97,10 +97,7 @@ describe('SettingsPanel', () => {
     })
     await waitFor(() => expect(control).toBeEnabled())
     expect(control).toBeChecked()
-    expect(control.closest('[data-developer-mode-name]')).toHaveAttribute(
-      'data-developer-mode-value',
-      'cspViolationLoggingEnabled',
-    )
+
     await userEvent.click(control)
     await waitFor(() => expect(control).not.toBeChecked())
     expect(fetchMock).toHaveBeenLastCalledWith(
@@ -248,11 +245,6 @@ describe('SettingsPanel', () => {
       expect(unitSuffix).toHaveTextContent(
         `admin.applicationSettings.units.${unit}`,
       )
-      expect(unitSuffix).toHaveAttribute(
-        'data-developer-mode-name',
-        'input unit',
-      )
-      expect(unitSuffix).toHaveAttribute('data-developer-mode-value', unit)
     }
 
     for (const [field, value] of [
@@ -263,9 +255,6 @@ describe('SettingsPanel', () => {
         `admin.applicationSettings.fields.${field}.label`,
       )
       expect(input).toHaveValue(value)
-      expect(
-        input.closest('[data-developer-mode-name="application setting"]'),
-      ).toHaveAttribute('data-developer-mode-value', field)
     }
 
     expect(
@@ -584,10 +573,7 @@ describe('SettingsPanel', () => {
       expect(alert).toHaveTextContent('settings-load-reference')
       expect(alert).toHaveTextContent('sql_failure')
       expect(alert).toHaveTextContent('2026-11-16T12:00:00.000Z')
-      expect(alert.querySelector('[data-developer-mode-name]')).toHaveAttribute(
-        'data-developer-mode-name',
-        'error reference',
-      )
+
       expect(
         within(alert).getByRole('button', { name: 'common.retry' }),
       ).toBeEnabled()
@@ -618,7 +604,7 @@ describe('SettingsPanel', () => {
     ).toBeVisible()
   })
 
-  it('announces a SQL reference with a curated Developer Mode marker', async () => {
+  it('announces a SQL reference', async () => {
     fetchMock
       .mockResolvedValueOnce(okJson(settingsResponse()))
       .mockResolvedValueOnce(
@@ -637,10 +623,7 @@ describe('SettingsPanel', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('settings-error-reference')
     expect(alert).toHaveTextContent('sql_failure')
-    expect(alert.querySelector('[data-developer-mode-name]')).toHaveAttribute(
-      'data-developer-mode-name',
-      'error reference',
-    )
+
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 

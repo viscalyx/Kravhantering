@@ -3,7 +3,6 @@
 import { CheckCircle2, TriangleAlert, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 export const STATUS_TOAST_DURATION_MS = 5_000
 
@@ -48,11 +47,6 @@ export default function AutoDismissStatusToast({
         aria-live="polite"
         className={`flex items-start gap-3 rounded-xl border p-4 text-sm shadow-lg ${toastClasses}`}
         role="status"
-        {...devMarker({
-          context: 'status feedback',
-          name: 'Timed status toast',
-          priority: 430,
-        })}
       >
         <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
         <div className="min-w-0 flex-1">

@@ -3,7 +3,6 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import StatusBadge from '@/components/StatusBadge'
 import { getBadgeContrastColors } from '@/lib/color-contrast'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 interface StatusBadgeThemePreviewCopy {
   contrastPassLabel: string
@@ -18,7 +17,7 @@ interface StatusBadgeThemePreviewCopy {
 interface StatusBadgeThemePreviewProps {
   color: string
   copy: StatusBadgeThemePreviewCopy
-  developerModeContext: string
+
   iconName?: string | null
   label: string
   warningId: string
@@ -27,7 +26,7 @@ interface StatusBadgeThemePreviewProps {
 export default function StatusBadgeThemePreview({
   color,
   copy,
-  developerModeContext,
+
   iconName = null,
   label,
   warningId,
@@ -38,12 +37,6 @@ export default function StatusBadgeThemePreview({
     <section
       aria-label={copy.title}
       className="space-y-3 rounded-xl border border-secondary-200 p-4 dark:border-secondary-700"
-      {...devMarker({
-        context: developerModeContext,
-        name: 'theme contrast preview',
-        priority: 350,
-        value: 'light-dark',
-      })}
       role="status"
     >
       <div>

@@ -59,16 +59,17 @@ test('AUTHZ-05: specification co-authors can edit content but not delegate acces
       .fill(updatedPurpose)
     await dialog.getByRole('button', { name: 'Spara' }).click()
     await expect(dialog).toBeHidden()
+    const headerDescription = page.locator('#specification-header-description')
     await page
       .getByRole('button', { name: 'Fäll ut sidhuvud', exact: true })
       .click()
-    await expect(page.getByText(updatedPurpose)).toBeVisible()
+    await expect(headerDescription).toHaveText(updatedPurpose)
 
     await page.reload()
     await page
       .getByRole('button', { name: 'Fäll ut sidhuvud', exact: true })
       .click()
-    await expect(page.getByText(updatedPurpose)).toBeVisible()
+    await expect(headerDescription).toHaveText(updatedPurpose)
 
     const readResponse = await specificationCoauthor.get(
       `/api/requirements-specifications/${fixture.specificationId}`,
@@ -200,7 +201,10 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
         .click()
       await expect(selector).toHaveCount(0)
       await expect(
-        page.locator('[data-developer-mode-value="agreement selector"]'),
+        page
+          .getByText(/^Avtal:?$/, { exact: true })
+          .and(page.getByRole('term'))
+          .locator('..'),
       ).toContainText(reference)
     }
     async function openQuestions(page: Page) {

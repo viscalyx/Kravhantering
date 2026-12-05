@@ -41,18 +41,6 @@ export const adminTabs: ReadonlyArray<{ icon: LucideIcon; id: AdminTab }> = [
   { icon: FileText, id: 'actionAuditLog' },
 ]
 
-export const ADMIN_TAB_DEVELOPER_MODE_VALUES: Record<AdminTab, string> = {
-  accessReview: 'access review',
-  actionAuditLog: 'action log',
-  settings: 'settings',
-  archiving: 'archiving',
-  columns: 'columns',
-  identity: 'identity',
-  privacy: 'privacy',
-  statusesAndWorkflows: 'statuses and workflows',
-  taxonomy: 'taxonomy',
-}
-
 export function canAccessAdminTab(
   tab: AdminTab,
   roles: readonly string[],

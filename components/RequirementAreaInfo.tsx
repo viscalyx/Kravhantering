@@ -4,21 +4,21 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Info } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useId, useRef, useState } from 'react'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import { fadeMotion } from '@/lib/reduced-motion'
 
 interface RequirementAreaInfoProps {
   areaId: number
-  developerModeContext?: string
+
   name: string
   ownerName: string | null
 }
 
 export default function RequirementAreaInfo({
   areaId,
-  developerModeContext,
+
   name,
   ownerName,
 }: RequirementAreaInfoProps) {
@@ -139,11 +139,6 @@ export default function RequirementAreaInfo({
         onClick={() => setOpen(value => !value)}
         ref={buttonRef}
         type="button"
-        {...devMarker({
-          context: developerModeContext,
-          name: 'area information button',
-          priority: 355,
-        })}
       >
         <Info aria-hidden="true" className="h-3.5 w-3.5" />
       </button>
@@ -163,11 +158,6 @@ export default function RequirementAreaInfo({
               right: 'auto',
             }}
             tabIndex={0}
-            {...devMarker({
-              context: developerModeContext,
-              name: 'area information panel',
-              priority: 355,
-            })}
           >
             <p className="mb-2 font-semibold">{name}</p>
             <p

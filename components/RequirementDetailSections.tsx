@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react'
 import RequirementPackagePurposeTooltip from '@/components/RequirementPackagePurposeTooltip'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 export interface RequirementDetailMetadataItem {
   id: string
   label: string
-  markerValue?: string
+
   value: ReactNode
 }
 
@@ -13,9 +12,7 @@ export interface RequirementDetailChipItem {
   href?: string | null
   id: number | string
   label: ReactNode
-  markerContext?: string
-  markerName?: string
-  markerValue?: string
+
   purposeAndScope?: string | null
   title?: string
 }
@@ -25,7 +22,7 @@ interface RequirementDetailSectionsProps {
   acceptanceCriteriaLabel: string
   description: ReactNode
   descriptionLabel: string
-  developerModeContext?: string
+
   emptyLabel: string
   metadata: RequirementDetailMetadataItem[]
   processSteps?: ReactNode
@@ -38,28 +35,12 @@ interface RequirementDetailSectionsProps {
   verificationMethodLabel: string
 }
 
-function getMarkerProps(
-  context: string | undefined,
-  name: string,
-  priority: number,
-  value: string,
-) {
-  return context
-    ? devMarker({
-        context,
-        name,
-        priority,
-        value,
-      })
-    : {}
-}
-
 export default function RequirementDetailSections({
   acceptanceCriteria,
   acceptanceCriteriaLabel,
   description,
   descriptionLabel,
-  developerModeContext,
+
   emptyLabel,
   metadata,
   verificationMethod,
@@ -90,15 +71,7 @@ export default function RequirementDetailSections({
           content: verificationMethod,
         },
       ].map((section, index) => (
-        <div
-          key={section.value}
-          {...getMarkerProps(
-            developerModeContext,
-            'detail section',
-            350,
-            section.value,
-          )}
-        >
+        <div key={section.value}>
           <div className="mb-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <h3 className="text-xs font-semibold text-secondary-600 dark:text-secondary-400">
               {section.label}
@@ -117,15 +90,7 @@ export default function RequirementDetailSections({
 
       <div className="grid grid-cols-1 gap-x-4 gap-y-2 border-t border-secondary-200 pt-3 @min-[360px]:grid-cols-2 @min-[600px]:grid-cols-3 dark:border-secondary-700">
         {metadata.map(item => (
-          <div
-            key={item.id}
-            {...getMarkerProps(
-              developerModeContext,
-              'detail section',
-              350,
-              item.markerValue ?? item.id,
-            )}
-          >
+          <div key={item.id}>
             <h3 className="mb-0.5 text-xs font-semibold text-secondary-600 dark:text-secondary-400">
               {item.label}
             </h3>
@@ -137,15 +102,7 @@ export default function RequirementDetailSections({
       </div>
 
       <div className="flex flex-wrap items-baseline gap-x-7 gap-y-2 border-t border-secondary-200 pt-2.5 dark:border-secondary-700">
-        <div
-          className="flex min-w-0 flex-wrap items-baseline gap-1.5"
-          {...getMarkerProps(
-            developerModeContext,
-            'detail section',
-            355,
-            'normReferences',
-          )}
-        >
+        <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
           <h3 className="mb-0.5 text-xs font-semibold text-secondary-600 dark:text-secondary-400">
             {referencesLabel}
           </h3>
@@ -156,12 +113,6 @@ export default function RequirementDetailSections({
                   className="rounded-md bg-secondary-100 px-2 py-0.5 text-xs font-medium wrap-anywhere dark:bg-secondary-800"
                   key={reference.id}
                   title={reference.title}
-                  {...getMarkerProps(
-                    reference.markerContext ?? developerModeContext,
-                    reference.markerName ?? 'normref-chip',
-                    354,
-                    reference.markerValue ?? String(reference.id),
-                  )}
                 >
                   {reference.href ? (
                     <a
@@ -186,32 +137,14 @@ export default function RequirementDetailSections({
         </div>
 
         {showRequirementPackages ? (
-          <div
-            className="flex min-w-0 flex-wrap items-baseline gap-1.5"
-            {...getMarkerProps(
-              developerModeContext,
-              'detail section',
-              350,
-              'requirementPackages',
-            )}
-          >
+          <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
             <h3 className="mb-0.5 text-xs font-semibold text-secondary-600 dark:text-secondary-400">
               {requirementPackagesLabel}
             </h3>
             {requirementPackages.length > 0 ? (
               <ul className="flex min-w-0 flex-wrap gap-1.5">
                 {requirementPackages.map(requirementPackage => (
-                  <li
-                    key={requirementPackage.id}
-                    {...getMarkerProps(
-                      requirementPackage.markerContext ?? developerModeContext,
-                      requirementPackage.markerName ??
-                        'requirement package chip',
-                      360,
-                      requirementPackage.markerValue ??
-                        String(requirementPackage.id),
-                    )}
-                  >
+                  <li key={requirementPackage.id}>
                     <RequirementPackagePurposeTooltip
                       maxWidth={320}
                       purposeAndScope={requirementPackage.purposeAndScope}

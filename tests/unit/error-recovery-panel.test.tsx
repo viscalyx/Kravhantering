@@ -74,7 +74,6 @@ describe('ErrorRecoveryPanel', () => {
         locale="en"
         onRetry={retry}
         pathname="/en/requirements/REQ-001"
-        surface="unit"
       />,
     )
 
@@ -104,7 +103,6 @@ describe('ErrorRecoveryPanel', () => {
         locale="sv"
         onRetry={vi.fn()}
         pathname="/sv/admin"
-        surface="unit"
       />,
     )
 

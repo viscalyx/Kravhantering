@@ -241,8 +241,8 @@ describe('RequirementsSpecificationsClient', () => {
     }
   })
 
-  it('supports keyboard view selection and marks each list surface for Developer Mode', async () => {
-    const { container } = render(<RequirementsSpecificationsClient />)
+  it('supports keyboard view selection', async () => {
+    render(<RequirementsSpecificationsClient />)
     await waitFor(() =>
       expect(
         screen.getByRole('button', { name: 'specification.newSpecification' }),
@@ -251,16 +251,13 @@ describe('RequirementsSpecificationsClient', () => {
     const switcher = screen.getByRole('group', {
       name: 'specification.viewSwitcher',
     })
-    expect(switcher).toHaveAttribute(
-      'data-developer-mode-name',
-      'view switcher',
-    )
-    for (const [key, view, marker] of [
-      ['ArrowRight', 'rows', 'two-row list'],
-      ['End', 'cards', 'card grid'],
-      ['ArrowRight', 'table', 'crud table'],
-      ['ArrowLeft', 'cards', 'card grid'],
-      ['Home', 'table', 'crud table'],
+
+    for (const [key, view] of [
+      ['ArrowRight', 'rows'],
+      ['End', 'cards'],
+      ['ArrowRight', 'table'],
+      ['ArrowLeft', 'cards'],
+      ['Home', 'table'],
     ]) {
       fireEvent.keyDown(switcher, { key })
       const selected = screen.getByRole('button', {
@@ -268,14 +265,7 @@ describe('RequirementsSpecificationsClient', () => {
       })
       expect(selected).toHaveAttribute('aria-pressed', 'true')
       expect(selected).toHaveFocus()
-      expect(
-        container.querySelector(`[data-developer-mode-name="${marker}"]`),
-      ).toBeInTheDocument()
-      expect(
-        container.querySelector(
-          '[data-developer-mode-name="specification code"]',
-        ),
-      ).toHaveTextContent('KRAVUNDERLAG-SV')
+      expect(screen.getByText('KRAVUNDERLAG-SV')).toBeVisible()
     }
     fireEvent.click(
       screen.getByRole('button', { name: 'specification.filterHelp' }),
@@ -898,10 +888,7 @@ describe('RequirementsSpecificationsClient', () => {
     const dialog = await screen.findByRole('dialog', {
       name: /specification\.coAuthors/,
     })
-    expect(dialog).toHaveAttribute(
-      'data-developer-mode-value',
-      'manage specification co-authors',
-    )
+
     expect(
       within(dialog).getByText('specification.noCoAuthors'),
     ).toBeInTheDocument()
@@ -931,14 +918,7 @@ describe('RequirementsSpecificationsClient', () => {
 
     const loadingStatus = screen.getByRole('status')
     expect(loadingStatus).toHaveTextContent('common.loading')
-    expect(loadingStatus).toHaveAttribute(
-      'data-developer-mode-name',
-      'loading status',
-    )
-    expect(loadingStatus).toHaveAttribute(
-      'data-developer-mode-value',
-      'specifications list',
-    )
+
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
@@ -1003,14 +983,9 @@ describe('RequirementsSpecificationsClient', () => {
     const dialog = screen.getByRole('dialog', {
       name: /specification\.newSpecification/,
     })
-    expect(dialog).toHaveAttribute(
-      'data-developer-mode-value',
-      'new specification',
-    )
-    const form = document.body.querySelector(
-      '[data-developer-mode-name="crud form"][data-developer-mode-context="specifications"]',
-    )
-    expect(form).toHaveAttribute('data-developer-mode-value', 'create')
+
+    const form = document.body.querySelector('form')
+
     const requiredFieldsHint = screen.getByText('common.requiredFieldsHint')
     const actionRow = requiredFieldsHint.closest(
       '[data-form-action-row="true"]',
@@ -1367,14 +1342,7 @@ describe('RequirementsSpecificationsClient', () => {
     const dialog = screen.getByRole('dialog', {
       name: /specification\.editSpecification/,
     })
-    expect(dialog).toHaveAttribute(
-      'data-developer-mode-value',
-      'edit specification',
-    )
-    const form = document.body.querySelector(
-      '[data-developer-mode-name="crud form"][data-developer-mode-context="specifications"]',
-    )
-    expect(form).toHaveAttribute('data-developer-mode-value', 'edit')
+
     expect(
       (
         screen.getByRole('textbox', {

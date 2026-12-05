@@ -1325,28 +1325,6 @@ describe('RequirementsTable', () => {
     expect(screen.queryByRole('checkbox', { name: 'tableStatus' })).toBeNull()
   })
 
-  it('exposes developer-mode metadata for column picker options', () => {
-    const { container } = render(
-      <RequirementsTable locale="sv" rows={[makeRow()]} />,
-    )
-
-    fireEvent.click(getColumnPickerTrigger(container) as HTMLButtonElement)
-
-    const option = document.querySelector(
-      '[data-column-picker-option="verifiable"]',
-    )
-
-    expect(option).toHaveAttribute(
-      'data-developer-mode-context',
-      'requirements table > column picker: columns',
-    )
-    expect(option).toHaveAttribute(
-      'data-developer-mode-name',
-      'column picker option',
-    )
-    expect(option).toHaveAttribute('data-developer-mode-value', 'verifiable')
-  })
-
   it('keeps the floating action rail within the viewport on narrow screens', async () => {
     const { container } = render(
       <RequirementsTable locale="sv" rows={[makeRow()]} />,
@@ -1877,18 +1855,6 @@ describe('RequirementsTable', () => {
     expect(scrollTopGroup).toBeTruthy()
     expect(scrollTopTrigger).toBeTruthy()
     expect(rail?.lastElementChild).toBe(scrollTopGroup)
-    expect(scrollTopTrigger).toHaveAttribute(
-      'data-developer-mode-name',
-      'table action',
-    )
-    expect(scrollTopTrigger).toHaveAttribute(
-      'data-developer-mode-context',
-      'requirements table',
-    )
-    expect(scrollTopTrigger).toHaveAttribute(
-      'data-developer-mode-value',
-      'scroll to top',
-    )
   })
 
   it('scrolls the table back to its top anchor from the end-cap pill', async () => {
@@ -2404,15 +2370,12 @@ describe('RequirementsTable', () => {
     expect(descriptionCell?.className).toContain('truncate')
   })
 
-  it('labels the wrapping state and exposes the control in Developer Mode', () => {
+  it('labels the wrapping state', () => {
     render(<RequirementsTable locale="sv" rows={[makeRow()]} />)
     const toggle = screen.getByRole('button', { name: 'wrapOff' })
     expect(toggle).toHaveTextContent('wrapOff')
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    expect(toggle).toHaveAttribute(
-      'data-developer-mode-value',
-      'wrap requirement text',
-    )
+
     fireEvent.click(toggle)
     expect(screen.getByRole('button', { name: 'wrapOn' })).toHaveTextContent(
       'wrapOn',
@@ -3804,11 +3767,7 @@ describe('RequirementsTable', () => {
 
     expect(indicator).toHaveAttribute('title', 'hasPendingVersionReview')
     expect(indicator).toHaveAttribute('data-accent-color', '#3b82f6')
-    expect(indicator).toHaveAttribute(
-      'data-developer-mode-name',
-      'pending version indicator',
-    )
-    expect(indicator).toHaveAttribute('data-developer-mode-value', 'review')
+
     expect(indicator).toHaveTextContent('')
     expect(indicator).not.toHaveClass('status-badge')
     expect(indicator.querySelector('svg')).toHaveClass('lucide-eye')
@@ -3967,7 +3926,7 @@ describe('RequirementsTable', () => {
     expect(firstCell?.className).toContain('opacity-50')
   })
 
-  it('exposes developer-mode metadata for named table surfaces', () => {
+  it('names the scroll region and provides sorting and filtering', () => {
     const { container } = render(
       <RequirementsTable
         expandedId={1}
@@ -3983,105 +3942,20 @@ describe('RequirementsTable', () => {
     const scrollContainer = container.querySelector(
       '[data-requirements-scroll-container="true"]',
     )
-    const columnsPill = document.querySelector(
-      '[data-column-picker-trigger="true"]',
-    )
-    const header = container
-      .querySelector('[data-requirement-header-label="uniqueId"]')
-      ?.closest('th')
-    const headerControls = container.querySelector(
-      '[data-requirement-header-control="uniqueId"]',
-    )
-    const chip = container.querySelector(
-      '[data-developer-mode-name="header chip"]',
-    )
-    const row = container.querySelector('tbody tr')
-    const detailPane = container.querySelector(
-      '[data-expanded-detail-cell="true"]',
-    )
+
     const sortButton = container.querySelector(
-      '[data-developer-mode-name="sort button"][data-developer-mode-value="requirement id"]',
+      '[data-requirement-header-control="uniqueId"] button[aria-label^="sortBy"]',
     )
     const filterButton = container.querySelector(
-      '[data-developer-mode-name="filter button"][data-developer-mode-value="requirement id"]',
+      '[data-requirement-header-control="uniqueId"] button[aria-label^="filterBy"]',
     )
 
-    expect(scrollContainer).toHaveAttribute(
-      'data-developer-mode-name',
-      'table space',
-    )
     expect(scrollContainer).toBe(
       screen.getByRole('region', { name: 'tableCaption' }),
     )
-    expect(scrollContainer).toHaveAttribute(
-      'data-developer-mode-value',
-      'keyboard scroll region',
-    )
-    expect(columnsPill).toHaveAttribute(
-      'data-developer-mode-name',
-      'floating pill',
-    )
-    expect(columnsPill).toHaveAttribute('data-developer-mode-value', 'columns')
-    expect(header).toHaveAttribute('data-developer-mode-name', 'column header')
-    expect(headerControls).toHaveAttribute(
-      'data-developer-mode-name',
-      'column header controls',
-    )
-    expect(headerControls).toHaveAttribute(
-      'data-developer-mode-value',
-      'requirement id',
-    )
-    expect(header).toHaveAttribute(
-      'data-developer-mode-value',
-      'requirement id',
-    )
-    expect(sortButton).toBeInTheDocument()
-    expect(filterButton).toBeInTheDocument()
-    expect(chip).toHaveAttribute(
-      'data-developer-mode-context',
-      'requirements table > column header: requirement id',
-    )
-    expect(chip).toHaveAttribute('data-developer-mode-name', 'header chip')
-    expect(row).toHaveAttribute('data-developer-mode-name', 'table row')
-    expect(row).toHaveAttribute('data-developer-mode-value', 'INT0001')
-    expect(detailPane).toHaveAttribute(
-      'data-developer-mode-name',
-      'inline detail pane',
-    )
-    expect(detailPane).toHaveAttribute('data-developer-mode-value', 'INT0001')
-  })
-
-  it('exposes developer-mode metadata for sortable, filterable, and resizable header controls', () => {
-    const { container } = render(
-      <RequirementsTable
-        filterValues={{ ...DEFAULT_FILTERS, uniqueIdSearch: 'INT0001' }}
-        locale="sv"
-        onColumnWidthsChange={() => {}}
-        onFilterChange={() => {}}
-        rows={[makeRow()]}
-      />,
-    )
-
-    const sortButton = container.querySelector(
-      '[data-developer-mode-name="sort button"][data-developer-mode-value="requirement id"]',
-    )
-    const filterButton = container.querySelector(
-      '[data-developer-mode-name="filter button"][data-developer-mode-value="requirement id"]',
-    )
-    const resizeHandle = container.querySelector(
-      '[data-column-resize-handle="uniqueId"]',
-    )
 
     expect(sortButton).toBeInTheDocument()
     expect(filterButton).toBeInTheDocument()
-    expect(resizeHandle).toHaveAttribute(
-      'data-developer-mode-name',
-      'resize handle',
-    )
-    expect(resizeHandle).toHaveAttribute(
-      'data-developer-mode-value',
-      'requirement id',
-    )
   })
 
   it('applies zebra striping on alternating rows', () => {
@@ -4196,13 +4070,11 @@ describe('RequirementsTable', () => {
     )
 
     const chips = document.querySelectorAll(
-      '[data-developer-mode-name="header chip"]',
+      'span:has(> button[aria-label^="removeItem"])',
     )
     expect(chips.length).toBeGreaterThanOrEqual(6)
 
-    const chipValues = Array.from(chips).map(chip =>
-      chip.getAttribute('data-developer-mode-value'),
-    )
+    const chipValues = Array.from(chips).map(chip => chip.textContent)
     expect(chipValues).toContain('Payments')
     expect(chipValues).toContain('Verksamhet')
     expect(chipValues).toContain('Funktionellt')
@@ -4210,10 +4082,10 @@ describe('RequirementsTable', () => {
     expect(chipValues).toContain('Publicerad')
     expect(chipValues).toContain('search-term')
     const removeIcons = container.querySelectorAll(
-      '[data-developer-mode-name="header chip"] button svg',
+      'span:has(> button[aria-label^="removeItem"]) button svg',
     )
     const removeButtons = container.querySelectorAll(
-      '[data-developer-mode-name="header chip"] button',
+      'span:has(> button[aria-label^="removeItem"]) button',
     )
     expect(removeIcons.length).toBeGreaterThan(0)
     expect(removeButtons.length).toBe(removeIcons.length)
@@ -4765,7 +4637,7 @@ describe('RequirementsTable', () => {
     }
   })
 
-  it('delays package tooltips on hover, opens them on focus, and exposes curated markers', () => {
+  it('delays package tooltips on hover, opens them on focus', () => {
     vi.useFakeTimers()
     try {
       render(
@@ -4783,10 +4655,7 @@ describe('RequirementsTable', () => {
       )
 
       const band = screen.getByRole('group', { name: 'requirementPackages' })
-      expect(band).toHaveAttribute(
-        'data-developer-mode-name',
-        'requirements package filter',
-      )
+
       const selected = within(band).getByRole('button', {
         name: 'removeRequirementPackageFromFilter',
       })
@@ -4804,23 +4673,13 @@ describe('RequirementsTable', () => {
       const trigger = within(band).getByRole('button', {
         name: 'requirementPackageFilterButtonActive',
       })
-      expect(trigger).toHaveAttribute(
-        'data-developer-mode-name',
-        'filter button',
-      )
-      expect(trigger).toHaveAttribute(
-        'data-developer-mode-value',
-        'requirement package',
-      )
+
       fireEvent.click(trigger)
 
       const chooser = screen.getByRole('group', {
         name: 'requirementPackageChooser',
       })
-      expect(chooser).toHaveAttribute(
-        'data-developer-mode-name',
-        'requirements package chooser',
-      )
+
       const available = within(chooser).getByRole('button', {
         name: 'addRequirementPackageToFilter',
       })
@@ -5015,7 +4874,7 @@ describe('RequirementsTable', () => {
     }
 
     const chipRemoveButtons = container.querySelectorAll(
-      '[data-developer-mode-name="header chip"] button',
+      'span:has(> button[aria-label^="removeItem"]) button',
     )
     expect(chipRemoveButtons).toHaveLength(2)
     for (const button of chipRemoveButtons) {
@@ -5045,7 +4904,7 @@ describe('RequirementsTable', () => {
     )
 
     const removeButtons = container.querySelectorAll(
-      '[data-developer-mode-name="header chip"] button',
+      'span:has(> button[aria-label^="removeItem"]) button',
     )
     expect(removeButtons).toHaveLength(9)
     for (const button of removeButtons) {
@@ -5189,15 +5048,14 @@ describe('RequirementsTable', () => {
           {
             ariaLabel: 'described-menu',
             badge: 'new',
-            developerModeContext: 'coverage context',
-            developerModeValue: 'coverage menu',
+
             icon: <span>menu-icon</span>,
             id: 'described-menu',
             menuItems: [
               {
                 badge: 4,
                 description: 'Detailed menu action',
-                developerModeValue: 'detailed action',
+
                 icon: <span>item-icon</span>,
                 id: 'detail',
                 label: 'detail-action',

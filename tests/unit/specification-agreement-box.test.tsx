@@ -224,14 +224,7 @@ describe('agreement header author workflow', () => {
       } else {
         expect(history).not.toBeInTheDocument()
       }
-      expect(
-        screen
-          .getByText('2020-01-01 · states.current', { exact: true })
-          .closest('[role="status"]'),
-      ).toHaveAttribute(
-        'data-developer-mode-value',
-        'agreement effective date and state',
-      )
+
       await user.keyboard('{Escape}')
       expect(trigger).toHaveFocus()
       expect(trigger).toHaveAttribute('aria-expanded', 'false')
@@ -276,10 +269,7 @@ describe('agreement header author workflow', () => {
       const buttons = within(dialog).getAllByRole('button')
       const close = requireTestValue(buttons.at(-1))
       expect(close).toHaveTextContent('close')
-      expect(close.parentElement).toHaveAttribute(
-        'data-developer-mode-value',
-        'agreement details actions',
-      )
+
       await user.click(close)
       await waitFor(() =>
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
@@ -352,9 +342,7 @@ describe('agreement header author workflow', () => {
     )
     await user.click(await screen.findByRole('button', { name: 'details' }))
     expect(screen.getByText('Newly approved exception')).toBeVisible()
-    expect(
-      screen.getByRole('button', { name: 'confirm' }).parentElement,
-    ).toHaveAttribute('data-developer-mode-value', 'agreement details actions')
+
     expect(screen.getByRole('button', { name: 'correct' }).parentElement).toBe(
       screen.getByRole('button', { name: 'discard' }).parentElement,
     )

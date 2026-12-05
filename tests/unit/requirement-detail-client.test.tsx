@@ -170,18 +170,13 @@ vi.mock('@/i18n/routing', () => ({
 
 vi.mock('@/components/StatusStepper', () => ({
   default: ({
-    developerModeContext,
     currentStatusId,
     statuses,
   }: {
-    developerModeContext?: string
     currentStatusId: number
     statuses: { id: number }[]
   }) => (
-    <div
-      data-developer-mode-context={developerModeContext}
-      data-testid="status-stepper"
-    >
+    <div data-testid="status-stepper">
       {`status:${currentStatusId};count:${statuses.length}`}
     </div>
   ),
@@ -193,22 +188,16 @@ vi.mock('@/components/VersionHistory', () => {
   return {
     default: React.forwardRef(function MockVersionHistory(
       {
-        developerModeContext,
         onVersionSelect,
         versions,
       }: {
-        developerModeContext?: string
         onVersionSelect: (versionNumber: number) => void
         versions: { id: number; versionNumber: number }[]
       },
       ref: ForwardedRef<HTMLDivElement>,
     ) {
       return (
-        <div
-          data-developer-mode-context={developerModeContext}
-          data-testid="version-history"
-          ref={ref}
-        >
+        <div data-testid="version-history" ref={ref}>
           {versions.map(version => (
             <button
               data-version-number={version.versionNumber}
@@ -749,7 +738,7 @@ describe('RequirementDetailClient', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  it('exposes developer-mode metadata for inline detail sections, actions, and nested surfaces', async () => {
+  it('shows the published version and disables editing while a draft is pending', async () => {
     const requirement = makeRequirement([
       makeVersion(3, {
         description: 'Draft description',
@@ -784,43 +773,16 @@ describe('RequirementDetailClient', () => {
 
     expect(await screen.findByText('Published description')).toBeInTheDocument()
 
-    const detailContext = 'requirements table > inline detail pane: REQ-123'
-    expect(
-      screen
-        .getByText('Published description')
-        .closest('[data-developer-mode-name="detail section"]'),
-    ).toHaveAttribute('data-developer-mode-context', detailContext)
-    expect(
-      screen
-        .getByText('Published description')
-        .closest('[data-developer-mode-name="detail section"]'),
-    ).toHaveAttribute('data-developer-mode-value', 'requirement text')
     expect(
       screen.getByRole('heading', {
         name: /Verification method|verificationMethod/u,
       }),
     ).toBeInTheDocument()
-    expect(
-      screen
-        .getByText('Published acceptance')
-        .closest('[data-developer-mode-name="detail section"]'),
-    ).toHaveAttribute('data-developer-mode-value', 'acceptance criteria')
-    expect(
-      screen
-        .getByText('Bestallning')
-        .closest('[data-developer-mode-name="requirement package chip"]'),
-    ).toHaveAttribute('data-developer-mode-value', 'Bestallning')
+
     // Edit button is disabled (pending draft exists above published)
     const editBtn = screen.getByRole('button', { name: 'Edit' })
     expect(editBtn).toBeDisabled()
-    expect(screen.getByTestId('status-stepper')).toHaveAttribute(
-      'data-developer-mode-context',
-      detailContext,
-    )
-    expect(screen.getByTestId('version-history')).toHaveAttribute(
-      'data-developer-mode-context',
-      detailContext,
-    )
+
     expect(resizeObserverCallback).not.toBeNull()
     expect(mutationObserverCallback).not.toBeNull()
 
@@ -870,16 +832,6 @@ describe('RequirementDetailClient', () => {
     const priorityBadge = screen.getByText('P4 – Hög').closest('.status-badge')
     expect(priorityBadge).toHaveAttribute('data-accent-color', '#f97316')
     expect(priorityBadge?.querySelector('svg')).toBeTruthy()
-    expect(
-      screen
-        .getByText('Type')
-        .closest('[data-developer-mode-name="detail section"]'),
-    ).toHaveAttribute('data-developer-mode-value', 'type')
-    expect(
-      screen
-        .getByText('Quality characteristic')
-        .closest('[data-developer-mode-name="detail section"]'),
-    ).toHaveAttribute('data-developer-mode-value', 'quality characteristic')
   })
 
   it('shows a priority code without a dangling separator when names are missing', async () => {
@@ -992,11 +944,6 @@ describe('RequirementDetailClient', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Used in specification')).toBeInTheDocument()
     expect(screen.getByText('5')).toBeInTheDocument()
-    expect(
-      screen
-        .getByText('Used in specification')
-        .closest('[data-developer-mode-name="detail section"]'),
-    ).toHaveAttribute('data-developer-mode-value', 'specification count')
   })
 
   it('shows read-only state and hides lifecycle controls when mutation permissions are denied', async () => {
@@ -1085,16 +1032,6 @@ describe('RequirementDetailClient', () => {
     expect(screen.getByText('Shared specification need')).toBeInTheDocument()
     expect(screen.getByText('Usage status')).toBeInTheDocument()
     expect(screen.getByText('Pågående')).toBeInTheDocument()
-    expect(
-      screen
-        .getByText('Needs reference')
-        .closest('[data-developer-mode-name="detail section"]'),
-    ).toHaveAttribute('data-developer-mode-value', 'needs reference')
-    expect(
-      screen
-        .getByText('Usage status')
-        .closest('[data-developer-mode-name="detail section"]'),
-    ).toHaveAttribute('data-developer-mode-value', 'usage status')
   })
 
   it('places the standard remove action directly after request deviation in the specification rail', async () => {
@@ -1132,10 +1069,6 @@ describe('RequirementDetailClient', () => {
     })
 
     expect(requestDeviation.nextElementSibling).toBe(removeFromSpecification)
-    expect(removeFromSpecification).toHaveAttribute(
-      'data-developer-mode-value',
-      'unlink library requirement',
-    )
 
     fireEvent.click(removeFromSpecification)
     expect(onRemoveFromSpecification).toHaveBeenCalledWith(
@@ -1191,7 +1124,7 @@ describe('RequirementDetailClient', () => {
       const retry = await screen.findByRole('button', {
         name: 'requirement.detailRecovery.retry',
       })
-      expect(retry).toHaveAttribute('data-developer-mode-value', 'retry detail')
+
       await userEvent.click(retry)
       await waitFor(() =>
         expect(retry).toHaveAttribute('aria-disabled', 'false'),
@@ -1305,7 +1238,7 @@ describe('RequirementDetailClient', () => {
     const retry = screen.getByRole('button', {
       name: 'requirement.detailRecovery.retry',
     })
-    expect(retry).toHaveAttribute('data-developer-mode-value', 'retry statuses')
+
     failure = false
     await userEvent.click(retry)
     await waitFor(() =>
@@ -2651,7 +2584,7 @@ describe('RequirementDetailClient', () => {
     renderSubject({ defaultVersion: 1, onChange })
     await screen.findByText('Draft transition failure')
     await userEvent.click(
-      screen.getByRole('button', { name: 'Send to review' }),
+      await screen.findByRole('button', { name: 'Send to review' }),
     )
 
     expect(await screen.findByText('Transition failed')).toBeInTheDocument()
@@ -2761,7 +2694,7 @@ describe('RequirementDetailClient', () => {
     }
   })
 
-  it('renders share button and menu with developer mode markers', async () => {
+  it('renders share button and menu', async () => {
     const requirement = makeRequirement([
       makeVersion(1, {
         description: 'Shareable requirement',
@@ -2780,24 +2713,11 @@ describe('RequirementDetailClient', () => {
 
     const shareBtn = screen.getByRole('button', { name: /Share/ })
     expect(shareBtn).toBeInTheDocument()
-    expect(shareBtn).toHaveAttribute('data-developer-mode-name', 'share toggle')
 
     await userEvent.click(shareBtn)
 
     expect(screen.getByText('Copy link (list view)')).toBeInTheDocument()
     expect(screen.getByText('Copy link (detail page)')).toBeInTheDocument()
-
-    const inlineOption = screen
-      .getByText('Copy link (list view)')
-      .closest('button')
-    expect(inlineOption).toHaveAttribute(
-      'data-developer-mode-name',
-      'share option',
-    )
-    expect(inlineOption).toHaveAttribute(
-      'data-developer-mode-value',
-      'share inline',
-    )
   })
 
   it('generates standalone report PDFs with the locale prefix', async () => {
@@ -2994,14 +2914,6 @@ describe('RequirementDetailClient', () => {
     const addToSpecificationButton = screen.getByRole('button', {
       name: 'specification.addToSpecification',
     })
-    expect(addToSpecificationButton).toHaveAttribute(
-      'data-developer-mode-name',
-      'detail action',
-    )
-    expect(addToSpecificationButton).toHaveAttribute(
-      'data-developer-mode-value',
-      'add to specification',
-    )
 
     await userEvent.click(addToSpecificationButton)
 

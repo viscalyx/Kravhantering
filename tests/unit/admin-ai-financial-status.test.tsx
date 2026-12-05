@@ -410,7 +410,7 @@ describe('AI connection financial details', () => {
       },
     )
     vi.mocked(apiFetch).mockResolvedValue(Response.json(status))
-    const { rerender, container } = render(
+    const { rerender } = render(
       <FinancialStatusPanel connection={connection} expanded={false} />,
     )
     await waitFor(() =>
@@ -438,11 +438,6 @@ describe('AI connection financial details', () => {
     expect(screen.getByText('measurement.unlimited')).toBeVisible()
     expect(screen.getByText('providerReported')).toBeVisible()
     expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'false')
-    expect(
-      container.querySelector(
-        '[data-developer-mode-name="AI organization and connection finances"]',
-      ),
-    ).toBeInTheDocument()
   })
 
   it('retains the original timestamp and values for a failed refresh with the same binding', async () => {

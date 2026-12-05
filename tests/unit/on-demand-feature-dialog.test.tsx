@@ -112,15 +112,7 @@ describe('OnDemandFeatureDialog', () => {
       'Loading AI-assisted authoring…',
     )
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(dialog).toHaveAttribute(
-      'data-developer-mode-context',
-      'AI-assisted authoring',
-    )
-    expect(dialog).toHaveAttribute(
-      'data-developer-mode-name',
-      'feature loading',
-    )
-    expect(dialog).toHaveAttribute('data-developer-mode-value', 'ai-authoring')
+
     await waitFor(() => expect(dialog).toHaveFocus())
     expect(document.body.style.overflow).toBe('hidden')
 
@@ -142,10 +134,7 @@ describe('OnDemandFeatureDialog', () => {
     )
 
     const dialog = screen.getByRole('dialog', { name: 'Review import' })
-    expect(dialog).toHaveAttribute(
-      'data-developer-mode-context',
-      'requirement import review',
-    )
+
     await waitFor(() => expect(dialog).toHaveFocus())
 
     fireEvent.keyDown(dialog, { key: 'Tab' })
@@ -204,15 +193,9 @@ describe('OnDemandFeatureDialog', () => {
     )
 
     const alert = screen.getByRole('alert')
-    const dialog = screen.getByRole('dialog', {
-      name: 'Generate requirements with AI',
-    })
+
     expect(alert).toHaveTextContent('Could not load AI-assisted authoring')
     expect(alert).toHaveTextContent('Reload the page and try again.')
-    expect(dialog).toHaveAttribute(
-      'data-developer-mode-name',
-      'feature load error',
-    )
 
     await user.click(screen.getByRole('button', { name: 'Reload page' }))
     expect(reload).toHaveBeenCalledOnce()

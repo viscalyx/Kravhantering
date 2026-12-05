@@ -9,7 +9,7 @@ import RequirementDetailCard from '@/components/RequirementDetailCard'
 import RequirementDetailSections from '@/components/RequirementDetailSections'
 import type { SpecificationAgreementView } from '@/components/SpecificationAgreementBox'
 import type { AsyncResourceState } from '@/hooks/useAsyncResource'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import type { AgreementRequirementHistory } from '@/lib/specifications/agreement-history'
 import type { AgreementItem } from '@/lib/specifications/agreements'
 
@@ -167,15 +167,7 @@ export default function SpecificationAgreementHistory({
     )
   }
   return (
-    <div
-      className="space-y-3"
-      {...devMarker({
-        context: 'requirements specification detail',
-        name: 'history section',
-        value: 'agreement requirement content history',
-        priority: 350,
-      })}
-    >
+    <div className="space-y-3">
       {hasPreviousAgreement &&
         actionTarget &&
         createPortal(
@@ -187,12 +179,6 @@ export default function SpecificationAgreementHistory({
               setComparing(true)
               void resource.reload()
             }}
-            {...devMarker({
-              context: 'requirements specification detail',
-              name: 'requirement action',
-              value: 'compare previous agreement',
-              priority: 350,
-            })}
             ref={trigger}
             title={busy ? t('working') : undefined}
             type="button"
@@ -242,12 +228,6 @@ export default function SpecificationAgreementHistory({
                 <li
                   className="space-y-1 rounded-lg border border-secondary-200 p-3 text-sm dark:border-secondary-700"
                   key={change.agreementId}
-                  {...devMarker({
-                    context: 'requirements specification detail',
-                    name: 'requirement change',
-                    value: change.kind,
-                    priority: 350,
-                  })}
                 >
                   <p className="font-medium">
                     <FilePenLine
@@ -301,7 +281,6 @@ export default function SpecificationAgreementHistory({
         </details>
       )}
       <FormModal
-        developerModeValue="compare previous agreement requirement"
         maxWidthClassName="max-w-6xl"
         onClose={() => setComparing(false)}
         open={comparing}

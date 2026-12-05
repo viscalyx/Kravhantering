@@ -88,8 +88,6 @@ function PanelHarness({
   const modalProps =
     formPresentation === 'modal'
       ? {
-          formDialogDeveloperModeValue: (mode: 'create' | 'edit') =>
-            `panel ${mode}`,
           formTitle: (mode: 'create' | 'edit') => `Panel ${mode}`,
           formTitleId: 'panel-form-title',
         }
@@ -161,10 +159,6 @@ describe('CrudAdminPanel', () => {
     const region = screen.getByRole('region', { name: 'Admin title' })
     expect(region).toContainElement(screen.getByRole('table'))
     expect(region).toHaveAttribute('tabindex', '-1')
-    expect(region).toHaveAttribute(
-      'data-developer-mode-name',
-      'table scroll region',
-    )
   })
 
   it('mounts the named scroll region after loading and retains it for empty data', () => {
@@ -204,11 +198,7 @@ describe('CrudAdminPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New' }))
 
     const dialog = screen.getByRole('dialog', { name: 'Panel create' })
-    expect(dialog).toHaveAttribute('data-developer-mode-name', 'dialog')
-    expect(dialog).toHaveAttribute('data-developer-mode-value', 'panel create')
-    expect(
-      dialog.querySelector('[data-developer-mode-name="crud form"]'),
-    ).toHaveAttribute('data-developer-mode-value', 'create')
+
     expect(within(dialog).getByLabelText('Name')).toBeInTheDocument()
     const requiredFieldsHint = within(dialog).getByText(
       'Fields marked with * are required.',
@@ -232,14 +222,11 @@ describe('CrudAdminPanel', () => {
   })
 
   it('renders an empty row with a create CTA when items are empty', () => {
-    const { container } = render(<PanelHarness empty />)
+    render(<PanelHarness empty />)
 
     const emptyState = screen.getByText('No items yet.')
     expect(emptyState).toBeInTheDocument()
     expect(emptyState.closest('td')).toHaveAttribute('colspan', '2')
-    expect(
-      container.querySelector('[data-developer-mode-name="empty state"]'),
-    ).toHaveAttribute('data-developer-mode-context', 'test admin')
 
     const createButtons = screen.getAllByRole('button', {
       name: 'New',
@@ -313,15 +300,8 @@ describe('CrudAdminPanel', () => {
     )
 
     expect(screen.getByRole('alert')).toHaveTextContent('Delete failed')
-    expect(screen.getByRole('alert')).toHaveAttribute(
-      'data-developer-mode-name',
-      'crud-admin-visible-error',
-    )
-    expect(
-      container.querySelector(
-        '[data-developer-mode-name="crud-admin-visible-error"][data-developer-mode-context="test admin"]',
-      ),
-    ).toBeInTheDocument()
+
+    expect(container.querySelector('[role="alert"]')).toBeInTheDocument()
 
     rerender(<PanelHarness loading />)
 
@@ -351,31 +331,15 @@ describe('CrudAdminPanel', () => {
     }
   })
 
-  it('wires row actions and developer-mode markers', () => {
-    const { container } = render(<PanelHarness />)
-
-    const createButton = screen.getByRole('button', { name: 'New' })
-    const table = container.querySelector(
-      '[data-developer-mode-name="crud table"]',
-    )
-
-    expect(createButton).toHaveAttribute(
-      'data-developer-mode-context',
-      'test admin',
-    )
-    expect(table).toHaveAttribute('data-developer-mode-context', 'test admin')
+  it('wires row actions', () => {
+    render(<PanelHarness />)
 
     const editAction = screen.getByRole('button', { name: 'Edit One' })
     const deleteAction = screen.getByRole('button', { name: 'Delete One' })
 
     expect(editAction).not.toHaveTextContent('Edit')
     expect(deleteAction).not.toHaveTextContent('Delete')
-    for (const [button, action] of [
-      [editAction, 'edit'],
-      [deleteAction, 'delete'],
-    ] as const) {
-      expect(button).toHaveAttribute('data-developer-mode-name', 'table action')
-      expect(button).toHaveAttribute('data-developer-mode-value', action)
+    for (const button of [editAction, deleteAction]) {
       expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
       expect(button.querySelector('svg')).toHaveAttribute('focusable', 'false')
     }

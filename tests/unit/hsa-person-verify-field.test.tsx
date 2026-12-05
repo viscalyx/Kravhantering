@@ -93,7 +93,7 @@ describe('HsaPersonVerifyField', () => {
     ).toHaveLength(1)
   })
 
-  it('marks the unavailable lookup status for Developer Mode', async () => {
+  it('announces the unavailable lookup status', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) =>
@@ -121,18 +121,6 @@ describe('HsaPersonVerifyField', () => {
 
     const unavailableStatus = await screen.findByRole('status')
     expect(unavailableStatus).toHaveTextContent('common.hsaLookupUnavailable')
-    expect(unavailableStatus).toHaveAttribute(
-      'data-developer-mode-context',
-      'hsa person verification',
-    )
-    expect(unavailableStatus).toHaveAttribute(
-      'data-developer-mode-name',
-      'lookup unavailable status',
-    )
-    expect(unavailableStatus).toHaveAttribute(
-      'data-developer-mode-value',
-      'requirement_package_co_author',
-    )
   })
 
   it('does not render stale verification errors after the HSA-id changes', async () => {

@@ -187,10 +187,10 @@ describe('QualityCharacteristicsClient', () => {
       expect(screen.getByText('Maintainability')).toBeInTheDocument()
     })
     const editButtons = container.querySelectorAll(
-      '[data-developer-mode-name="table action"][data-developer-mode-value="edit"]',
+      'button[title="common.edit"]',
     )
     const deleteButtons = container.querySelectorAll(
-      '[data-developer-mode-name="table action"][data-developer-mode-value="delete"]',
+      'button[title="common.delete"]',
     )
     expect(editButtons.length).toBeGreaterThanOrEqual(2)
     expect(deleteButtons.length).toBeGreaterThanOrEqual(2)
@@ -294,6 +294,13 @@ describe('QualityCharacteristicsClient', () => {
       return Promise.resolve(okJson({}))
     })
 
+    const editButtons = container.querySelectorAll(
+      'button[title="common.edit"]',
+    )
+    const deleteButtons = container.querySelectorAll(
+      'button[title="common.delete"]',
+    )
+
     fireEvent.click(screen.getByRole('button', { name: /common\.save/ }))
 
     await waitFor(() => {
@@ -302,12 +309,6 @@ describe('QualityCharacteristicsClient', () => {
         expect.objectContaining({ method: 'POST' }),
       )
     })
-    const editButtons = container.querySelectorAll(
-      '[data-developer-mode-name="table action"][data-developer-mode-value="edit"]',
-    )
-    const deleteButtons = container.querySelectorAll(
-      '[data-developer-mode-name="table action"][data-developer-mode-value="delete"]',
-    )
     expect(editButtons[0]).toBeDisabled()
     expect(editButtons[0]).toHaveTextContent('common.saving')
     expect(editButtons[0]).toHaveAttribute('title', 'common.savingInProgress')
@@ -374,7 +375,7 @@ describe('QualityCharacteristicsClient', () => {
     })
 
     const editButtons = container.querySelectorAll(
-      '[data-developer-mode-name="table action"][data-developer-mode-value="edit"]',
+      'button[title="common.edit"]',
     )
     fireEvent.click(editButtons[0])
 
@@ -462,7 +463,7 @@ describe('QualityCharacteristicsClient', () => {
     })
 
     const deleteButtons = container.querySelectorAll(
-      '[data-developer-mode-name="table action"][data-developer-mode-value="delete"]',
+      'button[title="common.delete"]',
     )
     fireEvent.click(deleteButtons[0])
 
@@ -501,7 +502,7 @@ describe('QualityCharacteristicsClient', () => {
     })
 
     const deleteButtons = container.querySelectorAll(
-      '[data-developer-mode-name="table action"][data-developer-mode-value="delete"]',
+      'button[title="common.delete"]',
     )
     fireEvent.click(deleteButtons[0])
 
@@ -520,7 +521,7 @@ describe('QualityCharacteristicsClient', () => {
     })
 
     const deleteButtons = container.querySelectorAll(
-      '[data-developer-mode-name="table action"][data-developer-mode-value="delete"]',
+      'button[title="common.delete"]',
     )
     fireEvent.click(deleteButtons[0])
 
@@ -540,7 +541,7 @@ describe('QualityCharacteristicsClient', () => {
     })
 
     const editButtons = container.querySelectorAll(
-      '[data-developer-mode-name="table action"][data-developer-mode-value="edit"]',
+      'button[title="common.edit"]',
     )
     fireEvent.click(editButtons[0])
 

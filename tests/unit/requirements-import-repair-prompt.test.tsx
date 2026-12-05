@@ -115,10 +115,7 @@ describe('RequirementsImportRepairPrompt', () => {
     })
     expect(loading).toBeDisabled()
     expect(loading).toHaveAccessibleDescription(t('repairPrompt.lead'))
-    expect(loading).toHaveAttribute(
-      'data-developer-mode-value',
-      'repair prompt',
-    )
+
     await readyCopyButton()
   })
 
@@ -171,10 +168,6 @@ describe('RequirementsImportRepairPrompt', () => {
     expect(
       screen.queryByRole('textbox', { name: t('repairPrompt.previewLabel') }),
     ).not.toBeInTheDocument()
-    expect(toggle.parentElement).toHaveAttribute(
-      'data-developer-mode-value',
-      'repair prompt preview',
-    )
 
     fireEvent.click(toggle)
 

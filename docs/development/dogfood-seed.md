@@ -17,7 +17,7 @@ an additive import into an existing working dataset.
 
 ### `KH` — Kravhantering (lifecycle: Utveckling)
 
-The main specification contains all 59 Krav from the dogfood inventory. Most
+The main specification contains all 57 Krav from the dogfood inventory. Most
 items are seeded as **Verifierad**, some as **Implementerad**, and one as
 **Pågående**. These are fixture statuses, not live verification results.
 

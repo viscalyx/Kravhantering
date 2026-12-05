@@ -32,7 +32,7 @@ import {
   type AiRequirementGenerationAvailability,
   DEFAULT_AI_REQUIREMENT_GENERATION_AVAILABILITY,
 } from '@/lib/ai/generation-availability'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { registerLocaleChangeQuery } from '@/lib/locale-change-href'
 import { getScrollBehavior } from '@/lib/reduced-motion'
@@ -1127,15 +1127,10 @@ export default function RequirementsClient({
   return (
     <>
       <div className="section-padding">
-        <ListWorkspace context="requirements table" reserveActions>
+        <ListWorkspace reserveActions>
           <div className="relative rounded-2xl border bg-white/80 shadow-sm backdrop-blur-sm dark:border-secondary-700 dark:bg-secondary-900/60">
             {shouldShowInitialLoadingState ? (
               <div
-                {...devMarker({
-                  context: 'requirements table',
-                  name: 'status',
-                  value: 'initial loading',
-                })}
                 aria-live="polite"
                 className="flex min-h-80 flex-col items-center justify-center gap-3 px-6 py-16"
                 data-testid="requirements-card-loading"
@@ -1147,11 +1142,6 @@ export default function RequirementsClient({
               </div>
             ) : shouldShowInitialFailure ? (
               <div
-                {...devMarker({
-                  context: 'requirements table',
-                  name: 'alert',
-                  value: 'initial load failure',
-                })}
                 className="flex min-h-80 flex-col items-center justify-center gap-3 px-6 py-16 text-center"
                 role="alert"
               >
@@ -1176,11 +1166,6 @@ export default function RequirementsClient({
               <>
                 {isRefreshing ? (
                   <p
-                    {...devMarker({
-                      context: 'requirements table',
-                      name: 'status',
-                      value: 'refreshing requirements',
-                    })}
                     className="mx-4 mt-4 flex items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-sm text-primary-800 dark:border-primary-800 dark:bg-primary-950/40 dark:text-primary-200"
                     role="status"
                   >
@@ -1193,11 +1178,6 @@ export default function RequirementsClient({
                 ) : null}
                 {hasListWarning ? (
                   <div
-                    {...devMarker({
-                      context: 'requirements table',
-                      name: 'alert',
-                      value: resourceState.status,
-                    })}
                     className="mx-4 mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/20 dark:text-red-300"
                     role="alert"
                   >
@@ -1227,11 +1207,6 @@ export default function RequirementsClient({
                 ) : null}
                 {paginationNotice ? (
                   <p
-                    {...devMarker({
-                      context: 'requirements table',
-                      name: 'status',
-                      value: 'pagination refresh notice',
-                    })}
                     className="mx-4 mt-4 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-sm text-primary-800 dark:border-primary-800 dark:bg-primary-950/40 dark:text-primary-200"
                     role="status"
                   >
@@ -1249,8 +1224,6 @@ export default function RequirementsClient({
                   filterValues={filters}
                   floatingActions={[
                     {
-                      developerModeContext: 'requirements table',
-                      developerModeValue: 'new requirement',
                       ariaLabel: t('newRequirement'),
                       href: '/requirements/new',
                       icon: <Plus aria-hidden="true" className="h-4 w-4" />,
@@ -1259,8 +1232,6 @@ export default function RequirementsClient({
                       variant: 'primary',
                     },
                     {
-                      developerModeContext: 'requirements table',
-                      developerModeValue: 'ai generate',
                       ariaLabel: t('aiGenerate'),
                       disabled: !canOpenAiGeneration,
                       icon: <Sparkles aria-hidden="true" className="h-4 w-4" />,
@@ -1279,8 +1250,7 @@ export default function RequirementsClient({
                         selectedIds.size > 0 && anySelectedIsReview
                           ? selectedIds.size
                           : undefined,
-                      developerModeContext: 'requirements table',
-                      developerModeValue: 'reports',
+
                       ariaLabel: tc('reports'),
                       icon: <Printer aria-hidden="true" className="h-4 w-4" />,
                       id: 'reports',
@@ -1328,8 +1298,6 @@ export default function RequirementsClient({
                           : undefined,
                     },
                     {
-                      developerModeContext: 'requirements table',
-                      developerModeValue: 'import requirements',
                       ariaLabel: t('importRequirements'),
                       icon: <Upload aria-hidden="true" className="h-4 w-4" />,
                       id: 'import',
@@ -1341,8 +1309,6 @@ export default function RequirementsClient({
                       tooltip: t('importRequirements'),
                     },
                     {
-                      developerModeContext: 'requirements table',
-                      developerModeValue: 'export',
                       ariaLabel: tc('export'),
                       icon: <Download aria-hidden="true" className="h-4 w-4" />,
                       id: 'export',

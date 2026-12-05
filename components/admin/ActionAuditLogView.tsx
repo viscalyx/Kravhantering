@@ -9,7 +9,7 @@ import {
   firstSearchParamValue,
   parseActionAuditDate,
 } from '@/lib/audit/action-audit-query'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 import ActionAuditLogExportButton from './ActionAuditLogExportButton'
 
@@ -274,7 +274,6 @@ export default function ActionAuditLogView({
             <p
               className="text-sm text-secondary-600 md:col-span-2 dark:text-secondary-300"
               id={timeHelpId}
-              {...devMarker({ context: 'action log', name: 'UTC filter help' })}
             >
               {labels.timeRangeHelp}
             </p>
@@ -297,10 +296,6 @@ export default function ActionAuditLogView({
                   name={bound}
                   step="any"
                   type="datetime-local"
-                  {...devMarker({
-                    context: 'action log',
-                    name: `UTC ${bound} filter`,
-                  })}
                 />
               </div>
             ))}

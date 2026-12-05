@@ -34,7 +34,7 @@ describe('PrivacyPanel', () => {
 
   it('owns the privacy tab panel contract', () => {
     renderAdminPanel(<PrivacyPanel />, { confirmModal: true })
-    expectAdminPanelContract({ markerValue: 'privacy', tabId: 'privacy' })
+    expectAdminPanelContract({ tabId: 'privacy' })
   })
 
   it('previews diverse occurrences, exports evidence, and executes actions', async () => {
@@ -155,13 +155,7 @@ describe('PrivacyPanel', () => {
       'role',
       'status',
     )
-    expect(screen.getByText('admin.privacy.refreshRequired')).toHaveAttribute(
-      'data-developer-mode-name',
-      'preview refresh notice',
-    )
-    expect(
-      screen.getByRole('button', { name: 'admin.privacy.execute' }),
-    ).toHaveAttribute('data-developer-mode-name', 'execute reviewed actions')
+
     fireEvent.click(
       screen.getByRole('button', { name: 'admin.privacy.preview' }),
     )

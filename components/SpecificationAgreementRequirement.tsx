@@ -18,7 +18,7 @@ import StatusBadge from '@/components/StatusBadge'
 import type { AsyncResourceState } from '@/hooks/useAsyncResource'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import type { RequirementRow } from '@/lib/requirements/list-view'
@@ -219,15 +219,7 @@ export default function SpecificationAgreementRequirement({
   }
 
   return (
-    <div
-      className="space-y-3 px-4 py-3"
-      {...devMarker({
-        context: 'requirements specification detail',
-        name: 'detail pane',
-        value: 'selected agreement requirement',
-        priority: 350,
-      })}
-    >
+    <div className="space-y-3 px-4 py-3">
       <SpecificationAgreementDeviations
         createActionTarget={deviationActionTarget}
         history={historyResource.data}
@@ -259,7 +251,6 @@ export default function SpecificationAgreementRequirement({
             acceptanceCriteriaLabel={tr('acceptanceCriteria')}
             description={item.description}
             descriptionLabel={tr('description')}
-            developerModeContext="requirements specification detail > selected agreement requirement"
             emptyLabel={tc('noneAvailable')}
             metadata={[
               { id: 'identity', label: tr('uniqueId'), value: item.uniqueId },
@@ -372,24 +363,11 @@ export default function SpecificationAgreementRequirement({
         <fieldset
           aria-label={t('requirementActionColumn')}
           className="flex shrink-0 flex-col gap-2 sm:w-56"
-          {...devMarker({
-            context: 'requirements specification detail',
-            name: 'compact centered requirement actions',
-            value: 'requirement action column',
-            priority: 350,
-          })}
         >
           <div ref={setDeviationActionTarget} />
           {(canEdit || (!selected && onRemoveFromSpecification)) && (
             <RequirementRemovalButton
               className="btn-destructive px-3 text-center"
-              reason={removalReason}
-              {...devMarker({
-                context: 'requirements specification detail',
-                name: 'detail action',
-                value: 'remove requirement',
-                priority: 350,
-              })}
               onClick={event =>
                 selected
                   ? void changeMembership(
@@ -398,6 +376,7 @@ export default function SpecificationAgreementRequirement({
                     )
                   : void onRemoveFromSpecification?.(event.currentTarget)
               }
+              reason={removalReason}
             >
               <Trash2
                 aria-hidden="true"
@@ -506,7 +485,6 @@ export default function SpecificationAgreementRequirement({
       )}
       <FormModal
         closeDisabled={busy}
-        developerModeValue="agreement requirement follow-up note"
         onClose={async () => {
           if (note !== (item.note ?? '') && !(await confirmDiscard())) return
           setEditingNote(false)
@@ -569,7 +547,6 @@ export default function SpecificationAgreementRequirement({
       </FormModal>
       <FormModal
         closeDisabled={busy}
-        developerModeValue="agreement requirement content editor"
         maxWidthClassName="max-w-5xl"
         onClose={async () => {
           if (!dirty || (await confirmDiscard())) setEditing(false)

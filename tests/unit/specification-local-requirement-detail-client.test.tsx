@@ -499,21 +499,12 @@ describe('SpecificationLocalRequirementDetailClient', () => {
     )
 
     const editButton = await screen.findByRole('button', { name: 'Edit' })
-    expect(editButton).toHaveAttribute(
-      'data-developer-mode-name',
-      'detail action',
-    )
+
     expect(editButton).toBeEnabled()
-    expect(editButton).toHaveAttribute(
-      'data-developer-mode-value',
-      'edit local requirement',
-    )
+
     expect(editButton.className).toContain('min-h-11')
     expect(editButton.className).toContain('min-w-11')
-    expect(screen.getByRole('button', { name: 'Delete' })).toHaveAttribute(
-      'data-developer-mode-value',
-      'delete local requirement',
-    )
+
     const inlineInset = screen
       .getByText('Specification local description')
       .closest('div[class~="px-6"]')

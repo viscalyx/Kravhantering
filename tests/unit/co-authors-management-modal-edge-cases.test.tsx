@@ -84,7 +84,7 @@ import CoAuthorsManagementModal from '@/components/CoAuthorsManagementModal'
 
 const props = {
   description: 'Description',
-  developerModeValue: 'co-authors',
+
   endpoint: '/api/co-authors',
   hsaIdHelp: 'Help',
   hsaIdLabel: 'HSA-id',

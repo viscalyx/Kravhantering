@@ -264,9 +264,7 @@ describe('PriorityLevelsClient', () => {
       ),
     ).toHaveLength(2)
     expect(
-      document.querySelector(
-        '[data-developer-mode-name="theme contrast preview"]',
-      ),
+      document.querySelector('section[role="status"][aria-label]'),
     ).toBeTruthy()
   })
 

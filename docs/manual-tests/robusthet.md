@@ -5,7 +5,7 @@
 
 # Manuella testfall för utvecklar- och robusthetsytor
 
-Prova Developer Mode, tjänstens åtkomstkontroll, fellägen och diagnostik.
+Prova tjänstens åtkomstkontroll, fellägen och diagnostik.
 
 Anteckna commit, webbläsare och resultat för varje provad variant.
 
@@ -22,62 +22,11 @@ Se [testkonton och roller](./forberedelser.md#konfigurerade-användare).
    testmiljö och återställ den efteråt.
 3. Efter provet, följ [anvisningarna för återställning](./forberedelser.md#efter-provet).
 
+De tidigare fallen DEVTOOLS-01 till DEVTOOLS-05 utgick när utvecklaröverlägget
+togs bort i [ärende 1827](https://github.com/viscalyx/Kravhantering/issues/1827).
+Deras ID är reserverade.
+
 ## Testfall
-
-<a id="devtools-01"></a>
-
-### DEVTOOLS-01: Kopiera hänvisningen till medförfattarna för Drift
-
-**Syfte:** Kontrollera att hänvisningen identifierar både kravområdet och
-åtgärden.
-
-**Användare:** `ada.admin` (Admin).
-
-**Förutsättningar:** Använd skrivbordsvyn där Developer Mode är tillgängligt.
-
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · användarflöde. Den kopierade referensen innehåller kravområdets
-prefix.
-[overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-”chromium > DEVTOOLS-01: copies the area prefix from a co-author action”.
-
-<!-- markdownlint-disable MD013 -->
-<!--
-```manual-mapping
-{
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/developer-mode/overlay.spec.ts",
-    "title": "chromium > DEVTOOLS-01: copies the area prefix from a co-author action",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Den kopierade referensen innehåller kravområdets prefix."
-  },
-  "reference": "Använd skrivbordsvyn där Developer Mode är tillgängligt.",
-  "outcomes": [
-    "Bekräftelsen visar `areas > table action: manage co-authors for DRF`."
-  ]
-}
-```
--->
-<!-- markdownlint-enable MD013 -->
-
-De delar som har egna fall beskrivs i [DEVTOOLS-04](#devtools-04) och
-[DEVTOOLS-05](#devtools-05).
-
-**Steg:**
-
-1. Öppna `/sv/requirement-areas`. Sätt fokus på **Hantera medförfattare för
-   Drift** och aktivera utvecklarläget med Ctrl+Alt+Skift+H.
-1. För pekaren över knappen. Klicka på etiketten som visas och läs
-   bekräftelsen.
-
-**Förväntat resultat:**
-
-- Bekräftelsen visar `areas > table action: manage co-authors for DRF`.
 
 <a id="mcp-01"></a>
 
@@ -243,111 +192,6 @@ uppgifter svaret lämnar ut.
 - Valideringen returnerar en token och inspektionen visar
   samma mål och inskickade kravrad. Samma valideringstoken skickas i
   inspektionsanropet men återges inte i svaret.
-
-<a id="devtools-02"></a>
-
-### DEVTOOLS-02: Developer Mode ligger kvar vid navigering
-
-**Syfte:** Behåll Developer Mode när användaren går till en annan sida.
-
-**Användare:** `ada.admin` (Admin).
-
-**Förutsättningar:** Använd skrivbordsvyn där Developer Mode är tillgängligt.
-
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · användarflöde. Developer Mode är fortfarande aktivt efter
-navigering till Admincenter. Dator och smalt webbläsarfönster provas med
-varsin väg till Inställningar.
-[overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-”chromium > DEVTOOLS-02: keeps developer mode active when navigating to
-admin”.
-
-<!-- markdownlint-disable MD013 -->
-<!--
-```manual-mapping
-{
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/developer-mode/overlay.spec.ts",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Developer Mode är fortfarande aktivt efter navigering till Admincenter. Dator och smalt webbläsarfönster provas med varsin väg till Inställningar.",
-    "caseId": "DEVTOOLS-02"
-  },
-  "reference": "Använd skrivbordsvyn där Developer Mode är tillgängligt.",
-  "outcomes": [
-    "Läget fortsätter vara aktivt."
-  ]
-}
-```
--->
-<!-- markdownlint-enable MD013 -->
-
-**Steg:**
-
-1. Aktivera Developer Mode, navigera mellan kravbibliotek och Admincenter.
-
-**Förväntat resultat:**
-
-- Läget fortsätter vara aktivt.
-
-<a id="devtools-03"></a>
-
-### DEVTOOLS-03: rapportkontroller i kravunderlag är annoterade
-
-**Syfte:** Identifiera rapportkontrollerna för rätt krav eller underlag.
-
-**Användare:** `ada.admin` (Admin).
-
-**Förutsättningar:** Använd en dator med mus och tangentbord. Kör alla steg
-med ett webbläsarfönster på **375 × 812** pixlar och sedan på
-**1440 × 1200** pixlar. Stäng av Developer Mode inför varje körning.
-
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · användarflöde. Rapportkontrollerna i kravunderlaget visar märken
-i Developer Mode.
-[overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-”chromium > DEVTOOLS-03: exposes specification report controls in developer
-mode”.
-
-<!-- markdownlint-disable MD013 -->
-<!--
-```manual-mapping
-{
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/developer-mode/overlay.spec.ts",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Rapportkontrollerna i kravunderlaget visar märken i Developer Mode.",
-    "caseId": "DEVTOOLS-03"
-  },
-  "reference": "Kör rapportkontrollen på dator i 375 × 812 och 1440 × 1200 pixlar för att kontrollera att märket går att läsa även i ett smalt fönster.",
-  "outcomes": [
-    "Rapportkontrollen visar en kopierbar referens med etiketten `table action: report`."
-  ]
-}
-```
--->
-<!-- markdownlint-enable MD013 -->
-
-**Steg:**
-
-1. Öppna `/sv/specifications/8` som `ada.admin` och vänta tills listans
-   åtgärder kan användas.
-1. Öppna **Fler åtgärder** vid **Krav i underlaget**.
-1. Aktivera Developer Mode och hovra över **Kravbilaga för upphandling**.
-
-**Förväntat resultat:**
-
-- Rapportkontrollen visar en kopierbar referens med
-  etiketten `table action: report`.
 
 <a id="res-01"></a>
 
@@ -864,113 +708,6 @@ säkerhetsloggen. Det automatiska provet använder Chromium.
   servermetadata. Avstängd loggning ger tomt 204-svar utan CSP-händelse, även för
   köade rapporter. Återaktivering fungerar utan omstart. Rapportleverans är
   beroende av webbläsarstöd. Se [operatörsguiden](../operations/csp-reporting.md).
-
-<a id="devtools-04"></a>
-
-### DEVTOOLS-04: Kopiera hänvisningen till kravtexten
-
-**Syfte:** Kopiera hänvisningen till kravtexten.
-
-**Användare:** `ada.admin`.
-
-**Förutsättningar:** Använd en dator med mus och tangentbord. Kör alla steg
-med ett webbläsarfönster på **375 × 812** pixlar och sedan på
-**1440 × 1200** pixlar. Stäng av Developer Mode inför varje körning.
-
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · användarflöde. Märket vid kravtexten visar och kopierar
-referensen till rätt avsnitt.
-[overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-”chromium > DEVTOOLS-04: shows a context chip on hover and copies the
-requirement reference”.
-
-<!-- markdownlint-disable MD013 -->
-<!--
-```manual-mapping
-{
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/developer-mode/overlay.spec.ts",
-    "caseId": "DEVTOOLS-04",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Märket vid kravtexten visar och kopierar referensen till rätt avsnitt."
-  },
-  "reference": "Kör med mus och tangentbord på dator i 375 × 812 och 1440 × 1200 pixlar. Den smala vyn ska också gå att använda för att kopiera referensen.",
-  "outcomes": [
-    "Bekräftelsen innehåller både INT0001 och texten `detail section: requirement text`."
-  ]
-}
-```
--->
-<!-- markdownlint-enable MD013 -->
-
-**Steg:**
-
-1. Öppna INT0001 i kravbiblioteket. Sätt fokus på raden och tryck
-   Ctrl+Alt+Skift+H.
-1. För pekaren över kravtexten. Klicka på etiketten som visas och läs
-   bekräftelsen.
-
-**Förväntat resultat:**
-
-- Bekräftelsen innehåller både INT0001 och texten
-  `detail section: requirement text`.
-
-<a id="devtools-05"></a>
-
-### DEVTOOLS-05: Kopiera hänvisningen till kolumnrubriken för krav-ID
-
-**Syfte:** Kopiera hänvisningen till kolumnrubriken för krav-ID.
-
-**Användare:** `ada.admin`.
-
-**Förutsättningar:** Använd en dator med mus och tangentbord. Kör alla steg
-med ett webbläsarfönster på **375 × 812** pixlar och sedan på
-**1440 × 1200** pixlar. Stäng av Developer Mode inför varje körning.
-
-**Automatiskt motsvarande test (integration eller webbläsare):**
-
-Utveckling · användarflöde. Kolumnrubrikens märke kopierar referensen till
-krav-ID.
-[overlay.spec.ts](../../tests/integration/developer-mode/overlay.spec.ts)
-”chromium > DEVTOOLS-05: copies a reference from an annotated table header”.
-
-<!-- markdownlint-disable MD013 -->
-<!--
-```manual-mapping
-{
-  "counterpart": {
-    "runner": "playwright",
-    "suite": "integration",
-    "environment": "dev",
-    "spec": "tests/integration/developer-mode/overlay.spec.ts",
-    "caseId": "DEVTOOLS-05",
-    "kind": "overlap",
-    "coverage": "partial",
-    "purpose": "Kolumnrubrikens märke kopierar referensen till krav-ID."
-  },
-  "reference": "Kör med mus och tangentbord på dator i 375 × 812 och 1440 × 1200 pixlar. Den smala vyn ska också gå att använda för att kopiera referensen.",
-  "outcomes": [
-    "Bekräftelsen visar `requirements table > column header: requirement id`."
-  ]
-}
-```
--->
-<!-- markdownlint-enable MD013 -->
-
-**Steg:**
-
-1. Öppna INT0001 i kravbiblioteket och tryck Ctrl+Alt+Skift+H.
-1. För pekaren över kanten på kolumnrubriken **Krav-ID**. Klicka på etiketten
-   som visas och läs bekräftelsen.
-
-**Förväntat resultat:**
-
-- Bekräftelsen visar `requirements table > column header: requirement id`.
 
 <a id="mcp-03"></a>
 

@@ -30,10 +30,8 @@ specification's RFI list is a separate surface.
   permissions retain their behavior. RFI questions have no business ordering
   or hierarchy controls.
 
-Developer Mode identifies the filter row, area question list, question text,
-metadata, status, disclosure and actions. Selection-question status styling
-uses the shared summary in its list and drag preview; see the
-[selection-question layout guide](requirement-selection-question-layout.md).
+Selection-question status styling uses the shared summary in its list and drag
+preview. See the [selection-question layout guide](requirement-selection-question-layout.md).
 
 ## Comparison and verification
 

@@ -18,7 +18,7 @@ import type {
   NormReferenceOption,
   RequirementPackageOption,
 } from '@/hooks/useTaxonomyOptions'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { getResponseMessage } from '@/lib/http/response-message'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
@@ -148,7 +148,6 @@ export default function RequirementAssociationCreateModal({
   return (
     <FormModal
       closeDisabled={submitting}
-      developerModeValue={`create association ${kind}`}
       initialFocusRef={initialFocusRef}
       maxWidthClassName={isPackage ? 'max-w-5xl' : 'max-w-4xl'}
       onClose={() => void close()}
@@ -159,13 +158,12 @@ export default function RequirementAssociationCreateModal({
     >
       <form
         className="space-y-5"
-        ref={formRef}
-        {...devMarker({ name: 'association creation form', value: kind })}
         onSubmit={event => {
           event.preventDefault()
           event.stopPropagation()
           void save()
         }}
+        ref={formRef}
       >
         {!isPackage && (
           <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">

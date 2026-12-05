@@ -79,7 +79,6 @@ describe('AccessReviewPanel', () => {
   it('owns the access review tab panel contract', () => {
     renderAdminPanel(<AccessReviewPanel canManage />, { confirmModal: true })
     expectAdminPanelContract({
-      markerValue: 'access review',
       tabId: 'accessReview',
     })
   })

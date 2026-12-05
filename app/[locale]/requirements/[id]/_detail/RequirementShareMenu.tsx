@@ -3,11 +3,10 @@
 import { Check, CircleAlert, Share2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { useDetailActionMenu } from './useDetailActionMenu'
 
 interface RequirementShareMenuProps {
-  detailContext?: string
   locale: string
   requirementUniqueId: string
   selectedVersionNumber: number | null
@@ -19,7 +18,6 @@ interface ShareLink {
 }
 
 export default function RequirementShareMenu({
-  detailContext,
   locale,
   requirementUniqueId,
   selectedVersionNumber,
@@ -93,12 +91,6 @@ export default function RequirementShareMenu({
         aria-expanded={showShareMenu}
         aria-haspopup="menu"
         className="btn-secondary inline-flex items-center gap-1.5 w-full justify-center min-h-11 min-w-11 aria-disabled:cursor-wait aria-disabled:opacity-60"
-        {...devMarker({
-          context: detailContext,
-          name: 'share toggle',
-          priority: 300,
-          value: 'share',
-        })}
         id={shareMenu.triggerId}
         onClick={() => {
           if (!isCopying) setShowShareMenu(prev => !prev)
@@ -129,12 +121,6 @@ export default function RequirementShareMenu({
         >
           <button
             className="flex min-h-11 min-w-11 w-full items-center gap-2 px-3 py-2 text-left text-sm text-secondary-700 transition-colors hover:bg-secondary-50 hover:text-secondary-900 dark:text-secondary-100 dark:hover:bg-secondary-700 dark:hover:text-white"
-            {...devMarker({
-              context: detailContext,
-              name: 'share option',
-              priority: 310,
-              value: 'share inline',
-            })}
             onClick={() => void handleShare('inline')}
             role="menuitem"
             type="button"
@@ -148,12 +134,6 @@ export default function RequirementShareMenu({
           </button>
           <button
             className="flex min-h-11 min-w-11 w-full items-center gap-2 px-3 py-2 text-left text-sm text-secondary-700 transition-colors hover:bg-secondary-50 hover:text-secondary-900 dark:text-secondary-100 dark:hover:bg-secondary-700 dark:hover:text-white"
-            {...devMarker({
-              context: detailContext,
-              name: 'share option',
-              priority: 310,
-              value: 'share page',
-            })}
             onClick={() => void handleShare('page')}
             role="menuitem"
             type="button"
@@ -175,13 +155,6 @@ export default function RequirementShareMenu({
             ? 'mt-2 flex max-w-60 gap-1.5 text-sm text-red-700 dark:text-red-400'
             : 'sr-only'
         }
-        {...(failure &&
-          devMarker({
-            context: detailContext,
-            name: 'share recovery',
-            priority: 310,
-            value: 'copy failed',
-          }))}
         role="status"
       >
         {failure ? (
@@ -206,12 +179,6 @@ export default function RequirementShareMenu({
             {t('share.urlLabel')}
             <input
               className="block min-h-11 w-full min-w-0 rounded-lg border border-secondary-300 bg-white px-2 text-sm focus-visible:outline-2 focus-visible:outline-primary-500 dark:border-secondary-700 dark:bg-secondary-900"
-              {...devMarker({
-                context: detailContext,
-                name: 'share recovery',
-                priority: 310,
-                value: 'share URL',
-              })}
               readOnly
               value={failure.link.url}
             />
@@ -219,12 +186,6 @@ export default function RequirementShareMenu({
           <button
             aria-disabled={isCopying || undefined}
             className="btn-secondary min-h-11 min-w-11 w-full aria-disabled:cursor-wait aria-disabled:opacity-60"
-            {...devMarker({
-              context: detailContext,
-              name: 'share recovery',
-              priority: 310,
-              value: 'retry copy',
-            })}
             onClick={() => void copyLink(failure.link)}
             title={isCopying ? t('share.copying') : undefined}
             type="button"

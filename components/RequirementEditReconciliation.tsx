@@ -10,7 +10,6 @@ import {
   formatRequirementEditValue,
 } from '@/components/requirement-edit-reconciliation'
 import type { TaxonomyOptions } from '@/hooks/useTaxonomyOptions'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 interface RequirementEditReconciliationProps {
   local: RequirementFormFieldValues
@@ -77,7 +76,6 @@ export default function RequirementEditReconciliation({
 
   return (
     <FormModal
-      developerModeValue="requirement edit reconciliation"
       initialFocusRef={cancelRef}
       maxWidthClassName="max-w-5xl"
       onClose={onClose}
@@ -101,11 +99,6 @@ export default function RequirementEditReconciliation({
                   .join(' / ')}
                 className="rounded-xl border border-secondary-200 p-4 dark:border-secondary-700"
                 key={key}
-                {...devMarker({
-                  context: 'requirement edit reconciliation',
-                  name: 'comparison',
-                  value: key,
-                })}
               >
                 <h3 className="mb-3 font-semibold text-secondary-900 dark:text-secondary-100">
                   {group.fields

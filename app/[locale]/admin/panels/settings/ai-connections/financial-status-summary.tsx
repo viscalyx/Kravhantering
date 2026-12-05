@@ -3,7 +3,7 @@
 import { Coins, RefreshCw } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { AiFinancialMeasurement } from '@/lib/ai/financial-contracts'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { useFinancialStatus } from './financial-status-context'
 
 export function FinancialAmount({
@@ -52,16 +52,7 @@ function ScopeSummary({
       item.field === remainingField && (!total || item.period === total.period),
   )
   return (
-    <div
-      className="min-w-0 text-xs text-secondary-600 dark:text-secondary-300"
-      {...devMarker({
-        name:
-          scope === 'organization'
-            ? 'AI organization credit summary'
-            : 'AI credential allowance summary',
-        context: 'AI connection registry',
-      })}
-    >
+    <div className="min-w-0 text-xs text-secondary-600 dark:text-secondary-300">
       <button
         aria-controls={`ai-connection-${connectionId}`}
         aria-expanded={expanded}
@@ -69,13 +60,6 @@ function ScopeSummary({
         onClick={onToggle}
         title={t(`summary.${scope}.help`)}
         type="button"
-        {...devMarker({
-          name:
-            scope === 'organization'
-              ? 'AI organization credit explanation'
-              : 'AI credential allowance explanation',
-          context: 'AI connection registry',
-        })}
       >
         {t(`summary.${scope}.title`)}
       </button>
@@ -138,10 +122,6 @@ function SummaryRefresh() {
       onClick={() => void load()}
       title={t('refresh')}
       type="button"
-      {...devMarker({
-        name: 'Refresh AI financial summary',
-        context: 'AI connection registry',
-      })}
     >
       <RefreshCw
         aria-hidden="true"

@@ -14,7 +14,7 @@ import type {
   NormReferenceOption,
   RequirementPackageOption,
 } from '@/hooks/useTaxonomyOptions'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { ARRAY_INPUT_MAX_ITEMS } from '@/lib/http/validation-constants'
 
 interface RequirementAssociationPickerProps {
@@ -102,10 +102,7 @@ export default function RequirementAssociationPicker({
   const close = () => setOpen(false)
 
   return (
-    <fieldset
-      className="m-0 min-w-0 border-0 p-0"
-      {...devMarker({ name: 'association selection', value: kind })}
-    >
+    <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="sr-only">{title}</legend>
       <div className="mb-1 flex items-center gap-1.5 text-sm font-medium">
         <span aria-hidden="true">{title}</span>
@@ -131,7 +128,6 @@ export default function RequirementAssociationPicker({
           }}
           ref={triggerRef}
           type="button"
-          {...devMarker({ name: 'association selection trigger', value: kind })}
         >
           <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
           {t('applySelection')}
@@ -195,11 +191,6 @@ export default function RequirementAssociationPicker({
           className="mt-2 flex gap-2 text-sm text-amber-800 dark:text-amber-200"
           id={limitId}
           role="status"
-          {...devMarker({
-            context: 'requirement form',
-            name: 'selection limit',
-            value: kind,
-          })}
         >
           <CircleAlert aria-hidden="true" className="h-4 w-4 shrink-0" />
           {tr('associationSelectionLimit', { limit: ARRAY_INPUT_MAX_ITEMS })}
@@ -207,7 +198,6 @@ export default function RequirementAssociationPicker({
       )}
       <FormModal
         closeDisabled={creating}
-        developerModeValue={`${kind} picker`}
         initialFocusRef={searchRef}
         maxWidthClassName="max-w-3xl"
         onClose={close}
@@ -216,10 +206,7 @@ export default function RequirementAssociationPicker({
         title={t(isPackage ? 'choosePackages' : 'chooseNorms')}
         titleId={`${idPrefix}-title`}
       >
-        <div
-          ref={pickerRef}
-          {...devMarker({ name: 'association draft', value: kind })}
-        >
+        <div ref={pickerRef}>
           {isPackage && (
             <p className="mb-3 text-xs leading-relaxed text-secondary-600 dark:text-secondary-300">
               {t('purposeGuidance')}
@@ -248,10 +235,6 @@ export default function RequirementAssociationPicker({
                 onClick={() => setCreating(true)}
                 ref={createRef}
                 type="button"
-                {...devMarker({
-                  name: 'create association trigger',
-                  value: kind,
-                })}
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
                 {t(isPackage ? 'createPackage' : 'createNorm')}
@@ -262,10 +245,6 @@ export default function RequirementAssociationPicker({
             <div
               className="mb-3 flex gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
               role="status"
-              {...devMarker({
-                name: 'hidden created associations',
-                value: kind,
-              })}
             >
               <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
               <div className="min-w-0 wrap-anywhere">
@@ -284,14 +263,10 @@ export default function RequirementAssociationPicker({
               </div>
             </div>
           )}
-          <div
-            className="max-h-[55dvh] overflow-y-auto px-1"
-            {...devMarker({ name: 'association table scroll', value: kind })}
-          >
+          <div className="max-h-[55dvh] overflow-y-auto px-1">
             <table
               aria-label={title}
               className="w-full table-fixed border-collapse text-sm"
-              {...devMarker({ name: 'association table', value: kind })}
             >
               <colgroup>
                 <col className="w-10" />
@@ -321,10 +296,6 @@ export default function RequirementAssociationPicker({
                 <tbody
                   aria-labelledby={`${idPrefix}-${group.key}`}
                   key={group.key}
-                  {...devMarker({
-                    name: 'association selection group',
-                    value: `${kind} ${group.key}`,
-                  })}
                 >
                   <tr>
                     <td

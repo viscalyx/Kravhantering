@@ -732,10 +732,7 @@ export function registerNeedsReferenceTests(
         expect(result).toHaveTextContent('BEH0001')
         expect(result).toHaveTextContent('sql_failure')
         expect(result).toHaveTextContent('specification.bulkSaveUncertain')
-        expect(result).toHaveAttribute(
-          'data-developer-mode-name',
-          'bulk save results',
-        )
+
         fireEvent.change(control(), {
           target: { value: field === 'needs-reference' ? '81' : '2' },
         })

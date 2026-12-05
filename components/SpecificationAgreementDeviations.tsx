@@ -22,7 +22,7 @@ import DeviationFormModal, {
 import FieldLabelWithHelp from '@/components/FieldLabelWithHelp'
 import FormModal from '@/components/FormModal'
 import type { SpecificationAgreementView } from '@/components/SpecificationAgreementBox'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 import {
@@ -303,12 +303,6 @@ export default function SpecificationAgreementDeviations({
         aria-label={laterEvent ? undefined : motivation}
         className={`space-y-2 rounded-xl border px-4 py-3 text-sm ${muted ? 'border-secondary-200 bg-secondary-50 text-secondary-700 dark:border-secondary-700 dark:bg-secondary-800/50 dark:text-secondary-300' : decision === 1 ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-950/30 dark:text-green-300' : decision === 2 ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300' : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200'}`}
         key={deviation.id}
-        {...devMarker({
-          context: 'requirements specification detail',
-          name: 'deviation case',
-          value: ended ? 'ended' : statusKey,
-          priority: 350,
-        })}
       >
         <p
           className="flex flex-wrap items-center gap-1.5 font-medium"
@@ -328,22 +322,9 @@ export default function SpecificationAgreementDeviations({
           )}
         </p>
         {decision === 1 && (
-          <div
-            className="space-y-1"
-            {...devMarker({
-              name: 'approval applicability',
-              value: state,
-              priority: 350,
-            })}
-          >
+          <div className="space-y-1">
             <p role="status">{t(`applicability.${state}`)}</p>
-            <p
-              {...devMarker({
-                name: 'approval validity',
-                value: 'inclusive calendar end date',
-                priority: 350,
-              })}
-            >
+            <p>
               {deviation.validThrough
                 ? t('validThroughValue', { date: deviation.validThrough })
                 : t('unlimitedValidity')}
@@ -417,14 +398,7 @@ export default function SpecificationAgreementDeviations({
           !historical &&
           deviation.id === latestApproval?.id &&
           decision === 1 && (
-            <div
-              className="flex flex-wrap justify-end gap-2"
-              {...devMarker({
-                name: 'approval actions',
-                value: 'renew or close shared permission',
-                priority: 350,
-              })}
-            >
+            <div className="flex flex-wrap justify-end gap-2">
               {view.canAuthor &&
                 !latestApprovalClosed &&
                 !cases.some(value => value.decision === null) && (
@@ -447,11 +421,6 @@ export default function SpecificationAgreementDeviations({
                 !endingsFor(deviation.id).some(ending => ending.endedAt) && (
                   <button
                     className="btn-secondary"
-                    {...devMarker({
-                      name: 'close approval',
-                      value:
-                        'end applicable shared permission without pending renewal',
-                    })}
                     disabled={busy}
                     onClick={() => {
                       setClosing(true)
@@ -550,15 +519,7 @@ export default function SpecificationAgreementDeviations({
             <summary className="min-h-6 cursor-pointer rounded py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
               {ta('laterEvents')}
             </summary>
-            <section
-              aria-label={ta('laterEvents')}
-              {...devMarker({
-                context: 'requirements specification detail',
-                name: 'history section',
-                value: 'later shared deviation events',
-                priority: 350,
-              })}
-            >
+            <section aria-label={ta('laterEvents')}>
               <p>{ta('laterEventsHelp')}</p>
               {renderCase(current, false, true)}
             </section>
@@ -579,11 +540,6 @@ export default function SpecificationAgreementDeviations({
       <button
         className="min-h-11 w-full text-center rounded-xl border border-amber-500 bg-amber-500 px-3 py-2 text-sm font-semibold text-secondary-950 shadow-sm hover:border-amber-600 hover:bg-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-50 dark:border-amber-500 dark:bg-amber-500 dark:text-secondary-950 dark:hover:bg-amber-400"
         disabled={busy}
-        {...devMarker({
-          name: 'deviation request',
-          value: 'new request without renewal link',
-          priority: 350,
-        })}
         onClick={() => {
           setError(null)
           setRenewing(null)
@@ -600,16 +556,7 @@ export default function SpecificationAgreementDeviations({
     )
 
   return (
-    <section
-      aria-label={t('title')}
-      className="space-y-3"
-      {...devMarker({
-        context: 'requirements specification detail',
-        name: 'deviation section',
-        value: 'selected agreement requirement deviations',
-        priority: 350,
-      })}
-    >
+    <section aria-label={t('title')} className="space-y-3">
       {needsFollowup && (
         <DeviationFollowup closed={states.includes('closed')} />
       )}
@@ -621,15 +568,7 @@ export default function SpecificationAgreementDeviations({
       )}
       {shownCases.map(deviation => renderCase(deviation, !!frozenAt))}
       {(previousCases.length > 0 || historicalEntries.size > 0) && (
-        <details
-          className="space-y-3"
-          {...devMarker({
-            context: 'requirements specification detail',
-            name: 'deviation history',
-            value: 'requirement deviation history',
-            priority: 350,
-          })}
-        >
+        <details className="space-y-3">
           <summary className="min-h-6 cursor-pointer rounded py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
             {t('historyLabel')}
           </summary>
@@ -667,16 +606,7 @@ export default function SpecificationAgreementDeviations({
             <summary className="min-h-6 cursor-pointer rounded py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
               {ta('laterEvents')}
             </summary>
-            <section
-              aria-label={ta('laterEvents')}
-              className="space-y-3"
-              {...devMarker({
-                context: 'requirements specification detail',
-                name: 'history section',
-                value: 'later shared deviation events',
-                priority: 350,
-              })}
-            >
+            <section aria-label={ta('laterEvents')} className="space-y-3">
               <p className="text-sm">{ta('laterEventsHelp')}</p>
               {laterCases
                 .filter(deviation => !visibleCases.includes(deviation))
@@ -752,7 +682,6 @@ export default function SpecificationAgreementDeviations({
       />
       <FormModal
         closeDisabled={busy}
-        developerModeValue="agreement deviation cancellation"
         onClose={() => setCancellingDeviationId(null)}
         open={cancellingDeviationId !== null}
         title={closing ? t('closeApproval') : ta('cancelDeviation')}
@@ -812,15 +741,7 @@ export default function SpecificationAgreementDeviations({
               {error}
             </p>
           )}
-          <div
-            className="flex flex-wrap justify-end gap-3"
-            {...devMarker({
-              context: 'requirements specification detail',
-              name: 'form actions',
-              value: 'end deviation without a decision',
-              priority: 350,
-            })}
-          >
+          <div className="flex flex-wrap justify-end gap-3">
             <button
               className="btn-secondary"
               disabled={busy}

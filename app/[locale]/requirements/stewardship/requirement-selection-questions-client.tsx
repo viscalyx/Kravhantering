@@ -37,7 +37,7 @@ import RequirementDetailSections from '@/components/RequirementDetailSections'
 import RequirementPackagePurposeTooltip from '@/components/RequirementPackagePurposeTooltip'
 import StatusBadge from '@/components/StatusBadge'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
@@ -594,24 +594,12 @@ function QuestionSummary({
 
   return (
     <span className="grid min-w-0 flex-1 grid-cols-1 items-center gap-1 min-[1101px]:grid-cols-[minmax(0,1fr)_minmax(15rem,38%)] min-[1101px]:gap-4">
-      <span
-        className="block min-w-0 wrap-anywhere text-[0.9375rem] leading-snug font-semibold text-secondary-950 dark:text-secondary-50"
-        {...devMarker({
-          context: 'requirementSelectionQuestions',
-          name: 'question text',
-          value: question.questionCode,
-        })}
-      >
+      <span className="block min-w-0 wrap-anywhere text-[0.9375rem] leading-snug font-semibold text-secondary-950 dark:text-secondary-50">
         {question.text}
       </span>
       <span
         className="min-w-0 wrap-anywhere text-xs leading-normal text-secondary-600 dark:text-secondary-300 min-[1101px]:border-l min-[1101px]:border-secondary-200 min-[1101px]:pl-3 dark:min-[1101px]:border-secondary-700"
         id={metadataId}
-        {...devMarker({
-          context: 'requirementSelectionQuestions',
-          name: 'question metadata',
-          value: question.questionCode,
-        })}
       >
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-mono">{question.questionCode}</span>
@@ -625,11 +613,6 @@ function QuestionSummary({
           </span>
           <span
             className={`inline-flex items-center gap-1 ${question.isActive && !question.isArchived ? 'rounded-md bg-emerald-100 px-2 py-1 font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200' : ''}`}
-            {...devMarker({
-              context: 'requirementSelectionQuestions',
-              name: 'question status',
-              value: question.questionCode,
-            })}
           >
             <StatusIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             {statusText(question, copy)}
@@ -686,12 +669,10 @@ function localizedName(
 }
 
 interface CompactRequirementDetailProps {
-  developerModeContext: string
   requirementId: number
 }
 
 function CompactRequirementDetail({
-  developerModeContext,
   requirementId,
 }: CompactRequirementDetailProps) {
   const locale = useLocale()
@@ -756,19 +737,16 @@ function CompactRequirementDetail({
     detail.area?.ownerName,
     locale,
   )
-  const detailContext = `${developerModeContext} > compact detail: ${detail.uniqueId}`
-  const sectionContext = `${detailContext} > detail section: requirementPackages`
   const metadata = [
     ...(detail.area
       ? [
           {
             id: 'area',
             label: t('area'),
-            markerValue: 'area',
+
             value: (
               <RequirementAreaInfo
                 areaId={detail.area.id}
-                developerModeContext={detailContext}
                 key={detail.area.id}
                 name={detail.area.name}
                 ownerName={areaOwnerName}
@@ -780,7 +758,7 @@ function CompactRequirementDetail({
     {
       id: 'category',
       label: t('category'),
-      markerValue: 'category',
+
       value: localizedName(locale, selectedVersion?.category) ?? '—',
     },
     ...(selectedVersion?.type
@@ -788,7 +766,7 @@ function CompactRequirementDetail({
           {
             id: 'type',
             label: t('type'),
-            markerValue: 'type',
+
             value: localizedName(locale, selectedVersion.type),
           },
         ]
@@ -796,7 +774,7 @@ function CompactRequirementDetail({
     {
       id: 'quality-characteristic',
       label: t('qualityCharacteristic'),
-      markerValue: 'quality characteristic',
+
       value: selectedVersion?.qualityCharacteristic
         ? localizedName(locale, selectedVersion.qualityCharacteristic)
         : '—',
@@ -804,7 +782,7 @@ function CompactRequirementDetail({
     {
       id: 'priority-level',
       label: t('priorityLevel'),
-      markerValue: 'priority level',
+
       value: selectedVersion?.priorityLevel ? (
         <StatusBadge
           color={selectedVersion.priorityLevel.color}
@@ -824,14 +802,14 @@ function CompactRequirementDetail({
     {
       id: 'verifiable',
       label: t('verifiable'),
-      markerValue: 'verifiable',
+
       value: selectedVersion?.verifiable ? tc('yes') : tc('no'),
     },
 
     {
       id: 'specification-count',
       label: t('specificationCount'),
-      markerValue: 'specification count',
+
       value: detail.specificationCount,
     },
   ]
@@ -840,7 +818,7 @@ function CompactRequirementDetail({
       href: vnr.normReference.uri,
       id: `normref-chip-${vnr.normReference.id}`,
       label: vnr.normReference.normReferenceId,
-      markerValue: vnr.normReference.normReferenceId,
+
       title: `${vnr.normReference.name} (${vnr.normReference.reference})`,
     })) ?? []
   const requirementPackages =
@@ -851,27 +829,19 @@ function CompactRequirementDetail({
       return {
         id: `requirementPackage-chip-${requirementPackage.id}`,
         label,
-        markerContext: sectionContext,
-        markerValue: label,
+
         purposeAndScope: requirementPackage.purposeAndScope,
       }
     }) ?? []
 
   return (
     <div className="px-6 py-4">
-      <RequirementDetailCard
-        {...devMarker({
-          context: developerModeContext,
-          name: 'matched requirement detail',
-          value: detail.uniqueId,
-        })}
-      >
+      <RequirementDetailCard>
         <RequirementDetailSections
           acceptanceCriteria={selectedVersion?.acceptanceCriteria ?? '—'}
           acceptanceCriteriaLabel={t('acceptanceCriteria')}
           description={selectedVersion?.description ?? '—'}
           descriptionLabel={t('description')}
-          developerModeContext={detailContext}
           emptyLabel={tc('noneAvailable')}
           metadata={metadata}
           references={references}
@@ -2671,14 +2641,7 @@ export default function RequirementSelectionQuestionsClient() {
       .join(' ') || undefined
 
   const questionFormContent = (
-    <form
-      className="space-y-4"
-      {...devMarker({
-        context: 'requirementSelectionQuestions',
-        name: 'question form',
-      })}
-      onSubmit={submitQuestion}
-    >
+    <form className="space-y-4" onSubmit={submitQuestion}>
       {showQuestionForm && error ? (
         <p
           className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300"
@@ -2818,8 +2781,7 @@ export default function RequirementSelectionQuestionsClient() {
   const packageHelpTargetId = 'kuf-answer-package-selector'
   const hasPreviewInputs =
     previewPackageIds.length > 0 || previewRequirementIds.length > 0
-  const matchedRequirementsContext =
-    'requirementSelectionQuestions > answer form > requirements in selection'
+
   const selectableRequirementSearchResults = requirementSearchResults.filter(
     requirement => !selectedRequirementIds.has(requirement.id),
   )
@@ -2835,15 +2797,7 @@ export default function RequirementSelectionQuestionsClient() {
       ].join(':'),
     )
   const answerFormContent = (
-    <form
-      className="space-y-4"
-      {...devMarker({
-        context: 'requirementSelectionQuestions',
-        name: 'answer form',
-        value: editingAnswerId ? 'edit' : 'create',
-      })}
-      onSubmit={createAnswer}
-    >
+    <form className="space-y-4" onSubmit={createAnswer}>
       {showAnswerForm && error ? (
         <p
           className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300"
@@ -2853,14 +2807,7 @@ export default function RequirementSelectionQuestionsClient() {
         </p>
       ) : null}
       <div className="grid gap-6 lg:grid-cols-[minmax(16rem,0.75fr)_minmax(0,1.65fr)] lg:items-start">
-        <div
-          className="space-y-4"
-          {...devMarker({
-            context: 'requirementSelectionQuestions',
-            name: 'answer form column',
-            value: 'fields',
-          })}
-        >
+        <div className="space-y-4">
           <div>
             <FieldLabelWithHelp
               help={copy.answerTextHelp}
@@ -2949,22 +2896,10 @@ export default function RequirementSelectionQuestionsClient() {
           </FormActionRow>
         </div>
 
-        <div
-          className="space-y-4"
-          {...devMarker({
-            context: 'requirementSelectionQuestions',
-            name: 'answer form column',
-            value: 'source workspace',
-          })}
-        >
+        <div className="space-y-4">
           <section
             aria-labelledby="kuf-answer-source-selection-heading"
             className="rounded-xl border border-secondary-200 bg-secondary-50/70 p-4 dark:border-secondary-700 dark:bg-secondary-900/40"
-            {...devMarker({
-              context: 'requirementSelectionQuestions',
-              name: 'answer form workspace',
-              value: 'source selection',
-            })}
           >
             <h3
               className="text-sm font-semibold text-secondary-800 dark:text-secondary-100"
@@ -3241,11 +3176,6 @@ export default function RequirementSelectionQuestionsClient() {
           <section
             aria-labelledby="kuf-answer-requirements-in-selection-heading"
             className="flex min-h-0 flex-col rounded-xl border border-secondary-200 bg-white p-4 dark:border-secondary-700 dark:bg-secondary-950/20"
-            {...devMarker({
-              context: 'requirementSelectionQuestions',
-              name: 'answer form workspace',
-              value: 'requirements in selection',
-            })}
           >
             <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
               <div>
@@ -3313,11 +3243,6 @@ export default function RequirementSelectionQuestionsClient() {
                             )
                           }
                           type="button"
-                          {...devMarker({
-                            context: matchedRequirementsContext,
-                            name: 'requirement in selection',
-                            value: requirement.uniqueId,
-                          })}
                         >
                           <span className="mt-0.5 shrink-0 font-mono text-xs font-semibold">
                             {requirement.uniqueId}
@@ -3358,7 +3283,6 @@ export default function RequirementSelectionQuestionsClient() {
                         </button>
                         {selectedPreviewRequirementId === requirement.id ? (
                           <CompactRequirementDetail
-                            developerModeContext={matchedRequirementsContext}
                             requirementId={selectedPreviewRequirementId}
                           />
                         ) : null}
@@ -3385,14 +3309,7 @@ export default function RequirementSelectionQuestionsClient() {
 
   const hierarchyDialogContent =
     hierarchyQuestion && hierarchyLayout ? (
-      <div
-        className="space-y-4"
-        {...devMarker({
-          context: 'requirementSelectionQuestions',
-          name: 'hierarchy dialog',
-          value: hierarchyQuestion.questionCode,
-        })}
-      >
+      <div className="space-y-4">
         <div className="space-y-1">
           <p className="font-mono text-sm font-semibold text-primary-800 dark:text-primary-200">
             {hierarchyQuestion.questionCode}
@@ -3404,14 +3321,7 @@ export default function RequirementSelectionQuestionsClient() {
             {copy.hierarchyDialogIntro}
           </p>
         </div>
-        <div
-          className="max-h-[calc(100vh-18rem)] overflow-auto rounded-xl border border-secondary-200 bg-secondary-50/80 p-3 dark:border-secondary-800 dark:bg-secondary-950/50"
-          {...devMarker({
-            context: 'requirementSelectionQuestions',
-            name: 'hierarchy graph',
-            value: hierarchyQuestion.questionCode,
-          })}
-        >
+        <div className="max-h-[calc(100vh-18rem)] overflow-auto rounded-xl border border-secondary-200 bg-secondary-50/80 p-3 dark:border-secondary-800 dark:bg-secondary-950/50">
           <div
             className="relative"
             style={{
@@ -3489,11 +3399,6 @@ export default function RequirementSelectionQuestionsClient() {
                     width: `${node.width}px`,
                   }}
                   title={node.question.text}
-                  {...devMarker({
-                    context: 'requirementSelectionQuestions',
-                    name: 'hierarchy node',
-                    value: node.question.questionCode,
-                  })}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -3638,22 +3543,17 @@ export default function RequirementSelectionQuestionsClient() {
 
   return (
     <div className="section-padding">
-      <ListWorkspace
-        context="requirement selection questions"
-        ref={contentRef}
-        reserveActions
-      >
+      <ListWorkspace ref={contentRef} reserveActions>
         {questionDragPreviewContent}
         {questionDropMarkerContent}
         <FloatingActionRail
           anchorRef={listAnchorRef}
-          developerModeContext="requirementSelectionQuestions"
           items={
             authorableAreas.length > 0
               ? [
                   {
                     ariaLabel: copy.createQuestion,
-                    developerModeValue: 'new requirement selection question',
+
                     disabled: submitting,
                     icon: <Plus aria-hidden="true" className="h-4 w-4" />,
                     id: 'create',
@@ -3666,7 +3566,6 @@ export default function RequirementSelectionQuestionsClient() {
         />
         <FormModal
           closeDisabled={submitting}
-          developerModeValue="new requirement selection question"
           initialFocusRef={questionTextRef}
           onClose={() => {
             void closeQuestionForm()
@@ -3679,11 +3578,6 @@ export default function RequirementSelectionQuestionsClient() {
         </FormModal>
         <FormModal
           closeDisabled={submitting}
-          developerModeValue={
-            editingAnswerId
-              ? 'edit requirement selection answer'
-              : 'new requirement selection answer'
-          }
           initialFocusRef={answerTextRef}
           maxWidthClassName="max-w-7xl"
           onClose={() => {
@@ -3705,7 +3599,6 @@ export default function RequirementSelectionQuestionsClient() {
           {answerFormContent}
         </FormModal>
         <FormModal
-          developerModeValue="requirement selection question hierarchy"
           maxWidthClassName="max-w-7xl"
           onClose={closeHierarchyDialog}
           open={Boolean(hierarchyDialogContent)}
@@ -3783,26 +3676,13 @@ export default function RequirementSelectionQuestionsClient() {
                 {copy.loading}
               </p>
             ) : questions.length === 0 ? (
-              <div
-                className="rounded-2xl border bg-white/80 p-6 text-sm text-secondary-600 shadow-sm dark:border-secondary-800 dark:bg-secondary-900/60 dark:text-secondary-300"
-                {...devMarker({
-                  context: 'requirementSelectionQuestions',
-                  name: 'empty state',
-                })}
-              >
+              <div className="rounded-2xl border bg-white/80 p-6 text-sm text-secondary-600 shadow-sm dark:border-secondary-800 dark:bg-secondary-900/60 dark:text-secondary-300">
                 {copy.noQuestions}
               </div>
             ) : (
               groupedQuestions.map(group => (
                 <section className="space-y-2" key={group.areaId}>
-                  <div
-                    className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 shadow-[0_8px_18px_-14px_rgba(67,56,202,0.45)] backdrop-blur dark:border-primary-800/70 dark:bg-primary-950/80"
-                    {...devMarker({
-                      context: 'requirementSelectionQuestions',
-                      name: 'requirement area heading',
-                      value: group.areaPrefix,
-                    })}
-                  >
+                  <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 shadow-[0_8px_18px_-14px_rgba(67,56,202,0.45)] backdrop-blur dark:border-primary-800/70 dark:bg-primary-950/80">
                     <h2 className="text-sm font-semibold text-primary-950 dark:text-primary-50">
                       {group.areaName}
                     </h2>
@@ -3810,14 +3690,7 @@ export default function RequirementSelectionQuestionsClient() {
                       {group.areaPrefix}
                     </span>
                   </div>
-                  <ul
-                    className="overflow-hidden rounded-lg border border-secondary-200 dark:border-secondary-700"
-                    {...devMarker({
-                      context: 'requirementSelectionQuestions',
-                      name: 'requirement area question list',
-                      value: group.areaPrefix,
-                    })}
-                  >
+                  <ul className="overflow-hidden rounded-lg border border-secondary-200 dark:border-secondary-700">
                     {group.questions.map(question => {
                       const isExpanded = expandedQuestionIds.has(question.id)
                       const detailsId = `requirement-selection-question-details-${question.id}`
@@ -3904,11 +3777,6 @@ export default function RequirementSelectionQuestionsClient() {
                                   }
                                   title={questionReorderHint}
                                   type="button"
-                                  {...devMarker({
-                                    context: 'requirementSelectionQuestions',
-                                    name: 'question reorder handle',
-                                    value: question.questionCode,
-                                  })}
                                 >
                                   <span
                                     aria-hidden="true"
@@ -3940,11 +3808,6 @@ export default function RequirementSelectionQuestionsClient() {
                                 toggleQuestionExpansion(question.id)
                               }
                               type="button"
-                              {...devMarker({
-                                context: 'requirementSelectionQuestions',
-                                name: 'question disclosure',
-                                value: question.questionCode,
-                              })}
                             >
                               <div className="flex items-start gap-3">
                                 <ChevronRight
@@ -3964,22 +3827,10 @@ export default function RequirementSelectionQuestionsClient() {
                               aria-live="polite"
                               className="sr-only"
                               role="status"
-                              {...devMarker({
-                                context: 'requirementSelectionQuestions',
-                                name: 'question status announcement',
-                                value: question.questionCode,
-                              })}
                             >
                               {statusText(question, copy)}
                             </span>
-                            <div
-                              className="flex w-full shrink-0 items-center pb-2 pl-11 pr-3 empty:hidden min-[601px]:w-32 min-[601px]:py-2 min-[601px]:pl-0 min-[601px]:empty:flex"
-                              {...devMarker({
-                                context: 'requirementSelectionQuestions',
-                                name: 'question hierarchy slot',
-                                value: question.questionCode,
-                              })}
-                            >
+                            <div className="flex w-full shrink-0 items-center pb-2 pl-11 pr-3 empty:hidden min-[601px]:w-32 min-[601px]:py-2 min-[601px]:pl-0 min-[601px]:empty:flex">
                               {hierarchyCount > 0 ? (
                                 <button
                                   aria-label={`${copy.hierarchyBadgeAria}: ${
@@ -3992,11 +3843,6 @@ export default function RequirementSelectionQuestionsClient() {
                                   className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-primary-200 bg-primary-50 px-2.5 text-xs font-medium text-primary-900 transition-colors hover:border-primary-300 hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/60 dark:border-primary-900/60 dark:bg-primary-950/40 dark:text-primary-100 dark:hover:border-primary-800 dark:hover:bg-primary-950/70"
                                   onClick={() => openHierarchyDialog(question)}
                                   type="button"
-                                  {...devMarker({
-                                    context: 'requirementSelectionQuestions',
-                                    name: 'hierarchy badge',
-                                    value: question.questionCode,
-                                  })}
                                 >
                                   <GitBranch
                                     aria-hidden="true"
@@ -4818,13 +4664,6 @@ export default function RequirementSelectionQuestionsClient() {
                                       disabled={submitting}
                                       onClick={() => openAnswerForm(question)}
                                       type="button"
-                                      {...devMarker({
-                                        context:
-                                          'requirementSelectionQuestions',
-                                        name: 'button',
-                                        value:
-                                          'new requirement selection answer',
-                                      })}
                                     >
                                       <Plus
                                         aria-hidden="true"

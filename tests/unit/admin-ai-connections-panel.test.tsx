@@ -379,10 +379,7 @@ describe('Admin AI model and stable-profile forms', () => {
       'title',
       'admin.aiConnections.modelVerification.enterModelId',
     )
-    expect(panel).toHaveAttribute(
-      'data-developer-mode-name',
-      'AI model verification panel',
-    )
+
     expect(
       screen.getByRole('button', {
         name: 'admin.aiConnections.modelVerification.saveRevision',
@@ -723,10 +720,7 @@ describe('Admin AI model and stable-profile forms', () => {
       name: /^admin.aiConnections.fields.reasoningEffort.label/,
     })
     expect(effort).toHaveValue('high')
-    expect(effort).toHaveAttribute(
-      'data-developer-mode-name',
-      'AI model reasoning effort',
-    )
+
     await user.type(
       screen.getByLabelText(
         /^admin.aiConnections.fields.externalModelId.label/,

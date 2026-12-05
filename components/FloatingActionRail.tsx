@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import {
   GLOBAL_NAVIGATION_LAYOUT_EVENT,
   GLOBAL_NAVIGATION_LAYOUT_SETTLE_MS,
@@ -20,7 +20,7 @@ type FloatingActionPillVariant = 'default' | 'primary'
 export interface FloatingActionRailItem {
   ariaLabel: string
   customStyle?: CSSProperties
-  developerModeValue?: string
+
   disabled?: boolean
   hidden?: boolean
   icon: ReactNode
@@ -32,7 +32,7 @@ export interface FloatingActionRailItem {
 
 interface FloatingActionRailProps {
   anchorRef?: RefObject<HTMLElement | null>
-  developerModeContext: string
+
   items: FloatingActionRailItem[]
 }
 
@@ -85,7 +85,7 @@ function arePositionsEqual(
 
 export default function FloatingActionRail({
   anchorRef,
-  developerModeContext,
+
   items,
 }: FloatingActionRailProps) {
   const [position, setPosition] =
@@ -246,11 +246,6 @@ export default function FloatingActionRail({
     >
       <div
         className="pointer-events-auto flex flex-col gap-3"
-        {...devMarker({
-          context: developerModeContext,
-          name: 'floating action rail',
-          priority: 340,
-        })}
         data-floating-action-rail="true"
         data-floating-action-rail-placement="fixed-right"
       >
@@ -275,12 +270,6 @@ export default function FloatingActionRail({
                 style={item.customStyle}
                 title={item.tooltip ?? item.ariaLabel}
                 type="button"
-                {...devMarker({
-                  context: developerModeContext,
-                  name: 'floating pill',
-                  priority: 360,
-                  value: item.developerModeValue,
-                })}
               >
                 <span
                   aria-hidden="true"

@@ -6,18 +6,18 @@ import SuggestionFormModal from '@/components/SuggestionFormModal'
 import SuggestionPill from '@/components/SuggestionPill'
 import SuggestionResolutionModal from '@/components/SuggestionResolutionModal'
 import SuggestionStepper from '@/components/SuggestionStepper'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import type { UseSuggestionWorkflowResult } from './use-suggestion-workflow'
 
 interface ImprovementSuggestionsSectionProps {
   currentActorName?: string | null
-  detailContext?: string
+
   workflow: UseSuggestionWorkflowResult
 }
 
 export default function ImprovementSuggestionsSection({
   currentActorName,
-  detailContext,
+
   workflow,
 }: ImprovementSuggestionsSectionProps) {
   const tf = useTranslations('improvementSuggestion')
@@ -30,12 +30,6 @@ export default function ImprovementSuggestionsSection({
       <section
         aria-labelledby={headingId}
         className="bg-white/80 dark:bg-secondary-900/60 backdrop-blur-sm rounded-xl border shadow-sm px-4 py-3 space-y-3"
-        {...devMarker({
-          context: detailContext,
-          name: 'detail section',
-          priority: 350,
-          value: 'improvement-suggestions',
-        })}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -82,31 +76,18 @@ export default function ImprovementSuggestionsSection({
               const isResolved = suggestion.resolution !== null
               return (
                 <div className="space-y-2" key={suggestion.id}>
-                  <SuggestionStepper
-                    currentStep={step}
-                    developerModeContext={detailContext}
-                  />
-                  <SuggestionPill
-                    developerModeContext={detailContext}
-                    step={step}
-                    suggestion={suggestion}
-                  />
+                  <SuggestionStepper currentStep={step} />
+                  <SuggestionPill step={step} suggestion={suggestion} />
                   {suggestion.resolution === 1 &&
                     !suggestion.implementation &&
                     workflow.canAttachImplementation && (
                       <button
                         className="btn-secondary min-h-11 px-3 py-1 text-xs"
-                        type="button"
-                        {...devMarker({
-                          context: detailContext,
-                          name: 'action',
-                          value: 'attach-suggestion-implementation',
-                          priority: 350,
-                        })}
                         disabled={workflow.suggestionSaving}
                         onClick={() =>
                           workflow.openImplementationDialog(suggestion)
                         }
+                        type="button"
                       >
                         {tf('attachImplementation')}
                       </button>

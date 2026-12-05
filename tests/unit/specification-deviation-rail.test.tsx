@@ -175,7 +175,6 @@ describe('SpecificationDeviationRail', () => {
       <SpecificationDeviationRail
         canManageDeviationDrafts={false}
         canReviewDeviationDecisions={false}
-        detailContext="requirement detail: REQ-7"
         locale="en"
         onRemoveFromSpecification={onRemoveFromSpecification}
         priorityLevel={null}

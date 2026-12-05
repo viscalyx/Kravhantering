@@ -264,7 +264,6 @@ describe('AuthMenu', () => {
       })
       const alert = screen.getByRole('alert')
       expect(alert).toHaveTextContent('logoutError')
-      expect(alert).toHaveAttribute('data-developer-mode-value', 'logout error')
     } finally {
       consoleErrorSpy.mockRestore()
     }
@@ -366,7 +365,7 @@ describe('AuthMenu', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps user info developer-mode values stable in English', async () => {
+  it('shows user identity and session expiry in a compact dialog', async () => {
     fetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -390,25 +389,14 @@ describe('AuthMenu', () => {
     fireEvent.click(trigger)
 
     const dialog = await screen.findByRole('dialog', { name: 'userInfoTitle' })
-    expect(
-      dialog.querySelector('[data-developer-mode-value="user info name"]'),
-    ).not.toBeNull()
-    expect(
-      dialog.querySelector('[data-developer-mode-value="user info email"]'),
-    ).not.toBeNull()
-    expect(
-      dialog.querySelector('[data-developer-mode-value="user info subject"]'),
-    ).not.toBeNull()
-    expect(
-      dialog.querySelector(
-        '[data-developer-mode-value="user info session expires"]',
-      ),
-    ).not.toBeNull()
-    expect(
-      dialog.querySelector(
-        '[data-developer-mode-value="user info userInfoName"]',
-      ),
-    ).toBeNull()
+    for (const field of [
+      'userInfoName',
+      'userInfoEmail',
+      'userInfoSubject',
+      'userInfoSessionExpires',
+    ]) {
+      expect(within(dialog).getByText(field)).toBeVisible()
+    }
     expect(dialog.className).toContain('max-w-sm')
     expect(dialog.className).not.toContain('w-72')
   })
@@ -442,10 +430,6 @@ describe('AuthMenu', () => {
     })
 
     expect(dataExportLink).toHaveAttribute('href', '/privacy')
-    expect(dataExportLink).toHaveAttribute(
-      'data-developer-mode-value',
-      'data export',
-    )
   })
 
   it('opens the rail user popup outside the rail scroll container', async () => {
@@ -634,11 +618,7 @@ describe('AuthMenu', () => {
     fireEvent.click(trigger)
 
     const dialog = await screen.findByRole('dialog', { name: 'userInfoTitle' })
-    expect(
-      dialog.querySelector(
-        '[data-developer-mode-value="user info session expires"]',
-      ),
-    ).toBeNull()
+    expect(within(dialog).queryByText('userInfoSessionExpires')).toBeNull()
   })
 
   it('renders subject fallback and the explicit no-roles state', async () => {

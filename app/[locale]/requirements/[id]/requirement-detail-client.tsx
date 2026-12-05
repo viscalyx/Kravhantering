@@ -374,7 +374,6 @@ export default function RequirementDetailClient({
         )}
         onRetry={detailState === 'expired' ? undefined : refreshRequirement}
         pending={loading}
-        resource="detail"
       />
     )
     if (inline) {
@@ -451,9 +450,7 @@ export default function RequirementDetailClient({
     req.area?.ownerName,
     locale,
   )
-  const detailContext = inline
-    ? `requirements table > inline detail pane: ${req.uniqueId}`
-    : `requirement detail: ${req.uniqueId}`
+
   const permissions: RequirementDetailPermissions = req.permissions ?? {
     allowedTransitionStatusIds: [],
     canArchive: false,
@@ -474,20 +471,16 @@ export default function RequirementDetailClient({
   const showReadOnlyNotice =
     !isSpecificationItemContext && !canMutateRequirementLifecycle
 
-  const buildDetailSectionContext = (sectionName: string) =>
-    `${detailContext} > detail section: ${sectionName}`
-
   const detailMetadata = [
     ...(req.area
       ? [
           {
             id: 'area',
             label: t('area'),
-            markerValue: 'area',
+
             value: (
               <RequirementAreaInfo
                 areaId={req.area.id}
-                developerModeContext={detailContext}
                 key={req.area.id}
                 name={req.area.name}
                 ownerName={areaOwnerName}
@@ -499,7 +492,7 @@ export default function RequirementDetailClient({
     {
       id: 'category',
       label: t('category'),
-      markerValue: 'category',
+
       value: localName(selectedVersion?.category) ?? '—',
     },
     ...(selectedVersion?.type
@@ -507,7 +500,7 @@ export default function RequirementDetailClient({
           {
             id: 'type',
             label: t('type'),
-            markerValue: 'type',
+
             value: localName(selectedVersion.type),
           },
         ]
@@ -515,7 +508,7 @@ export default function RequirementDetailClient({
     {
       id: 'quality-characteristic',
       label: t('qualityCharacteristic'),
-      markerValue: 'quality characteristic',
+
       value: selectedVersion?.qualityCharacteristic
         ? localName(selectedVersion.qualityCharacteristic)
         : '—',
@@ -523,7 +516,7 @@ export default function RequirementDetailClient({
     {
       id: 'priority-level',
       label: t('priorityLevel'),
-      markerValue: 'priority level',
+
       value: selectedVersion?.priorityLevel ? (
         <StatusBadge
           color={selectedVersion.priorityLevel.color}
@@ -543,7 +536,7 @@ export default function RequirementDetailClient({
     {
       id: 'verifiable',
       label: t('verifiable'),
-      markerValue: 'verifiable',
+
       value: selectedVersion?.verifiable ? tc('yes') : tc('no'),
     },
 
@@ -552,13 +545,13 @@ export default function RequirementDetailClient({
           {
             id: 'needs-reference',
             label: tp('needsReference'),
-            markerValue: 'needs reference',
+
             value: specificationItemDetail?.needsReference ?? '—',
           },
           {
             id: 'specification-item-status',
             label: t('specificationItemStatus'),
-            markerValue: 'usage status',
+
             value:
               specificationItemDetail?.specificationItemStatusNameEn ||
               specificationItemDetail?.specificationItemStatusNameSv ? (
@@ -587,7 +580,7 @@ export default function RequirementDetailClient({
     {
       id: 'specification-count',
       label: t('specificationCount'),
-      markerValue: 'specification count',
+
       value: req.specificationCount,
     },
   ]
@@ -597,7 +590,7 @@ export default function RequirementDetailClient({
       href: vnr.normReference.uri,
       id: `normref-chip-${vnr.normReference.id}`,
       label: vnr.normReference.normReferenceId,
-      markerValue: vnr.normReference.normReferenceId,
+
       title: `${vnr.normReference.name} (${vnr.normReference.reference})`,
     })) ?? []
 
@@ -607,13 +600,11 @@ export default function RequirementDetailClient({
         const requirementPackage = versionRequirementPackage.requirementPackage
         const requirementPackageLabel =
           requirementPackage.name?.trim() || String(requirementPackage.id)
-        const requirementPackageMarkerValue = requirementPackageLabel
 
         return {
           id: `requirementPackage-chip-${requirementPackage.id}`,
           label: requirementPackageLabel,
-          markerContext: buildDetailSectionContext('requirementPackages'),
-          markerValue: requirementPackageMarkerValue,
+
           purposeAndScope: requirementPackage.purposeAndScope,
         }
       },
@@ -959,7 +950,6 @@ export default function RequirementDetailClient({
             message={t('detailRecovery.stale')}
             onRetry={refreshRequirement}
             pending={loading}
-            resource="detail"
           />
         )}
         {!inline && (
@@ -1065,17 +1055,13 @@ export default function RequirementDetailClient({
               </div>
             )}
           {isSpecificationItemContext && deviationWorkflow.deviationStep ? (
-            <DeviationStepper
-              currentStep={deviationWorkflow.deviationStep}
-              developerModeContext={detailContext}
-            />
+            <DeviationStepper currentStep={deviationWorkflow.deviationStep} />
           ) : null}
         </div>
 
         {isSpecificationItemContext && deviationWorkflow.latestDeviation && (
           <div className="mb-4">
             <DeviationPill
-              developerModeContext={detailContext}
               history={deviationWorkflow.deviationHistory}
               latest={deviationWorkflow.latestDeviation}
             />
@@ -1093,7 +1079,6 @@ export default function RequirementDetailClient({
                   acceptanceCriteriaLabel={t('acceptanceCriteria')}
                   description={selectedVersion?.description ?? '—'}
                   descriptionLabel={t('description')}
-                  developerModeContext={detailContext}
                   emptyLabel={tc('noneAvailable')}
                   metadata={detailMetadata}
                   processSteps={
@@ -1105,7 +1090,6 @@ export default function RequirementDetailClient({
                       >
                         <StatusStepper
                           currentStatusId={currentStatusId}
-                          developerModeContext={detailContext}
                           isArchiving={isArchiving}
                           statuses={
                             statuses.length === 0
@@ -1182,7 +1166,6 @@ export default function RequirementDetailClient({
                         )}
                         onRetry={refreshStatuses}
                         pending={statusesLoading}
-                        resource="statuses"
                       />
                     </div>
                   )}
@@ -1208,7 +1191,6 @@ export default function RequirementDetailClient({
                       canReviewDeviationDecisions={
                         specificationPermissions?.canReviewDecisions === true
                       }
-                      detailContext={detailContext}
                       locale={locale}
                       onRemoveFromSpecification={onRemoveFromSpecification}
                       priorityLevel={priorityLevelForDeviation}
@@ -1231,7 +1213,6 @@ export default function RequirementDetailClient({
                       canEdit={permissions.canEdit}
                       canRestore={permissions.canRestore}
                       currentStatusId={currentStatusId}
-                      detailContext={detailContext}
                       displayVersionNumber={displayVersion?.versionNumber}
                       hasPendingWork={hasPendingWork}
                       hasPendingWorkAbovePublished={
@@ -1270,7 +1251,6 @@ export default function RequirementDetailClient({
             </div>
 
             <VersionHistory
-              developerModeContext={detailContext}
               onVersionSelect={handleVersionSelect}
               ref={versionHistoryRef}
               selectedVersionNumber={
@@ -1282,7 +1262,6 @@ export default function RequirementDetailClient({
             {detailReady && (
               <ImprovementSuggestionsSection
                 currentActorName={currentActorName}
-                detailContext={detailContext}
                 workflow={suggestionWorkflow}
               />
             )}

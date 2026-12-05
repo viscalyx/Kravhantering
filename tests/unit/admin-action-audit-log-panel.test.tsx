@@ -9,7 +9,6 @@ describe('ActionAuditLogPanel', () => {
   it('owns the action log tab panel contract', () => {
     renderAdminPanel(<ActionAuditLogPanel />)
     expectAdminPanelContract({
-      markerValue: 'action log',
       tabId: 'actionAuditLog',
     })
   })

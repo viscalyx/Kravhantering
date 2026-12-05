@@ -427,11 +427,7 @@ describe('RequirementsPackageFilter', () => {
     )
 
     await waitFor(() =>
-      expect(
-        document.querySelector(
-          '[data-developer-mode-name="requirements package chooser"]',
-        ),
-      ).toBeInTheDocument(),
+      expect(document.querySelector('fieldset[id]')).toBeInTheDocument(),
     )
   })
 

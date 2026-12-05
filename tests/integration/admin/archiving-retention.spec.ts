@@ -107,10 +107,7 @@ test('ADMIN-31: changed archive content requires a new export before disposal', 
   await expect(panel.getByRole('alert')).toContainText(
     'exportera ett nytt arkiv före gallring',
   )
-  await expect(panel.getByRole('alert')).toHaveAttribute(
-    'data-developer-mode-name',
-    'retention result',
-  )
+
   await expect(execute).toBeDisabled()
   await page.getByRole('button', { name: 'Förhandsgranska gallring' }).click()
   const newDownload = page.waitForEvent('download')

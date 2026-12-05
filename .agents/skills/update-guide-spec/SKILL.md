@@ -22,9 +22,6 @@ Follow the naming and discovery convention in
   - **Sort buttons** were missing `aria-label` — that was added as
     `aria-label={tc('sortBy', { label })}` in `components/RequirementsTable.tsx`.
     Always do the same when adding new interactive column-header controls.
-- Use `data-developer-mode-name` / `data-developer-mode-value` attributes as
-  fallback selectors when no semantic aria attribute exists (e.g.
-  `[data-developer-mode-name="version history toggle"]`).
 - To annotate a group of sibling controls with one box, annotate their common
   wrapper instead of individual elements. Column header controls share
   `data-requirement-header-control="{columnId}"` (e.g.
@@ -64,18 +61,11 @@ await snap(page, 'filename', 'Heading', 'Description', { selector: '[data-sticky
   - Any screenshot where the page is very long and you only want the visible area.
 - Use `{ selector }` to crop tightly to a single element (e.g. the sticky header).
 - If a section below a crop point should be hidden (e.g. improvement suggestions),
-  use `page.evaluate` to temporarily set `display: none` before snapping, then
-  restore it afterward:
+  use the guide helper before and after the screenshot:
   ```typescript
-  await page.evaluate(() => {
-    const el = document.querySelector('[data-developer-mode-value="improvement-suggestions"]') as HTMLElement | null
-    if (el) el.style.display = 'none'
-  })
+  await setSuggestionSectionDisplay(page, 'none')
   await snap(...)
-  await page.evaluate(() => {
-    const el = document.querySelector('[data-developer-mode-value="improvement-suggestions"]') as HTMLElement | null
-    if (el) el.style.display = ''
-  })
+  await setSuggestionSectionDisplay(page, '')
   ```
 
 ### Loading-state guards

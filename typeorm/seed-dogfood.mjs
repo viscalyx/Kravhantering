@@ -385,7 +385,8 @@ const DOGFOOD_REQUIREMENT_PACKAGES = [
 // Krav inventory: each row is
 // { area, desc, ac, vm, cat, type, qc, risk, test, pkg: [], norm:[], item }
 // The order here also defines the order of items in the KH specification.
-const DOGFOOD_KRAV = [
+// Retired slots reserve published seed identifiers and area sequences.
+const DOGFOOD_KRAV_SLOTS = [
   // ====== ARK – Arkitektur (4) ======
   {
     area: ID.area.ARK,
@@ -819,20 +820,8 @@ const DOGFOOD_KRAV = [
     norm: [ID.norm.wcag22],
     item: ID.itemStatus.verifierad,
   },
-  {
-    area: ID.area.TIL,
-    desc: 'Developer Mode-overlayen är ett utvecklarverktyg och undantas från krav på WCAG-touch-target och mobilresponsivitet.',
-    ac: 'Developer Mode-chips renderas kompakt på desktop; dokumentation och tester anger uttryckligen undantaget.',
-    vm: 'Manuell verifiering enligt docs/development/developer-mode-overlay.md samt enhetstester av DeveloperModeProvider.',
-    cat: ID.cat.it,
-    type: ID.type.ickefunk,
-    qc: ID.qc.anpassningsbarhet,
-    risk: ID.risk.lag,
-    test: true,
-    pkg: [ID.pkg.sparbarhet],
-    norm: [],
-    item: ID.itemStatus.verifierad,
-  },
+
+  { retired: true, area: ID.area.TIL },
 
   // ====== LAG – Lagring (3) ======
   {
@@ -892,20 +881,7 @@ const DOGFOOD_KRAV = [
     norm: [ID.norm.iso27001],
     item: ID.itemStatus.verifierad,
   },
-  {
-    area: ID.area.LOG,
-    desc: 'Developer Mode ska visa en overlay som identifierar källfil, ID och version per komponent.',
-    ac: 'När Developer Mode är aktivt visas en chips-/badge-overlay på utvecklingsmiljö med källfilsnamn och versionsnummer; overlayen är osynlig i produktionsmoden.',
-    vm: 'Enhetstester i tests/unit/developer-mode-provider.test.tsx samt manuell verifiering enligt docs/development/developer-mode-overlay.md.',
-    cat: ID.cat.it,
-    type: ID.type.funk,
-    qc: ID.qc.analyserbarhet,
-    risk: ID.risk.lag,
-    test: true,
-    pkg: [ID.pkg.sparbarhet],
-    norm: [],
-    item: ID.itemStatus.verifierad,
-  },
+  { retired: true, area: ID.area.LOG },
   {
     area: ID.area.LOG,
     desc: 'Statusändringar för underlagsposter ska spåras via fältet status_updated_at.',
@@ -1344,20 +1320,25 @@ const DOGFOOD_KH_INFOR_INDEXES = [
   14, // IDN OIDC PKCE
   17, // BEH roller
   23, // ANV ConfirmModal anchor
-  31, // LAG versionering
-  34, // LOG spårbarhet
-  37, // DRF self-host
-  39, // DRF SQL Server compose
-  42, // DAT migrationer
-  46, // KVA npm run check
-  53, // RAP PDF
+  30, // LAG versionering
+  33, // LOG spårbarhet
+  35, // DRF self-host
+  37, // DRF SQL Server compose
+  40, // DAT migrationer
+  44, // KVA npm run check
+  51, // RAP PDF
 ]
+
+const DOGFOOD_KRAV = DOGFOOD_KRAV_SLOTS.filter(
+  krav => krav.retired === undefined,
+)
 
 export {
   AREA_PREFIX_BY_ID,
   DOGFOOD_AREAS,
   DOGFOOD_KH_INFOR_INDEXES,
   DOGFOOD_KRAV,
+  DOGFOOD_KRAV_SLOTS,
   DOGFOOD_NEEDS_REFS,
   DOGFOOD_NORMS,
   DOGFOOD_OWNERS,

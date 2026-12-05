@@ -22,7 +22,7 @@ import { createPortal } from 'react-dom'
 import { useConfirmModal } from '@/components/ConfirmModal'
 import FieldLabelWithHelp from '@/components/FieldLabelWithHelp'
 import FormModal from '@/components/FormModal'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
@@ -353,12 +353,6 @@ export default function SpecificationAgreementBox({
           : 'relative min-w-0 rounded-xl border border-secondary-200/70 bg-white/50 px-3 py-2.5 backdrop-blur-sm dark:border-secondary-700/70 dark:bg-secondary-900/40'
       }
       ref={cardRef}
-      {...devMarker({
-        context: 'requirements specification detail',
-        name: compact ? 'metadata row' : 'metadata card',
-        value: 'agreement selector',
-        priority: 350,
-      })}
     >
       <dt
         className={
@@ -442,12 +436,6 @@ export default function SpecificationAgreementBox({
             <div
               className="col-span-2 mt-0.5 flex items-start gap-1 text-xs text-secondary-600 dark:text-secondary-300"
               role="status"
-              {...devMarker({
-                context: 'requirements specification detail',
-                name: 'status',
-                value: 'agreement effective date and state',
-                priority: 350,
-              })}
             >
               <StateIcon state={selected.state} />
               <span className="min-w-0 flex-1 wrap-break-word">
@@ -469,12 +457,6 @@ export default function SpecificationAgreementBox({
                 ...selectorPosition,
                 maxHeight: `calc(100dvh - ${selectorPosition.top + 8}px)`,
               }}
-              {...devMarker({
-                context: 'requirements specification detail',
-                name: 'popover',
-                value: 'agreement context selector',
-                priority: 350,
-              })}
             >
               <ul>
                 {view.agreements
@@ -489,12 +471,6 @@ export default function SpecificationAgreementBox({
                     !!selected &&
                     !['draft', 'upcoming', 'current'].includes(selected.state)
                   }
-                  {...devMarker({
-                    context: 'requirements specification detail',
-                    name: 'disclosure',
-                    value: 'previous agreements',
-                    priority: 350,
-                  })}
                 >
                   <summary className="min-h-6 cursor-pointer px-2 py-1 text-xs">
                     {t('previousAgreements')}
@@ -516,7 +492,6 @@ export default function SpecificationAgreementBox({
       </dd>
       <FormModal
         closeDisabled={busy}
-        developerModeValue="agreement registration and details"
         initialFocusRef={
           dialog === 'create' || dialog === 'correct' ? referenceRef : undefined
         }
@@ -771,14 +746,7 @@ export default function SpecificationAgreementBox({
                     {selected.description}
                   </p>
                 )}
-                <details
-                  {...devMarker({
-                    context: 'requirements specification detail',
-                    name: 'expandable section',
-                    value: 'agreement registration information',
-                    priority: 350,
-                  })}
-                >
+                <details>
                   <summary className="min-h-6 min-w-6 cursor-pointer rounded py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
                     {t('registrationInformation')}
                   </summary>
@@ -869,15 +837,7 @@ export default function SpecificationAgreementBox({
                   )}
                 </details>
                 {selected.state === 'draft' && (
-                  <section
-                    className="space-y-3"
-                    {...devMarker({
-                      context: 'requirements specification detail',
-                      name: 'confirmation section',
-                      value: 'agreement content lock and deviation endings',
-                      priority: 350,
-                    })}
-                  >
+                  <section className="space-y-3">
                     <p>{t('confirmationWarning')}</p>
                     {selected.effectiveDate < today && (
                       <p role="alert">{t('expiredDraftWarning')}</p>
@@ -937,15 +897,7 @@ export default function SpecificationAgreementBox({
                     </button>
                   </p>
                 )}
-                <div
-                  className="flex flex-wrap justify-end gap-3 border-t border-secondary-200 pt-4 dark:border-secondary-700"
-                  {...devMarker({
-                    context: 'requirements specification detail',
-                    name: 'dialog actions',
-                    value: 'agreement details actions',
-                    priority: 350,
-                  })}
-                >
+                <div className="flex flex-wrap justify-end gap-3 border-t border-secondary-200 pt-4 dark:border-secondary-700">
                   {view?.canDecide && (
                     <>
                       <button
