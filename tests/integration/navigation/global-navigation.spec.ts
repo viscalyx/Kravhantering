@@ -62,14 +62,7 @@ test('NAV-25: skip link moves keyboard focus into the current page', async ({
                   }),
                 )
                 .toBe(true)
-              await expect(skipLink).toHaveAttribute(
-                'data-developer-mode-value',
-                'skip to main content',
-              )
-              await expect(main).toHaveAttribute(
-                'data-developer-mode-name',
-                'main content',
-              )
+
               await page.screenshot({
                 path: testInfo.outputPath(
                   `skip-link-${locale}-${layout}-${theme}.png`,
@@ -96,9 +89,12 @@ test('NAV-25: skip link moves keyboard focus into the current page', async ({
                 )
                 .click()
               const firstPackage = page
-                .locator(
-                  '[data-developer-mode-name="requirements package chooser"]',
-                )
+                .getByRole('group', {
+                  name:
+                    locale === 'sv'
+                      ? 'Tillgängliga kravpaket'
+                      : 'Available requirements packages',
+                })
                 .getByRole('button')
                 .first()
               await expect(firstPackage).toBeEnabled()
@@ -246,7 +242,7 @@ test('NAV-08: list workspace grows with the viewport and keeps actions beside th
   const table = page.locator('[data-requirements-scroll-container]')
   const rail = page.locator('[data-floating-action-rail="true"]')
   const description = page
-    .locator('thead th[data-developer-mode-value="requirement text"]')
+    .locator('thead th:has([data-requirement-header-control="description"])')
     .first()
   // Documented defaults: requirement text is 809px; the checkbox and other
   // visible columns use 36 + 118 + 148 + 130 + 131 + 144px.
@@ -336,9 +332,7 @@ test('NAV-09: list workspaces stay accessible beside expanded and collapsed navi
   ]) {
     await withVariantPage(browser, path, {}, async page => {
       await page.goto(path)
-      const workspace = page
-        .locator('[data-developer-mode-name="list workspace"]')
-        .first()
+      const workspace = page.locator('.list-workspace').first()
       await expect(workspace).toContainText(/\S/)
       await test.step('keep the list accessible beside both navigation states', async () => {
         for (const width of [1440, 1920]) {

@@ -55,11 +55,10 @@ describe('RequirementReportMenu', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('marks specification report controls for Developer Mode', async () => {
+  it('provides specification report controls', async () => {
     render(
       <RequirementReportMenu
         currentStatusId={0}
-        detailContext="requirements specification detail > inline detail pane: REQ-123"
         deviationStep={null}
         locale="sv"
         requirementId={123}
@@ -73,15 +72,6 @@ describe('RequirementReportMenu', () => {
     expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(trigger).toHaveAttribute('aria-controls')
-    expect(trigger).toHaveAttribute(
-      'data-developer-mode-context',
-      'requirements specification detail > inline detail pane: REQ-123',
-    )
-    expect(trigger).toHaveAttribute('data-developer-mode-name', 'report button')
-    expect(trigger).toHaveAttribute(
-      'data-developer-mode-value',
-      'specification reports',
-    )
 
     await userEvent.click(trigger)
 
@@ -91,21 +81,12 @@ describe('RequirementReportMenu', () => {
       trigger.getAttribute('aria-controls'),
     )
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    expect(
-      screen.getByRole('menuitem', { name: 'History Report' }),
-    ).toHaveAttribute('data-developer-mode-value', 'history report')
-    expect(
-      screen.getByRole('menuitem', {
-        name: 'Improvement Suggestion History',
-      }),
-    ).toHaveAttribute('data-developer-mode-value', 'suggestion history report')
   })
 
-  it('marks specification deviation review report options for Developer Mode', async () => {
+  it('provides specification deviation review report options', async () => {
     render(
       <RequirementReportMenu
         currentStatusId={0}
-        detailContext="requirements specification detail > inline detail pane: REQ-123"
         deviationStep="review_requested"
         locale="sv"
         requirementId={123}
@@ -116,10 +97,6 @@ describe('RequirementReportMenu', () => {
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'Reports' }))
-
-    expect(
-      screen.getByRole('menuitem', { name: 'Deviation Review Report' }),
-    ).toHaveAttribute('data-developer-mode-value', 'deviation review report')
 
     await userEvent.click(
       screen.getByRole('menuitem', { name: 'Deviation Review Report' }),
@@ -171,7 +148,6 @@ describe('RequirementReportMenu', () => {
     render(
       <RequirementReportMenu
         currentStatusId={STATUS_REVIEW}
-        detailContext="requirement detail: REQ-123"
         locale="sv"
         requirementId={123}
         variant="standalone"

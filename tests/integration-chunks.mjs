@@ -23,7 +23,6 @@ export const PRUNED_RUNTIME_SPECS = [
   'tests/integration/platform/smoke.spec.ts',
 ]
 export const SEPARATE_OWNER_SPECS = [
-  'tests/integration/developer-mode/overlay.spec.ts',
   'tests/integration/mcp/seeded-scan.spec.ts',
 ]
 

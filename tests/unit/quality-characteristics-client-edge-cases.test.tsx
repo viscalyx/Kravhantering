@@ -169,7 +169,7 @@ describe('QualityCharacteristicsClient branch behavior', () => {
     })
 
     const deleteButton = requiredElement<HTMLButtonElement>(
-      '[data-developer-mode-name="table action"][data-developer-mode-value="delete"]',
+      'button[title="common.delete"]',
     )
     fireEvent.click(deleteButton)
     await waitFor(() =>

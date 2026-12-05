@@ -1,7 +1,6 @@
 'use client'
 
 import { type ButtonHTMLAttributes, useId, useState } from 'react'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 interface ComponentProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   reason?: string | null
@@ -44,12 +43,6 @@ export default function RequirementRemovalButton({
           className={`absolute right-0 top-full z-50 w-56 rounded-lg border border-gray-300 bg-white p-2 text-left text-xs text-gray-700 shadow-lg dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 ${dismissed ? 'invisible' : 'invisible group-focus-within/removal:visible group-hover/removal:visible'}`}
           id={descriptionId}
           role="tooltip"
-          {...devMarker({
-            context: 'requirements specification detail',
-            name: 'action explanation',
-            value: 'requirement removal unavailable',
-            priority: 350,
-          })}
         >
           {reason}
         </span>

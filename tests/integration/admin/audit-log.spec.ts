@@ -48,11 +48,7 @@ test('ADMIN-07: admin can filter action-log events and export CSV', async ({
   const help =
     'Ange tiderna i UTC. Samma tidsintervall gäller för listan och CSV-exporten.'
   await expect(page.getByText(help)).toBeVisible()
-  await expect(from).toHaveAttribute(
-    'data-developer-mode-name',
-    'UTC from filter',
-  )
-  await expect(to).toHaveAttribute('data-developer-mode-name', 'UTC to filter')
+
   await expect(from).toHaveAccessibleDescription(help)
   await expect(to).toHaveAccessibleDescription(help)
   await from.fill('2026-04-23T09:00')
@@ -231,10 +227,7 @@ test('ADMIN-46: UTC bounds include both endpoints across list pages and CSV', as
   const to = page.getByLabel('To (UTC)', { exact: true })
   const help =
     'Enter times in UTC. The same interval applies to the list and CSV export.'
-  await expect(page.getByText(help)).toHaveAttribute(
-    'data-developer-mode-name',
-    'UTC filter help',
-  )
+
   await expect(from).toHaveAccessibleDescription(help)
   await expect(to).toHaveAccessibleDescription(help)
   await from.fill('2026-04-23T09:12')

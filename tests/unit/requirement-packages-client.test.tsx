@@ -242,18 +242,6 @@ describe('RequirementPackagesClient', () => {
         'aria-hidden',
         'true',
       )
-      expect(status).toHaveAttribute(
-        'data-developer-mode-name',
-        'package status',
-      )
-      expect(status).toHaveAttribute(
-        'data-developer-mode-context',
-        'requirementPackages',
-      )
-      expect(status).toHaveAttribute(
-        'data-developer-mode-value',
-        isArchived ? 'archived' : 'active',
-      )
     },
   )
 
@@ -488,10 +476,6 @@ describe('RequirementPackagesClient', () => {
     expect(archiveButton.className).toContain('h-11')
     expect(archiveButton.className).toContain('w-11')
     expect(archiveButton.querySelector('svg')).not.toBeNull()
-    expect(archiveButton).toHaveAttribute(
-      'data-developer-mode-value',
-      'archive',
-    )
 
     expect(deleteButton).toHaveAttribute('title', 'common.delete')
     expect(deleteButton.textContent?.trim()).toBe('')
@@ -530,10 +514,7 @@ describe('RequirementPackagesClient', () => {
     const dialog = await screen.findByRole('dialog', {
       name: /requirementPackage\.coAuthors/i,
     })
-    expect(dialog).toHaveAttribute(
-      'data-developer-mode-value',
-      'manage requirement package co-authors',
-    )
+
     expect(
       within(dialog).getByText('requirementPackage.noCoAuthors'),
     ).toBeInTheDocument()
@@ -745,7 +726,7 @@ describe('RequirementPackagesClient', () => {
     })
     expect(dialog).toBeInTheDocument()
     expect(dialog).toHaveClass('max-w-5xl')
-    const form = dialog.querySelector('[data-developer-mode-name="crud form"]')
+    const form = dialog.querySelector('form')
     expect(form).toHaveClass('space-y-6')
     const requiredFieldsHint = within(dialog).getByText(
       'common.requiredFieldsHint',
@@ -769,11 +750,7 @@ describe('RequirementPackagesClient', () => {
         name: /requirementPackage\.leadHsaId/,
       }),
     ).toBeNull()
-    expect(
-      dialog.querySelector(
-        '[data-developer-mode-name="responsibility notice"][data-developer-mode-context="requirementPackages"]',
-      ),
-    ).toHaveAttribute('data-developer-mode-value', 'create package lead')
+
     expect(
       within(dialog).queryByText('requirementPackage.linkedRequirements'),
     ).toBeNull()

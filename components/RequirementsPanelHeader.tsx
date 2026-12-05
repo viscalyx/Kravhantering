@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import './requirements-panel-header.css'
 
 interface ComponentProps {
@@ -24,11 +24,6 @@ export default function RequirementsPanelHeader({
       <div
         className="requirements-panel-toolbar flex min-h-9.25 min-w-0 flex-wrap items-center border-b"
         data-requirement-package-chooser-anchor="true"
-        {...devMarker({
-          context: 'requirements specification detail',
-          name: 'panel toolbar',
-          value: 'filters and tab actions',
-        })}
       >
         {filter ? (
           <div className="min-w-0 flex-1 basis-62.5">{filter}</div>

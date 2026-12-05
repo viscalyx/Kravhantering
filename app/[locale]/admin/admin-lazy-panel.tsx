@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl'
 import type { ErrorInfo, ReactNode } from 'react'
 import { Component, Suspense } from 'react'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 interface AdminPanelErrorBoundaryProps {
   children: ReactNode
@@ -44,12 +43,6 @@ class AdminPanelErrorBoundary extends Component<
         className="rounded-4xl border border-red-200/80 bg-white/90 p-6 shadow-sm dark:border-red-900/70 dark:bg-secondary-900/80"
         id={`${this.props.tabId}-panel`}
         role="tabpanel"
-        {...devMarker({
-          context: 'admin center',
-          name: 'panel load error',
-          priority: 360,
-          value: this.props.tabId,
-        })}
       >
         <div role="alert">
           <h2 className="text-xl font-semibold text-red-800 dark:text-red-300">
@@ -80,12 +73,6 @@ function AdminPanelLoading({ tabId, tabLabel }: AdminLazyPanelProps) {
       className="rounded-4xl border border-secondary-200/70 bg-white/90 p-6 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
       id={`${tabId}-panel`}
       role="tabpanel"
-      {...devMarker({
-        context: 'admin center',
-        name: 'panel loading',
-        priority: 340,
-        value: tabId,
-      })}
     >
       <div className="flex min-h-40 items-center justify-center" role="status">
         <span className="text-sm text-secondary-600 dark:text-secondary-300">

@@ -14,7 +14,6 @@ import StatusBadge from '@/components/StatusBadge'
 import StatusBadgeThemePreview from '@/components/StatusBadgeThemePreview'
 import { useCrudAdminResource } from '@/hooks/useCrudAdminResource'
 import { isStrictHexColor } from '@/lib/color-contrast'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 const REQUIREMENT_STATUSES_HELP: HelpContent = {
   sections: [
@@ -173,12 +172,6 @@ export default function RequirementStatusesClient() {
         invalidStoredStatuses.length > 0 ? (
           <p
             className="mb-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
-            {...devMarker({
-              context: 'requirement version statuses',
-              name: 'invalid color warning',
-              priority: 350,
-              value: invalidStoredStatuses.map(status => status.id).join(','),
-            })}
             role="alert"
           >
             <AlertTriangle
@@ -336,7 +329,6 @@ export default function RequirementStatusesClient() {
               lightThemeLabel: t('lightTheme'),
               title: t('themePreview'),
             }}
-            developerModeContext="requirement version statuses"
             iconName={form.iconName}
             label={locale === 'sv' ? form.nameSv : form.nameEn}
             warningId="status-color-warning"

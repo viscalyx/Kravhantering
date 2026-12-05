@@ -16,7 +16,6 @@ function AsyncAnchoredRail() {
     <>
       <FloatingActionRail
         anchorRef={anchorRef}
-        developerModeContext="test"
         items={[
           {
             ariaLabel: 'Create item',
@@ -39,7 +38,6 @@ function AnchoredRail() {
     <>
       <FloatingActionRail
         anchorRef={anchorRef}
-        developerModeContext="test"
         items={[
           {
             ariaLabel: 'Create item',

@@ -38,7 +38,6 @@ export default function GlobalError({
             locale={locale}
             onRetry={unstable_retry ?? reset}
             pathname={pathname}
-            surface="global"
           />
         </main>
       </body>

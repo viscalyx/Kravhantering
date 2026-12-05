@@ -41,7 +41,7 @@ function requirementActionRail(
     canEdit: true,
     canRestore: true,
     currentStatusId: 3,
-    detailContext: 'requirement detail: REQ-123',
+
     displayVersionNumber: 3,
     hasPendingWork: false,
     hasPendingWorkAbovePublished: false,
@@ -456,12 +456,7 @@ describe('RequirementActionRail', () => {
         await user.tab()
         const retry = screen.getByRole('button', { name: 'common.retry' })
         expect(retry).toHaveFocus()
-        expect(status).toHaveAttribute(
-          'data-developer-mode-value',
-          'copy failed',
-        )
-        expect(link).toHaveAttribute('data-developer-mode-value', 'share URL')
-        expect(retry).toHaveAttribute('data-developer-mode-value', 'retry copy')
+
         await user.keyboard('{Enter}')
         expect(writeText).toHaveBeenCalledTimes(2)
         expect(writeText).toHaveBeenLastCalledWith(url)

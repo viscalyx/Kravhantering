@@ -22,11 +22,9 @@ import {
   buildRequirementImportSystemPrompt,
   buildRequirementImportUserPrompt,
 } from '@/lib/ai/requirement-prompt'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { dialogPanelMotion, fadeMotion } from '@/lib/reduced-motion'
 import type { AiRequestFileDestination } from '@/lib/requirements/ai-request-files'
-
-const MARKER_CONTEXT = 'ai request explanation'
 
 interface AiRequestExplanationDialogProps {
   candidateCount: number
@@ -387,11 +385,6 @@ export default function AiRequestExplanationDialog({
             <section
               aria-labelledby="ai-request-explanation-external-title"
               className="mt-5 rounded-lg border border-secondary-200 p-4 dark:border-secondary-800"
-              {...devMarker({
-                context: MARKER_CONTEXT,
-                name: 'detail section',
-                value: 'continue in external ai assistant',
-              })}
             >
               <h3
                 className="flex items-center gap-2 text-sm font-semibold text-secondary-900 dark:text-secondary-50"
@@ -410,7 +403,6 @@ export default function AiRequestExplanationDialog({
                 <AiRequestFileDownloads
                   destination={fileDestination}
                   locale={locale}
-                  markerContext={MARKER_CONTEXT}
                   onDownloadStart={() => setDownloadError(null)}
                   onError={setDownloadError}
                 />

@@ -3,7 +3,7 @@
 import { Ban, CheckCircle2, Clock, XCircle } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { formatActorDisplayName } from '@/lib/privacy/display-name'
 import type { DeviationApplicability } from '@/lib/specifications/deviation-applicability'
 
@@ -24,14 +24,13 @@ interface DeviationData {
 }
 
 interface DeviationPillProps {
-  developerModeContext?: string
   deviation: DeviationData
   muted?: boolean
 }
 
 function DeviationPillContent({
   deviation,
-  developerModeContext,
+
   muted,
 }: DeviationPillProps) {
   const format = useFormatter()
@@ -92,18 +91,6 @@ function DeviationPillContent({
             : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30'
       }`}
       role="status"
-      {...devMarker({
-        context: developerModeContext,
-        name: 'deviation pill',
-        priority: 350,
-        value: isCancelled
-          ? 'cancelled'
-          : isDecided
-            ? isApproved
-              ? 'approved'
-              : 'rejected'
-            : 'pending',
-      })}
     >
       <div className="flex items-center justify-between gap-2 mb-1">
         <p className="font-medium text-secondary-900 dark:text-secondary-100">
@@ -120,21 +107,9 @@ function DeviationPillContent({
         </span>
       </div>
       {isApproved && deviation.applicability && (
-        <div
-          {...devMarker({
-            name: 'approval applicability',
-            value: deviation.applicability,
-            priority: 350,
-          })}
-        >
+        <div>
           <p>{t(`applicability.${deviation.applicability}`)}</p>
-          <p
-            {...devMarker({
-              name: 'approval validity',
-              value: 'inclusive calendar end date',
-              priority: 350,
-            })}
-          >
+          <p>
             {deviation.validThrough
               ? t('validThroughValue', { date: deviation.validThrough })
               : t('unlimitedValidity')}
@@ -203,13 +178,11 @@ function DeviationPillContent({
 }
 
 interface DeviationPillWithHistoryProps {
-  developerModeContext?: string
   history: DeviationData[]
   latest: DeviationData
 }
 
 export default function DeviationPill({
-  developerModeContext,
   history,
   latest,
 }: DeviationPillWithHistoryProps) {
@@ -218,10 +191,7 @@ export default function DeviationPill({
 
   return (
     <div className="space-y-2">
-      <DeviationPillContent
-        developerModeContext={developerModeContext}
-        deviation={latest}
-      />
+      <DeviationPillContent deviation={latest} />
       {history.length > 0 && (
         <details
           onToggle={e => setHistoryOpen((e.target as HTMLDetailsElement).open)}
@@ -232,12 +202,7 @@ export default function DeviationPill({
           </summary>
           <div className="mt-2 space-y-2">
             {history.map(d => (
-              <DeviationPillContent
-                developerModeContext={developerModeContext}
-                deviation={d}
-                key={d.id}
-                muted
-              />
+              <DeviationPillContent deviation={d} key={d.id} muted />
             ))}
           </div>
         </details>

@@ -958,10 +958,6 @@ for (const { name, viewport } of viewportVariants) {
           const name = `${action} ${areaName}`
           const button = areaRow.getByRole('button', { name, exact: true })
           await expectIconOnlyAction(button, name)
-          await expect(button).toHaveAttribute(
-            'data-developer-mode-value',
-            action.toLowerCase(),
-          )
         }
 
         await page.goBack()

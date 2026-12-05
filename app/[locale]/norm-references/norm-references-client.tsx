@@ -25,7 +25,7 @@ import StatusBadge from '@/components/StatusBadge'
 import { useCrudAdminResource } from '@/hooks/useCrudAdminResource'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
 import { Link } from '@/i18n/routing'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
   getResponseMessage,
@@ -341,16 +341,7 @@ export default function NormReferencesClient() {
   })
 
   const renderNormReferenceForm = () => (
-    <form
-      className="space-y-4"
-      {...devMarker({
-        context: 'normReferences',
-        name: 'crud form',
-        priority: 340,
-        value: controller.editId ? 'edit' : 'create',
-      })}
-      onSubmit={submit}
-    >
+    <form className="space-y-4" onSubmit={submit}>
       <NormReferenceFormFields
         form={controller.form}
         idPrefix="norm-reference"
@@ -485,14 +476,13 @@ export default function NormReferencesClient() {
 
   return (
     <div className="section-padding">
-      <ListWorkspace context="normReferences" ref={contentRef} reserveActions>
+      <ListWorkspace ref={contentRef} reserveActions>
         <FloatingActionRail
           anchorRef={tableAnchorRef}
-          developerModeContext="normReferences"
           items={[
             {
               ariaLabel: t('newNormReference'),
-              developerModeValue: 'new norm reference',
+
               disabled: controller.submitting,
               icon: <Plus aria-hidden="true" className="h-4 w-4" />,
               id: 'create',
@@ -527,12 +517,6 @@ export default function NormReferencesClient() {
                   <input
                     autoComplete="off"
                     className="min-h-11 w-full rounded-xl border border-secondary-200 bg-white py-2.5 pr-3 pl-10 text-sm text-secondary-900 transition-all duration-200 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-400/50 dark:border-secondary-700 dark:bg-secondary-800/50 dark:text-secondary-100 dark:placeholder:text-secondary-500"
-                    {...devMarker({
-                      context: 'normReferences',
-                      name: 'text field',
-                      priority: 330,
-                      value: 'norm reference filter',
-                    })}
                     id="norm-reference-filter"
                     onChange={event => setNameFilter(event.target.value)}
                     placeholder={t('filterByNamePlaceholder')}
@@ -558,16 +542,6 @@ export default function NormReferencesClient() {
         {(controller.deleteError || controller.loadError || stateError) && (
           <p
             className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300"
-            {...devMarker({
-              context: 'normReferences',
-              name: 'error banner',
-              priority: 340,
-              value: controller.deleteError
-                ? 'delete-error'
-                : stateError
-                  ? 'state-error'
-                  : 'load-error',
-            })}
             role="alert"
           >
             {controller.deleteError ?? controller.loadError ?? stateError}
@@ -576,9 +550,6 @@ export default function NormReferencesClient() {
 
         <FormModal
           closeDisabled={controller.submitting}
-          developerModeValue={
-            isEditing ? 'edit norm reference' : 'new norm reference'
-          }
           maxWidthClassName={isEditing ? 'max-w-5xl' : 'max-w-4xl'}
           onClose={() => {
             void closeForm()
@@ -611,11 +582,6 @@ export default function NormReferencesClient() {
         ) : (
           <div
             className="overflow-x-auto rounded-2xl border bg-white/80 shadow-sm backdrop-blur-sm dark:bg-secondary-900/60"
-            {...devMarker({
-              context: 'normReferences',
-              name: 'crud table',
-              priority: 340,
-            })}
             ref={tableAnchorRef}
           >
             <table className="w-full min-w-250 table-fixed text-sm">
@@ -639,13 +605,7 @@ export default function NormReferencesClient() {
               </thead>
               <tbody>
                 {controller.items.length === 0 ? (
-                  <tr
-                    {...devMarker({
-                      context: 'normReferences',
-                      name: 'empty state',
-                      priority: 330,
-                    })}
-                  >
+                  <tr>
                     <td
                       className="px-4 py-10 text-center"
                       colSpan={NORM_REFERENCE_TABLE_COLUMN_COUNT}
@@ -654,11 +614,6 @@ export default function NormReferencesClient() {
                         <p>{t('emptyState')}</p>
                         <button
                           className="btn-primary inline-flex items-center gap-1.5"
-                          {...devMarker({
-                            context: 'normReferences',
-                            name: 'empty state create button',
-                            priority: 330,
-                          })}
                           disabled={controller.submitting}
                           onClick={event => {
                             void openCreate(event.currentTarget)
@@ -685,9 +640,7 @@ export default function NormReferencesClient() {
                     const archiveActionLabel = normReference.isArchived
                       ? t('reactivate')
                       : t('archive')
-                    const archiveActionValue = normReference.isArchived
-                      ? 'reactivate'
-                      : 'archive'
+
                     const busy = isBusy(normReference)
                     const browserLinkUri = getBrowserLinkUri(normReference.uri)
 
@@ -697,24 +650,13 @@ export default function NormReferencesClient() {
                         key={normReference.id}
                       >
                         <td className="h-px p-4 align-top">
-                          <div
-                            className="grid h-full grid-rows-[1fr_auto_1fr] gap-3"
-                            {...devMarker({
-                              context: 'normReferences',
-                              name: 'norm name and issuer',
-                            })}
-                          >
+                          <div className="grid h-full grid-rows-[1fr_auto_1fr] gap-3">
                             <div className="font-medium leading-6 wrap-anywhere">
                               <span>{normReference.name}</span>
                               {browserLinkUri && (
                                 <a
                                   aria-label={t('openUri')}
                                   className={externalUriLinkClassName}
-                                  {...devMarker({
-                                    context: 'normReferences',
-                                    name: 'table action',
-                                    value: 'open URI',
-                                  })}
                                   href={browserLinkUri}
                                   rel="noopener noreferrer"
                                   target="_blank"
@@ -737,13 +679,7 @@ export default function NormReferencesClient() {
                           </div>
                         </td>
                         <td className="p-4 align-top">
-                          <dl
-                            className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs"
-                            {...devMarker({
-                              context: 'normReferences',
-                              name: 'norm identification',
-                            })}
-                          >
+                          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs">
                             <dt className="leading-6">
                               {t('normReferenceId')}
                             </dt>
@@ -765,24 +701,11 @@ export default function NormReferencesClient() {
                           </dl>
                         </td>
                         <td className="p-4 align-top">
-                          <div
-                            className="flex items-start justify-between gap-2"
-                            {...devMarker({
-                              context: 'normReferences',
-                              name: 'norm status and actions',
-                            })}
-                          >
+                          <div className="flex items-start justify-between gap-2">
                             <div className="flex shrink-0 items-center gap-2">
                               <span
                                 className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-xs font-medium ${normReference.isArchived ? 'bg-secondary-100 text-secondary-700 dark:bg-secondary-800 dark:text-secondary-200' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'}`}
                                 role="status"
-                                {...devMarker({
-                                  context: 'normReferences',
-                                  name: 'norm status',
-                                  value: normReference.isArchived
-                                    ? 'archived'
-                                    : 'active',
-                                })}
                               >
                                 {normReference.isArchived ? (
                                   <Archive aria-hidden="true" size={13} />
@@ -803,11 +726,6 @@ export default function NormReferencesClient() {
                               <button
                                 aria-label={tc('edit')}
                                 className={`${rowActionButtonClassName} text-primary-700 hover:bg-primary-50 dark:text-primary-300 dark:hover:bg-primary-950/30`}
-                                {...devMarker({
-                                  context: 'normReferences',
-                                  name: 'table action',
-                                  value: 'edit',
-                                })}
                                 disabled={busy}
                                 onClick={event => {
                                   void openEdit(
@@ -827,11 +745,6 @@ export default function NormReferencesClient() {
                               <button
                                 aria-label={archiveActionLabel}
                                 className={`${rowActionButtonClassName} text-secondary-700 hover:bg-secondary-100 dark:text-secondary-300 dark:hover:bg-secondary-800/70`}
-                                {...devMarker({
-                                  context: 'normReferences',
-                                  name: 'table action',
-                                  value: archiveActionValue,
-                                })}
                                 disabled={busy}
                                 onClick={event => {
                                   void requestArchivedStateChange(
@@ -862,11 +775,6 @@ export default function NormReferencesClient() {
                               <button
                                 aria-label={tc('delete')}
                                 className={`${rowActionButtonClassName} text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30`}
-                                {...devMarker({
-                                  context: 'normReferences',
-                                  name: 'table action',
-                                  value: 'delete',
-                                })}
                                 disabled={busy}
                                 onClick={event => {
                                   void remove(

@@ -6,7 +6,7 @@ import { type ReactNode, useRef, useState } from 'react'
 import FormModal from '@/components/FormModal'
 import RequirementDetailCard from '@/components/RequirementDetailCard'
 import RequirementDetailSections from '@/components/RequirementDetailSections'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import type { createSpecificationAgreementWorkflow } from '@/lib/specifications/agreements'
@@ -116,12 +116,6 @@ export default function SpecificationLibraryVersionUpdate({
         ref={trigger}
         title={disabledReason}
         type="button"
-        {...devMarker({
-          context: 'requirements specification detail',
-          name: 'detail action',
-          value: 'compare newer library version',
-          priority: 350,
-        })}
       >
         <RefreshCw
           aria-hidden="true"
@@ -131,7 +125,6 @@ export default function SpecificationLibraryVersionUpdate({
       </button>
       <FormModal
         closeDisabled={busy}
-        developerModeValue="compare complete library versions"
         maxWidthClassName="max-w-6xl"
         onClose={() => setOpen(false)}
         open={open}
@@ -192,7 +185,6 @@ export default function SpecificationLibraryVersionUpdate({
                             content.description,
                           )}
                           descriptionLabel={tr('description')}
-                          developerModeContext="requirements specification detail > library version comparison"
                           emptyLabel={tc('noneAvailable')}
                           metadata={[
                             {

@@ -76,7 +76,7 @@ describe('IdentityPanel', () => {
 
   it('owns the identity tab panel contract', () => {
     renderAdminPanel(<IdentityPanel />)
-    expectAdminPanelContract({ markerValue: 'identity', tabId: 'identity' })
+    expectAdminPanelContract({ tabId: 'identity' })
   })
 
   it('waits for the initial prefix load before showing the empty state', async () => {

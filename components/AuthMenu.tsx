@@ -5,7 +5,7 @@ import { FileDown, LogIn, LogOut, UserCircle2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, usePathname } from '@/i18n/routing'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { offsetPanelMotion } from '@/lib/reduced-motion'
 
 type AuthMeAuthenticated = {
@@ -164,7 +164,6 @@ function AuthLogoutButton({
         disabled={isSubmitting}
         title={buttonTitle}
         type="submit"
-        {...devMarker({ name: 'button', value: 'sign out' })}
       >
         <LogOut aria-hidden="true" className="h-4 w-4" />
         {buttonLabel}
@@ -175,7 +174,6 @@ function AuthLogoutButton({
           className="mt-2 max-w-sm text-sm text-red-600 dark:text-red-400"
           id={errorId}
           role="alert"
-          {...devMarker({ name: 'text', value: 'logout error' })}
         >
           {errorLabel}
         </p>
@@ -189,15 +187,7 @@ interface ComponentProps {
   variant: 'desktop' | 'mobile' | 'rail'
 }
 
-type UserInfoRowMarker =
-  | 'name'
-  | 'email'
-  | 'subject'
-  | 'session expires'
-  | 'hsaId'
-
 interface UserInfoRow {
-  devMarker: UserInfoRowMarker
   label: string
   value: string
 }
@@ -294,7 +284,6 @@ export default function AuthMenu({
               : 'flex min-h-11 min-w-11 items-center gap-2 rounded-xl px-3.5 py-3 text-sm font-medium text-secondary-700 hover:bg-secondary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:text-secondary-300 dark:hover:bg-secondary-800 dark:focus-visible:ring-offset-secondary-950'
         }
         href={`/api/auth/login?returnTo=${returnTo}`}
-        {...devMarker({ name: 'link', value: 'sign in' })}
       >
         <LogIn
           aria-hidden="true"
@@ -326,31 +315,26 @@ export default function AuthMenu({
   const userInfoRows: UserInfoRow[] = []
   if (me.hsaId) {
     userInfoRows.push({
-      devMarker: 'hsaId',
       label: t('userInfoHsaId'),
       value: me.hsaId,
     })
   }
   userInfoRows.push({
-    devMarker: 'name',
     label: t('userInfoName'),
     value: me.name || '',
   })
   if (me.email) {
     userInfoRows.push({
-      devMarker: 'email',
       label: t('userInfoEmail'),
       value: me.email,
     })
   }
   userInfoRows.push({
-    devMarker: 'subject',
     label: t('userInfoSubject'),
     value: me.sub,
   })
   if (sessionExpiresLabel !== null) {
     userInfoRows.push({
-      devMarker: 'session expires',
       label: t('userInfoSessionExpires'),
       value: sessionExpiresLabel,
     })
@@ -362,31 +346,18 @@ export default function AuthMenu({
       title={t('signedInAs', { name: displayName })}
     >
       <UserCircle2 aria-hidden="true" className="h-4 w-4" />
-      <span
-        className="max-w-40 truncate"
-        {...devMarker({ name: 'text', value: 'signed-in display name' })}
-      >
-        {displayName}
-      </span>
+      <span className="max-w-40 truncate">{displayName}</span>
     </div>
   )
 
   if (variant === 'mobile') {
     // Mobile drawer: no hover popup. Roles remain in the desktop rail popup.
     return (
-      <div
-        className="flex flex-col gap-2 px-3.5 py-3"
-        {...devMarker({
-          name: 'auth menu',
-          priority: 310,
-          value: 'signed-in user',
-        })}
-      >
+      <div className="flex flex-col gap-2 px-3.5 py-3">
         {userIdentity}
         <Link
           className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-xl px-3 py-2 text-sm font-medium text-secondary-700 hover:bg-secondary-100 dark:text-secondary-300 dark:hover:bg-secondary-800"
           href="/privacy"
-          {...devMarker({ name: 'link', value: 'data export' })}
         >
           <FileDown aria-hidden="true" className="h-4 w-4" />
           {t('dataExport')}
@@ -405,14 +376,7 @@ export default function AuthMenu({
   const isRail = variant === 'rail'
 
   return (
-    <div
-      className={isRail ? 'w-full' : 'flex items-center gap-2'}
-      {...devMarker({
-        name: 'auth menu',
-        priority: 310,
-        value: 'signed-in user',
-      })}
-    >
+    <div className={isRail ? 'w-full' : 'flex items-center gap-2'}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: hover and focus
           state are coordinated on this wrapper so the keyboard-reachable user
           info popover stays mounted while focus moves within it. */}
@@ -464,7 +428,6 @@ export default function AuthMenu({
           ref={triggerRef}
           title={t('signedInAs', { name: displayName })}
           type="button"
-          {...devMarker({ name: 'button', value: 'user info trigger' })}
         >
           <UserCircle2 aria-hidden="true" className="h-5 w-5 shrink-0" />
           {isRail && expanded ? (
@@ -495,28 +458,17 @@ export default function AuthMenu({
                 duration: 0.12,
                 offset: -4,
               })}
-              {...devMarker({
-                name: 'popover',
-                priority: 311,
-                value: 'user info popup',
-              })}
             >
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-secondary-500 dark:text-secondary-400">
                 {t('userInfoTitle')}
               </h2>
               <dl className="grid grid-cols-1 gap-y-2 text-sm">
                 {userInfoRows.map(row => (
-                  <div className="flex flex-col gap-0.5" key={row.devMarker}>
+                  <div className="flex flex-col gap-0.5" key={row.label}>
                     <dt className="text-xs font-medium text-secondary-500 dark:text-secondary-400">
                       {row.label}
                     </dt>
-                    <dd
-                      className="wrap-break-word text-secondary-900 dark:text-secondary-100"
-                      {...devMarker({
-                        name: 'text',
-                        value: `user info ${row.devMarker}`,
-                      })}
-                    >
+                    <dd className="wrap-break-word text-secondary-900 dark:text-secondary-100">
                       {row.value}
                     </dd>
                   </div>
@@ -531,13 +483,7 @@ export default function AuthMenu({
                         {t('userInfoNoRoles')}
                       </span>
                     ) : (
-                      <ul
-                        className="flex flex-wrap gap-1"
-                        {...devMarker({
-                          name: 'list',
-                          value: 'user info roles',
-                        })}
-                      >
+                      <ul className="flex flex-wrap gap-1">
                         {visibleRoles.map(role => (
                           <li
                             className="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700 dark:bg-primary-950/80 dark:text-primary-300"
@@ -554,7 +500,6 @@ export default function AuthMenu({
               <Link
                 className="mt-4 inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded-lg border border-secondary-200 px-3 py-2 text-sm font-medium text-secondary-700 transition-all duration-200 hover:bg-secondary-100 dark:border-secondary-700 dark:text-secondary-300 dark:hover:bg-secondary-800"
                 href="/privacy"
-                {...devMarker({ name: 'link', value: 'data export' })}
               >
                 <FileDown aria-hidden="true" className="h-4 w-4" />
                 {t('dataExport')}

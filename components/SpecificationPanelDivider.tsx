@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl'
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 interface SpecificationPanelDividerProps {
   active: boolean
@@ -334,11 +333,6 @@ export default function SpecificationPanelDivider({
         left: 'var(--specification-left-width, calc((100% - 1rem) * 0.6))',
       }}
       tabIndex={0}
-      {...devMarker({
-        name: 'resize handle',
-        context: 'requirements specification detail',
-        value: 'panel widths',
-      })}
     >
       <span
         aria-hidden="true"
@@ -347,11 +341,6 @@ export default function SpecificationPanelDivider({
       <span
         className="pointer-events-none absolute top-12 left-1/2 w-56 -translate-x-1/2 text-center text-sm font-medium text-secondary-900 dark:text-secondary-100"
         role="status"
-        {...devMarker({
-          name: 'resize hint',
-          context: 'requirements specification detail',
-          value: 'drag to collapse',
-        })}
       >
         {collapsePreview && (
           <span className="block rounded-lg border border-secondary-300 bg-white p-2 shadow-lg dark:border-secondary-700 dark:bg-secondary-900">

@@ -44,7 +44,6 @@ function renderDownloads(
       <AiRequestFileDownloads
         destination={destination}
         locale="sv"
-        markerContext="requirements import"
         onDownloadStart={callbacks.onDownloadStart}
         onError={onError}
       />
@@ -65,7 +64,7 @@ describe('AiRequestFileDownloads', () => {
     global.fetch = vi.fn()
   })
 
-  it('shows each file name below its button and marks the buttons for Developer Mode', () => {
+  it('shows each file name below its button', () => {
     const { referenceData, template } = renderDownloads(SPECIFICATION)
 
     expect(template).toHaveAccessibleDescription(
@@ -73,14 +72,6 @@ describe('AiRequestFileDownloads', () => {
     )
     expect(referenceData).toHaveAccessibleDescription(
       aiRequestFileName('referenceData', 'sv', SPECIFICATION),
-    )
-    expect(template).toHaveAttribute(
-      'data-developer-mode-value',
-      'ai request template',
-    )
-    expect(referenceData).toHaveAttribute(
-      'data-developer-mode-value',
-      'reference data file',
     )
   })
 

@@ -297,7 +297,7 @@ function getQuestionDisclosure(questionText: string): HTMLButtonElement {
       .find(
         (button): button is HTMLButtonElement =>
           button instanceof HTMLButtonElement &&
-          button.dataset.developerModeName === 'question disclosure',
+          button.hasAttribute('aria-expanded'),
       ) ?? null
   if (!(disclosure instanceof HTMLButtonElement)) {
     throw new Error(`Missing question disclosure for ${questionText}`)
@@ -543,28 +543,17 @@ describe('RequirementSelectionQuestionsClient', () => {
       expect(announcement.closest('button')).toBeNull()
       expect(disclosure.nextElementSibling).toBe(announcement)
       expect(badge).toHaveTextContent(status)
-      expect(badge).toHaveAttribute(
-        'data-developer-mode-name',
-        'question status',
-      )
+
       expect(badge.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
       expect(badge.classList.contains('bg-emerald-100')).toBe(
         isActive && !isArchived,
       )
       const metadata = within(disclosure)
         .getByText(sampleQuestion.questionCode)
-        .closest('[data-developer-mode-name="question metadata"]')
+        .closest('[id$="-metadata"]')
       expect(metadata).toHaveTextContent(sampleArea.name)
       expect(metadata).toHaveTextContent('Single choice')
       expect(metadata).toHaveTextContent('0 answers')
-      expect(screen.getByText(sampleQuestion.text)).toHaveAttribute(
-        'data-developer-mode-name',
-        'question text',
-      )
-      expect(disclosure.closest('ul')).toHaveAttribute(
-        'data-developer-mode-name',
-        'requirement area question list',
-      )
     },
   )
 
@@ -1223,10 +1212,7 @@ describe('RequirementSelectionQuestionsClient', () => {
     const addButton = within(questionCard).getByRole('button', {
       name: 'Add answer',
     })
-    expect(addButton).toHaveAttribute(
-      'data-developer-mode-value',
-      'new requirement selection answer',
-    )
+
     fireEvent.click(addButton)
 
     const answerDialog = screen.getByRole('dialog', { name: 'Add answer' })
@@ -1679,7 +1665,7 @@ describe('RequirementSelectionQuestionsClient', () => {
     ).toBeInTheDocument()
     const detailCard = within(dialog as HTMLElement)
       .getByText('Detailed published requirement')
-      .closest('[data-developer-mode-name="matched requirement detail"]')
+      .closest('div[class~="@container"]')
     if (!(detailCard instanceof HTMLElement)) {
       throw new Error('Missing matched requirement detail card')
     }

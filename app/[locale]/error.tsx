@@ -35,7 +35,6 @@ export default function LocaleError({
       locale={locale}
       onRetry={unstable_retry ?? reset}
       pathname={pathname}
-      surface="locale"
     />
   )
 }

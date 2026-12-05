@@ -899,18 +899,7 @@ describe('AiRequirementGenerator', () => {
       const section = within(dialog).getByRole('region', {
         name: 'Continue in an external AI assistant',
       })
-      expect(section).toHaveAttribute(
-        'data-developer-mode-context',
-        'ai request explanation',
-      )
-      expect(section).toHaveAttribute(
-        'data-developer-mode-name',
-        'detail section',
-      )
-      expect(section).toHaveAttribute(
-        'data-developer-mode-value',
-        'continue in external ai assistant',
-      )
+
       const exactMessages = within(dialog)
         .getByText('Show exact text sent')
         .closest('details')
@@ -1323,14 +1312,6 @@ describe('AiRequirementGenerator', () => {
       'min-h-6',
       'min-w-6',
       'focus-visible:ring-2',
-    )
-    expect(removeButton).toHaveAttribute(
-      'data-developer-mode-context',
-      'ai-requirement-generator',
-    )
-    expect(removeButton).toHaveAttribute(
-      'data-developer-mode-value',
-      'remove image attachment',
     )
 
     await userEvent.click(removeButton)

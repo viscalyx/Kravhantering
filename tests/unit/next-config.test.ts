@@ -1,23 +1,9 @@
 import type { NextConfig } from 'next'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const DEVELOPER_MODE_PACKAGES = [
-  '@viscalyx/developer-mode-core',
-  '@viscalyx/developer-mode-react',
-]
-
-const NOOP_ALIASES = {
-  '@viscalyx/developer-mode-core': './lib/runtime/developer-mode-core-noop.ts',
-  '@viscalyx/developer-mode-react':
-    './lib/runtime/developer-mode-react-noop.tsx',
-}
 const EXPO_SQLITE_UNAVAILABLE_ALIAS = './lib/runtime/expo-sqlite-unavailable.ts'
 
-const IGNORED_PRODUCTION_WARNING =
-  'ENABLE_DEVELOPER_MODE=true was ignored because NODE_ENV=production. ' +
-  'Production builds always alias Developer Mode packages to no-op stubs.'
-
-const ENV_KEYS = ['NODE_ENV', 'BUILD_TARGET', 'ENABLE_DEVELOPER_MODE'] as const
+const ENV_KEYS = ['NODE_ENV', 'BUILD_TARGET'] as const
 type EnvKey = (typeof ENV_KEYS)[number]
 
 const originalEnv = Object.fromEntries(
@@ -84,72 +70,15 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('next.config Developer Mode wiring', () => {
-  it('ignores ENABLE_DEVELOPER_MODE in production builds', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
+describe('next.config build target', () => {
+  it('selects the production build target', async () => {
     const config = await loadNextConfig({
       BUILD_TARGET: 'prod',
-      ENABLE_DEVELOPER_MODE: 'true',
       NODE_ENV: 'production',
     })
-
-    expect(config.transpilePackages).toEqual([])
-    expect(getTurbopackAliases(config)).toMatchObject(NOOP_ALIASES)
     expect(getTurbopackAliases(config)).toMatchObject({
       '@/lib/runtime/build-target': './lib/runtime/build-target.prod.ts',
     })
-    expect(warn).toHaveBeenCalledTimes(1)
-    expect(warn).toHaveBeenCalledWith(IGNORED_PRODUCTION_WARNING)
-  })
-
-  it('keeps Developer Mode automatic in development builds', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
-    const config = await loadNextConfig({
-      NODE_ENV: 'development',
-    })
-
-    expect(config.transpilePackages).toEqual(DEVELOPER_MODE_PACKAGES)
-    expect(getTurbopackAliases(config)).not.toHaveProperty(
-      '@viscalyx/developer-mode-core',
-    )
-    expect(getTurbopackAliases(config)).not.toHaveProperty(
-      '@viscalyx/developer-mode-react',
-    )
-    expect(warn).not.toHaveBeenCalled()
-  })
-
-  it('keeps Developer Mode disabled for any production build target', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
-    const config = await loadNextConfig({
-      BUILD_TARGET: 'dev',
-      NODE_ENV: 'production',
-    })
-
-    expect(config.transpilePackages).toEqual([])
-    expect(getTurbopackAliases(config)).toMatchObject(NOOP_ALIASES)
-    expect(warn).not.toHaveBeenCalled()
-  })
-
-  it('allows explicit Developer Mode only outside production', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
-    const config = await loadNextConfig({
-      BUILD_TARGET: 'local-prod',
-      ENABLE_DEVELOPER_MODE: 'true',
-      NODE_ENV: 'test',
-    })
-
-    expect(config.transpilePackages).toEqual(DEVELOPER_MODE_PACKAGES)
-    expect(getTurbopackAliases(config)).not.toHaveProperty(
-      '@viscalyx/developer-mode-core',
-    )
-    expect(getTurbopackAliases(config)).not.toHaveProperty(
-      '@viscalyx/developer-mode-react',
-    )
-    expect(warn).not.toHaveBeenCalled()
   })
 
   it('rejects Webpack builds with alias restoration guidance', async () => {

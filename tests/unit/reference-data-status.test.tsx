@@ -50,10 +50,7 @@ describe('ReferenceDataStatus', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'referenceData.loading',
     )
-    expect(screen.getByRole('status')).toHaveAttribute(
-      'data-developer-mode-value',
-      'reference data loading',
-    )
+
     expect(screen.getByText('referenceData.saveBlocked')).toHaveAttribute(
       'id',
       'save-hint',
@@ -89,10 +86,7 @@ describe('ReferenceDataStatus', () => {
     )
 
     const alert = screen.getByRole('alert')
-    expect(alert).toHaveAttribute(
-      'data-developer-mode-value',
-      'reference data error',
-    )
+
     expect(alert).toHaveTextContent('referenceData.loadFailed')
     expect(alert).toHaveTextContent('referenceData.catalogs.categories')
     expect(alert).toHaveTextContent('referenceData.catalogs.normReferences')
@@ -112,10 +106,7 @@ describe('ReferenceDataStatus', () => {
     )
 
     const retry = screen.getByRole('button', { name: 'common.retry' })
-    expect(retry).toHaveAttribute(
-      'data-developer-mode-value',
-      'retry failed catalogs',
-    )
+
     fireEvent.click(retry)
 
     await waitFor(() => expect(retryFailed).toHaveBeenCalledTimes(1))

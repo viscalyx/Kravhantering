@@ -22,7 +22,7 @@ import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
 import ListWorkspace from '@/components/ListWorkspace'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 import { Link } from '@/i18n/routing'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
@@ -476,13 +476,7 @@ export default function RequirementsSpecificationsClient({
         {getName(spec)}
       </Link>
       {spec.specificationCode && (
-        <div
-          className="mt-0.5 max-w-full wrap-anywhere font-mono text-xs text-secondary-600 dark:text-secondary-400"
-          {...devMarker({
-            context: 'specifications',
-            name: 'specification code',
-          })}
-        >
+        <div className="mt-0.5 max-w-full wrap-anywhere font-mono text-xs text-secondary-600 dark:text-secondary-400">
           <span className="sr-only">{t('specificationCode')}: </span>
           {spec.specificationCode}
         </div>
@@ -490,13 +484,7 @@ export default function RequirementsSpecificationsClient({
     </div>
   )
   const renderResponsible = (spec: Specification) => (
-    <div
-      className="min-w-0"
-      {...devMarker({
-        context: 'specifications',
-        name: 'responsible identity',
-      })}
-    >
+    <div className="min-w-0">
       {getResponsibleDisplayName(spec) && (
         <div className="wrap-anywhere font-medium text-secondary-800 dark:text-secondary-100">
           {getResponsibleDisplayName(spec)}
@@ -548,11 +536,6 @@ export default function RequirementsSpecificationsClient({
         <button
           aria-label={t('manageCoAuthors')}
           className="inline-flex h-7 w-7 items-center justify-center rounded-full text-secondary-700 transition-colors hover:bg-secondary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 dark:text-secondary-300 dark:hover:bg-secondary-800/70"
-          {...devMarker({
-            context: 'specifications',
-            name: 'table action',
-            value: 'manage co-authors',
-          })}
           onClick={() => handleManageCoAuthors(spec)}
           title={t('manageCoAuthors')}
           type="button"
@@ -570,11 +553,6 @@ export default function RequirementsSpecificationsClient({
         <button
           aria-label={tc('edit')}
           className="inline-flex h-7 w-7 items-center justify-center rounded-full text-primary-700 transition-colors hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 dark:text-primary-300 dark:hover:bg-primary-950/30"
-          {...devMarker({
-            context: 'specifications',
-            name: 'table action',
-            value: 'edit',
-          })}
           onClick={() => handleEdit(spec)}
           title={tc('edit')}
           type="button"
@@ -588,11 +566,6 @@ export default function RequirementsSpecificationsClient({
         <button
           aria-label={tc('delete')}
           className="inline-flex h-7 w-7 items-center justify-center rounded-full text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 dark:text-red-400 dark:hover:bg-red-950/30"
-          {...devMarker({
-            context: 'specifications',
-            name: 'table action',
-            value: 'delete',
-          })}
           onClick={e => handleDelete(spec, e.currentTarget as HTMLElement)}
           title={tc('delete')}
           type="button"
@@ -614,14 +587,13 @@ export default function RequirementsSpecificationsClient({
 
   return (
     <div className="section-padding">
-      <ListWorkspace context="specifications" ref={contentRef} reserveActions>
+      <ListWorkspace ref={contentRef} reserveActions>
         <FloatingActionRail
           anchorRef={tableAnchorRef}
-          developerModeContext="specifications"
           items={[
             {
               ariaLabel: t('newSpecification'),
-              developerModeValue: 'new specification',
+
               disabled: createDisabled,
               icon: <Plus aria-hidden="true" className="h-4 w-4" />,
               id: 'create',
@@ -639,11 +611,6 @@ export default function RequirementsSpecificationsClient({
             <fieldset
               aria-label={t('viewSwitcher')}
               className="flex gap-1 rounded-xl border border-secondary-200 bg-white p-1 dark:border-secondary-700 dark:bg-secondary-900"
-              {...devMarker({
-                context: 'specifications',
-                name: 'view switcher',
-                value: view,
-              })}
               onKeyDown={event => {
                 if (
                   !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
@@ -705,30 +672,17 @@ export default function RequirementsSpecificationsClient({
                 >
                   {t('filterByName')}
                 </label>
-                <div
-                  className="flex items-center gap-2 rounded-xl border border-secondary-200 bg-white px-3 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-400/50 dark:border-secondary-700 dark:bg-secondary-800/50"
-                  {...devMarker({
-                    context: 'specifications',
-                    name: 'search field',
-                    value: 'name filter',
-                  })}
-                >
+                <div className="flex items-center gap-2 rounded-xl border border-secondary-200 bg-white px-3 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-400/50 dark:border-secondary-700 dark:bg-secondary-800/50">
                   <Search
                     aria-hidden="true"
                     className="h-4 w-4 shrink-0 text-secondary-500 dark:text-secondary-400"
                   />
                   <input
-                    autoComplete="off"
-                    className="min-h-11 min-w-0 flex-1 bg-transparent py-2 text-sm text-secondary-900 outline-none placeholder:text-secondary-500 dark:text-secondary-100 dark:placeholder:text-secondary-400"
-                    {...devMarker({
-                      context: 'specifications',
-                      name: 'text field',
-                      priority: 330,
-                      value: 'name filter',
-                    })}
                     aria-describedby={
                       filterHelpOpen ? 'specification-filter-help' : undefined
                     }
+                    autoComplete="off"
+                    className="min-h-11 min-w-0 flex-1 bg-transparent py-2 text-sm text-secondary-900 outline-none placeholder:text-secondary-500 dark:text-secondary-100 dark:placeholder:text-secondary-400"
                     id="specification-name-filter"
                     onChange={e => setNameFilter(e.target.value)}
                     placeholder={t('filterByNamePlaceholder')}
@@ -748,15 +702,10 @@ export default function RequirementsSpecificationsClient({
                   {hasActiveNameFilter && (
                     <button
                       aria-label={tc('clearSearch')}
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-secondary-600 hover:bg-secondary-100 focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-secondary-300 dark:hover:bg-secondary-700"
                       onClick={() => setNameFilter('')}
                       title={tc('clearSearch')}
                       type="button"
-                      {...devMarker({
-                        context: 'specifications',
-                        name: 'button',
-                        value: 'clear name filter',
-                      })}
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-secondary-600 hover:bg-secondary-100 focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-secondary-300 dark:hover:bg-secondary-700"
                     >
                       <X aria-hidden="true" className="h-4 w-4" />
                     </button>
@@ -796,7 +745,6 @@ export default function RequirementsSpecificationsClient({
           currentUser={currentUser}
           currentUserLoading={currentUserLoading}
           currentUserUnavailable={currentUserUnavailable}
-          developerModeContext="specifications"
           governanceObjectTypes={governanceObjectTypes}
           implementationTypes={implementationTypes}
           lifecycleStatuses={lifecycleStatuses}
@@ -817,7 +765,6 @@ export default function RequirementsSpecificationsClient({
         {coAuthorsSpec ? (
           <CoAuthorsManagementModal
             description={t('coAuthorsHelp')}
-            developerModeValue="manage specification co-authors"
             endpoint={`/api/requirements-specifications/${coAuthorsSpec.id}/co-authors`}
             hsaIdHelp={t('coAuthorHsaIdHelp')}
             hsaIdLabel={t('coAuthorHsaId')}
@@ -847,12 +794,6 @@ export default function RequirementsSpecificationsClient({
             className="flex min-h-80 flex-col items-center justify-center gap-3 px-6 py-16"
             data-testid="requirement-specifications-loading"
             role="status"
-            {...devMarker({
-              context: 'specifications',
-              name: 'loading status',
-              priority: 330,
-              value: 'specifications list',
-            })}
           >
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600 dark:border-primary-700 dark:border-t-primary-400" />
             <p className="text-secondary-600 dark:text-secondary-400">
@@ -861,19 +802,7 @@ export default function RequirementsSpecificationsClient({
           </div>
         )}
         {showSpecifications && (
-          <div
-            ref={tableAnchorRef}
-            {...devMarker({
-              context: 'specifications',
-              name:
-                view === 'table'
-                  ? 'crud table'
-                  : view === 'rows'
-                    ? 'two-row list'
-                    : 'card grid',
-              priority: 340,
-            })}
-          >
+          <div ref={tableAnchorRef}>
             {view === 'table' ? (
               <div className="relative overflow-x-auto rounded-2xl border border-secondary-200 bg-white/80 shadow-sm dark:border-secondary-700 dark:bg-secondary-900/60">
                 <table className="w-full min-w-225 table-fixed text-sm">

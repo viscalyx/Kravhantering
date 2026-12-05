@@ -120,7 +120,7 @@ describe('NormReferencesClient', () => {
     const status = within(cells[2]).getByRole('status')
     expect(status).toHaveTextContent('normReference.active')
     expect(status.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
-    expect(status).toHaveAttribute('data-developer-mode-name', 'norm status')
+
     expect(
       within(cells[2])
         .getAllByRole('button')

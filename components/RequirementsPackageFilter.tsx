@@ -13,7 +13,7 @@ import {
   useState,
 } from 'react'
 import RequirementPackagePurposeTooltip from '@/components/RequirementPackagePurposeTooltip'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { offsetPanelMotion } from '@/lib/reduced-motion'
 import type { RequirementPackageOption } from '@/lib/requirements/list-view'
 
@@ -341,12 +341,6 @@ export default function RequirementsPackageFilter({
         aria-busy={catalogStatus === 'loading'}
         className="relative m-0 min-w-0 border-x-0 border-t-0 border-b border-secondary-200 bg-white/80 px-3 py-2 text-sm backdrop-blur-sm dark:border-secondary-700 dark:bg-secondary-900/80"
         data-requirement-package-filter-band="true"
-        {...devMarker({
-          context: 'requirements table',
-          name: 'requirements package filter',
-          priority: 320,
-          value: catalogStatus,
-        })}
       >
         <legend className="sr-only">{t('requirementPackages')}</legend>
         <div className="flex min-h-6 min-w-0 items-center gap-2">
@@ -452,11 +446,6 @@ export default function RequirementsPackageFilter({
             duration: 0.12,
             offset: -4,
           })}
-          {...devMarker({
-            context: 'requirements table',
-            name: 'requirements package chooser',
-            priority: 325,
-          })}
         >
           <legend className="sr-only">{t('requirementPackageChooser')}</legend>
           {availablePackages.length > 0 ? (
@@ -515,11 +504,6 @@ export default function RequirementsPackageFilter({
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
         ref={bandRef}
-        {...devMarker({
-          context: 'requirements table',
-          name: 'requirements package filter',
-          priority: 320,
-        })}
       >
         <legend className="sr-only">{t('requirementPackages')}</legend>
         <div
@@ -555,12 +539,6 @@ export default function RequirementsPackageFilter({
                       : 'text-secondary-400 hover:bg-secondary-100 hover:text-secondary-600 dark:text-secondary-500 dark:hover:bg-secondary-800 dark:hover:text-secondary-300'
                 }`}
                 disabled={!hasPackages}
-                {...devMarker({
-                  context: 'requirements package filter',
-                  name: 'filter button',
-                  priority: 325,
-                  value: 'requirement package',
-                })}
                 onClick={event => {
                   event.preventDefault()
                   if (isPinned) {

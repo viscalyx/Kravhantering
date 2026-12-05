@@ -606,22 +606,7 @@ test('REQ-26: shows package status and preserves list actions through archive an
                 await expect(
                   archivedRow.getByRole('status').locator('svg.lucide-archive'),
                 ).toHaveAttribute('aria-hidden', 'true')
-                await expect(status).toHaveAttribute(
-                  'data-developer-mode-name',
-                  'package status',
-                )
-                await expect(status).toHaveAttribute(
-                  'data-developer-mode-context',
-                  'requirementPackages',
-                )
-                await expect(status).toHaveAttribute(
-                  'data-developer-mode-value',
-                  'active',
-                )
-                await expect(archivedRow.getByRole('status')).toHaveAttribute(
-                  'data-developer-mode-value',
-                  'archived',
-                )
+
                 await expect(activeRow.getByRole('cell').nth(1)).toHaveText(
                   purpose,
                 )
@@ -694,10 +679,7 @@ test('REQ-26: shows package status and preserves list actions through archive an
                   .getByRole('button', { name: labels.archive, exact: true })
                   .click()
                 await expect(status).toHaveText(labels.archived)
-                await expect(status).toHaveAttribute(
-                  'data-developer-mode-value',
-                  'archived',
-                )
+
                 await expect(status.locator('svg.lucide-archive')).toHaveCount(
                   1,
                 )

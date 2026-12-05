@@ -355,24 +355,18 @@ describe('RequirementsImportDialog', () => {
     const support = screen.getByRole('complementary', {
       name: 'Låt en extern AI ta fram krav',
     })
-    expect(support).toHaveAttribute('data-developer-mode-name', 'support panel')
-    expect(
-      screen
-        .getByLabelText(/Kravområde/)
-        .closest('[data-developer-mode-name="input panel"]'),
-    ).toBeInTheDocument()
+
+    expect(screen.getByLabelText(/Kravområde/)).toBeInTheDocument()
     expect(
       screen.getByLabelText(/Import-JSON/).compareDocumentPosition(support) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
 
     const guide = within(support).getByRole('list')
-    expect(guide).toHaveAttribute('data-developer-mode-name', 'step guide')
+
     const steps = within(guide).getAllByRole('listitem')
     expect(steps).toHaveLength(3)
-    expect(
-      steps.map(step => step.getAttribute('data-developer-mode-value')),
-    ).toEqual(['get files', 'ask ai assistant', 'add response'])
+
     expect(steps[0]).toHaveTextContent('Hämta två filer')
     expect(steps[1]).toHaveTextContent('Fråga AI-assistenten')
     expect(steps[1]).toHaveTextContent('din AI-assistent')
@@ -393,19 +387,13 @@ describe('RequirementsImportDialog', () => {
     expect(templateButton).toHaveAccessibleDescription(
       'kravimport-ai-anropsmall-kravbibliotek.md',
     )
-    expect(templateButton).toHaveAttribute(
-      'data-developer-mode-value',
-      'ai request template',
-    )
+
     expect(referenceDataButton).toBeEnabled()
     expect(referenceDataButton).toHaveClass('btn-secondary')
     expect(referenceDataButton).toHaveAccessibleDescription(
       'kravimport-referensdata-kravbibliotek.json',
     )
-    expect(referenceDataButton).toHaveAttribute(
-      'data-developer-mode-value',
-      'reference data file',
-    )
+
     expect(support).not.toHaveTextContent(/Copilot|ChatGPT|Microsoft/)
   })
 
@@ -423,9 +411,7 @@ describe('RequirementsImportDialog', () => {
       name: 'Egen prompt eller validering',
     })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(
-      toggle.closest('[data-developer-mode-name="disclosure"]'),
-    ).toHaveAttribute('data-developer-mode-value', 'own prompt or validation')
+
     expect(
       screen.queryByRole('button', { name: 'Ladda ner schema' }),
     ).not.toBeInTheDocument()
@@ -789,10 +775,7 @@ describe('RequirementsImportDialog', () => {
       const download = screen.getByRole('button', {
         name: 'downloadCandidates',
       })
-      expect(download).toHaveAttribute(
-        'data-developer-mode-name',
-        'download candidates button',
-      )
+
       fireEvent.click(download)
       expect(downloadBlobMock).toHaveBeenCalledTimes(1)
       const [blob, filename] = downloadBlobMock.mock.calls[0] as [Blob, string]
@@ -1379,12 +1362,7 @@ describe('RequirementsImportDialog', () => {
           expect(button).toHaveTextContent(busy)
           expect(support.getByRole('status')).toHaveTextContent(busy)
           expect(button).toHaveAttribute('aria-busy', 'true')
-          expect(button).toHaveAttribute(
-            'data-developer-mode-value',
-            kind === 'schema'
-              ? 'schema (downloading)'
-              : 'import instruction (downloading)',
-          )
+
           expect(schema).toBeDisabled()
           expect(instruction).toBeDisabled()
 
@@ -2626,10 +2604,7 @@ describe('RequirementsImportDialog', () => {
       `Högst 8 MiB text i UTF-8. ${notice.textContent}`,
     )
     expect(screen.getByRole('status')).toBe(notice.closest('p'))
-    expect(notice.closest('p')).toHaveAttribute(
-      'data-developer-mode-value',
-      'code block extracted',
-    )
+
     await clickPreviewButton()
     await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1))
     const [, init] = vi.mocked(apiFetch).mock.calls[0] ?? []
@@ -2724,10 +2699,6 @@ describe('RequirementsImportDialog', () => {
       '$.requirements[0].description: The field is required but missing.',
     )
     expect(screen.getByText('and 3 more errors')).toBeInTheDocument()
-    expect(errorList.parentElement).toHaveAttribute(
-      'data-developer-mode-value',
-      'import JSON errors',
-    )
   })
 
   it('copies a repair prompt for a syntax error and shows it in a collapsed preview', async () => {
@@ -2750,10 +2721,7 @@ describe('RequirementsImportDialog', () => {
       name: 'Kopiera reparationsprompt',
     })
     await waitFor(() => expect(copyButton).toBeEnabled())
-    expect(copyButton).toHaveAttribute(
-      'data-developer-mode-value',
-      'repair prompt',
-    )
+
     const previewToggle = screen.getByRole('button', {
       name: 'Förhandsvisa reparationsprompt',
     })
@@ -2781,10 +2749,6 @@ describe('RequirementsImportDialog', () => {
     const preview = screen.getByRole('textbox', { name: 'Reparationsprompt' })
     expect(preview).toHaveValue(copiedPrompt)
     expect(preview).toHaveAttribute('readonly')
-    expect(previewToggle.parentElement).toHaveAttribute(
-      'data-developer-mode-value',
-      'repair prompt preview',
-    )
   })
 
   it('offers the repair prompt for a wrong schemaVersion and schema errors but not for responses without JSON or truncated JSON', async () => {
@@ -3057,11 +3021,7 @@ describe('RequirementsImportDialog', () => {
       />,
     )
     const rawJson = screen.getByLabelText(/Import-JSON/)
-    const hint = screen.getByText('Högst 8 MiB text i UTF-8.')
-    expect(hint).toHaveAttribute(
-      'data-developer-mode-value',
-      'import JSON size limit',
-    )
+
     expect(rawJson).toHaveAccessibleDescription('Högst 8 MiB text i UTF-8.')
     const draft = '{"requirements": ['
     fireEvent.change(rawJson, { target: { value: draft } })

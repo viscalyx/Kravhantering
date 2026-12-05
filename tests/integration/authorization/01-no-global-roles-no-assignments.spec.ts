@@ -205,6 +205,25 @@ async function assertForbiddenSpecificationSurface(page: Page): Promise<void> {
   await expect(page.getByText('Nytt unikt krav')).toHaveCount(0)
 }
 
+async function assertNoLifecycleActions(page: Page) {
+  await expect(
+    page.getByRole('link', { name: 'Redigera', exact: true }),
+  ).toHaveCount(0)
+  for (const name of [
+    'Redigera',
+    'Arkivera',
+    'Godkänn arkivering',
+    'Avbryt arkivering',
+    'Ta bort',
+    'Återskapa version',
+    'Granskning ↗',
+    'Publicera ↗',
+    '← Utkast',
+  ]) {
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
+  }
+}
+
 async function assertReadOnlyRequirementDetail(page: Page): Promise<void> {
   const requirementsResponse = await page.request.get(
     '/api/requirements?limit=1&locale=sv&statuses=3',
@@ -217,27 +236,28 @@ async function assertReadOnlyRequirementDetail(page: Page): Promise<void> {
 
   await page.goto(`/sv/requirements/${publishedRequirement.uniqueId}`)
 
+  const description = publishedRequirement.version.description
+  await expect(page.getByRole('main')).toContainText(description)
   await expect(
     page.getByText(
       'Du kan läsa kravet, men du kan inte ändra dess livscykel eller innehåll.',
     ),
   ).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Redigera krav' })).toHaveCount(0)
+  await assertNoLifecycleActions(page)
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
+    origin: new URL(page.url()).origin,
+  })
+  await page.getByRole('button', { name: 'Dela', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Kopiera länk (listvy)' }).click()
+  const sharedUrl = new URL('/sv/requirements', page.url())
+  sharedUrl.searchParams.set('selected', publishedRequirement.uniqueId)
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(sharedUrl.href)
+  await page.goto(await page.evaluate(() => navigator.clipboard.readText()))
   await expect(
-    page.getByRole('button', { exact: true, name: 'Arkivera' }),
-  ).toHaveCount(0)
-  await expect(
-    page.locator(
-      '[data-developer-mode-name="detail action"][data-developer-mode-value="edit"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value="archive"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value="approve archiving"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value="cancel archiving"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value="delete draft"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value="restore version"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value^="move to "]',
-    ),
-  ).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Dela' })).toBeVisible()
+    page.locator('[data-expanded-detail-cell="true"]'),
+  ).toContainText(description)
 }
 
 test.describe('forbidden requirement specification surface', () => {
@@ -388,6 +408,7 @@ for (const [caseId, phase] of [
         await reader.getByRole('button', { name: /^v1 Publicerad/ }).click()
         await expect(reader).toHaveURL(new RegExp(`/${requirement.id}/1$`))
         await expect(reader.locator('main')).toContainText(publishedText)
+        await assertNoLifecycleActions(reader)
         await expect(reader.getByRole('button', { name: /^v2 / })).toHaveCount(
           0,
         )
@@ -459,6 +480,7 @@ versionTest(
       )
       await expect(reader.getByRole('button', { name: /^v1 / })).toHaveCount(0)
       await expect(reader.locator('main')).not.toContainText(publishedText)
+      await assertNoLifecycleActions(reader)
     })
 
     for (const versionNumber of [1, 99]) {

@@ -13,6 +13,7 @@ import {
   DOGFOOD_AREAS,
   DOGFOOD_KH_INFOR_INDEXES,
   DOGFOOD_KRAV,
+  DOGFOOD_KRAV_SLOTS,
   DOGFOOD_NEEDS_REFS,
   DOGFOOD_NORMS,
   DOGFOOD_OWNERS,
@@ -907,19 +908,26 @@ export function appendDogfoodSeed(SEED_DATA) {
     if (!existingAreaIds.has(id)) nextSeqByArea[id] = 1
   }
 
-  for (let idx = 0; idx < DOGFOOD_KRAV.length; idx += 1) {
-    const k = DOGFOOD_KRAV[idx]
+  for (const [slot, k] of DOGFOOD_KRAV_SLOTS.entries()) {
     const seq = nextSeqByArea[k.area]
     if (seq === undefined) {
       throw new Error(`Dogfood seed: unknown area id ${k.area}`)
     }
-    const prefix = AREA_PREFIX_BY_ID[k.area]
-    const uniqueId = `${prefix}${String(seq).padStart(4, '0')}`
-    const requirementId = REQUIREMENT_ID_BASE + idx + 1
-    const versionId = VERSION_ID_BASE + idx + 1
     nextSeqByArea[k.area] = seq + 1
     dogfoodSeqUsed[k.area] = (dogfoodSeqUsed[k.area] || 0) + 1
-    minted.push({ idx, requirementId, versionId, uniqueId, seq })
+    if (k.retired) continue
+    const prefix = AREA_PREFIX_BY_ID[k.area]
+    const uniqueId = `${prefix}${String(seq).padStart(4, '0')}`
+    const requirementId = REQUIREMENT_ID_BASE + slot + 1
+    const versionId = VERSION_ID_BASE + slot + 1
+    minted.push({
+      idx: minted.length,
+      slot,
+      requirementId,
+      versionId,
+      uniqueId,
+      seq,
+    })
   }
 
   // ---- Requirement areas (new ones + bump existing next_sequence) --------
@@ -1132,18 +1140,16 @@ export function appendDogfoodSeed(SEED_DATA) {
     else if (DOGFOOD_NEEDS_REFS[i].spec === SPEC_KH_INFOR)
       khInforNeedsRefIds.push(id)
   }
-  let nextItemId = SPECIFICATION_ITEM_ID_BASE + 1
-  for (let i = 0; i < minted.length; i += 1) {
-    const m = minted[i]
+  for (const m of minted) {
     const k = DOGFOOD_KRAV[m.idx]
     items.rows.push([
-      nextItemId++,
+      SPECIFICATION_ITEM_ID_BASE + m.slot + 1,
       SPEC_KH,
       m.requirementId,
       m.versionId,
       // Loosely tie a few items to a KH needs-ref to exercise that field
-      i % 8 === 0 && khNeedsRefIds.length > 0
-        ? khNeedsRefIds[(i / 8) % khNeedsRefIds.length]
+      m.slot % 8 === 0 && khNeedsRefIds.length > 0
+        ? khNeedsRefIds[(m.slot / 8) % khNeedsRefIds.length]
         : null,
       SEED_TS, // created_at
       k.item, // specification_item_status_id
@@ -1151,6 +1157,7 @@ export function appendDogfoodSeed(SEED_DATA) {
       SEED_TS, // status_updated_at
     ])
   }
+  let nextItemId = SPECIFICATION_ITEM_ID_BASE + DOGFOOD_KRAV_SLOTS.length + 1
   for (const idx of DOGFOOD_KH_INFOR_INDEXES) {
     if (!inforIndexSet.has(idx)) continue
     const m = minted[idx]

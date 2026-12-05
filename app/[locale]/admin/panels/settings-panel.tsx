@@ -26,7 +26,7 @@ import {
   MIB,
   type NumericApplicationSettingField,
 } from '@/lib/application-settings'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import AiSettingsPanel from './settings/ai-settings-panel'
@@ -300,12 +300,6 @@ export default function SettingsPanel() {
       <div
         className="rounded-2xl border border-secondary-200/70 bg-secondary-50/60 p-4 dark:border-secondary-700/60 dark:bg-secondary-950/40"
         key={field}
-        {...devMarker({
-          context: 'admin settings',
-          name: 'application setting',
-          priority: 350,
-          value: field,
-        })}
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
@@ -388,12 +382,6 @@ export default function SettingsPanel() {
                   isStepper ? 'px-2' : 'px-3'
                 }`}
                 id={unitId}
-                {...devMarker({
-                  context: 'admin settings',
-                  name: 'input unit',
-                  priority: 350,
-                  value: definition.unit,
-                })}
               >
                 {ta(`applicationSettings.units.${definition.unit}`)}
               </span>
@@ -444,12 +432,6 @@ export default function SettingsPanel() {
       className="relative rounded-4xl border border-secondary-200/70 bg-white/90 p-6 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
       id="settings-panel"
       role="tabpanel"
-      {...devMarker({
-        context: 'admin center',
-        name: 'tab panel',
-        priority: 340,
-        value: 'settings',
-      })}
     >
       <div className="border-b border-secondary-200/70 pb-5 dark:border-secondary-700/60">
         <h2 className="text-xl font-semibold text-secondary-950 dark:text-secondary-50">
@@ -475,15 +457,7 @@ export default function SettingsPanel() {
             className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100"
             role="alert"
           >
-            <span
-              {...devMarker({
-                name: 'error reference',
-                context: 'admin settings',
-                priority: 350,
-              })}
-            >
-              {message}
-            </span>
+            <span>{message}</span>
           </div>
         ) : null}
       </div>
@@ -502,12 +476,6 @@ export default function SettingsPanel() {
         <section
           aria-labelledby="admin-settings-security-title"
           className="rounded-4xl border border-secondary-200/70 bg-white/90 p-6 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
-          {...devMarker({
-            context: 'admin settings',
-            name: 'settings section',
-            value: 'security',
-            priority: 350,
-          })}
         >
           <h3
             className="flex items-center gap-2 text-xl font-semibold text-secondary-950 dark:text-secondary-50"
@@ -522,15 +490,7 @@ export default function SettingsPanel() {
           <p className="mt-1 text-sm text-secondary-600 dark:text-secondary-300">
             {ta('applicationSettings.security.description')}
           </p>
-          <div
-            className="mt-4"
-            {...devMarker({
-              context: 'admin settings',
-              name: 'application setting',
-              value: 'cspViolationLoggingEnabled',
-              priority: 350,
-            })}
-          >
+          <div className="mt-4">
             <div className="flex items-center gap-2">
               <label
                 className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold"
@@ -614,15 +574,7 @@ export default function SettingsPanel() {
               className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100"
               role="alert"
             >
-              <span
-                {...devMarker({
-                  name: 'error reference',
-                  context: 'admin settings',
-                  priority: 350,
-                })}
-              >
-                {message ?? ta('applicationSettings.loadError')}
-              </span>
+              <span>{message ?? ta('applicationSettings.loadError')}</span>
               <button
                 className="min-h-11 rounded-full border border-red-300 px-4 py-2 font-medium hover:bg-red-100 dark:border-red-700 dark:hover:bg-red-900"
                 onClick={() => void loadSettings()}
@@ -660,15 +612,7 @@ export default function SettingsPanel() {
               className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100"
               role="alert"
             >
-              <span
-                {...devMarker({
-                  name: 'error reference',
-                  context: 'admin settings',
-                  priority: 350,
-                })}
-              >
-                {message ?? ta('applicationSettings.loadError')}
-              </span>
+              <span>{message ?? ta('applicationSettings.loadError')}</span>
               <button
                 className="min-h-11 rounded-full border border-red-300 px-4 py-2 font-medium hover:bg-red-100 dark:border-red-700 dark:hover:bg-red-900"
                 onClick={() => void loadSettings()}
@@ -706,15 +650,7 @@ export default function SettingsPanel() {
               className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100"
               role="alert"
             >
-              <span
-                {...devMarker({
-                  name: 'error reference',
-                  context: 'admin settings',
-                  priority: 350,
-                })}
-              >
-                {message ?? ta('applicationSettings.loadError')}
-              </span>
+              <span>{message ?? ta('applicationSettings.loadError')}</span>
               <button
                 className="min-h-11 rounded-full border border-red-300 px-4 py-2 font-medium hover:bg-red-100 dark:border-red-700 dark:hover:bg-red-900"
                 onClick={() => void loadSettings()}

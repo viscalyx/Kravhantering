@@ -4,7 +4,6 @@ import { CheckCircle2, Eye, type LucideIcon, PenLine } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { pickReadableTextOn } from '@/lib/color-contrast'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 export type SuggestionStep = 'draft' | 'resolved' | 'review_requested'
 
@@ -55,13 +54,9 @@ const STEPS: {
 
 interface ComponentProps {
   currentStep: SuggestionStep
-  developerModeContext?: string
 }
 
-export default function SuggestionStepper({
-  currentStep,
-  developerModeContext,
-}: ComponentProps) {
+export default function SuggestionStepper({ currentStep }: ComponentProps) {
   const t = useTranslations('improvementSuggestion')
   const targetIndex = useMemo(
     () => STEPS.findIndex(s => s.key === currentStep),
@@ -101,25 +96,14 @@ export default function SuggestionStepper({
     <div
       aria-label={t('stepperAriaLabel')}
       className="flex w-full relative"
-      role="group"
-      {...devMarker({
-        context: developerModeContext,
-        name: 'suggestion stepper',
-        priority: 330,
-      })}
       ref={containerRef}
+      role="group"
     >
       {STEPS.map((step, i) => (
         <div
           aria-current={i === targetIndex ? 'step' : undefined}
           className="flex-1 min-w-0"
           key={`suggestion-step-${step.key}`}
-          {...devMarker({
-            context: developerModeContext,
-            name: 'suggestion step',
-            priority: 340,
-            value: step.key,
-          })}
           ref={el => {
             stepRefs.current[i] = el
           }}

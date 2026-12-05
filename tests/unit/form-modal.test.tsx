@@ -551,7 +551,6 @@ describe('FormModal', () => {
     const onClose = vi.fn()
     render(
       <FormModal
-        developerModeValue="answer form"
         onClose={onClose}
         open
         title="Edit answer"
@@ -561,13 +560,8 @@ describe('FormModal', () => {
       </FormModal>,
     )
 
-    expect(screen.getByRole('dialog')).toHaveAttribute(
-      'data-developer-mode-value',
-      'answer form',
-    )
     const close = screen.getByRole('button', { name: 'close' })
-    expect(close).toHaveAttribute('data-developer-mode-name', 'dialog action')
-    expect(close).toHaveAttribute('data-developer-mode-value', 'close')
+
     fireEvent.click(close)
 
     expect(onClose).toHaveBeenCalledOnce()

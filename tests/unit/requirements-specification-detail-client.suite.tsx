@@ -128,11 +128,7 @@ vi.mock('@/components/SpecificationAgreementBox', async () => {
           canReviewDeviations: false,
         })
       }, [itemRefs])
-      return (
-        <div data-developer-mode-value="agreement selector">
-          agreement.title
-        </div>
-      )
+      return <div>agreement.title</div>
     },
   }
 })

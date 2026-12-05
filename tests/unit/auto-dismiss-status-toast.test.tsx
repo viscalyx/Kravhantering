@@ -21,10 +21,7 @@ describe('AutoDismissStatusToast', () => {
     )
 
     expect(screen.getByRole('status')).toHaveTextContent('The draft was saved.')
-    expect(screen.getByRole('status')).toHaveAttribute(
-      'data-developer-mode-name',
-      'Timed status toast',
-    )
+
     fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
     expect(onDismiss).toHaveBeenCalledOnce()
   })

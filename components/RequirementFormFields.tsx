@@ -19,7 +19,7 @@ import type {
   TaxonomyOption,
   TaxonomyOptions,
 } from '@/hooks/useTaxonomyOptions'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { ARRAY_INPUT_MAX_ITEMS } from '@/lib/http/validation-constants'
 
 export interface RequirementFormFieldValues {
@@ -152,21 +152,12 @@ export default function RequirementFormFields({
   const requirementPackageLimitStatusId = fid(
     'requirementPackage-selection-limit',
   )
-  const associationLimitStatus = (
-    id: string,
-    reached: boolean,
-    value: 'norm references' | 'requirements packages',
-  ) =>
+  const associationLimitStatus = (id: string, reached: boolean) =>
     reached ? (
       <p
         className="mb-2 flex items-start gap-2 text-sm text-amber-800 dark:text-amber-200"
         id={id}
         role="status"
-        {...devMarker({
-          context: 'requirement form',
-          name: 'selection limit',
-          value,
-        })}
       >
         <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
@@ -601,7 +592,6 @@ export default function RequirementFormFields({
               {associationLimitStatus(
                 requirementPackageLimitStatusId,
                 requirementPackageLimitReached,
-                'requirements packages',
               )}
               <div className="mt-2 space-y-2">
                 {visibleRequirementPackages.map(s => {
@@ -673,7 +663,6 @@ export default function RequirementFormFields({
             {associationLimitStatus(
               normReferenceLimitStatusId,
               normReferenceLimitReached,
-              'norm references',
             )}
             <div className="mt-2 max-h-56 space-y-2 overflow-y-auto pr-1">
               {visibleNormReferences.map(nr => {
@@ -726,29 +715,10 @@ export default function RequirementFormFields({
   }
 
   return (
-    <div
-      className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-2"
-      {...devMarker({
-        name: 'requirement form columns',
-        value: 'writing and classification',
-      })}
-    >
-      <div
-        className="min-w-0 space-y-5"
-        {...devMarker({ name: 'requirement writing fields' })}
-      >
-        {mainFields}
-      </div>
+    <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <div className="min-w-0 space-y-5">{mainFields}</div>
       <div className="min-w-0 space-y-5">
-        <div
-          className="min-w-0 space-y-5"
-          {...devMarker({
-            name: 'requirement classification fields',
-            value: 'right column',
-          })}
-        >
-          {classificationFields}
-        </div>
+        <div className="min-w-0 space-y-5">{classificationFields}</div>
         {showRequirementPackages && (
           <RequirementAssociationPicker
             disabled={catalogIsBlocked('requirementPackages')}

@@ -159,7 +159,7 @@ describe('RequirementTypesClient', () => {
       return Promise.resolve(jsonResponse({}, 503))
     })
 
-    const { container } = render(<RequirementTypesClient />)
+    render(<RequirementTypesClient />)
 
     await screen.findByText('Type A')
     const alert = screen.getByRole('alert')
@@ -173,14 +173,6 @@ describe('RequirementTypesClient', () => {
       ),
     ).toHaveLength(sampleTypes.length)
     expect(screen.queryByText('common.noResults')).not.toBeInTheDocument()
-    expect(
-      container.querySelector(
-        '[data-developer-mode-name="source error alert"]',
-      ),
-    ).toBe(alert)
-    expect(
-      container.querySelector('[data-developer-mode-name="retry action"]'),
-    ).toBe(screen.getByRole('button', { name: 'common.retry' }))
   })
 
   it('reports loaded characteristics that cannot be organized when types fail', async () => {
@@ -425,7 +417,7 @@ describe('RequirementTypesClient', () => {
       )
     })
 
-    const { container } = render(<RequirementTypesClient />)
+    render(<RequirementTypesClient />)
 
     await screen.findByRole('alert')
     fireEvent.click(screen.getByRole('button', { name: 'common.retry' }))
@@ -441,9 +433,6 @@ describe('RequirementTypesClient', () => {
       await screen.findByText('requirementTypesPage.recovered'),
     ).toHaveAttribute('role', 'status')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(
-      container.querySelector('[data-developer-mode-name="recovery status"]'),
-    ).toHaveTextContent('requirementTypesPage.recovered')
   })
 
   it('renders ISO badges, semantic quality headings, and responsive grids', async () => {
@@ -463,9 +452,6 @@ describe('RequirementTypesClient', () => {
     expect(
       container.querySelector('.grid-cols-1.lg\\:grid-cols-2'),
     ).toBeInTheDocument()
-    expect(
-      container.querySelectorAll('[data-developer-mode-name="type card"]'),
-    ).toHaveLength(sampleTypes.length)
   })
 
   it('sorts quality characteristics by chapter number', async () => {

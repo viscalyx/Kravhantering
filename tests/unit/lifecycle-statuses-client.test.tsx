@@ -215,12 +215,6 @@ describe('LifecycleStatusesClient', () => {
       expect(
         screen.queryByRole('button', { name: 'common.deleteItem' }),
       ).not.toBeInTheDocument()
-      expect(
-        screen.getByText('lifecycleStatusMgmt.protectedDeletion'),
-      ).toHaveAttribute(
-        'data-developer-mode-value',
-        'protected lifecycle status',
-      )
     },
   )
 })

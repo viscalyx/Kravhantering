@@ -15,7 +15,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { downloadBlob } from '@/lib/browser-download'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import type { GeneratedOutputKind } from '@/lib/generated-output/errors'
 import { apiFetch } from '@/lib/http/api-fetch'
 import { getResponseMessage } from '@/lib/http/response-message'
@@ -447,11 +447,6 @@ function GeneratedOutputDownloadDialog({
                 aria-labelledby="generated-output-error-title"
                 aria-modal="true"
                 className="relative z-50 w-96 max-w-[calc(100vw-2rem)] rounded-xl bg-white p-5 shadow-2xl dark:bg-secondary-900"
-                {...devMarker({
-                  name: 'dialog',
-                  priority: 420,
-                  value: 'Generated output error',
-                })}
                 onKeyDown={handleKeyDown}
                 ref={errorRef}
                 role="alertdialog"
@@ -503,11 +498,6 @@ function GeneratedOutputDownloadDialog({
                 aria-labelledby="generated-output-progress-title"
                 aria-modal="true"
                 className="relative z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-white p-5 shadow-2xl dark:bg-secondary-900"
-                {...devMarker({
-                  name: 'dialog',
-                  priority: 420,
-                  value: 'Generated output progress',
-                })}
                 onKeyDown={handleKeyDown}
                 ref={progressRef}
                 role="dialog"

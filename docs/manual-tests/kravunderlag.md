@@ -594,7 +594,7 @@ adds, selects, and removes a requirement in the specification detail UI”.
 1. Ändra filtret så att det tillagda kravet visas och kontrollera att
    återkopplingen inte längre uppger att kravet döljs.
 1. Kontrollera även laddning, lyckad tom katalog och katalogfel samt svenska
-   och engelska texter, tillgänglighetsattribut och Developer Mode-markörer.
+   och engelska texter och tillgänglighetsattribut.
 1. Markera ett bibliotekskrav, kontrollera markeringssammanfattningen och öppna
    borttagningsdialogen.
 1. Kontrollera att dialogen visar berört krav-ID och att avbrytning bevarar
@@ -1919,7 +1919,7 @@ statusändringar under importen av lokala krav.
   },
   "reference": "Förbered testmiljön för AI-assisterat författande. Använd testdata och den körprofil som åtgärden kräver. Anteckna profilen före ändringar.",
   "outcomes": [
-    "Importen kräver kravunderlagsbehörighet men inget kravområde. Rader skapas som kravunderlagslokala krav i aktuellt kravunderlag. Dialogrubriken visar `Importera lokala krav för {kravunderlag}`. Verifierbara lokala krav utan verifieringsmetod blockeras tills värdet anges. Krav, föreslagna normreferenser och föreslagna behovsreferenser visas i separata flikar. Oupplöst `needsReferenceKey` blockerar raden tills förslaget är skapat eller länkat och raden får ett konkret `needsReferenceId`. Kravpaket visas inte som val för kravunderlagslokala krav, och importerade `requirementPackageIds` eller `requirementPackageNames` visas som diskret information om att kravpaketen inte används. Execute-anropet skickar `specificationId`, löst behovsreferens-ID, normreferens-ID och verifieringsmetod. Skärmläsare meddelar dynamiska importfel som felmeddelanden och icke-brådskande varningar samt CSV-kvittot som status utan att användaren flyttar fokus; en senare förhandsgranskning eller import meddelar bara det senaste resultatet. Både direkt lokal import och överlämning från AI-assisterat författande öppnar importgranskningen vid behov för aktuellt kravunderlag. Mottagarnamn och `specificationId` ändras inte. Vanlig stängning återför fokus till den stabila kontrollen `Fler åtgärder`, medan AI-till-import-överlämning flyttar fokus direkt mellan dialogerna. Lyckad import uppdaterar aktuellt kravunderlag. Developer Mode-markörer är tillgängliga före, under och efter inläsning."
+    "Importen kräver kravunderlagsbehörighet men inget kravområde. Rader skapas som kravunderlagslokala krav i aktuellt kravunderlag. Dialogrubriken visar `Importera lokala krav för {kravunderlag}`. Verifierbara lokala krav utan verifieringsmetod blockeras tills värdet anges. Krav, föreslagna normreferenser och föreslagna behovsreferenser visas i separata flikar. Oupplöst `needsReferenceKey` blockerar raden tills förslaget är skapat eller länkat och raden får ett konkret `needsReferenceId`. Kravpaket visas inte som val för kravunderlagslokala krav, och importerade `requirementPackageIds` eller `requirementPackageNames` visas som diskret information om att kravpaketen inte används. Execute-anropet skickar `specificationId`, löst behovsreferens-ID, normreferens-ID och verifieringsmetod. Skärmläsare meddelar dynamiska importfel som felmeddelanden och icke-brådskande varningar samt CSV-kvittot som status utan att användaren flyttar fokus; en senare förhandsgranskning eller import meddelar bara det senaste resultatet. Både direkt lokal import och överlämning från AI-assisterat författande öppnar importgranskningen vid behov för aktuellt kravunderlag. Mottagarnamn och `specificationId` ändras inte. Vanlig stängning återför fokus till den stabila kontrollen `Fler åtgärder`, medan AI-till-import-överlämning flyttar fokus direkt mellan dialogerna. Lyckad import uppdaterar aktuellt kravunderlag."
   ],
   "evidence": [
     {
@@ -2007,7 +2007,6 @@ statusändringar under importen av lokala krav.
   `specificationId` ändras inte. Vanlig stängning återför fokus till den stabila
   kontrollen `Fler åtgärder`, medan AI-till-import-överlämning flyttar fokus
   direkt mellan dialogerna. Lyckad import uppdaterar aktuellt kravunderlag.
-  Developer Mode-markörer är tillgängliga före, under och efter inläsning.
 
 <a id="spec-18"></a>
 

@@ -179,7 +179,7 @@ test('SPEC-52: reads maximum-length titles and descriptions in expanded and coll
               if (expandedNavigation)
                 await page
                   .locator(
-                    '[data-developer-mode-context="navigation"][data-developer-mode-value="expand rail"]',
+                    'button:is([aria-label="Expandera navigation"], [aria-label="Expand navigation"])',
                   )
                   .click()
               const toggle = page.getByRole('button', {

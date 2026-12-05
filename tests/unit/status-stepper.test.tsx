@@ -107,7 +107,7 @@ describe('StatusStepper', () => {
   it('renders status icons beside inactive and active step labels', () => {
     const { container } = render(<StatusStepper currentStatusId={2} />)
     const inactiveSteps = container.querySelectorAll(
-      '[data-developer-mode-name="status step"]',
+      '[role="group"] > div:not(.absolute)',
     )
 
     expect(inactiveSteps).toHaveLength(3)
@@ -158,32 +158,6 @@ describe('StatusStepper', () => {
 
     expect(findActiveSlider(container, 'rgb(59, 130, 246)')).toBeUndefined()
     expect(screen.getByText('Utkast')).toBeInTheDocument()
-  })
-
-  it('exposes developer-mode metadata for the stepper and each status step', () => {
-    const { container } = render(
-      <StatusStepper
-        currentStatusId={3}
-        developerModeContext="requirements table > inline detail pane: REQ-123"
-      />,
-    )
-
-    expect(
-      container.querySelector('[data-developer-mode-name="status stepper"]'),
-    ).toHaveAttribute(
-      'data-developer-mode-context',
-      'requirements table > inline detail pane: REQ-123',
-    )
-    expect(
-      container.querySelector(
-        '[data-developer-mode-name="status step"][data-developer-mode-value="draft"]',
-      ),
-    ).toBeInTheDocument()
-    expect(
-      container.querySelector(
-        '[data-developer-mode-name="status step"][data-developer-mode-value="published"]',
-      ),
-    ).toBeInTheDocument()
   })
 
   it('overrides the Review label with Arkiveringsgranskning when isArchiving is true', () => {

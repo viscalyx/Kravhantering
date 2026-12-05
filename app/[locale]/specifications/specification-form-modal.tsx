@@ -15,7 +15,7 @@ import HsaPersonVerifyField, {
   type HsaPersonVerification,
 } from '@/components/HsaPersonVerifyField'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
@@ -84,7 +84,7 @@ interface SpecificationFormModalProps {
   currentUser?: SpecificationFormModalCurrentUser | null
   currentUserLoading?: boolean
   currentUserUnavailable?: boolean
-  developerModeContext?: string
+
   governanceObjectTypes: TaxonomyItem[]
   implementationTypes: TaxonomyItem[]
   lifecycleStatuses: TaxonomyItem[]
@@ -223,7 +223,7 @@ export default function SpecificationFormModal({
   currentUser,
   currentUserLoading = false,
   currentUserUnavailable = false,
-  developerModeContext,
+
   governanceObjectTypes,
   implementationTypes,
   lifecycleStatuses,
@@ -302,9 +302,7 @@ export default function SpecificationFormModal({
     ? `edit:${spec.id}:${spec.specificationCode}:${locale}`
     : `create:${effectiveCurrentUserHsaId}:${effectiveCurrentUserDisplayName}:${effectiveCurrentUserEmail}`
   const title = isEdit ? t('editSpecification') : t('newSpecification')
-  const formDeveloperModeContext =
-    developerModeContext ??
-    (isEdit ? 'requirements specification detail' : 'specifications')
+
   const titleId = isEdit
     ? 'requirement-specification-edit-title'
     : 'requirement-specification-create-title'
@@ -613,7 +611,6 @@ export default function SpecificationFormModal({
     <>
       <FormModal
         closeDisabled={isSubmitting}
-        developerModeValue={isEdit ? 'edit specification' : 'new specification'}
         initialFocusRef={nameInputRef}
         maxWidthClassName="max-w-5xl"
         onClose={() => {
@@ -627,12 +624,6 @@ export default function SpecificationFormModal({
           aria-busy={isSubmitting}
           className="space-y-6"
           id={SPECIFICATION_FORM_ID}
-          {...devMarker({
-            context: formDeveloperModeContext,
-            name: 'crud form',
-            priority: 340,
-            value: isEdit ? 'edit' : 'create',
-          })}
           onSubmit={handleSubmit}
         >
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -984,7 +975,6 @@ export default function SpecificationFormModal({
           currentInputId="spec-current-responsible-hsa-id"
           currentLabel={t('currentResponsibleHsaId')}
           description={t('changeResponsibleDescription')}
-          developerModeValue="change specification lead"
           emailLabel={tc('hsaVerifyEmail')}
           errorFallback={tc('hsaVerifyError')}
           fetchingLabel={tc('fetchingHsaPerson')}

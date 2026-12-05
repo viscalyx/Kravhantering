@@ -23,7 +23,6 @@ describe('StatusesAndWorkflowsPanel', () => {
   it('owns the statuses and workflows tab panel contract and links', () => {
     const { container } = renderAdminPanel(<StatusesAndWorkflowsPanel />)
     expectAdminPanelContract({
-      markerValue: 'statuses and workflows',
       tabId: 'statusesAndWorkflows',
     })
     expect(

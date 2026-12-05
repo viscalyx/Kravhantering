@@ -19,26 +19,18 @@ export function registerPanelLayoutTests(context: SpecDetailWorkflowContext) {
     const save = (layout: string, specificationId = 8) =>
       localStorage.setItem(key, JSON.stringify({ specificationId, layout }))
 
-    it('identifies panel tabs and their contextual actions in Developer Mode', async () => {
+    it('opens the create dialog from the needs references tab', async () => {
       save('both')
       context.renderRequirementsSpecificationDetailClient()
       await context.settleInitialEditorEffects()
-      for (const side of ['left', 'right']) {
-        expect(
-          screen.getByRole('tablist', {
-            name: `specification.${side}PanelTabs`,
-          }),
-        ).toHaveAttribute('data-developer-mode-value', `${side} panel tabs`)
-      }
+
       fireEvent.click(
         screen.getByRole('tab', { name: /specification.needsReferences/ }),
       )
       const createReference = screen.getByRole('button', {
         name: 'specification.newNeedsReference',
       })
-      expect(
-        createReference.closest('[data-developer-mode-name="panel toolbar"]'),
-      ).toHaveAttribute('data-developer-mode-value', 'filters and tab actions')
+
       fireEvent.click(createReference)
       expect(screen.getByRole('dialog')).toBeVisible()
     })
@@ -80,9 +72,7 @@ export function registerPanelLayoutTests(context: SpecDetailWorkflowContext) {
           }),
         ).not.toBeInTheDocument()
         fireEvent.click(toggle('expand', right))
-        expect(
-          screen.getByRole('separator', { name: 'specification.resizePanels' }),
-        ).toHaveAttribute('data-developer-mode-value', 'panel widths')
+
         expect(JSON.parse(localStorage.getItem(widthKey) ?? 'null')).toEqual({
           specificationId: 8,
           leftRatio: expected,
@@ -97,7 +87,7 @@ export function registerPanelLayoutTests(context: SpecDetailWorkflowContext) {
       await context.settleInitialEditorEffects()
       for (const side of ['left', 'right']) {
         const header = container.querySelector(
-          `[data-developer-mode-name="panel header"][data-developer-mode-value="${side} panel"]`,
+          `#specification-${side}-panel .requirements-panel-header > div:first-child > div`,
         )
         expect(header).not.toBeNull()
         const controls = within(header as HTMLElement)
@@ -119,10 +109,7 @@ export function registerPanelLayoutTests(context: SpecDetailWorkflowContext) {
       context.renderRequirementsSpecificationDetailClient()
       await context.settleInitialEditorEffects()
       const rightToggle = toggle('expand', right)
-      expect(rightToggle).toHaveAttribute(
-        'data-developer-mode-value',
-        'right panel',
-      )
+
       fireEvent.click(rightToggle)
       expect(toggle('collapse', right)).toHaveFocus()
       expect(toggle('collapse', right)).toHaveAttribute('aria-expanded', 'true')

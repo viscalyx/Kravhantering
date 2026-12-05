@@ -229,15 +229,17 @@ test.describe('Compact requirement selection question summaries', () => {
               const rows = page.locator('[data-question-id]')
               const row = rows.filter({ hasText: 'DRF-KUF001' }).first()
               const text = row.locator(
-                '[data-developer-mode-name="question text"]',
+                'button[aria-expanded] span.grid > span:first-child',
               )
               const facts = row.locator(
-                '[data-developer-mode-name="question metadata"]',
+                'button[aria-expanded] span.grid > span:nth-child(2)',
               )
               await test.step('read compact facts and measure rows and controls', async () => {
                 await expect(facts).toContainText('KUF')
                 await expectActiveQuestionBadge(
-                  row.locator('[data-developer-mode-name="question status"]'),
+                  row
+                    .locator('button[aria-expanded]')
+                    .getByText('Aktiv', { exact: true }),
                   theme,
                 )
                 await expect
@@ -257,10 +259,7 @@ test.describe('Compact requirement selection question summaries', () => {
                   })
                   .toBe(true)
                 const list = row.locator('..')
-                await expect(list).toHaveAttribute(
-                  'data-developer-mode-name',
-                  'requirement area question list',
-                )
+
                 const nextRow = list.locator(':scope > li').nth(1)
                 await expect
                   .poll(async () => {
@@ -283,9 +282,9 @@ test.describe('Compact requirement selection question summaries', () => {
                 }
               })
               await test.step('expand and collapse with the keyboard', async () => {
-                const disclosure = row.locator(
-                  '[data-developer-mode-name="question disclosure"]',
-                )
+                const disclosure = row.getByRole('button', {
+                  name: /^(?:Visa|Dölj) detaljer för kravurvalsfråga /,
+                })
                 await disclosure.focus()
                 await expect(disclosure).toBeFocused()
                 await page.keyboard.press('Enter')
@@ -340,10 +339,10 @@ test.describe('Compact requirement selection question summaries', () => {
               .filter({ hasText: 'DRF-KUF001' })
               .first()
             const text = row.locator(
-              '[data-developer-mode-name="question text"]',
+              'button[aria-expanded] span.grid > span:first-child',
             )
             const facts = row.locator(
-              '[data-developer-mode-name="question metadata"]',
+              'button[aria-expanded] span.grid > span:nth-child(2)',
             )
             await expect(text).toHaveText(longText)
             await expect
@@ -414,14 +413,10 @@ test.describe('Compact requirement selection question summaries', () => {
                     element.classList.contains('dark') ? 'dark' : 'light',
                   )
                 await expectActiveQuestionBadge(
-                  preview.locator(
-                    '[data-developer-mode-name="question status"]',
-                  ),
+                  preview.getByText('Aktiv', { exact: true }),
                   theme,
                 )
-                const previewText = preview.locator(
-                  '[data-developer-mode-name="question text"]',
-                )
+                const previewText = preview.getByText(longText, { exact: true })
                 await expect
                   .poll(() =>
                     previewText.evaluate(
@@ -479,8 +474,8 @@ test('REQ-14e: inactive and archived question statuses remain distinct', async (
         await test.step(`read the ${label} label and icon without active styling`, async () => {
           const badge = page
             .locator('[data-question-id]')
-            .locator('[data-developer-mode-name="question status"]')
-            .filter({ hasText: new RegExp(`^${label}$`) })
+            .locator('button[aria-expanded]')
+            .getByText(label, { exact: true })
           await expect(badge).toHaveCount(1)
           await expect(badge.locator(`svg.${icon}`)).toHaveAttribute(
             'aria-hidden',
@@ -527,10 +522,7 @@ test('REQ-45: keeps the question status live region mounted through lifecycle ch
   const announcement = row.getByRole('status')
   await expect(announcement).toHaveText('Aktiv')
   await expect(announcement).toHaveAttribute('aria-live', 'polite')
-  await expect(announcement).toHaveAttribute(
-    'data-developer-mode-name',
-    'question status announcement',
-  )
+
   await expect(row.locator('button [role="status"]')).toHaveCount(0)
   const original = await announcement.elementHandle()
   if (!original) throw new Error('Missing question status live region')
@@ -559,7 +551,7 @@ test('REQ-45: keeps the question status live region mounted through lifecycle ch
         )
         .toBe(true)
       await expect(
-        row.locator('[data-developer-mode-name="question status"]'),
+        row.locator('button[aria-expanded]').getByText(status, { exact: true }),
       ).toHaveText(status)
     })
   }

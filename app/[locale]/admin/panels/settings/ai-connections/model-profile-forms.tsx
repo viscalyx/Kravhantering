@@ -24,7 +24,7 @@ import type {
   AiAdminVerificationProgress,
 } from '@/lib/ai/admin-service'
 import type { AiReasoningConfiguration } from '@/lib/ai/reasoning'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
   getResponseMessage,
@@ -507,20 +507,8 @@ export function ModelForm({
     <form
       className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:grid-rows-[auto_1fr]"
       onSubmit={save}
-      {...devMarker({
-        context: 'AI model form',
-        name: 'AI model form layout',
-        priority: 420,
-      })}
     >
-      <div
-        className="min-w-0 space-y-5"
-        {...devMarker({
-          context: 'AI model form',
-          name: 'AI model fields',
-          priority: 420,
-        })}
-      >
+      <div className="min-w-0 space-y-5">
         <div
           aria-atomic="true"
           className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-secondary-200 bg-secondary-50 p-4 text-sm text-secondary-700 dark:border-secondary-700 dark:bg-secondary-950/50 dark:text-secondary-200"
@@ -649,12 +637,6 @@ export function ModelForm({
             <select
               className={inputClassName()}
               id="ai-model-reasoning-effort"
-              value={reasoning.effort}
-              {...devMarker({
-                context: 'AI model form',
-                name: 'AI model reasoning effort',
-                priority: 430,
-              })}
               onChange={event =>
                 technicalChange(() =>
                   setReasoning({
@@ -663,6 +645,7 @@ export function ModelForm({
                   }),
                 )
               }
+              value={reasoning.effort}
             >
               {(['low', 'medium', 'high'] as const).map(effort => (
                 <option key={effort} value={effort}>
@@ -672,15 +655,7 @@ export function ModelForm({
             </select>
           </Field>
         ) : (
-          <p
-            {...devMarker({
-              context: 'AI model form',
-              name: 'AI model default reasoning',
-              priority: 430,
-            })}
-          >
-            {t('reasoning.modelDefault')}
-          </p>
+          <p>{t('reasoning.modelDefault')}</p>
         )}
         <Field
           help={t('fields.modelDescription.help')}
@@ -714,14 +689,7 @@ export function ModelForm({
           verifyDisabledReason={verifyDisabledReason}
         />
       </div>
-      <div
-        className="min-w-0 space-y-3 border-t border-secondary-200 pt-4 lg:col-start-1 lg:row-start-2 dark:border-secondary-700"
-        {...devMarker({
-          context: 'AI model form',
-          name: 'AI model form actions',
-          priority: 420,
-        })}
-      >
+      <div className="min-w-0 space-y-3 border-t border-secondary-200 pt-4 lg:col-start-1 lg:row-start-2 dark:border-secondary-700">
         {error ? (
           <p className="text-sm text-red-700 dark:text-red-300" role="alert">
             {error}
@@ -729,10 +697,6 @@ export function ModelForm({
         ) : null}
         {verification?.attemptId ? (
           <button
-            {...devMarker({
-              name: 'Discard shared AI verification',
-              context: 'AI model form',
-            })}
             className="btn-secondary min-h-9 px-3! py-1.5! text-sm"
             disabled={busy}
             onClick={event => void discardAttempt(event.currentTarget)}

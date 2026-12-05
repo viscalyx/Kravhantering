@@ -657,9 +657,23 @@ async function setReactInputValue(
   )
 }
 
+async function setSuggestionSectionDisplay(page: Page, display: '' | 'none') {
+  // The section must also be locatable while hidden, to restore it after the shot.
+  await page
+    .locator('section')
+    .filter({
+      has: page
+        .locator(':scope > div > div > h3')
+        .filter({ hasText: /^Förbättringsförslag/ }),
+    })
+    .evaluate((element, value) => {
+      element.style.display = value
+    }, display)
+}
+
 async function revealRequirementStatusStepper(page: Page): Promise<void> {
   const stepper = page
-    .locator('[data-developer-mode-name="status stepper"]')
+    .getByRole('group', { name: 'Arbetsflöde för kravversionsstatus' })
     .first()
   await expect(stepper).toBeVisible({ timeout: 10_000 })
   // Scroll the actual element through all ancestor scroll containers and keep
@@ -768,16 +782,18 @@ type ArrowSide = 'left' | 'right' | 'top' | 'bottom'
  */
 async function addAnnotation(
   page: Page,
-  selector: string,
+  selector: string | Locator,
   options: { arrowSide?: ArrowSide } = {},
 ): Promise<void> {
+  const target =
+    typeof selector === 'string' ? page.locator(selector) : selector
   // Wait up to 5s for the element — if not found, skip annotation gracefully
   try {
-    await page.locator(selector).waitFor({ state: 'visible', timeout: 5_000 })
+    await target.waitFor({ state: 'visible', timeout: 5_000 })
   } catch {
     return
   }
-  const box = await page.locator(selector).boundingBox()
+  const box = await target.boundingBox()
   if (!box) return
   const { arrowSide = 'left' } = options
   await page.evaluate(
@@ -1065,8 +1081,6 @@ test.describe('Kravhantering — Guidegenerering', () => {
         { fullPage: false },
       )
       await removeAnnotation(page)
-      // Switch back to Swedish for the rest of the guide
-      await guideGoto(page, '/sv/requirements')
     })
 
     // ── Sektion 2: Kravbiblioteket ───────────────────────────────────────────
@@ -1213,12 +1227,7 @@ test.describe('Kravhantering — Guidegenerering', () => {
       if ((await detailPanel.count()) > 0) {
         // Temporarily hide förbättringsförslag so the full-page screenshot
         // ends after the version pills, without the suggestions section.
-        await page.evaluate(() => {
-          const el = document.querySelector(
-            'section[data-developer-mode-value="improvement-suggestions"]',
-          ) as HTMLElement | null
-          if (el) el.style.display = 'none'
-        })
+        await setSuggestionSectionDisplay(page, 'none')
 
         await snap(
           page,
@@ -1242,111 +1251,83 @@ test.describe('Kravhantering — Guidegenerering', () => {
             ]),
         )
 
-        await page.evaluate(() => {
-          const el = document.querySelector(
-            'section[data-developer-mode-value="improvement-suggestions"]',
-          ) as HTMLElement | null
-          if (el) el.style.display = ''
-        })
+        await setSuggestionSectionDisplay(page, '')
       }
     })
 
     await guideStep(page, 'Inline-detaljvy — versionsnavigering', async () => {
       const detailPanel = page.locator('[data-expanded-detail-cell="true"]')
-      if ((await detailPanel.count()) > 0) {
-        const expandToggle = page.locator(
-          '[data-developer-mode-name="version history toggle"]',
-        )
-        const hasToggle = (await expandToggle.count()) > 0
+      await expect(detailPanel).toBeVisible()
+      const expandToggle = detailPanel.getByRole('button', { name: /^\+\d+$/ })
+      await expect(expandToggle).toBeVisible()
+      // Hide suggestions only for the screenshots that need it (010, 011)
+      await setSuggestionSectionDisplay(page, 'none')
 
-        if (hasToggle) {
-          // Hide suggestions only for the screenshots that need it (010, 011)
-          await page.evaluate(() => {
-            const el = document.querySelector(
-              'section[data-developer-mode-value="improvement-suggestions"]',
-            ) as HTMLElement | null
-            if (el) el.style.display = 'none'
-          })
+      // Annotate the expand toggle button
+      await addAnnotation(page, expandToggle, {
+        arrowSide: 'top',
+      })
+      await snap(
+        page,
+        'versioner-fler',
+        'Versionshistorik',
+        'Redigering av ett publicerat krav samt återskapande av ett arkiverat krav skapar en ny version. Versionshistoriken visar alla versioner med tidsstämplar, status och vem som gjorde ändringen. Du kan navigera till äldre versioner för att se den historiska lydelsen.\n\nNär ett krav har fler versioner än vad som ryms i vyn visas en knapp med "+N" som visar hur många dolda versioner det finns. Klicka på den för att expandera och se alla versioner.',
+      )
+      await removeAnnotation(page)
 
-          // Annotate the expand toggle button
-          await addAnnotation(
-            page,
-            '[data-developer-mode-name="version history toggle"]',
-            { arrowSide: 'top' },
-          )
-          await snap(
-            page,
-            'versioner-fler',
-            'Versionshistorik',
-            'Redigering av ett publicerat krav samt återskapande av ett arkiverat krav skapar en ny version. Versionshistoriken visar alla versioner med tidsstämplar, status och vem som gjorde ändringen. Du kan navigera till äldre versioner för att se den historiska lydelsen.\n\nNär ett krav har fler versioner än vad som ryms i vyn visas en knapp med "+N" som visar hur många dolda versioner det finns. Klicka på den för att expandera och se alla versioner.',
-          )
-          await removeAnnotation(page)
+      // Expand to show all versions
+      await expandToggle.click()
+      await expect(
+        detailPanel.getByRole('button', { name: /^v1\b/ }),
+      ).toBeVisible()
+      await snap(
+        page,
+        'versioner-expanderad',
+        'Versionshistorik — expanderad lista',
+        'När versionshistoriken är expanderad visas alla versioner som versionspillar i rad. Den aktuella versionen är markerad. Klicka på valfri pil för att navigera till den versionen.',
+        {
+          locator: detailPanel
+            .getByRole('button', { name: /^v1\b/ })
+            .locator('..'),
+        },
+      )
 
-          // Expand to show all versions
-          await expandToggle.first().click()
-          await page.waitForTimeout(300)
-          await snap(
-            page,
-            'versioner-expanderad',
-            'Versionshistorik — expanderad lista',
-            'När versionshistoriken är expanderad visas alla versioner som versionspillar i rad. Den aktuella versionen är markerad. Klicka på valfri pil för att navigera till den versionen.',
-            { selector: '[data-developer-mode-name="version history"]' },
-          )
+      // Restore before navigating to a historical version so the DOM is
+      // in its natural state (same as when 009 was taken)
+      await setSuggestionSectionDisplay(page, '')
+      // Click the last pill (oldest version)
+      await detailPanel.getByRole('button', { name: /^v1\b/ }).click()
+      await expect(
+        detailPanel.getByRole('button', {
+          name: 'Tillbaka till senaste',
+          exact: false,
+        }),
+      ).toBeVisible()
+      // Scroll back to top so the stepper is visible — same position as 009
+      await page.evaluate(() =>
+        window.scrollTo({ top: 0, behavior: 'instant' }),
+      )
+      await page.waitForTimeout(150)
+      await setSuggestionSectionDisplay(page, 'none')
+      await snap(
+        page,
+        'versioner-historisk',
+        'Versionshistorik — historisk version',
+        'Klicka på en versionspil för att visa den versionen av kravet. Den valda versionen markeras och kravtexten uppdateras för att visa hur kravet såg ut vid det tillfället. Användbara för revision och spårbarhet.',
+      )
+      // Return to latest version
+      await detailPanel
+        .getByRole('button', { name: /Tillbaka till senaste/ })
+        .click()
+      await page.waitForTimeout(300)
 
-          // Restore before navigating to a historical version so the DOM is
-          // in its natural state (same as when 009 was taken)
-          await page.evaluate(() => {
-            const el = document.querySelector(
-              'section[data-developer-mode-value="improvement-suggestions"]',
-            ) as HTMLElement | null
-            if (el) el.style.display = ''
-          })
-        }
-
-        // Click an archived or draft version pill (not the currently selected one)
-        const versionPills = page.locator(
-          '[data-developer-mode-name="version pill"]',
-        )
-        const pillCount = await versionPills.count()
-        if (pillCount > 1) {
-          // Click the last pill (oldest version)
-          await versionPills.last().click()
-          await page.waitForTimeout(300)
-          // Scroll back to top so the stepper is visible — same position as 009
-          await page.evaluate(() =>
-            window.scrollTo({ top: 0, behavior: 'instant' }),
-          )
-          await page.waitForTimeout(150)
-          await page.evaluate(() => {
-            const el = document.querySelector(
-              'section[data-developer-mode-value="improvement-suggestions"]',
-            ) as HTMLElement | null
-            if (el) el.style.display = 'none'
-          })
-          await snap(
-            page,
-            'versioner-historisk',
-            'Versionshistorik — historisk version',
-            'Klicka på en versionspil för att visa den versionen av kravet. Den valda versionen markeras och kravtexten uppdateras för att visa hur kravet såg ut vid det tillfället. Användbara för revision och spårbarhet.',
-          )
-          // Return to latest version
-          await versionPills.first().click()
-          await page.waitForTimeout(300)
-        }
-
-        // ── Cleanup before next step ──────────────────────────────────────
-        // Restore any elements hidden during this step and reset scroll so
-        // subsequent steps start from a clean, known state.
-        await page.evaluate(() => {
-          const el = document.querySelector(
-            'section[data-developer-mode-value="improvement-suggestions"]',
-          ) as HTMLElement | null
-          if (el) el.style.display = ''
-        })
-        await page.evaluate(() =>
-          window.scrollTo({ top: 0, behavior: 'instant' }),
-        )
-      }
+      // ── Cleanup before next step ──────────────────────────────────────
+      // Restore any elements hidden during this step and reset scroll so
+      // subsequent steps start from a clean, known state.
+      await setSuggestionSectionDisplay(page, '')
+      await page.evaluate(() =>
+        window.scrollTo({ top: 0, behavior: 'instant' }),
+      )
     })
 
     // ── Sektion 3: Skapa krav ──────────────────────────────────────────────
@@ -1392,28 +1373,15 @@ test.describe('Kravhantering — Guidegenerering', () => {
       await page.waitForURL(/\/sv\/requirements/, { timeout: 15_000 })
       expect(page.url()).not.toContain('undefined')
 
-      // Capture the uniqueId before the ?selected= param is cleaned from URL
-      const postCreateUrl = page.url()
-      const selectedParam = new URL(postCreateUrl).searchParams.get('selected')
-      if (selectedParam) createdRequirementUniqueId = selectedParam
-
-      await expect(
-        page.locator('[data-expanded-detail-cell="true"]'),
-      ).toBeVisible({ timeout: 10_000 })
-
-      // If URL param wasn't available, read uniqueId from the dev marker context
-      if (!createdRequirementUniqueId) {
-        const ctx = await page
-          .locator('[data-developer-mode-context*="inline detail pane"]')
-          .first()
-          .getAttribute('data-developer-mode-context')
-        const match = ctx?.match(/inline detail pane:\s*(\S+)/)
-        if (match?.[1]) createdRequirementUniqueId = match[1]
-      }
-
       const panel = page.locator('[data-expanded-detail-cell="true"]')
-
       await expect(panel).toBeVisible({ timeout: 10_000 })
+      const createdRow = panel.locator(
+        'xpath=parent::tr/preceding-sibling::tr[1]',
+      )
+      const id = createdRow.getByText(/^[A-ZÅÄÖ]+\d{4,}$/)
+      await expect(id).toBeVisible()
+      createdRequirementUniqueId = (await id.textContent())?.trim() ?? ''
+      expect(createdRequirementUniqueId).toMatch(/^[A-ZÅÄÖ]+\d{4,}$/)
 
       await revealRequirementStatusStepper(page)
       // Remove any stale annotations and blur focus so neither shows in screenshot
@@ -2623,9 +2591,9 @@ test.describe('Kravhantering — Guidegenerering', () => {
         ).toBeVisible({ timeout: 10_000 })
 
         // Scroll the improvement suggestions section into view
-        const suggSection = page.locator(
-          'section[data-developer-mode-value="improvement-suggestions"]',
-        )
+        const suggSection = page.getByRole('region', {
+          name: /^Förbättringsförslag/,
+        })
         await suggSection.scrollIntoViewIfNeeded({ timeout: 10_000 })
         await page.waitForTimeout(300)
 
@@ -2675,9 +2643,9 @@ test.describe('Kravhantering — Guidegenerering', () => {
           page.getByRole('dialog', { name: /Registrera förslag/i }),
         ).not.toBeVisible({ timeout: 5_000 })
 
-        const suggSection = page.locator(
-          'section[data-developer-mode-value="improvement-suggestions"]',
-        )
+        const suggSection = page.getByRole('region', {
+          name: /^Förbättringsförslag/,
+        })
         await suggSection.scrollIntoViewIfNeeded({ timeout: 10_000 })
         await page.waitForTimeout(500)
 
@@ -2701,9 +2669,9 @@ test.describe('Kravhantering — Guidegenerering', () => {
           page.locator('[data-expanded-detail-cell="true"]'),
         ).toBeVisible({ timeout: 10_000 })
 
-        const suggSection = page.locator(
-          'section[data-developer-mode-value="improvement-suggestions"]',
-        )
+        const suggSection = page.getByRole('region', {
+          name: /^Förbättringsförslag/,
+        })
         await suggSection.scrollIntoViewIfNeeded({ timeout: 10_000 })
         await page.waitForTimeout(300)
 
@@ -2909,7 +2877,7 @@ test.describe('Kravhantering — Guidegenerering', () => {
       if ((await firstCheckbox.count()) > 0) {
         await firstCheckbox.click()
         await page.waitForTimeout(300)
-        await addAnnotation(page, '[data-developer-mode-value="reports"]')
+        await addAnnotation(page, 'button[aria-label="Rapporter"]')
         await snap(
           page,
           'rapporter-kravbibliotek',
@@ -2921,7 +2889,7 @@ test.describe('Kravhantering — Guidegenerering', () => {
         // Deselect
         await firstCheckbox.click()
       } else {
-        await addAnnotation(page, '[data-developer-mode-value="reports"]')
+        await addAnnotation(page, 'button[aria-label="Rapporter"]')
         await snap(
           page,
           'rapporter-kravbibliotek',
@@ -2934,29 +2902,25 @@ test.describe('Kravhantering — Guidegenerering', () => {
     })
 
     await guideStep(page, 'Rapporter från kravdetalj', async () => {
-      const detailUrl = createdRequirementUniqueId
-        ? selectedRequirementUrl(
-            createdRequirementUniqueId,
-            STATUS_PUBLISHED_ID,
-          )
-        : '/sv/requirements?selected=IDN0001&statuses=3'
-      await guideGoto(page, detailUrl)
-
-      const reportBtn = page
-        .getByRole('button', { name: /Rapport|Report/i })
-        .first()
-      if ((await reportBtn.count()) > 0) {
-        await reportBtn.click()
-        await page.waitForTimeout(300)
-        await snap(
-          page,
-          'rapporter-kravdetalj',
-          'Rapporter från kravdetaljsidan',
-          'Från kravdetaljsidan kan du öppna rapportmenyn för att generera **Historikrapport**, **Förbättringsförslagshistorik** och **Granskningsrapport** som PDF.',
-          { fullPage: false },
-        )
-        await page.keyboard.press('Escape')
-      }
+      await guideGoto(
+        page,
+        selectedRequirementUrl(createdRequirementUniqueId, STATUS_PUBLISHED_ID),
+      )
+      const detail = page.locator('[data-expanded-detail-cell="true"]')
+      await detail
+        .getByRole('button', { name: 'Rapporter', exact: true })
+        .click()
+      await expect(
+        page.getByRole('menuitem', { name: 'Historikrapport' }),
+      ).toBeVisible()
+      await snap(
+        page,
+        'rapporter-kravdetalj',
+        'Rapporter från kravdetaljsidan',
+        'Från kravdetaljsidan kan du öppna rapportmenyn för att generera **Historikrapport** och **Förbättringsförslagshistorik** som PDF. För krav i status **Granskning** visas även **Granskningsrapport**.',
+        { fullPage: false },
+      )
+      await page.keyboard.press('Escape')
     })
 
     currentSection = 'Dataskydd'

@@ -22,7 +22,7 @@ import type {
   AccessReviewRun,
   AccessReviewRunDetail,
 } from '@/lib/access-review/types'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import { BUSINESS_TEXT_MAX_LENGTH } from '@/lib/http/validation-constants'
@@ -480,12 +480,6 @@ export default function AccessReviewPanel({
       <section
         aria-labelledby="accessReview-tab"
         className="rounded-4xl border border-secondary-200/70 bg-white/90 p-6 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
-        {...devMarker({
-          context: 'admin center',
-          name: 'tab panel',
-          priority: 340,
-          value: 'access review',
-        })}
         id="accessReview-panel"
         role="tabpanel"
       >

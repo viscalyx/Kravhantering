@@ -26,7 +26,6 @@ describe('requirement table filter popovers', () => {
         const onChange = vi.fn()
         render(
           <MultiSelectFilterPopover
-            developerModeValue="quality"
             getLabel={option => option.name}
             getParentId={
               variant === 'grouped' ? option => option.parent : undefined
@@ -106,12 +105,7 @@ describe('requirement table filter popovers', () => {
         role="dialog"
         tabIndex={-1}
       >
-        <SearchFilterPopover
-          activeValue=""
-          developerModeValue="requirement id"
-          label="ID"
-          onChange={vi.fn()}
-        />
+        <SearchFilterPopover activeValue="" label="ID" onChange={vi.fn()} />
       </div>,
     )
     const trigger = screen.getByRole('button', { name: 'filterBy' })
@@ -153,7 +147,6 @@ describe('requirement table filter popovers', () => {
         {['ID', 'Description'].map(label => (
           <SearchFilterPopover
             activeValue=""
-            developerModeValue={label}
             key={label}
             label={label}
             onChange={vi.fn()}
@@ -191,7 +184,6 @@ describe('requirement table filter popovers', () => {
         ]
         return (
           <MultiSelectFilterPopover
-            developerModeValue="quality"
             getLabel={o => String(o.id)}
             getParentId={o => o.parent}
             label="Quality"
@@ -234,7 +226,6 @@ describe('requirement table filter popovers', () => {
             <tr>
               <th onClick={onHeaderClick}>
                 <MultiSelectFilterPopover
-                  developerModeValue="quality"
                   getLabel={option => option.label}
                   getParentId={
                     variant === 'grouped'
@@ -282,12 +273,7 @@ describe('requirement table filter popovers', () => {
       vi.useFakeTimers()
       const onChange = vi.fn()
       const view = render(
-        <SearchFilterPopover
-          activeValue=""
-          developerModeValue="id"
-          label="ID"
-          onChange={onChange}
-        />,
+        <SearchFilterPopover activeValue="" label="ID" onChange={onChange} />,
       )
       fireEvent.click(screen.getByRole('button', { name: 'filterBy' }))
       const input = screen.getByRole('textbox', { name: 'ID' })

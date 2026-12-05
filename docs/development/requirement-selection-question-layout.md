@@ -28,9 +28,7 @@ area. The production list and drag preview use the same `QuestionSummary`.
   persistent question/answer ordering retain their existing behavior. Expanded
   answer controls and the RFI list have separate scope in #1356 and #1357.
 
-Developer Mode identifies the area question list, question text, metadata, status,
-reorder handle, disclosure and hierarchy slot. Metadata also supplies the
-accessible description of the disclosure button.
+The metadata supplies the accessible description of the disclosure button.
 
 ## Visual comparison
 

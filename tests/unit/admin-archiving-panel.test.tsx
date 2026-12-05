@@ -103,7 +103,6 @@ describe('ArchivingPanel', () => {
   it('owns the archiving tab panel contract', () => {
     renderAdminPanel(<ArchivingPanel />, { confirmModal: true })
     expectAdminPanelContract({
-      markerValue: 'archiving',
       tabId: 'archiving',
     })
   })

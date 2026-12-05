@@ -16,7 +16,7 @@ import HsaPersonVerifyField, {
   type HsaPersonVerification,
 } from '@/components/HsaPersonVerifyField'
 import { useCrudAdminResource } from '@/hooks/useCrudAdminResource'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import {
@@ -221,17 +221,7 @@ export default function RequirementAreasClient() {
     {
       className:
         'py-3 px-4 align-top whitespace-normal wrap-break-word text-secondary-600 dark:text-secondary-400',
-      header: (
-        <span
-          {...devMarker({
-            context: 'areas',
-            name: 'table column',
-            value: 'co-authors',
-          })}
-        >
-          {t('coAuthors')}
-        </span>
-      ),
+      header: <span>{t('coAuthors')}</span>,
       key: 'coAuthors',
       render: area =>
         formatActorDisplayNameSummaryForLocale(
@@ -247,9 +237,6 @@ export default function RequirementAreasClient() {
       controller={controller}
       devContext="areas"
       emptyStateMessage={t('emptyState')}
-      formDialogDeveloperModeValue={mode =>
-        mode === 'create' ? 'new requirement area' : 'edit requirement area'
-      }
       formMaxWidthClassName="max-w-2xl"
       formPresentation="modal"
       formSubmitDisabled={
@@ -408,11 +395,6 @@ export default function RequirementAreasClient() {
           <button
             aria-label={label}
             className={`${rowActionButtonClassName} text-secondary-700 hover:bg-secondary-100 dark:text-secondary-300 dark:hover:bg-secondary-800/70`}
-            {...devMarker({
-              context: 'areas',
-              name: 'table action',
-              value: `manage co-authors for ${item.prefix}`,
-            })}
             disabled={disabled}
             onClick={() => setCoAuthorsArea(item)}
             title={label}
@@ -437,7 +419,6 @@ export default function RequirementAreasClient() {
           currentInputId="area-current-owner"
           currentLabel={t('currentOwner')}
           description={t('changeOwnerDescription')}
-          developerModeValue="change requirement area lead"
           emailLabel={tc('hsaVerifyEmail')}
           errorFallback={tc('hsaVerifyError')}
           fetchingLabel={tc('fetchingHsaPerson')}
@@ -464,7 +445,6 @@ export default function RequirementAreasClient() {
       {coAuthorsArea ? (
         <CoAuthorsManagementModal
           description={t('coAuthorsHelp')}
-          developerModeValue="manage requirement area co-authors"
           endpoint={`/api/requirement-areas/${coAuthorsArea.id}/co-authors`}
           hsaIdHelp={t('coAuthorHsaIdHelp')}
           hsaIdLabel={t('coAuthorHsaId')}
