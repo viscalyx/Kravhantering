@@ -125,6 +125,13 @@ function updateIsolation(): void {
       node = node.parentElement
     ) {
       for (const sibling of node.parentElement.children) {
+        // The 1Password save notification removes inert from its own host.
+        // Reapplying it here would keep both mutation observers running.
+        if (
+          node.parentElement === document.body &&
+          sibling.localName === 'com-1password-notification'
+        )
+          continue
         // A text tooltip portalled by an active control belongs to this layer.
         // Keep its hover retention and accessible description available.
         if (

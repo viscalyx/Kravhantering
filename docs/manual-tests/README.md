@@ -16,7 +16,7 @@ efter det i mappen `docs/manual-tests/`.
   ändra.
 - [Kravbibliotek](./kravbibliotek.md)
   Sök, filtrera och sortera krav. Prova detaljvyer, kravpaket, import och
-  export.
+  export. Följ AI-genereringen från väntetext till kravkandidater och analys.
 - [Skapa krav och livscykel](./livscykel.md)
   Skapa krav och följ en version från utkast till granskning, publicering och
   arkivering.
