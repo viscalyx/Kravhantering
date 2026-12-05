@@ -1,4 +1,4 @@
-import { customMutationPolicy } from '@/lib/http/secure-mutation-route'
+import { contextMutationPolicy } from '@/lib/http/secure-mutation-route'
 import type { RequestContext } from '@/lib/requirements/auth'
 import { forbiddenError, unauthorizedError } from '@/lib/requirements/errors'
 
@@ -43,7 +43,7 @@ export function requireNormReferencePermission(
 export function normReferenceMutationPolicy<TBody = unknown, TParams = unknown>(
   permission: NormReferencePermission,
 ) {
-  return customMutationPolicy<TBody, TParams>(permission, ({ context }) => {
+  return contextMutationPolicy<TBody, TParams>(permission, ({ context }) => {
     requireNormReferencePermission(context, permission)
   })
 }

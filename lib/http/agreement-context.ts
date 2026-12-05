@@ -1,8 +1,7 @@
 import { z } from 'zod'
 import {
-  invalidJsonResponse,
-  parseWithSchema,
   positiveIntegerSchema,
+  readJsonWithSchema,
 } from '@/lib/http/validation'
 
 const agreementContextSchema = z
@@ -15,14 +14,8 @@ export async function readOptionalAgreementContext({
 }: {
   request: Request
 }) {
-  try {
-    // Node's HTTP adapter can supply an empty stream for a POST without a body.
-    const text = await request.text()
-    return parseWithSchema(
-      agreementContextSchema,
-      text === '' ? {} : JSON.parse(text),
-    )
-  } catch {
-    return { ok: false as const, response: invalidJsonResponse() }
-  }
+  // Node can supply an empty stream for a POST without a body.
+  return readJsonWithSchema(request, agreementContextSchema, {
+    allowEmptyObject: true,
+  })
 }

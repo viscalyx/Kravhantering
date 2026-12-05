@@ -43,13 +43,20 @@ Every `secureMutationRoute` call needs an authorization `policy`:
 - `adminMutationPolicy` for Admin Center and reference-data mutations.
 - `requirementsMutationPolicy` for requirement, specification,
   improvement-suggestion, deviation, and AI requirement-generation mutations.
+- `contextMutationPolicy` for checks that need only the actor context, such
+  as the PrivacyOfficer role. The wrapper audits denials before reading JSON.
 - `customMutationPolicy` for route-specific authorization, such as privacy
   self-export or assigned access-review reviewers. Do not use a no-op policy.
 
 Use wrapper-provided `context`, `params`, `body`, and `request`. Validate route
-parameters with `paramsSchema` and JSON bodies with `bodySchema`; use
-`bodyReader` with `readBoundedJsonWithSchema` when a byte limit must run before
-parsing. Do not re-read the session or recreate the request context. Keep
+parameters with `paramsSchema` and JSON bodies with `bodySchema`. The wrapper
+counts transport bytes before parsing and checks a maximum nesting depth of
+32 containers before schema validation. Its 256 KiB default accommodates
+ordinary requirement edits with three 10,000-character text fields. Use
+`maxBodyBytes` for a larger declared payload and configure the matching
+[ingress limit](../operations/capacity-management.md#json-request-body-limits).
+Use a bounded `bodyReader` for specialized transport or error contracts.
+Keep
 provider calls, throttling, database writes, and service mutations inside the
 authorized handler.
 

@@ -6,7 +6,7 @@ import { CsrfError } from '@/lib/auth/csrf'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { positiveIntegerSchema } from '@/lib/http/validation'
@@ -28,7 +28,7 @@ const archivingPreviewSchema = z
 
 export const POST = secureMutationRoute({
   bodySchema: archivingPreviewSchema,
-  policy: customMutationPolicy('admin.archiving.preview', ({ context }) => {
+  policy: contextMutationPolicy('admin.archiving.preview', ({ context }) => {
     assertPrivacyOfficer(context)
   }),
   handler: async ({ body, context, request }) => {

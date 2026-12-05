@@ -7,7 +7,7 @@ import { getRequestSqlServerDataSource } from '@/lib/db'
 import { runBoundedStructuredOutput } from '@/lib/generated-output/structured-runner'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -34,7 +34,7 @@ const archivingExportSchema = z
 
 export const POST = secureMutationRoute({
   bodySchema: archivingExportSchema,
-  policy: customMutationPolicy('admin.archiving.export', ({ context }) => {
+  policy: contextMutationPolicy('admin.archiving.export', ({ context }) => {
     assertPrivacyOfficer(context)
   }),
   handler: async ({ body, context, request }) => {

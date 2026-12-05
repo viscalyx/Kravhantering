@@ -6,7 +6,7 @@ import { isHsaId } from '@/lib/auth/hsa-id'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -58,7 +58,7 @@ const erasurePreviewSchema = z
 
 export const POST = secureMutationRoute({
   bodySchema: erasurePreviewSchema,
-  policy: customMutationPolicy('privacy.erasure.preview', ({ context }) => {
+  policy: contextMutationPolicy('privacy.erasure.preview', ({ context }) => {
     assertPrivacyOfficer(context)
   }),
   handler: async ({ body, context, request }) => {

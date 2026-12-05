@@ -3,7 +3,7 @@ import { recordAllowedActionAuditEvent } from '@/lib/audit/action-audit'
 import { reactivateRequirementPackage } from '@/lib/dal/requirement-packages'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema } from '@/lib/http/validation'
@@ -11,7 +11,7 @@ import { requireRequirementPackagePermission } from '@/lib/requirements/requirem
 
 export const POST = secureMutationRoute({
   paramsSchema: idParamSchema,
-  policy: customMutationPolicy(
+  policy: contextMutationPolicy(
     'requirement_package.reactivate',
     ({ context }) => {
       requireRequirementPackagePermission(

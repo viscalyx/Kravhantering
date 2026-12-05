@@ -79,6 +79,7 @@ describe('REST registry and OpenAPI contract', () => {
           method
         ].responses
       const statuses = ['200', '400', '401', '403', '409']
+      if (method === 'post') statuses.push('413')
       expect(Object.keys(responses ?? {}).sort()).toEqual(
         [...statuses, '404'].sort(),
       )

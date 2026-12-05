@@ -107,6 +107,8 @@ const API_DOCS_CONTENT_SECURITY_POLICY = [
 const nextConfig: NextConfig = {
   // Avoids adding agent rules to AGENTS.md, this could be switched on in the future.
   agentRules: false,
+  // The proxy replays the body to the route. Leave room for the AI reader to detect overflow at 42 MiB.
+  experimental: { proxyClientMaxBodySize: '43mb' },
   reactStrictMode: true,
   typedRoutes: true,
   output: 'standalone',

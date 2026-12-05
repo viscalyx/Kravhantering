@@ -79,6 +79,7 @@ server {
     include /etc/nginx/snippets/readiness-locations.conf;
 
     location / {
+        include /etc/nginx/snippets/api-body-limits.conf;
         proxy_pass http://app_runtime_upstream;
         proxy_http_version 1.1;
         proxy_set_header Host $host;

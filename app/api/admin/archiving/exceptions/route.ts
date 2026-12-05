@@ -10,7 +10,7 @@ import { CsrfError } from '@/lib/auth/csrf'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
-  customMutationPolicy,
+  contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import {
@@ -56,7 +56,7 @@ const deleteArchivingExceptionSchema = z
 
 export const POST = secureMutationRoute({
   bodySchema: archivingExceptionSchema,
-  policy: customMutationPolicy(
+  policy: contextMutationPolicy(
     'admin.archiving_exception.create',
     ({ context }) => {
       assertPrivacyOfficer(context)
@@ -113,7 +113,7 @@ export const POST = secureMutationRoute({
 
 export const DELETE = secureMutationRoute({
   bodySchema: deleteArchivingExceptionSchema,
-  policy: customMutationPolicy(
+  policy: contextMutationPolicy(
     'admin.archiving_exception.delete',
     ({ context }) => {
       assertPrivacyOfficer(context)

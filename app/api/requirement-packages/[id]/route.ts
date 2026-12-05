@@ -13,6 +13,7 @@ import {
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
+  contextMutationPolicy,
   customMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
@@ -163,7 +164,7 @@ export const PUT = secureMutationRoute({
 
 export const DELETE = secureMutationRoute({
   paramsSchema: idParamSchema,
-  policy: customMutationPolicy('requirement_package.delete', ({ context }) => {
+  policy: contextMutationPolicy('requirement_package.delete', ({ context }) => {
     requireRequirementPackagePermission(context, 'requirement_package.delete')
   }),
   handler: async ({ context, params }) => {

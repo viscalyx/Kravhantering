@@ -106,6 +106,7 @@ export async function GET(
 }
 
 export const PUT = secureMutationRoute({
+  maxBodyBytes: 1024 * 1024,
   bodySchema: updateRequirementPackageCoAuthorsSchema,
   paramsSchema: idParamSchema,
   policy: customMutationPolicy<

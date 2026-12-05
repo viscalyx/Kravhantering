@@ -172,6 +172,8 @@ function startLoadBalancedEdge(
     '--volume',
     `${workspace}/containers/production/nginx/templates/generated-output-locations.conf:/etc/nginx/snippets/generated-output-locations.conf:ro`,
     '--volume',
+    `${workspace}/containers/production/nginx/templates/api-body-limits.conf:/etc/nginx/snippets/api-body-limits.conf:ro`,
+    '--volume',
     `${workspace}/containers/production/nginx/templates/readiness-locations.conf:/etc/nginx/snippets/readiness-locations.conf:ro`,
     '--volume',
     `${readinessProbePath}:/etc/nginx/snippets/readiness-probes.conf:ro`,
@@ -229,6 +231,8 @@ function startTlsEdge(templateName, readinessProbeConfig) {
     `${workspace}/containers/production/nginx/templates/keycloak-proxy-headers.conf:/etc/nginx/snippets/keycloak-proxy-headers.conf:ro`,
     '--volume',
     `${workspace}/containers/production/nginx/templates/keycloak-management-proxy-headers.conf:/etc/nginx/snippets/keycloak-management-proxy-headers.conf:ro`,
+    '--volume',
+    `${workspace}/containers/production/nginx/templates/api-body-limits.conf:/etc/nginx/snippets/api-body-limits.conf:ro`,
     '--volume',
     `${workspace}/containers/production/nginx/templates/readiness-locations.conf:/etc/nginx/snippets/readiness-locations.conf:ro`,
     '--volume',
@@ -348,6 +352,7 @@ describe.runIf(enabled)('nginx trusted client-IP boundary', () => {
         'http {',
         '  server {',
         '    listen 3000;',
+        '    client_max_body_size 43m;',
         '    add_header X-Observed-Client-IP $http_x_kravhantering_client_ip always;',
         '    add_header X-Observed-Forwarded-For $http_x_forwarded_for always;',
         '    add_header X-Observed-Forwarded $http_forwarded always;',
@@ -414,6 +419,8 @@ describe.runIf(enabled)('nginx trusted client-IP boundary', () => {
       '--volume',
       `${workspace}/containers/production/nginx/templates/api-docs-security-headers.conf:/etc/nginx/snippets/api-docs-security-headers.conf:ro`,
       '--volume',
+      `${workspace}/containers/production/nginx/templates/api-body-limits.conf:/etc/nginx/snippets/api-body-limits.conf:ro`,
+      '--volume',
       `${workspace}/containers/production/nginx/templates/readiness-locations.conf:/etc/nginx/snippets/readiness-locations.conf:ro`,
       '--volume',
       `${workspace}/containers/nginx/readiness-probes.conf:/etc/nginx/snippets/readiness-probes.conf:ro`,
@@ -474,6 +481,38 @@ describe.runIf(enabled)('nginx trusted client-IP boundary', () => {
     expect(observedForwarded(headers)).toBeUndefined()
     expectRedactedAccessLog(edge.name, scenario.expected, scenario.forwardedFor)
   })
+
+  it('admits JSON bodies at each API ingress limit and rejects one extra byte', async () => {
+    const { port } = startLoadBalancedEdge(`set_real_ip_from ${gateway}/32;\n`)
+    const kib = 1024
+    const mib = kib * kib
+    for (const [pathname, limit] of [
+      ['/api/requirements', 256 * kib],
+      ['/api/requirement-packages/1/co-authors', mib],
+      ['/api/requirement-selection-questions/1/visibility', 6 * mib],
+      ['/api/requirements/import/preview', 10 * mib],
+      ['/api/specification-local-requirements/import/execute', 10 * mib],
+      [
+        '/api/requirements-specifications/1/local-requirements/import/preview',
+        10 * mib,
+      ],
+      ['/api/ai/repair-requirement-import-json', mib],
+      ['/api/ai/generate-requirement-import', 42 * mib],
+      ['/api/mcp', 10 * mib],
+    ]) {
+      for (const extra of [0, 1]) {
+        const response = await fetch(`http://127.0.0.1:${port}${pathname}`, {
+          body: '{}'.padEnd(limit + extra),
+          headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+        })
+        expect(response.status, pathname).toBe(extra ? 413 : 204)
+        if (!extra)
+          expect(response.headers.get('X-Observed-Client-IP')).toBeTruthy()
+        await response.body?.cancel()
+      }
+    }
+  }, 60_000)
 
   it('does not promote a malformed forwarded chain to the canonical header', () => {
     const edge = startLoadBalancedEdge(`set_real_ip_from ${gateway}/32;\n`)
