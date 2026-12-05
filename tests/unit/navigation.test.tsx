@@ -193,12 +193,6 @@ describe('Navigation', () => {
         'common.buildVersionTooltip 1.2.3\ncommon.databaseSchemaMatchesTooltip',
       ),
     )
-    expect(appTitle).toHaveAttribute(
-      'data-developer-mode-context',
-      'navigation',
-    )
-    expect(appTitle).toHaveAttribute('data-developer-mode-name', 'link')
-    expect(appTitle).toHaveAttribute('data-developer-mode-value', 'app title')
   })
 
   it('does not expose observed database schema mismatch details to non-admin users', async () => {
@@ -643,15 +637,7 @@ describe('Navigation', () => {
     render(<Navigation />)
 
     const helpButton = screen.getByRole('button', { name: 'common.help' })
-    expect(helpButton).toHaveAttribute(
-      'data-developer-mode-context',
-      'navigation',
-    )
-    expect(helpButton).toHaveAttribute('data-developer-mode-name', 'button')
-    expect(helpButton).toHaveAttribute(
-      'data-developer-mode-value',
-      'help toggle open',
-    )
+
     expect(
       await screen.findByRole('link', { name: 'admin.settings' }),
     ).toHaveAttribute('href', '/admin')

@@ -132,19 +132,10 @@ describe('ImprovementSuggestionsSection', () => {
   it('shows its empty state and opens the create dialog', async () => {
     const workflow = makeWorkflow()
     const user = userEvent.setup()
-    render(
-      <ImprovementSuggestionsSection
-        detailContext="requirement-detail"
-        workflow={workflow}
-      />,
-    )
+    render(<ImprovementSuggestionsSection workflow={workflow} />)
 
     const section = screen.getByRole('region', { name: 'title' })
     expect(within(section).getByText('noSuggestions')).toBeInTheDocument()
-    expect(section).toHaveAttribute(
-      'data-developer-mode-context',
-      'requirement-detail',
-    )
 
     await user.click(
       within(section).getByRole('button', { name: '+ newSuggestion' }),

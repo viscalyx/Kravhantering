@@ -294,22 +294,12 @@ describe('RFI client UI states', () => {
         question.isArchived ? 'rfiQuestions.archived' : 'rfiQuestions.active',
       )
       expect(badge.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
-      expect(badge).toHaveAttribute(
-        'data-developer-mode-name',
-        'question status',
-      )
-      expect(
-        within(disclosure).getByText(question.questionText),
-      ).toHaveAttribute('data-developer-mode-name', 'question text')
+
       expect(
         within(disclosure)
           .getByText(question.questionCode)
-          .closest('[data-developer-mode-name="question metadata"]'),
+          .closest('span.flex:has(> .font-mono)'),
       ).toHaveTextContent(`v${question.versionNumber}`)
-      expect(disclosure.closest('ul')).toHaveAttribute(
-        'data-developer-mode-name',
-        'requirement area question list',
-      )
     }
     const disclosure = screen.getByRole('button', {
       name: /SEC-RFI001/,
@@ -415,18 +405,6 @@ describe('RFI client UI states', () => {
       'lucide-message-square-warning',
     )
     expect(areaWarningButton).toHaveTextContent('1')
-    expect(areaWarningButton).toHaveAttribute(
-      'data-developer-mode-context',
-      'rfiQuestions',
-    )
-    expect(areaWarningButton).toHaveAttribute(
-      'data-developer-mode-name',
-      'suggestion indicator',
-    )
-    expect(areaWarningButton).toHaveAttribute(
-      'data-developer-mode-value',
-      'area SEC untreated',
-    )
 
     await userEvent.click(areaWarningButton)
     expect(
@@ -450,10 +428,6 @@ describe('RFI client UI states', () => {
       'lucide-message-square-check',
     )
     expect(handledAreaButton).not.toHaveTextContent('1')
-    expect(handledAreaButton).toHaveAttribute(
-      'data-developer-mode-value',
-      'area OPS handled',
-    )
 
     await userEvent.click(questionWarningButton)
     expect(
@@ -490,21 +464,14 @@ describe('RFI client UI states', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'rfiQuestions.resolutionRequired',
     )
-    expect(
-      screen.getByRole('button', { name: 'rfiQuestions.requestReview' }),
-    ).toHaveAttribute('data-developer-mode-value', 'draft to review requested')
+
     await userEvent.type(motivationInputs[0], 'Handled after review.')
     await userEvent.click(
       screen.getByRole('button', {
         name: 'rfiQuestions.markResolved',
       }),
     )
-    expect(
-      screen.getByRole('button', { name: 'rfiQuestions.markResolved' }),
-    ).toHaveAttribute(
-      'data-developer-mode-value',
-      'review requested to resolved',
-    )
+
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/rfi-question-suggestions/103/resolution',

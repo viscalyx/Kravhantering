@@ -11,7 +11,7 @@ import { modalResizableTextareaRows4ClassName } from '@/components/modal-textare
 import SuggestionActorContext from '@/components/SuggestionActorContext'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
 import { useModalFocus } from '@/hooks/useModalFocus'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { dialogPanelMotion, fadeMotion } from '@/lib/reduced-motion'
 
@@ -119,11 +119,6 @@ export default function SuggestionFormModal({
             aria-labelledby="suggestion-form-title"
             aria-modal="true"
             className="relative z-50 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-xl bg-white shadow-2xl dark:bg-secondary-900"
-            {...devMarker({
-              name: 'dialog',
-              priority: 420,
-              value: 'suggestion-form',
-            })}
             onKeyDown={handleKeyDown}
             ref={modalRef}
             role="dialog"

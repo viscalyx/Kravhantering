@@ -2134,7 +2134,7 @@ published requirement detail as read-only without lifecycle controls”.
   },
   "reference": "Följ områdets förberedelse och använd tillfälliga testdata för ändringar.",
   "outcomes": [
-    "Kravtexten och **Dela** visas. Sidan förklarar att innehållet och livscykeln inte kan ändras. **Redigera krav** och **Arkivera** saknas."
+    "Kravtexten och **Dela** visas. Sidan förklarar att innehållet och livscykeln inte kan ändras. **Redigera** och **Arkivera** saknas. Den kopierade länken öppnar samma krav i listvyn."
   ]
 }
 ```
@@ -2147,11 +2147,13 @@ published requirement detail as read-only without lifecycle controls”.
    egen tilldelning.
 1. Öppna kravets helsida. Läs meddelandet om åtkomst och kontrollera vilka
    åtgärder som visas.
+1. Välj **Dela** och **Kopiera länk (listvy)**. Öppna länken.
 
 **Förväntat resultat:**
 
 - Kravtexten och **Dela** visas. Sidan förklarar att innehållet och livscykeln
-  inte kan ändras. **Redigera krav** och **Arkivera** saknas.
+  inte kan ändras. **Redigera** och **Arkivera** saknas. Den kopierade länken öppnar
+  samma krav i listvyn.
 
 <a id="authz-12"></a>
 

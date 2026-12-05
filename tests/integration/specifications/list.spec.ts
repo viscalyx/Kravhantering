@@ -509,14 +509,7 @@ test('SPEC-73: preserves search and readable geometry across list views', async 
               { dark, expanded },
             )
             await page.reload()
-            const switcher = page.getByRole('group', {
-              name: 'Listvy',
-              exact: true,
-            })
-            await expect(switcher).toHaveAttribute(
-              'data-developer-mode-name',
-              'view switcher',
-            )
+
             await expect(
               page.getByRole('button', { name: 'Tabellvy', exact: true }),
             ).toHaveAttribute('aria-pressed', 'true')
@@ -554,10 +547,7 @@ test('SPEC-73: preserves search and readable geometry across list views', async 
               await expect(surface.getByRole('link')).toHaveText(filteredNames)
               await nameFilter.focus()
               const searchSurface = nameFilter.locator('..')
-              await expect(searchSurface).toHaveAttribute(
-                'data-developer-mode-name',
-                'search field',
-              )
+
               await expect
                 .poll(() =>
                   searchSurface.evaluate(el => getComputedStyle(el).boxShadow),
@@ -584,7 +574,7 @@ test('SPEC-73: preserves search and readable geometry across list views', async 
                 }
               }).toPass()
               const identity = surface
-                .locator('[data-developer-mode-name="responsible identity"]')
+                .locator('div:has(> [tabindex="0"]):has-text("SE5560000001-")')
                 .first()
               await expect(identity).toContainText('SE5560000001-')
               if (width >= 1440) {
@@ -743,7 +733,7 @@ test('SPEC-77: long identities scroll with the keyboard and long names and codes
           )
           .toBe(true)
         const codeElement = page
-          .locator('[data-developer-mode-name="specification code"]')
+          .locator('div.font-mono')
           .filter({ hasText: code })
         await expect(codeElement).toContainText(code)
         await expect
@@ -778,7 +768,7 @@ test('SPEC-77: long identities scroll with the keyboard and long names and codes
         exact: true,
       })
       const codeElement = page
-        .locator('[data-developer-mode-name="specification code"]')
+        .locator('div.font-mono')
         .filter({ hasText: code })
       const nameBox = await nameLink.boundingBox()
       const codeBox = await codeElement.boundingBox()

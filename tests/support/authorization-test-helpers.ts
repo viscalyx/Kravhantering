@@ -161,6 +161,7 @@ export interface RequirementListResponse {
   requirements: Array<{
     id: number
     uniqueId: string
+    version: { description: string }
   }>
 }
 

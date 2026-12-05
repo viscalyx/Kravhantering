@@ -79,7 +79,7 @@ import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirma
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { useRequirementDetailPrefetchIntent } from '@/hooks/useRequirementDetailPrefetchIntent'
 import { Link, useRouter } from '@/i18n/routing'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
@@ -315,12 +315,6 @@ function BulkNeedsReferenceModal({
             aria-labelledby="bulk-needs-reference-title"
             aria-modal="true"
             className="relative z-50 max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl bg-white shadow-2xl dark:bg-secondary-900"
-            {...devMarker({
-              context: 'requirements specification detail',
-              name: 'dialog',
-              priority: 420,
-              value: 'assign needs reference to selected items',
-            })}
             onKeyDown={handleKeyDown}
             ref={modalRef}
             role="dialog"
@@ -2474,7 +2468,6 @@ export default function KravunderlagDetailClient({
     const addActions: FloatingActionMenuItem[] = includeAddActions
       ? [
           {
-            developerModeValue: 'ai-assisted authoring',
             disabled: !canOpenAiLocalRequirements,
             icon: <Sparkles aria-hidden="true" className="h-4 w-4" />,
             id: 'ai-assist-local',
@@ -2486,7 +2479,6 @@ export default function KravunderlagDetailClient({
               : {}),
           },
           {
-            developerModeValue: 'import local requirements',
             icon: <Upload aria-hidden="true" className="h-4 w-4" />,
             id: 'import-local',
             label: t('importLocalRequirements'),
@@ -2499,7 +2491,6 @@ export default function KravunderlagDetailClient({
           ...(specificationReportProfile
             ? [
                 {
-                  developerModeValue: 'report',
                   icon: <Printer aria-hidden="true" className="h-4 w-4" />,
                   id: `pdf-${specificationReportProfile}`,
                   label: t('downloadProfileReportPdf', {
@@ -2517,7 +2508,6 @@ export default function KravunderlagDetailClient({
           ...(hasTraceabilityReportActions
             ? [
                 {
-                  developerModeValue: 'report',
                   icon: <Printer aria-hidden="true" className="h-4 w-4" />,
                   id: 'pdf-traceability',
                   label: t('downloadProfileReportPdf', {
@@ -2536,7 +2526,6 @@ export default function KravunderlagDetailClient({
           ...(showProcurementCsv
             ? [
                 {
-                  developerModeValue: 'export',
                   icon: <Download aria-hidden="true" className="h-4 w-4" />,
                   id: 'export-procurement',
                   label: exportProfileLabel('procurement'),
@@ -2547,7 +2536,6 @@ export default function KravunderlagDetailClient({
               ]
             : []),
           {
-            developerModeValue: 'export',
             icon: <Download aria-hidden="true" className="h-4 w-4" />,
             id: 'export-full',
             label: exportProfileLabel('full'),
@@ -3041,8 +3029,7 @@ export default function KravunderlagDetailClient({
         ? [
             {
               ariaLabel: t('newLocalRequirement'),
-              developerModeContext: 'requirements specification detail',
-              developerModeValue: 'new local requirement',
+
               icon: <Plus aria-hidden="true" className="h-4 w-4" />,
               id: 'create-local',
               onClick: () => void handleOpenCreateLocalRequirementModal(),
@@ -3055,8 +3042,7 @@ export default function KravunderlagDetailClient({
         ? [
             {
               ariaLabel: tc('moreActions'),
-              developerModeContext: 'requirements specification detail',
-              developerModeValue: 'more actions',
+
               icon: <Ellipsis aria-hidden="true" className="h-4 w-4" />,
               id: 'more-actions',
               menuItems: moreActionMenuItems,
@@ -3077,22 +3063,10 @@ export default function KravunderlagDetailClient({
     )
   }
   const renderLeftPanelTabs = () => (
-    <div
-      className="flex min-w-0 max-w-full flex-1 items-center gap-2"
-      {...devMarker({
-        name: 'panel header',
-        context: 'requirements specification detail',
-        value: 'left panel',
-      })}
-    >
+    <div className="flex min-w-0 max-w-full flex-1 items-center gap-2">
       <SpecificationPanelToggle />
       <div
         aria-label={t('leftPanelTabs')}
-        {...devMarker({
-          name: 'tab group',
-          context: 'requirements specification detail',
-          value: 'left panel tabs',
-        })}
         className={splitPanelTabsClassName}
         role="tablist"
       >
@@ -3130,22 +3104,10 @@ export default function KravunderlagDetailClient({
     </div>
   )
   const renderRightPanelTabs = () => (
-    <div
-      className="flex min-w-0 max-w-full flex-1 items-center gap-2"
-      {...devMarker({
-        name: 'panel header',
-        context: 'requirements specification detail',
-        value: 'right panel',
-      })}
-    >
+    <div className="flex min-w-0 max-w-full flex-1 items-center gap-2">
       <SpecificationPanelToggle />
       <div
         aria-label={t('rightPanelTabs')}
-        {...devMarker({
-          name: 'tab group',
-          context: 'requirements specification detail',
-          value: 'right panel tabs',
-        })}
         className={splitPanelTabsClassName}
         role="tablist"
       >
@@ -3217,14 +3179,7 @@ export default function KravunderlagDetailClient({
                   className="flex items-start gap-3"
                   data-specification-detail-title-row="true"
                 >
-                  <h1
-                    className="min-w-0 text-xl font-bold wrap-anywhere text-secondary-900 dark:text-secondary-100"
-                    {...devMarker({
-                      context: 'requirements specification detail',
-                      name: 'heading',
-                      value: 'specification name',
-                    })}
-                  >
+                  <h1 className="min-w-0 text-xl font-bold wrap-anywhere text-secondary-900 dark:text-secondary-100">
                     {specName}
                   </h1>
                   <button
@@ -3236,11 +3191,6 @@ export default function KravunderlagDetailClient({
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-secondary-200 bg-white/80 text-secondary-700 hover:bg-secondary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-secondary-700 dark:bg-secondary-900/70 dark:text-secondary-200 dark:hover:bg-secondary-800"
                     onClick={() => setHeaderExpanded(expanded => !expanded)}
                     type="button"
-                    {...devMarker({
-                      context: 'requirements specification detail',
-                      name: 'disclosure',
-                      value: 'header metadata',
-                    })}
                   >
                     <ChevronDown
                       aria-hidden="true"
@@ -3253,12 +3203,6 @@ export default function KravunderlagDetailClient({
                       aria-haspopup="dialog"
                       aria-label={t('editSpecification')}
                       className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-secondary-200 bg-white/80 text-secondary-700 shadow-sm transition-colors hover:bg-secondary-50 focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 dark:border-secondary-700 dark:bg-secondary-900/70 dark:text-secondary-200 dark:hover:bg-secondary-800"
-                      {...devMarker({
-                        context: 'requirements specification detail',
-                        name: 'detail action',
-                        priority: 350,
-                        value: 'edit specification',
-                      })}
                       onClick={() => setShowEditSpecificationForm(true)}
                       title={t('editSpecification')}
                       type="button"
@@ -3288,13 +3232,6 @@ export default function KravunderlagDetailClient({
                 }
                 data-specification-detail-header-metadata="true"
                 id="specification-header-metadata"
-                {...devMarker({
-                  context: 'requirements specification detail',
-                  name: 'metadata summary',
-                  value: headerExpanded
-                    ? 'expanded header'
-                    : 'collapsed header',
-                })}
               >
                 <SpecificationAgreementBox
                   compact={!headerExpanded}
@@ -3442,12 +3379,6 @@ export default function KravunderlagDetailClient({
                           aria-label={t('newNeedsReference')}
                           className={leftPanelActionPillClassName}
                           data-compact-panel-action="true"
-                          {...devMarker({
-                            context: 'requirements specification detail',
-                            name: 'table action',
-                            priority: 350,
-                            value: 'create needs reference',
-                          })}
                           onClick={openNeedsReferenceForm}
                           title={t('newNeedsReference')}
                           type="button"
@@ -3779,9 +3710,7 @@ export default function KravunderlagDetailClient({
                         ? [
                             {
                               ariaLabel: t('newLocalRequirement'),
-                              developerModeContext:
-                                'requirements specification detail',
-                              developerModeValue: 'new local requirement',
+
                               icon: (
                                 <Plus aria-hidden="true" className="h-4 w-4" />
                               ),
@@ -3796,9 +3725,7 @@ export default function KravunderlagDetailClient({
                         : []),
                       {
                         ariaLabel: tc('moreActions'),
-                        developerModeContext:
-                          'requirements specification detail',
-                        developerModeValue: 'more actions',
+
                         hidden: leftPanelMoreActionMenuItems.length === 0,
                         icon: (
                           <Ellipsis aria-hidden="true" className="h-4 w-4" />
@@ -4101,12 +4028,6 @@ export default function KravunderlagDetailClient({
                               ? 'border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-100'
                               : 'border-primary-200 bg-primary-50 text-primary-900 dark:border-primary-900/60 dark:bg-primary-950/30 dark:text-primary-100'
                           }`}
-                          {...devMarker({
-                            context: 'requirements specification detail',
-                            name: 'selection status',
-                            priority: 305,
-                            value: 'selected specification items',
-                          })}
                           role="status"
                         >
                           <div className="flex min-w-0 items-start gap-2">
@@ -4180,12 +4101,6 @@ export default function KravunderlagDetailClient({
                                   bulkActionResolving ||
                                   bulkActionSaving
                                 }
-                                {...devMarker({
-                                  context: 'requirements specification detail',
-                                  name: 'selection action',
-                                  priority: 310,
-                                  value: 'assign needs reference',
-                                })}
                                 onClick={() =>
                                   void openBulkNeedsReferenceModal()
                                 }
@@ -4206,12 +4121,6 @@ export default function KravunderlagDetailClient({
                                   bulkActionResolving ||
                                   bulkActionSaving
                                 }
-                                {...devMarker({
-                                  context: 'requirements specification detail',
-                                  name: 'selection action',
-                                  priority: 311,
-                                  value: 'clear needs reference',
-                                })}
                                 onClick={event =>
                                   void handleClearNeedsReferences(
                                     event.currentTarget as HTMLElement,
@@ -4241,12 +4150,6 @@ export default function KravunderlagDetailClient({
                                 bulkActionResolving ||
                                 bulkActionSaving
                               }
-                              {...devMarker({
-                                context: 'requirements specification detail',
-                                name: 'selection action',
-                                priority: 312,
-                                value: 'request deviations',
-                              })}
                               onClick={() => void openBulkDeviationModal()}
                               title={
                                 selectionActionLimitWarning ??
@@ -4268,18 +4171,12 @@ export default function KravunderlagDetailClient({
                                 count: leftSelectedItemRefs.size,
                               })}
                               className="btn-destructive inline-flex h-11 w-11 items-center justify-center rounded-lg px-0 py-0 disabled:cursor-not-allowed disabled:opacity-40"
-                              reason={selectedRemovalReason}
-                              {...devMarker({
-                                context: 'requirements specification detail',
-                                name: 'selection action',
-                                priority: 313,
-                                value: 'remove selected items',
-                              })}
                               onClick={event =>
                                 void handleRemoveSelected(
                                   event.currentTarget as HTMLElement,
                                 )
                               }
+                              reason={selectedRemovalReason}
                               title={
                                 selectedRemovalReason ??
                                 t('removeSelected', {
@@ -4323,17 +4220,7 @@ export default function KravunderlagDetailClient({
                   ) : null}
                 </div>
               )}
-              <div
-                className="empty:sr-only"
-                role="status"
-                {...devMarker({
-                  context: 'requirements specification detail',
-                  name: 'bulk save results',
-                  priority: 305,
-                  value:
-                    'confirmed failed and uncertain saves with error references',
-                })}
-              >
+              <div className="empty:sr-only" role="status">
                 {(bulkOutcome ||
                   editorState.inspectionRequiredUniqueIds.length > 0) && (
                   <div className="rounded-xl border border-secondary-300 bg-secondary-50 px-3 py-2 text-sm text-secondary-900 dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-100">
@@ -4388,12 +4275,6 @@ export default function KravunderlagDetailClient({
                           void editorWorkflow.actions.inspectSavedState()
                         }
                         type="button"
-                        {...devMarker({
-                          context: 'requirements specification detail',
-                          name: 'inspect bulk save state',
-                          priority: 305,
-                          value: 'reload saved state without repeating writes',
-                        })}
                       >
                         {t('bulkInspectSavedState')}
                       </button>
@@ -4630,7 +4511,6 @@ export default function KravunderlagDetailClient({
         </div>
       </div>
       <SpecificationFormModal
-        developerModeContext="requirements specification detail"
         governanceObjectTypes={specificationGovernanceObjectTypes}
         implementationTypes={specificationImplementationTypes}
         lifecycleStatuses={specificationLifecycleStatuses}

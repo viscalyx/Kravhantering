@@ -1,7 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 
 interface SuggestionActorContextProps {
@@ -22,9 +22,7 @@ export default function SuggestionActorContext({
   const name = recordedName === undefined ? currentActorName : recordedName
 
   return (
-    <div
-      {...devMarker({ name: 'section', value: 'suggestion-recorded-actor' })}
-    >
+    <div>
       <p className="text-sm font-medium text-secondary-900 dark:text-secondary-100">
         {label}
       </p>

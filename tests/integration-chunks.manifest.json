@@ -7,7 +7,7 @@
     "areasPerChunk": 1,
     "targetSpecs": 10
   },
-  "discoveredSpecCount": 65,
+  "discoveredSpecCount": 64,
   "suites": {
     "dev": {
       "chunks": [
@@ -99,7 +99,6 @@
         "tests/integration/authentication/csp-reporting.spec.ts",
         "tests/integration/authentication/login.spec.ts",
         "tests/integration/authentication/security.spec.ts",
-        "tests/integration/developer-mode/overlay.spec.ts",
         "tests/integration/mcp/seeded-scan.spec.ts",
         "tests/integration/platform/error-boundary-smoke.spec.ts",
         "tests/integration/platform/smoke.spec.ts"
@@ -148,7 +147,6 @@
         "tests/integration/authorization/09-reviewer.spec.ts",
         "tests/integration/authorization/10-privacy-officer.spec.ts",
         "tests/integration/authorization/12-specification-agreements.spec.ts",
-        "tests/integration/developer-mode/overlay.spec.ts",
         "tests/integration/deviations/lifecycle.spec.ts",
         "tests/integration/mcp/seeded-scan.spec.ts",
         "tests/integration/navigation/global-navigation.spec.ts",

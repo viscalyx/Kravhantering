@@ -221,12 +221,6 @@ vi.mock(
     ),
   }),
 )
-vi.mock('@/lib/developer-mode-markers', () => ({
-  devMarker: ({ name }: { name: string }) => ({
-    'data-developer-mode': 'ai-connections-registry',
-    'data-developer-mode-name': name,
-  }),
-}))
 
 function fixtures(): {
   connection: AiAdminConnectionDetail
@@ -378,7 +372,7 @@ describe('AI connections registry', () => {
       name: 'admin.aiConnections.financial.summary.credential.title',
     })
     const row = container.querySelector(
-      '[data-developer-mode-name="AI connection status row"]',
+      'div.relative.isolate:has([role="status"])',
     )
     expect(row).toHaveTextContent(
       /financial.summary.organization.title.*financial.summary.credential.title.*lifecycle.label.*health.label/u,
@@ -421,12 +415,7 @@ describe('AI connections registry', () => {
 
   it('marks the surface, loads the catalog, and probes model health', async () => {
     const user = userEvent.setup()
-    const { container } = render(<AiConnectionsRegistry />)
-    expect(
-      container.querySelector(
-        '[data-developer-mode="ai-connections-registry"]',
-      ),
-    ).toBeInTheDocument()
+    render(<AiConnectionsRegistry />)
 
     await user.click(
       screen.getByRole('button', {

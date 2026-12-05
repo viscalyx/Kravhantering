@@ -541,10 +541,7 @@ describe('selected agreement requirement author workflow', () => {
     const actions = screen.getByRole('group', {
       name: 'agreement.requirementActionColumn',
     })
-    expect(actions).toHaveAttribute(
-      'data-developer-mode-name',
-      'compact centered requirement actions',
-    )
+
     expect(
       within(actions).getByRole('button', {
         name: 'agreement.updateFromLibrary',
@@ -1316,10 +1313,6 @@ describe('approval validity and follow-up in the selected agreement', () => {
         name: 'deviation.closeApproval',
       })
       if (canClose) {
-        expect(close).toHaveAttribute(
-          'data-developer-mode-value',
-          'end applicable shared permission without pending renewal',
-        )
       } else {
         expect(close).toBeNull()
       }
@@ -1382,10 +1375,7 @@ describe('approval validity and follow-up in the selected agreement', () => {
       screen.getByText('deviation.applicability.expired'),
     ).toBeInTheDocument()
     expect(screen.getByText(/Weekly access review/)).toBeInTheDocument()
-    expect(screen.getByText('Valid through 2020-09-30')).toHaveAttribute(
-      'data-developer-mode-value',
-      'inclusive calendar end date',
-    )
+
     expect(screen.getByText('deviation.endedFollowup')).toHaveAttribute(
       'role',
       'status',
@@ -1484,10 +1474,7 @@ describe('approval validity and follow-up in the selected agreement', () => {
       const request = screen.getByRole('button', {
         name: 'deviation.requestDeviation',
       })
-      expect(request).toHaveAttribute(
-        'data-developer-mode-value',
-        'new request without renewal link',
-      )
+
       await userEvent.click(request)
       await userEvent.type(
         screen.getByRole('textbox', { name: /deviation.motivation/ }),

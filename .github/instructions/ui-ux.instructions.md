@@ -37,9 +37,6 @@ applyTo: '{components,app}/**/*.tsx'
 - Avoid fixed widths; use responsive/fluid sizing (`w-full`, `max-w-*`, `flex`, `grid`)
 - Fixed-format controls and data grids may use constrained or persisted widths
   when layout semantics require them.
-- Developer Mode overlays, chips, badges, and toasts are desktop-only developer
-  surfaces. Follow `.github/instructions/developer-mode.instructions.md` for
-  their size and responsive behavior.
 - Test layout mentally at mobile and desktop before submitting
 
 ## Dark Mode
@@ -49,8 +46,6 @@ applyTo: '{components,app}/**/*.tsx'
 ## Accessibility
 
 - Follow Web Content Accessibility Guidelines (WCAG) 2.2 Level AA compliance (AAA as an aspirational goal where feasible)
-- Developer Mode overlays, chips, badges, and toasts are exempt from product UI
-  accessibility requirements. Keep the underlying app accessible.
 - Semantic HTML elements over `<div>`/`<span>` + ARIA roles (Biome `a11y/useSemanticElements`)
 - Proper heading order (`h1` > `h2` > `h3`)
 - ARIA labels on all interactive elements

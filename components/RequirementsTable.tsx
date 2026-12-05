@@ -55,10 +55,7 @@ import StatusBadge from '@/components/StatusBadge'
 import TableScrollRegion from '@/components/TableScrollRegion'
 import { Link, useRouter } from '@/i18n/routing'
 import { getReadableTextColors, isStrictHexColor } from '@/lib/color-contrast'
-import {
-  devMarker,
-  getRequirementColumnDeveloperModeLabel,
-} from '@/lib/developer-mode-markers'
+
 import { getStatusIconComponent } from '@/lib/icons/status-icon-components'
 import { modalPortalTarget } from '@/lib/modal-focus'
 import { getScrollBehavior } from '@/lib/reduced-motion'
@@ -165,8 +162,7 @@ export type FloatingActionPillVariant = 'default' | 'primary' | 'warning'
 interface FloatingActionMenuItemBase {
   badge?: string | number
   description?: string
-  developerModeContext?: string
-  developerModeValue?: string
+
   disabled?: boolean
   icon?: ReactNode
   id: string
@@ -246,8 +242,7 @@ export interface FloatingActionItem {
   ariaLabel: string
   badge?: string | number
   customStyle?: React.CSSProperties
-  developerModeContext?: string
-  developerModeValue?: string
+
   disabled?: boolean
   hidden?: boolean
   href?: string
@@ -292,8 +287,6 @@ function getFloatingPillClassName(
 export function FloatingActionPill({ action }: { action: FloatingActionItem }) {
   const variant = action.variant ?? 'default'
   const hasMenu = (action.menuItems?.length ?? 0) > 0
-  const developerModeContext = action.developerModeContext
-  const developerModeValue = action.developerModeValue
   const titleText = action.tooltip ?? action.ariaLabel
   const disabledClass = action.disabled ? ' opacity-60 cursor-not-allowed' : ''
   const [open, setOpen] = useState(false)
@@ -308,18 +301,7 @@ export function FloatingActionPill({ action }: { action: FloatingActionItem }) {
   } | null>(null)
   const menuId = `floating-action-menu-${action.id}`
   const triggerId = `floating-action-trigger-${action.id}`
-  const menuDeveloperModeContext = developerModeValue
-    ? `${developerModeContext ?? 'requirements table'} > floating pill: ${developerModeValue}`
-    : developerModeContext
-  const menuItemDeveloperModeProps = (item: FloatingActionMenuActionItem) =>
-    item.developerModeValue
-      ? devMarker({
-          context: item.developerModeContext ?? menuDeveloperModeContext,
-          name: 'table action',
-          priority: 345,
-          value: item.developerModeValue,
-        })
-      : {}
+
   const menuMounted =
     open && menuPosition !== null && typeof document !== 'undefined'
   const getFocusableMenuItems = useCallback(
@@ -489,12 +471,6 @@ export function FloatingActionPill({ action }: { action: FloatingActionItem }) {
           aria-haspopup="menu"
           aria-label={action.ariaLabel}
           className={`${getFloatingPillClassName(variant)}${disabledClass}`}
-          {...devMarker({
-            context: developerModeContext,
-            name: 'floating pill',
-            priority: 360,
-            value: developerModeValue,
-          })}
           data-floating-action-id={action.id}
           data-floating-action-item="true"
           data-floating-action-menu-trigger={action.id}
@@ -530,12 +506,6 @@ export function FloatingActionPill({ action }: { action: FloatingActionItem }) {
                 <div
                   aria-labelledby={triggerId}
                   className="w-full overflow-y-auto rounded-2xl border border-secondary-200/80 bg-white/95 p-2 shadow-[0_18px_50px_-24px_rgba(15,23,42,0.5)] backdrop-blur-md dark:border-secondary-700/70 dark:bg-secondary-900/95"
-                  {...devMarker({
-                    context: menuDeveloperModeContext,
-                    name: 'floating pill menu',
-                    priority: 350,
-                    value: developerModeValue,
-                  })}
                   data-floating-action-menu={action.id}
                   id={menuId}
                   ref={menuRef}
@@ -557,7 +527,6 @@ export function FloatingActionPill({ action }: { action: FloatingActionItem }) {
                                 className={
                                   floatingActionMenuItemDisabledClassName
                                 }
-                                {...menuItemDeveloperModeProps(item)}
                                 role="menuitem"
                                 tabIndex={-1}
                                 title={item.tooltip}
@@ -571,7 +540,6 @@ export function FloatingActionPill({ action }: { action: FloatingActionItem }) {
                                 }
                                 href={item.href}
                                 onClick={() => setOpen(false)}
-                                {...menuItemDeveloperModeProps(item)}
                                 role="menuitem"
                                 title={item.tooltip}
                               >
@@ -584,7 +552,6 @@ export function FloatingActionPill({ action }: { action: FloatingActionItem }) {
                               className={
                                 floatingActionMenuItemDisabledClassName
                               }
-                              {...menuItemDeveloperModeProps(item)}
                               role="menuitem"
                               tabIndex={-1}
                               title={item.tooltip}
@@ -594,7 +561,6 @@ export function FloatingActionPill({ action }: { action: FloatingActionItem }) {
                           ) : (
                             <button
                               className={`${floatingActionMenuItemBaseClassName} hover:bg-secondary-100/80 dark:hover:bg-secondary-800/70`}
-                              {...menuItemDeveloperModeProps(item)}
                               onClick={() => {
                                 item.onClick(triggerRef.current)
                                 setOpen(false)
@@ -625,12 +591,6 @@ export function FloatingActionPill({ action }: { action: FloatingActionItem }) {
         <span
           aria-disabled="true"
           className={`${getFloatingPillClassName(variant)}${disabledClass}`}
-          {...devMarker({
-            context: developerModeContext,
-            name: 'floating pill',
-            priority: 360,
-            value: developerModeValue,
-          })}
           data-floating-action-id={action.id}
           data-floating-action-item="true"
           data-floating-action-variant={variant}
@@ -649,12 +609,6 @@ export function FloatingActionPill({ action }: { action: FloatingActionItem }) {
       <Link
         aria-label={action.ariaLabel}
         className={getFloatingPillClassName(variant)}
-        {...devMarker({
-          context: developerModeContext,
-          name: 'floating pill',
-          priority: 360,
-          value: developerModeValue,
-        })}
         data-floating-action-id={action.id}
         data-floating-action-item="true"
         data-floating-action-variant={variant}
@@ -676,12 +630,6 @@ export function FloatingActionPill({ action }: { action: FloatingActionItem }) {
     <button
       aria-label={action.ariaLabel}
       className={`${getFloatingPillClassName(variant)}${disabledClass}`}
-      {...devMarker({
-        context: developerModeContext,
-        name: 'floating pill',
-        priority: 360,
-        value: developerModeValue,
-      })}
       data-floating-action-id={action.id}
       data-floating-action-item="true"
       data-floating-action-variant={variant}
@@ -774,12 +722,6 @@ function ColumnsPopover({
       className={getFloatingPillClassName()}
       data-column-picker-shell="true"
       data-column-picker-trigger="true"
-      {...devMarker({
-        context: 'requirements table',
-        name: 'floating pill',
-        priority: 360,
-        value: 'columns',
-      })}
       data-floating-action-id="columns"
       data-floating-action-item="true"
       data-floating-action-variant="default"
@@ -839,12 +781,6 @@ function ColumnsPopover({
           <div
             className="fixed z-50 min-w-56 overflow-y-auto rounded-xl border bg-white p-2 shadow-lg dark:bg-secondary-800"
             data-column-picker-popover="true"
-            {...devMarker({
-              context: 'requirements table',
-              name: 'column picker',
-              priority: 350,
-              value: 'columns',
-            })}
             ref={dropRef}
             style={{
               left: Math.max(pos.left, 8),
@@ -881,14 +817,6 @@ function ColumnsPopover({
                         !column.canHide ? 'cursor-not-allowed opacity-60' : ''
                       }`}
                       data-column-picker-option={column.id}
-                      {...devMarker({
-                        context: 'requirements table > column picker: columns',
-                        name: 'column picker option',
-                        priority: 360,
-                        value: getRequirementColumnDeveloperModeLabel(
-                          column.id,
-                        ),
-                      })}
                       title={lockedDescription}
                     >
                       <input
@@ -920,26 +848,16 @@ function ColumnsPopover({
 /* ── Small chip for showing active search text under column ── */
 
 function SearchChip({
-  developerModeContext,
   label,
   onRemove,
 }: {
-  developerModeContext: string
   label: string
   onRemove: () => void
 }) {
   const tt = useTranslations('requirementsTable')
 
   return (
-    <span
-      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] leading-tight rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 max-w-full"
-      {...devMarker({
-        context: developerModeContext,
-        name: 'header chip',
-        priority: 370,
-        value: label,
-      })}
-    >
+    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] leading-tight rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 max-w-full">
       <span className="truncate">{label}</span>
       {/* WCAG 2.5.8 target-size exception: spacing — chip remove controls have separate 24 CSS-pixel target circles; verified by requirements-table.test.tsx. */}
       <button
@@ -960,12 +878,10 @@ function SearchChip({
 /* ── Small chip for multi-select values under column ── */
 
 function FilterChips({
-  developerModeContext,
   getLabel,
   onRemove,
   values,
 }: {
-  developerModeContext: string
   getLabel: (id: number) => string
   onRemove: (id: number) => void
   values: number[]
@@ -982,13 +898,7 @@ function FilterChips({
         return (
           <span
             className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] leading-tight rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 max-w-full"
-            key={`filter-chip-${developerModeContext}-${id}`}
-            {...devMarker({
-              context: developerModeContext,
-              name: 'header chip',
-              priority: 370,
-              value: label,
-            })}
+            key={id}
           >
             <span className="truncate">{label}</span>
             {/* WCAG 2.5.8 target-size exception: spacing — chip remove controls have separate 24 CSS-pixel target circles; verified by requirements-table.test.tsx. */}
@@ -1421,9 +1331,6 @@ export default function RequirementsTable({
         : t(column.labelKey)
   }
 
-  const getColumnDeveloperModeContext = (columnId: RequirementColumnId) =>
-    `requirements table > column header: ${getRequirementColumnDeveloperModeLabel(columnId)}`
-
   const getSortIcon = (columnId: RequirementSortField) => {
     if (sortState.by !== columnId) {
       return (
@@ -1589,14 +1496,11 @@ export default function RequirementsTable({
       return null
     }
 
-    const developerModeValue = getRequirementColumnDeveloperModeLabel(columnId)
-
     switch (columnId) {
       case 'uniqueId':
         return (
           <SearchFilterPopover
             activeValue={fv.uniqueIdSearch ?? ''}
-            developerModeValue={developerModeValue}
             label={t('uniqueId')}
             onChange={value => updateFilter({ uniqueIdSearch: value })}
           />
@@ -1605,7 +1509,6 @@ export default function RequirementsTable({
         return (
           <SearchFilterPopover
             activeValue={fv.descriptionSearch ?? ''}
-            developerModeValue={developerModeValue}
             label={t('description')}
             onChange={value => updateFilter({ descriptionSearch: value })}
           />
@@ -1613,7 +1516,6 @@ export default function RequirementsTable({
       case 'area':
         return (
           <MultiSelectFilterPopover
-            developerModeValue={developerModeValue}
             getLabel={option => areaLabel(option.id)}
             label={t('area')}
             onChange={ids =>
@@ -1626,7 +1528,6 @@ export default function RequirementsTable({
       case 'category':
         return (
           <MultiSelectFilterPopover
-            developerModeValue={developerModeValue}
             getLabel={option => catLabel(option.id)}
             label={t('category')}
             onChange={ids =>
@@ -1639,7 +1540,6 @@ export default function RequirementsTable({
       case 'type':
         return (
           <MultiSelectFilterPopover
-            developerModeValue={developerModeValue}
             getLabel={option => typeLabel(option.id)}
             label={t('type')}
             onChange={ids =>
@@ -1652,7 +1552,6 @@ export default function RequirementsTable({
       case 'qualityCharacteristic':
         return (
           <MultiSelectFilterPopover
-            developerModeValue={developerModeValue}
             getLabel={option => typeCatLabel(option.id)}
             getParentId={option => option.parentId}
             label={t('qualityCharacteristic')}
@@ -1668,7 +1567,6 @@ export default function RequirementsTable({
       case 'priorityLevel':
         return (
           <MultiSelectFilterPopover
-            developerModeValue={developerModeValue}
             getLabel={option => formatPriorityLevelLabel(option.id)}
             label={t('priorityLevel')}
             onChange={ids =>
@@ -1683,7 +1581,6 @@ export default function RequirementsTable({
       case 'status':
         return (
           <MultiSelectFilterPopover
-            developerModeValue={developerModeValue}
             getLabel={option => statusLabel(option.id)}
             label={getColumnLabel('status')}
             onChange={ids =>
@@ -1696,7 +1593,6 @@ export default function RequirementsTable({
       case 'verifiable':
         return (
           <MultiSelectFilterPopover
-            developerModeValue={developerModeValue}
             getLabel={option =>
               verifiableOptions.find(item => item.id === option.id)?.label ?? ''
             }
@@ -1710,7 +1606,6 @@ export default function RequirementsTable({
         if (needsReferenceOptions.length === 0) return null
         return (
           <MultiSelectFilterPopover
-            developerModeValue={developerModeValue}
             getLabel={option => needsRefLabel(option.id)}
             label={t('needsReference')}
             onChange={ids =>
@@ -1726,7 +1621,6 @@ export default function RequirementsTable({
         if (specificationItemStatuses.length === 0) return null
         return (
           <MultiSelectFilterPopover
-            developerModeValue={developerModeValue}
             getLabel={option => specificationItemStatusLabel(option.id)}
             label={t('specificationItemStatus')}
             onChange={ids =>
@@ -1747,13 +1641,10 @@ export default function RequirementsTable({
   }
 
   const renderFilterChips = (columnId: RequirementColumnId) => {
-    const developerModeContext = getColumnDeveloperModeContext(columnId)
-
     switch (columnId) {
       case 'uniqueId':
         return fv.uniqueIdSearch ? (
           <SearchChip
-            developerModeContext={developerModeContext}
             label={fv.uniqueIdSearch}
             onRemove={() => updateFilter({ uniqueIdSearch: undefined })}
           />
@@ -1761,7 +1652,6 @@ export default function RequirementsTable({
       case 'description':
         return fv.descriptionSearch ? (
           <SearchChip
-            developerModeContext={developerModeContext}
             label={fv.descriptionSearch}
             onRemove={() => updateFilter({ descriptionSearch: undefined })}
           />
@@ -1769,7 +1659,6 @@ export default function RequirementsTable({
       case 'area':
         return (
           <FilterChips
-            developerModeContext={developerModeContext}
             getLabel={areaLabel}
             onRemove={id =>
               updateFilter({
@@ -1782,7 +1671,6 @@ export default function RequirementsTable({
       case 'category':
         return (
           <FilterChips
-            developerModeContext={developerModeContext}
             getLabel={catLabel}
             onRemove={id =>
               updateFilter({
@@ -1797,7 +1685,6 @@ export default function RequirementsTable({
       case 'type':
         return (
           <FilterChips
-            developerModeContext={developerModeContext}
             getLabel={typeLabel}
             onRemove={id =>
               updateFilter({
@@ -1810,7 +1697,6 @@ export default function RequirementsTable({
       case 'qualityCharacteristic':
         return (
           <FilterChips
-            developerModeContext={developerModeContext}
             getLabel={typeCatLabel}
             onRemove={id =>
               updateFilter({
@@ -1825,7 +1711,6 @@ export default function RequirementsTable({
       case 'priorityLevel':
         return (
           <FilterChips
-            developerModeContext={developerModeContext}
             getLabel={formatPriorityLevelLabel}
             onRemove={id =>
               updateFilter({
@@ -1840,7 +1725,6 @@ export default function RequirementsTable({
       case 'status':
         return (
           <FilterChips
-            developerModeContext={developerModeContext}
             getLabel={statusLabel}
             onRemove={id =>
               updateFilter({
@@ -1853,7 +1737,6 @@ export default function RequirementsTable({
       case 'verifiable':
         return (
           <FilterChips
-            developerModeContext={developerModeContext}
             getLabel={id =>
               verifiableOptions.find(option => option.id === id)?.label ?? ''
             }
@@ -1867,7 +1750,6 @@ export default function RequirementsTable({
         if (needsReferenceOptions.length === 0) return null
         return (
           <FilterChips
-            developerModeContext={developerModeContext}
             getLabel={needsRefLabel}
             onRemove={id =>
               updateFilter({
@@ -1883,7 +1765,6 @@ export default function RequirementsTable({
         if (specificationItemStatuses.length === 0) return null
         return (
           <FilterChips
-            developerModeContext={developerModeContext}
             getLabel={specificationItemStatusLabel}
             onRemove={id =>
               updateFilter({
@@ -1981,12 +1862,6 @@ export default function RequirementsTable({
             {row.changeDate && (
               <span
                 className={`ml-2 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${row.isRemoved ? 'border-red-300 text-red-800 dark:border-red-700 dark:text-red-200' : 'border-primary-300 text-primary-800 dark:border-primary-700 dark:text-primary-200'}`}
-                {...devMarker({
-                  context: 'requirements specification detail',
-                  name: 'requirement badge',
-                  value: 'agreement change date',
-                  priority: 300,
-                })}
               >
                 <FilePenLine aria-hidden="true" className="h-3 w-3" />
                 <span>
@@ -2129,13 +2004,6 @@ export default function RequirementsTable({
                       ? row.pendingVersionStatusColor?.toLowerCase()
                       : undefined
                   }
-                  {...devMarker({
-                    context: 'requirements table',
-                    name: 'pending version indicator',
-                    priority: 310,
-                    value:
-                      row.pendingVersionStatusId === 1 ? 'draft' : 'review',
-                  })}
                   role="img"
                   style={pendingVersionStyle}
                   title={pendingVersionLabel}
@@ -2200,11 +2068,6 @@ export default function RequirementsTable({
               <select
                 aria-label={t('needsReference')}
                 className="w-auto max-w-full rounded-lg border border-gray-300 dark:border-secondary-600 bg-white dark:bg-secondary-800/50 py-1 px-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-400/50 dark:focus:ring-primary-400/50 transition-all duration-200"
-                {...devMarker({
-                  context: 'requirements specification detail',
-                  name: 'needs reference select',
-                  priority: 300,
-                })}
                 onChange={event => {
                   const value = event.target.value
                   onNeedsReferenceChange(
@@ -2430,12 +2293,6 @@ export default function RequirementsTable({
         <button
           aria-label={tc('backToTop')}
           className={getFloatingPillClassName()}
-          {...devMarker({
-            context: 'requirements table',
-            name: 'table action',
-            priority: 360,
-            value: 'scroll to top',
-          })}
           data-floating-action-id="scroll-top"
           data-floating-action-item="true"
           data-floating-action-variant="default"
@@ -2454,11 +2311,6 @@ export default function RequirementsTable({
   const inlineFloatingRail = shouldRenderInlineRail ? (
     <div
       className="min-w-0 flex flex-wrap items-center gap-2 sm:flex-nowrap"
-      {...devMarker({
-        context: 'requirements table',
-        name: 'floating action rail',
-        priority: 340,
-      })}
       data-floating-action-rail="true"
       data-floating-action-rail-placement="inline-top"
     >
@@ -2480,11 +2332,6 @@ export default function RequirementsTable({
           >
             <div
               className="pointer-events-auto flex flex-col gap-3"
-              {...devMarker({
-                context: 'requirements table',
-                name: 'floating action rail',
-                priority: 340,
-              })}
               data-floating-action-rail="true"
               data-floating-action-rail-placement="fixed-right"
             >
@@ -2525,12 +2372,6 @@ export default function RequirementsTable({
                     rows.length > 0 && rows.every(r => selectedIds?.has(r.id))
                   }
                   className="h-4 w-4 rounded border-secondary-300 accent-primary-600 cursor-pointer"
-                  {...devMarker({
-                    context: 'requirements table',
-                    name: 'row checkbox',
-                    priority: 300,
-                    value: 'select all',
-                  })}
                   onChange={e => {
                     if (!onSelectionChange) return
                     if (e.target.checked) {
@@ -2581,15 +2422,6 @@ export default function RequirementsTable({
                 mode === 'semantic' ? column.id : undefined
               }
               key={`column-header-${column.id}`}
-              scope="col"
-              {...(mode === 'interactive'
-                ? devMarker({
-                    context: 'requirements table',
-                    name: 'column header',
-                    priority: 350,
-                    value: getRequirementColumnDeveloperModeLabel(column.id),
-                  })
-                : {})}
               ref={
                 mode === 'interactive'
                   ? node => {
@@ -2597,6 +2429,7 @@ export default function RequirementsTable({
                     }
                   : undefined
               }
+              scope="col"
             >
               {mode === 'interactive' ? (
                 <>
@@ -2604,26 +2437,11 @@ export default function RequirementsTable({
                     <div
                       className={`flex min-w-0 flex-1 items-center ${headerControlClass}`}
                       data-requirement-header-control={column.id}
-                      {...devMarker({
-                        context: 'requirements table',
-                        name: 'column header controls',
-                        priority: 325,
-                        value: getRequirementColumnDeveloperModeLabel(
-                          column.id,
-                        ),
-                      })}
                     >
                       {isSortable ? (
                         <button
                           aria-label={tc('sortBy', { label })}
                           className="group inline-flex min-h-7 min-w-7 max-w-full flex-1 items-center rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                          {...devMarker({
-                            name: 'sort button',
-                            priority: 300,
-                            value: getRequirementColumnDeveloperModeLabel(
-                              column.id,
-                            ),
-                          })}
                           onClick={() =>
                             handleSortToggle(column.id as RequirementSortField)
                           }
@@ -2653,11 +2471,6 @@ export default function RequirementsTable({
                             descriptionWrapped ? 'wrapOn' : 'wrapOff',
                           )}
                           aria-pressed={descriptionWrapped}
-                          {...devMarker({
-                            context: 'requirements table',
-                            name: 'button',
-                            value: 'wrap requirement text',
-                          })}
                           className={`inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded border px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-50 dark:focus-visible:ring-offset-secondary-900 ${descriptionWrapped ? 'border-primary-400 bg-primary-100 text-primary-700 dark:bg-primary-950 dark:text-primary-200' : 'border-secondary-300 bg-white text-secondary-700 hover:bg-secondary-50 dark:border-secondary-600 dark:bg-secondary-800 dark:text-secondary-100 dark:hover:bg-secondary-700'}`}
                           onClick={() => setDescriptionWrapped(v => !v)}
                           title={
@@ -2702,7 +2515,6 @@ export default function RequirementsTable({
     left: number,
     label: string,
   ) => {
-    const developerModeValue = getRequirementColumnDeveloperModeLabel(columnId)
     const assignResizeHandleRef = (
       segment: ResizeHandleSegmentKey,
       node: ResizeHandleSegmentNode | null,
@@ -2729,11 +2541,6 @@ export default function RequirementsTable({
       onPointerDown: (event: ReactPointerEvent<HTMLElement>) =>
         handleResizePointerDown(columnId, event),
       title: tc('resizeColumn', { label }),
-      ...devMarker({
-        name: 'resize handle',
-        priority: 300,
-        value: developerModeValue,
-      }),
     }
 
     if (!clippedResizeHandleBounds) {
@@ -3022,12 +2829,6 @@ export default function RequirementsTable({
       <TableScrollRegion
         aria-labelledby={tableCaptionId}
         className="relative"
-        {...devMarker({
-          context: 'requirements table',
-          name: 'table space',
-          value: 'keyboard scroll region',
-          priority: 330,
-        })}
         data-requirements-scroll-container="true"
         scrollRef={scrollContainerRef}
       >
@@ -3059,7 +2860,6 @@ export default function RequirementsTable({
             : null}
           <table
             className="w-full table-fixed text-sm"
-            {...devMarker({ name: 'requirements table', priority: 320 })}
             data-requirements-data-table="true"
             ref={tableRef}
           >
@@ -3114,12 +2914,6 @@ export default function RequirementsTable({
                             ? 'bg-secondary-50/40 dark:bg-secondary-800/20'
                             : ''
                         }`}
-                        {...devMarker({
-                          context: 'requirements table',
-                          name: 'table row',
-                          priority: 300,
-                          value: row.uniqueId,
-                        })}
                         onClick={event => handleBodyRowClick(event, row.id)}
                         onPointerEnter={event => {
                           if (
@@ -3145,12 +2939,6 @@ export default function RequirementsTable({
                               aria-label={tc('selectRow', { id: row.uniqueId })}
                               checked={selectedIds?.has(row.id) ?? false}
                               className="h-4 w-4 rounded border-secondary-300 accent-primary-600 cursor-pointer"
-                              {...devMarker({
-                                context: 'requirements table',
-                                name: 'row checkbox',
-                                priority: 300,
-                                value: row.uniqueId,
-                              })}
                               onChange={e => {
                                 e.stopPropagation()
                                 if (!onSelectionChange) return
@@ -3184,12 +2972,6 @@ export default function RequirementsTable({
                             colSpan={
                               columnDefinitions.length + (selectable ? 1 : 0)
                             }
-                            {...devMarker({
-                              context: 'requirements table',
-                              name: 'inline detail pane',
-                              priority: 360,
-                              value: row.uniqueId,
-                            })}
                             data-expanded-detail-cell="true"
                             id={`requirement-row-detail-${row.id}`}
                             ref={expandedDetailCellRef}

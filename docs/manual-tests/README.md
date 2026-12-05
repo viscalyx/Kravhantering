@@ -35,7 +35,7 @@ efter det i mappen `docs/manual-tests/`.
   Förhandsgranska, exportera och radera personuppgifter och följ upp åtgärden i
   loggen.
 - [Utvecklar- och robusthetsytor](./robusthet.md)
-  Prova Developer Mode, tjänstens åtkomstkontroll, fellägen och diagnostik.
+  Prova tjänstens åtkomstkontroll, fellägen och diagnostik.
 
 ## Så läser du testunderlaget
 

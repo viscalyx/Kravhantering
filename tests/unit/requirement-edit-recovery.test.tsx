@@ -265,11 +265,7 @@ describe('Requirement edit recovery', () => {
     const textRow = within(dialog).getByRole('region', {
       name: 'Requirement text',
     })
-    expect(dialog).toHaveAttribute(
-      'data-developer-mode-value',
-      'requirement edit reconciliation',
-    )
-    expect(textRow).toHaveAttribute('data-developer-mode-name', 'comparison')
+
     expect(textRow).toHaveTextContent('Starting text')
     expect(textRow).toHaveTextContent('Local text')
     expect(

@@ -295,17 +295,16 @@ describe('requirement detail presentation', () => {
     ).toHaveTextContent('Requirement text')
   })
 
-  it('renders linked and plain references with package metadata markers', () => {
+  it('renders linked and plain references', () => {
     render(
       <RequirementDetailSections
         {...baseProps}
-        developerModeContext="requirement detail"
         metadata={[
           ...baseProps.metadata,
           {
             id: 'status',
             label: 'Status',
-            markerValue: 'lifecycle status',
+
             value: 'Published',
           },
         ]}
@@ -314,9 +313,7 @@ describe('requirement detail presentation', () => {
             href: 'https://example.test/norm',
             id: 1,
             label: 'Linked norm',
-            markerContext: 'requirement reference',
-            markerName: 'reference chip',
-            markerValue: 'linked',
+
             title: 'Norm title',
           },
           { id: 2, label: 'Plain norm' },
@@ -325,9 +322,7 @@ describe('requirement detail presentation', () => {
           {
             id: 3,
             label: 'Package one',
-            markerContext: 'requirement package',
-            markerName: 'package chip',
-            markerValue: 'selected',
+
             purposeAndScope: 'Purpose and scope',
           },
           { id: 4, label: 'Package two' },
@@ -339,21 +334,15 @@ describe('requirement detail presentation', () => {
       'target',
       '_blank',
     )
-    expect(screen.getByText('Plain norm').closest('li')).toHaveAttribute(
-      'data-developer-mode-value',
-      '2',
-    )
+
     expect(screen.getByText('Package one')).toBeVisible()
     expect(screen.getByText('Package two')).toBeVisible()
   })
 
-  it('renders empty states and can omit packages without marker context', () => {
+  it('renders empty states and can omit packages', () => {
     const { rerender } = render(<RequirementDetailSections {...baseProps} />)
 
     expect(screen.getAllByText('Nothing linked')).toHaveLength(2)
-    expect(
-      screen.getByText('Requirement text').parentElement,
-    ).not.toHaveAttribute('data-developer-mode-context')
 
     rerender(
       <RequirementDetailSections

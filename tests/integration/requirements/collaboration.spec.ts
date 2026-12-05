@@ -282,9 +282,7 @@ test.describe('Requirement collaboration', () => {
     await expect(
       dialog.getByRole('status', { name: 'Inskickad av' }),
     ).toHaveText(suggestionMock.actorName)
-    await expect(
-      dialog.locator('[data-developer-mode-value="suggestion-recorded-actor"]'),
-    ).toHaveAttribute('data-developer-mode-name', 'section')
+
     await dialog.getByRole('button', { name: 'Spara' }).click()
 
     await expect(

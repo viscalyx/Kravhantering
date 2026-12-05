@@ -40,7 +40,7 @@ import RequirementPackagePurposeTooltip from '@/components/RequirementPackagePur
 import StatusBadge from '@/components/StatusBadge'
 import { useCrudAdminResource } from '@/hooks/useCrudAdminResource'
 import { Link } from '@/i18n/routing'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
   getResponseMessage,
@@ -606,12 +606,6 @@ export default function RequirementPackagesClient() {
     >
       <div
         className="flex items-start gap-3 rounded-xl border border-primary-200 bg-primary-50/80 px-4 py-3 text-sm text-primary-900 dark:border-primary-800/70 dark:bg-primary-950/40 dark:text-primary-100"
-        {...devMarker({
-          context: 'requirementPackages',
-          name: 'responsibility notice',
-          priority: 340,
-          value: 'create package lead',
-        })}
         role="note"
       >
         <Info
@@ -755,16 +749,7 @@ export default function RequirementPackagesClient() {
   )
 
   const renderPackageForm = () => (
-    <form
-      className="space-y-6"
-      {...devMarker({
-        context: 'requirementPackages',
-        name: 'crud form',
-        priority: 340,
-        value: controller.editId ? 'edit' : 'create',
-      })}
-      onSubmit={submit}
-    >
+    <form className="space-y-6" onSubmit={submit}>
       <div className="space-y-5">
         {renderPackageFormFields()}
         {controller.formError && (
@@ -798,16 +783,7 @@ export default function RequirementPackagesClient() {
   )
 
   const renderEditPackageForm = () => (
-    <form
-      className="space-y-6"
-      {...devMarker({
-        context: 'requirementPackages',
-        name: 'crud form',
-        priority: 340,
-        value: 'edit',
-      })}
-      onSubmit={submit}
-    >
+    <form className="space-y-6" onSubmit={submit}>
       <div className="space-y-5">
         {renderPackageFormFields()}
         {controller.formError && (
@@ -839,12 +815,6 @@ export default function RequirementPackagesClient() {
         {editedRequirementPackage && (
           <button
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-secondary-300 px-4 py-2.5 text-sm font-medium text-secondary-700 transition-all duration-200 hover:bg-secondary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-secondary-700 dark:text-secondary-200 dark:hover:bg-secondary-800"
-            {...devMarker({
-              context: 'requirementPackages',
-              name: 'crud form action',
-              priority: 340,
-              value: 'linked requirements',
-            })}
             disabled={controller.submitting}
             onClick={() =>
               openLinkedRequirementsModal(editedRequirementPackage)
@@ -967,18 +937,13 @@ export default function RequirementPackagesClient() {
 
   return (
     <div className="section-padding">
-      <ListWorkspace
-        context="requirementPackages"
-        ref={contentRef}
-        reserveActions
-      >
+      <ListWorkspace ref={contentRef} reserveActions>
         <FloatingActionRail
           anchorRef={tableAnchorRef}
-          developerModeContext="requirementPackages"
           items={[
             {
               ariaLabel: t('newRequirementPackage'),
-              developerModeValue: 'new requirement package',
+
               disabled: createDisabled,
               icon: <Plus aria-hidden="true" className="h-4 w-4" />,
               id: 'create',
@@ -1012,12 +977,6 @@ export default function RequirementPackagesClient() {
                   <input
                     autoComplete="off"
                     className="min-h-11 w-full rounded-xl border border-secondary-200 bg-white py-2.5 pr-3 pl-10 text-sm text-secondary-900 transition-all duration-200 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-400/50 dark:border-secondary-700 dark:bg-secondary-800/50 dark:text-secondary-100 dark:placeholder:text-secondary-500"
-                    {...devMarker({
-                      context: 'requirementPackages',
-                      name: 'text field',
-                      priority: 330,
-                      value: 'name or purpose and scope filter',
-                    })}
                     id="requirement-package-name-filter"
                     onChange={event => setNameFilter(event.target.value)}
                     placeholder={t('filterByNamePlaceholder')}
@@ -1047,18 +1006,6 @@ export default function RequirementPackagesClient() {
           currentUserError) && (
           <p
             className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300"
-            {...devMarker({
-              context: 'requirementPackages',
-              name: 'error banner',
-              priority: 340,
-              value: controller.deleteError
-                ? 'delete-error'
-                : stateError
-                  ? 'state-error'
-                  : currentUserError
-                    ? 'current-user-error'
-                    : 'load-error',
-            })}
             role="alert"
           >
             {controller.deleteError ??
@@ -1070,9 +1017,6 @@ export default function RequirementPackagesClient() {
 
         <FormModal
           closeDisabled={controller.submitting}
-          developerModeValue={
-            isEditing ? 'edit requirement package' : 'new requirement package'
-          }
           initialFocusRef={nameInputRef}
           maxWidthClassName="max-w-5xl"
           onClose={() => {
@@ -1099,7 +1043,6 @@ export default function RequirementPackagesClient() {
             currentInputId="requirement-package-current-lead-hsa-id"
             currentLabel={t('currentLeadHsaId')}
             description={t('changeLeadDescription')}
-            developerModeValue="change requirements package lead"
             emailLabel={tc('hsaVerifyEmail')}
             errorFallback={tc('hsaVerifyError')}
             fetchingLabel={tc('fetchingHsaPerson')}
@@ -1127,7 +1070,6 @@ export default function RequirementPackagesClient() {
         {coAuthorsPackage ? (
           <CoAuthorsManagementModal
             description={t('coAuthorsHelp')}
-            developerModeValue="manage requirement package co-authors"
             endpoint={`/api/requirement-packages/${coAuthorsPackage.id}/co-authors`}
             hsaIdHelp={t('coAuthorHsaIdHelp')}
             hsaIdLabel={t('coAuthorHsaId')}
@@ -1152,7 +1094,6 @@ export default function RequirementPackagesClient() {
         ) : null}
 
         <FormModal
-          developerModeValue="linked requirements"
           maxWidthClassName="max-w-4xl"
           onClose={closeLinkedRequirementsModal}
           open={linkedRequirementsModal !== null}
@@ -1189,11 +1130,6 @@ export default function RequirementPackagesClient() {
         ) : (
           <div
             className="overflow-x-auto rounded-2xl border bg-white/80 shadow-sm backdrop-blur-sm dark:bg-secondary-900/60"
-            {...devMarker({
-              context: 'requirementPackages',
-              name: 'crud table',
-              priority: 340,
-            })}
             ref={tableAnchorRef}
           >
             <table className="w-full text-sm">
@@ -1204,16 +1140,7 @@ export default function RequirementPackagesClient() {
                     {t('purposeAndScope')}
                   </th>
                   <th className="px-4 py-3 font-medium">{t('lead')}</th>
-                  <th
-                    className="px-4 py-3 font-medium"
-                    {...devMarker({
-                      context: 'requirementPackages',
-                      name: 'table column',
-                      value: 'co-authors',
-                    })}
-                  >
-                    {t('coAuthors')}
-                  </th>
+                  <th className="px-4 py-3 font-medium">{t('coAuthors')}</th>
                   <th className="px-4 py-3 font-medium">{t('status')}</th>
                   <th className="px-4 py-3 text-center font-medium">
                     {t('linkedRequirements')}
@@ -1223,13 +1150,7 @@ export default function RequirementPackagesClient() {
               </thead>
               <tbody>
                 {controller.items.length === 0 ? (
-                  <tr
-                    {...devMarker({
-                      context: 'requirementPackages',
-                      name: 'empty state',
-                      priority: 330,
-                    })}
-                  >
+                  <tr>
                     <td
                       className="px-4 py-10 text-center"
                       colSpan={REQUIREMENT_PACKAGE_TABLE_COLUMN_COUNT}
@@ -1238,11 +1159,6 @@ export default function RequirementPackagesClient() {
                         <p>{t('emptyState')}</p>
                         <button
                           className="btn-primary inline-flex items-center gap-1.5"
-                          {...devMarker({
-                            context: 'requirementPackages',
-                            name: 'empty state create button',
-                            priority: 330,
-                          })}
                           disabled={createDisabled}
                           onClick={openCreate}
                           title={createActionTooltip}
@@ -1268,9 +1184,7 @@ export default function RequirementPackagesClient() {
                     const archiveActionLabel = requirementPackage.isArchived
                       ? t('reactivate')
                       : t('archive')
-                    const archiveActionValue = requirementPackage.isArchived
-                      ? 'reactivate'
-                      : 'archive'
+
                     const busy = isBusy(requirementPackage)
                     const coAuthorSummary =
                       formatActorDisplayNameSummaryForLocale(
@@ -1314,13 +1228,6 @@ export default function RequirementPackagesClient() {
                           <span
                             className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-xs font-medium ${requirementPackage.isArchived ? 'bg-secondary-100 text-secondary-700 dark:bg-secondary-800 dark:text-secondary-200' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'}`}
                             role="status"
-                            {...devMarker({
-                              context: 'requirementPackages',
-                              name: 'package status',
-                              value: requirementPackage.isArchived
-                                ? 'archived'
-                                : 'active',
-                            })}
                           >
                             {requirementPackage.isArchived ? (
                               <Archive aria-hidden="true" size={13} />
@@ -1335,11 +1242,6 @@ export default function RequirementPackagesClient() {
                         <td className="px-4 py-3 text-center">
                           <button
                             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-sm font-medium text-primary-700 transition-colors hover:bg-primary-50 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 dark:text-primary-300 dark:hover:bg-primary-950/30"
-                            {...devMarker({
-                              context: 'requirementPackages',
-                              name: 'table action',
-                              value: 'linked requirements',
-                            })}
                             onClick={() =>
                               openLinkedRequirementsModal(requirementPackage)
                             }
@@ -1360,11 +1262,6 @@ export default function RequirementPackagesClient() {
                               <button
                                 aria-label={t('manageCoAuthors')}
                                 className={`${rowActionButtonClassName} text-secondary-700 hover:bg-secondary-100 dark:text-secondary-300 dark:hover:bg-secondary-800/70`}
-                                {...devMarker({
-                                  context: 'requirementPackages',
-                                  name: 'table action',
-                                  value: 'manage co-authors',
-                                })}
                                 disabled={busy}
                                 onClick={() =>
                                   setCoAuthorsPackage(requirementPackage)
@@ -1382,11 +1279,6 @@ export default function RequirementPackagesClient() {
                             <button
                               aria-label={tc('edit')}
                               className={`${rowActionButtonClassName} text-primary-700 hover:bg-primary-50 dark:text-primary-300 dark:hover:bg-primary-950/30`}
-                              {...devMarker({
-                                context: 'requirementPackages',
-                                name: 'table action',
-                                value: 'edit',
-                              })}
                               disabled={busy}
                               onClick={() => openEdit(requirementPackage)}
                               title={tc('edit')}
@@ -1401,11 +1293,6 @@ export default function RequirementPackagesClient() {
                             <button
                               aria-label={archiveActionLabel}
                               className={`${rowActionButtonClassName} text-secondary-700 hover:bg-secondary-100 dark:text-secondary-300 dark:hover:bg-secondary-800/70`}
-                              {...devMarker({
-                                context: 'requirementPackages',
-                                name: 'table action',
-                                value: archiveActionValue,
-                              })}
                               disabled={busy}
                               onClick={() => {
                                 void changeArchivedState(
@@ -1435,11 +1322,6 @@ export default function RequirementPackagesClient() {
                             <button
                               aria-label={tc('delete')}
                               className={`${rowActionButtonClassName} text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30`}
-                              {...devMarker({
-                                context: 'requirementPackages',
-                                name: 'table action',
-                                value: 'delete',
-                              })}
                               disabled={busy}
                               onClick={event => {
                                 void remove(

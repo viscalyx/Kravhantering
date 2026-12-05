@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 import AiRequestFileDownloads from '@/components/AiRequestFileDownloads'
 import { useImportFileDownload } from '@/hooks/useImportFileDownload'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import type { AppLocale } from '@/lib/locale-preference'
 import {
   COLLAPSIBLE_REGION_CLIP_CLASS,
@@ -37,8 +37,6 @@ interface RequirementsImportSupportPanelProps {
   /** Called when a support file download starts, before its request. */
   onDownloadStart?: () => void
 }
-
-const MARKER_CONTEXT = 'requirements import'
 
 const LINK_BUTTON =
   'inline-flex min-h-8 items-center gap-2 rounded text-left text-sm underline underline-offset-4 hover:text-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:text-primary-300'
@@ -120,22 +118,21 @@ export default function RequirementsImportSupportPanel({
         <AiRequestFileDownloads
           destination={destination}
           locale={locale}
-          markerContext={MARKER_CONTEXT}
           onDownloadStart={onDownloadStart}
           onError={onDownloadError}
         />
       ),
-      markerValue: 'get files',
+
       title: t('step1Title'),
     },
     {
       body: <p className={HELP_TEXT}>{t('step2Body')}</p>,
-      markerValue: 'ask ai assistant',
+
       title: t('step2Title'),
     },
     {
       body: <p className={HELP_TEXT}>{t('step3Body')}</p>,
-      markerValue: 'add response',
+
       title: t('step3Title'),
     },
   ]
@@ -148,24 +145,9 @@ export default function RequirementsImportSupportPanel({
       >
         {t('guideTitle')}
       </h3>
-      <ol
-        className="space-y-4"
-        {...devMarker({
-          context: MARKER_CONTEXT,
-          name: 'step guide',
-          value: 'external ai',
-        })}
-      >
+      <ol className="space-y-4">
         {steps.map((step, index) => (
-          <li
-            className="flex gap-3"
-            key={step.markerValue}
-            {...devMarker({
-              context: MARKER_CONTEXT,
-              name: 'guide step',
-              value: step.markerValue,
-            })}
-          >
+          <li className="flex gap-3" key={step.title}>
             <span aria-hidden="true" className={STEP_BADGE}>
               {index + 1}
             </span>
@@ -181,14 +163,7 @@ export default function RequirementsImportSupportPanel({
           ? t('referenceDataFreshnessSpecification')
           : t('referenceDataFreshnessLibrary')}
       </p>
-      <div
-        className="border-t border-secondary-200 pt-2 dark:border-secondary-800"
-        {...devMarker({
-          context: MARKER_CONTEXT,
-          name: 'disclosure',
-          value: 'own prompt or validation',
-        })}
-      >
+      <div className="border-t border-secondary-200 pt-2 dark:border-secondary-800">
         <button
           aria-controls={ownPromptId}
           aria-expanded={ownPromptOpen}
@@ -234,13 +209,6 @@ export default function RequirementsImportSupportPanel({
                               : undefined
                         }
                         type="button"
-                        {...devMarker({
-                          context: MARKER_CONTEXT,
-                          name: 'download button',
-                          value: busy
-                            ? `${artifact.marker} (downloading)`
-                            : artifact.marker,
-                        })}
                       >
                         <Icon
                           aria-hidden="true"
@@ -259,14 +227,7 @@ export default function RequirementsImportSupportPanel({
           </AnimatePresence>
         </div>
         {(ownPromptOpen || pendingArtifact) && (
-          <output
-            className="sr-only"
-            {...devMarker({
-              context: MARKER_CONTEXT,
-              name: 'download status',
-              value: 'support file',
-            })}
-          >
+          <output className="sr-only">
             {pendingArtifact ? t(pendingArtifact.busyLabel) : ''}
           </output>
         )}
@@ -274,11 +235,6 @@ export default function RequirementsImportSupportPanel({
           <p
             className="mt-2 flex items-start gap-2 text-sm text-red-700 dark:text-red-300"
             role="alert"
-            {...devMarker({
-              context: MARKER_CONTEXT,
-              name: 'error banner',
-              value: 'support file download',
-            })}
           >
             <CircleAlert
               aria-hidden="true"

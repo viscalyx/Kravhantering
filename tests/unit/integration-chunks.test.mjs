@@ -30,7 +30,6 @@ const fixtureSpecs = [
   'tests/integration/admin/statuses.spec.ts',
   'tests/integration/authentication/login.spec.ts',
   'tests/integration/authorization/08-admin.spec.ts',
-  'tests/integration/developer-mode/overlay.spec.ts',
   'tests/integration/mcp/seeded-scan.spec.ts',
   'tests/integration/requirements/library.spec.ts',
   'tests/integration/requirements/lifecycle.spec.ts',

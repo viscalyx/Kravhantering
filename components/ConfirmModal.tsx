@@ -16,7 +16,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useModalFocus } from '@/hooks/useModalFocus'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { dialogPanelMotion, fadeMotion } from '@/lib/reduced-motion'
 
 /* ---------- Types ---------- */
@@ -261,11 +261,6 @@ function ConfirmModalInner({
             aria-labelledby={modal.title ? titleId : messageId}
             aria-modal="true"
             className="fixed z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-white dark:bg-secondary-900 shadow-2xl"
-            {...devMarker({
-              name: 'dialog',
-              priority: 420,
-              value: modal.title ?? undefined,
-            })}
             onKeyDown={handleKeyDown}
             ref={modalRef}
             role="alertdialog"
@@ -312,7 +307,6 @@ function ConfirmModalInner({
                 {showCancel && (
                   <button
                     className="btn-secondary text-sm py-2! px-4!"
-                    {...devMarker({ name: 'dialog action', value: 'cancel' })}
                     onClick={() => onClose(false)}
                     ref={cancelBtnRef}
                     type="button"
@@ -327,7 +321,6 @@ function ConfirmModalInner({
                       : 'btn-primary text-sm py-2! px-4!'
                   }
                   onClick={() => onClose(true)}
-                  {...devMarker({ name: 'dialog action', value: 'confirm' })}
                   ref={confirmBtnRef}
                   type="button"
                 >

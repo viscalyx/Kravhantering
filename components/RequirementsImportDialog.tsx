@@ -41,7 +41,7 @@ import RequirementsImportSupportPanel from '@/components/RequirementsImportSuppo
 import StatusBadge from '@/components/StatusBadge'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { downloadBlob } from '@/lib/browser-download'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { escapeCsvField } from '@/lib/export-csv'
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
@@ -692,12 +692,6 @@ function ImportOutcomeFeedback({
         <p
           className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200"
           role="alert"
-          {...devMarker({
-            context: 'requirements import',
-            name: 'error banner',
-            priority: 350,
-            value: 'import outcome',
-          })}
         >
           {errorMessage}
         </p>
@@ -706,12 +700,6 @@ function ImportOutcomeFeedback({
         <p
           className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
           role="status"
-          {...devMarker({
-            context: 'requirements import',
-            name: 'status banner',
-            priority: 350,
-            value: 'import notice',
-          })}
         >
           {noticeMessage}
         </p>
@@ -720,12 +708,6 @@ function ImportOutcomeFeedback({
         <p
           className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200"
           role="status"
-          {...devMarker({
-            context: 'requirements import',
-            name: 'status banner',
-            priority: 350,
-            value: 'import receipt',
-          })}
         >
           <CheckCircle2 aria-hidden="true" className="mr-1 inline h-4 w-4" />
           {successLabel}: {receiptCount}
@@ -2250,20 +2232,8 @@ export default function RequirementsImportDialog({
                     ? 'grid md:grid-cols-[minmax(0,1fr)_16.25rem]'
                     : ''
                 }
-                {...devMarker({
-                  context: 'requirements import',
-                  name: 'entry layout',
-                  priority: 200,
-                })}
               >
-                <div
-                  className="min-w-0 space-y-5 p-5 sm:p-6"
-                  {...devMarker({
-                    context: 'requirements import',
-                    name: 'input panel',
-                    priority: 250,
-                  })}
-                >
+                <div className="min-w-0 space-y-5 p-5 sm:p-6">
                   {mode === 'library' ? (
                     <div>
                       <label
@@ -2341,12 +2311,6 @@ export default function RequirementsImportDialog({
                     <p
                       className="mb-1 text-sm text-secondary-700 dark:text-secondary-300"
                       id={`${titleId}-json-limit`}
-                      {...devMarker({
-                        context: 'requirements import',
-                        name: 'field hint',
-                        priority: 340,
-                        value: 'import JSON size limit',
-                      })}
                     >
                       {importJsonText('sizeHint', { size: importSizeMiB })}
                     </p>
@@ -2375,12 +2339,6 @@ export default function RequirementsImportDialog({
                         className="mt-2 flex items-start gap-2 text-sm text-secondary-700 dark:text-secondary-300"
                         id={`${titleId}-json-extracted`}
                         role="status"
-                        {...devMarker({
-                          context: 'requirements import',
-                          name: 'status banner',
-                          priority: 340,
-                          value: 'code block extracted',
-                        })}
                       >
                         <Info
                           aria-hidden="true"
@@ -2394,12 +2352,6 @@ export default function RequirementsImportDialog({
                     <p
                       className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
                       role="status"
-                      {...devMarker({
-                        context: 'requirements import',
-                        name: 'status banner',
-                        priority: 350,
-                        value: 'preview blocker',
-                      })}
                     >
                       <AlertTriangle
                         aria-hidden="true"
@@ -2412,12 +2364,6 @@ export default function RequirementsImportDialog({
                     <div
                       className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100"
                       role="status"
-                      {...devMarker({
-                        context: 'requirements import',
-                        name: 'status banner',
-                        priority: 350,
-                        value: 'import JSON errors',
-                      })}
                     >
                       <ul
                         aria-label={importJsonText('errorListLabel')}
@@ -2469,11 +2415,6 @@ export default function RequirementsImportDialog({
                 <aside
                   aria-labelledby={`${titleId}-support`}
                   className={`min-w-0 space-y-3 border-t border-secondary-200 bg-secondary-50 p-5 text-secondary-600 dark:border-secondary-800 dark:bg-secondary-900/50 dark:text-secondary-300 ${mode === 'library' ? 'md:border-t-0 md:border-l' : ''}`}
-                  {...devMarker({
-                    context: 'requirements import',
-                    name: 'support panel',
-                    priority: 250,
-                  })}
                 >
                   <RequirementsImportSupportPanel
                     destination={aiRequestFileDestination}
@@ -2929,11 +2870,6 @@ export default function RequirementsImportDialog({
                           {text.collapseAll}
                         </button>
                         <button
-                          {...devMarker({
-                            context: 'requirements import',
-                            name: 'download candidates button',
-                            value: 'selected unimported candidates',
-                          })}
                           className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium hover:bg-secondary-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-secondary-700 dark:hover:bg-secondary-900"
                           disabled={
                             loading || !importBudget || selectedCount === 0

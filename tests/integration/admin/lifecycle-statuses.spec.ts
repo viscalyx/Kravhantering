@@ -63,11 +63,7 @@ test('ADMIN-33: protects built-in lifecycle statuses while allowing bilingual re
       await expect(
         builtInRow.getByRole('button', { name: /^Ta bort\b/ }),
       ).toHaveCount(0)
-      await expect(
-        builtInRow.locator(
-          '[data-developer-mode-value="protected lifecycle status"]',
-        ),
-      ).toHaveCount(1)
+
       await builtInRow
         .getByRole('button', {
           name: `Redigera ${builtIn.nameSv}`,

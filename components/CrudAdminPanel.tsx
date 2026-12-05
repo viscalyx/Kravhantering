@@ -11,7 +11,7 @@ import ListWorkspace from '@/components/ListWorkspace'
 import { modalResizableTextareaClassName } from '@/components/modal-textarea-class'
 import TableScrollRegion from '@/components/TableScrollRegion'
 import type { CrudAdminResourceController } from '@/hooks/useCrudAdminResource'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { offsetPanelMotion } from '@/lib/reduced-motion'
 
 type CrudId = number | string
@@ -34,7 +34,7 @@ interface CrudAdminPanelProps<TItem extends { id: CrudId }, TForm> {
   devContext: string
   emptyStateMessage?: ReactNode
   formCloseDisabled?: boolean
-  formDialogDeveloperModeValue?: (mode: CrudAdminFormMode) => string
+
   formMaxWidthClassName?: string
   formPresentation?: CrudAdminFormPresentation
   formSubmitDisabled?: boolean
@@ -76,7 +76,7 @@ export default function CrudAdminPanel<TItem extends { id: CrudId }, TForm>({
   devContext,
   emptyStateMessage,
   formCloseDisabled = false,
-  formDialogDeveloperModeValue,
+
   formMaxWidthClassName = 'max-w-lg',
   formPresentation = 'inline',
   formSubmitDisabled = false,
@@ -153,12 +153,6 @@ export default function CrudAdminPanel<TItem extends { id: CrudId }, TForm>({
   const renderCrudForm = (className: string, showHeading: boolean) => (
     <form
       className={className}
-      {...devMarker({
-        context: devContext,
-        name: 'crud form',
-        priority: 340,
-        value: formMode,
-      })}
       onSubmit={
         formSubmitDisabled
           ? event => {
@@ -173,7 +167,7 @@ export default function CrudAdminPanel<TItem extends { id: CrudId }, TForm>({
 
   return (
     <div className="section-padding">
-      <ListWorkspace context={devContext}>
+      <ListWorkspace>
         <div className="flex items-center justify-between mb-6">
           <h1
             className="text-2xl font-bold text-secondary-900 dark:text-secondary-100"
@@ -184,11 +178,6 @@ export default function CrudAdminPanel<TItem extends { id: CrudId }, TForm>({
           {canCreate && (
             <button
               className="btn-primary inline-flex items-center gap-1.5"
-              {...devMarker({
-                context: devContext,
-                name: 'create button',
-                priority: 350,
-              })}
               disabled={controller.submitting}
               onClick={controller.openCreate}
               type="button"
@@ -202,11 +191,6 @@ export default function CrudAdminPanel<TItem extends { id: CrudId }, TForm>({
         {visibleError && (
           <div
             className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-900/30 dark:text-red-200"
-            {...devMarker({
-              context: devContext,
-              name: 'crud-admin-visible-error',
-              priority: 340,
-            })}
             role="alert"
           >
             {visibleError}
@@ -218,7 +202,6 @@ export default function CrudAdminPanel<TItem extends { id: CrudId }, TForm>({
         {formPresentation === 'modal' ? (
           <FormModal
             closeDisabled={closeDisabled}
-            developerModeValue={formDialogDeveloperModeValue?.(formMode)}
             maxWidthClassName={formMaxWidthClassName}
             onClose={() => {
               void controller.closeForm()
@@ -247,23 +230,8 @@ export default function CrudAdminPanel<TItem extends { id: CrudId }, TForm>({
             {common('loading')}
           </p>
         ) : (
-          <div
-            className="bg-white/80 dark:bg-secondary-900/60 backdrop-blur-sm rounded-2xl border shadow-sm overflow-hidden"
-            {...devMarker({
-              context: devContext,
-              name: 'crud table',
-              priority: 340,
-            })}
-          >
-            <TableScrollRegion
-              aria-labelledby={titleId}
-              className="w-full"
-              {...devMarker({
-                context: devContext,
-                name: 'table scroll region',
-                priority: 335,
-              })}
-            >
+          <div className="bg-white/80 dark:bg-secondary-900/60 backdrop-blur-sm rounded-2xl border shadow-sm overflow-hidden">
+            <TableScrollRegion aria-labelledby={titleId} className="w-full">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-secondary-50/80 dark:bg-secondary-800/30 text-left text-secondary-700 dark:text-secondary-300">
@@ -279,13 +247,7 @@ export default function CrudAdminPanel<TItem extends { id: CrudId }, TForm>({
                 </thead>
                 <tbody>
                   {controller.items.length === 0 ? (
-                    <tr
-                      {...devMarker({
-                        context: devContext,
-                        name: 'empty state',
-                        priority: 330,
-                      })}
-                    >
+                    <tr>
                       <td
                         className="px-4 py-10 text-center"
                         colSpan={columns.length + 1}
@@ -295,11 +257,6 @@ export default function CrudAdminPanel<TItem extends { id: CrudId }, TForm>({
                           {canCreate && (
                             <button
                               className="btn-primary inline-flex items-center gap-1.5"
-                              {...devMarker({
-                                context: devContext,
-                                name: 'empty state create button',
-                                priority: 330,
-                              })}
                               disabled={controller.submitting}
                               onClick={controller.openCreate}
                               type="button"
@@ -343,11 +300,6 @@ export default function CrudAdminPanel<TItem extends { id: CrudId }, TForm>({
                               <button
                                 aria-label={editLabel}
                                 className={`${rowActionButtonClassName} text-primary-700 hover:bg-primary-50 dark:text-primary-300 dark:hover:bg-primary-950/30`}
-                                {...devMarker({
-                                  context: devContext,
-                                  name: 'table action',
-                                  value: 'edit',
-                                })}
                                 disabled={rowActionDisabled}
                                 onClick={() => controller.openEdit(item)}
                                 title={editLabel}
@@ -363,11 +315,6 @@ export default function CrudAdminPanel<TItem extends { id: CrudId }, TForm>({
                                 <button
                                   aria-label={deleteLabel}
                                   className={`${rowActionButtonClassName} text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30`}
-                                  {...devMarker({
-                                    context: devContext,
-                                    name: 'table action',
-                                    value: 'delete',
-                                  })}
                                   disabled={rowActionDisabled}
                                   onClick={event => {
                                     void controller.remove(

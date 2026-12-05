@@ -86,7 +86,7 @@ describe('AiSettingsPanel', () => {
 
   it('owns the AI tab panel contract', async () => {
     renderAdminPanel(<AiSettingsPanel />, { confirmModal: true })
-    expectAdminPanelContract({ markerValue: 'ai', tabId: 'ai' })
+    expectAdminPanelContract({ tabId: 'ai' })
     expect(
       screen
         .getByRole('heading', { name: 'admin.ai.title' })

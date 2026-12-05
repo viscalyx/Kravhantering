@@ -39,7 +39,7 @@ test('SPEC-78: reads the locked RFI mode without overlapping actions in a narrow
   })
   await expect(explanation).toBeVisible()
   const toolbar = page.locator(
-    '#specification-left-panel [data-developer-mode-name="panel toolbar"]',
+    '#specification-left-panel .requirements-panel-toolbar',
   )
   const mode = toolbar.getByText('Locked for export and relevance assessment', {
     exact: true,
@@ -142,9 +142,7 @@ test('SPEC-80: keeps multiple package selections and toolbar actions usable at n
   for (const width of [1440, 375, 320]) {
     await page.setViewportSize({ width, height: 900 })
     await library.scrollIntoViewIfNeeded()
-    const toolbar = library.locator(
-      '[data-developer-mode-name="panel toolbar"]',
-    )
+    const toolbar = library.locator('.requirements-panel-toolbar')
     const row = requireTestValue(await toolbar.boundingBox())
     for (const button of await toolbar.getByRole('button').all()) {
       const bounds = requireTestValue(await button.boundingBox())
@@ -256,9 +254,7 @@ test('SPEC-81: uses consistent package choosers in both panels and the library',
             await expect(chooser).toBeVisible()
             await expect(chooser).toHaveCSS('opacity', '1')
             expect(await surface()).toEqual(librarySurface)
-            const toolbar = panel.locator(
-              '[data-developer-mode-name="panel toolbar"]',
-            )
+            const toolbar = panel.locator('.requirements-panel-toolbar')
             await expect
               .poll(async () => {
                 const menu = requireTestValue(await chooser.boundingBox())
@@ -303,10 +299,7 @@ test('SPEC-33: resizes both panels live without changing their gap or table colu
     name: 'Resize specification panels',
   })
   await expect(divider).toBeVisible()
-  await expect(divider).toHaveAttribute(
-    'data-developer-mode-value',
-    'panel widths',
-  )
+
   const left = page.locator('#specification-left-panel')
   const right = page.locator('#specification-right-panel')
   const before = requireTestValue(await left.boundingBox())
@@ -745,10 +738,7 @@ test('SPEC-30: uses keyboard controls to switch panels at different widths', asy
         openSpecification(page, 8, locale))
       await test.step('Keep the specification name at 20px bold on wide and narrow screens', async () => {
         const title = page.getByRole('heading', { level: 1 })
-        await expect(title).toHaveAttribute(
-          'data-developer-mode-value',
-          'specification name',
-        )
+
         await expect(title).toHaveCSS('font-size', '20px')
         await expect(title).toHaveCSS('font-weight', '700')
         await page.setViewportSize({ width: 375, height: 812 })
@@ -778,7 +768,7 @@ test('SPEC-30: uses keyboard controls to switch panels at different widths', asy
           ['right', labels.right],
         ]) {
           const header = page.locator(
-            `[data-developer-mode-name="panel header"][data-developer-mode-value="${side} panel"]`,
+            `#specification-${side}-panel .requirements-panel-header > div:first-child > div`,
           )
           const button = header.getByRole('button', {
             name: `${labels.collapse} ${label}`,
@@ -825,10 +815,6 @@ test('SPEC-30: uses keyboard controls to switch panels at different widths', asy
         await expect(control('expand', labels.right)).toHaveAttribute(
           'aria-expanded',
           'false',
-        )
-        await expect(control('expand', labels.right)).toHaveAttribute(
-          'data-developer-mode-value',
-          'right panel',
         )
 
         await control('collapse', labels.left).press('Enter')
@@ -1263,7 +1249,7 @@ test('SPEC-94: keeps compact headers and independent lists readable', async ({
           if (expanded) {
             await page
               .locator(
-                '[data-developer-mode-context="navigation"][data-developer-mode-value="expand rail"]',
+                'button:is([aria-label="Expandera navigation"], [aria-label="Expand navigation"])',
               )
               .click()
           }
@@ -1311,7 +1297,7 @@ test('SPEC-94: keeps compact headers and independent lists readable', async ({
           }
           await test.step('Give the lists space without page overflow or smaller row text', async () => {
             const needsReference = left
-              .locator('[data-developer-mode-name="column header"]')
+              .locator('th')
               .filter({ hasText: 'Behovsreferens' })
             const referenceBounds = await bounds(needsReference)
             const leftBounds = await bounds(left)
@@ -1325,9 +1311,7 @@ test('SPEC-94: keeps compact headers and independent lists readable', async ({
               const panelBounds = await bounds(panel)
               const firstRow = panel.locator('tbody tr').first()
               const row = await bounds(firstRow)
-              const toolbar = panel.locator(
-                '[data-developer-mode-name="panel toolbar"]',
-              )
+              const toolbar = panel.locator('.requirements-panel-toolbar')
               const toolbarBounds = await bounds(toolbar)
               // The compact right panel wraps filters and actions onto two rows
               // when its 40% share cannot fit them beside one another.
@@ -1364,7 +1348,7 @@ test('SPEC-94: keeps compact headers and independent lists readable', async ({
               await leftTabs.getByRole('tab', { name: label }).click()
               await expectSameTabs(leftTabs, originalLeft)
               const toolbar = page.locator(
-                '#specification-left-panel [data-developer-mode-name="panel toolbar"]',
+                '#specification-left-panel .requirements-panel-toolbar',
               )
               if (label === 'RFI-frågelista') {
                 await expect(

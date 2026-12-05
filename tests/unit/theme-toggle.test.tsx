@@ -60,31 +60,25 @@ describe('ThemeToggle', () => {
     {
       theme: 'light',
       expectedLabel: 'Vaxla tema (Ljust)',
-      developerValue: 'light',
     },
     {
       theme: 'dark',
       expectedLabel: 'Vaxla tema (Morkt)',
-      developerValue: 'dark',
     },
     {
       theme: 'system',
       expectedLabel: 'Vaxla tema (Automatiskt)',
-      developerValue: 'auto',
     },
   ] as const)(
-    'keeps translated labels and English developer-mode values aligned for $theme',
-    ({ theme, expectedLabel, developerValue }) => {
+    'labels the theme switch for $theme',
+    ({ theme, expectedLabel }) => {
       themeState.value = theme
       render(<ThemeToggle />)
 
       const button = screen.getByRole('button', { name: expectedLabel })
 
       expect(button).toBeInTheDocument()
-      expect(button).toHaveAttribute(
-        'data-developer-mode-value',
-        developerValue,
-      )
+
       expect(button).toHaveAttribute('title', expectedLabel)
     },
   )

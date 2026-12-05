@@ -297,9 +297,7 @@ test('REQ-91: reads full-width primary texts and area information in inline and 
   })
   await page.goto('/sv/requirements?selected=INT0001')
   const section = page
-    .locator(
-      '[data-developer-mode-name="detail section"][data-developer-mode-value="requirement text"]',
-    )
+    .locator('div:has(> div > h3:text-is("Kravtext"))')
     .first()
   const assertPrimaryTexts = async () => {
     await expect(section).toContainText(longText)
@@ -316,7 +314,7 @@ test('REQ-91: reads full-width primary texts and area information in inline and 
     await expect
       .poll(() =>
         section
-          .locator(':scope > div')
+          .locator(':scope > div:not(.absolute)')
           .last()
           .evaluate(el => {
             const style = getComputedStyle(el)
@@ -392,7 +390,7 @@ test('REQ-92: manual column widths and selection survive reload, navigation and 
     .locator('[data-column-resize-handle="description"]')
     .first()
   const description = page
-    .locator('thead th[data-developer-mode-value="requirement text"]')
+    .locator('thead th:has([data-requirement-header-control="description"])')
     .first()
   const getWidth = () =>
     description.evaluate(el => el.getBoundingClientRect().width)
@@ -523,7 +521,7 @@ test('REQ-94: expanded requirement detail remains readable across widths and the
                   ),
                 expanded,
               )
-              for (const uniqueId of ['ANV0002', 'SÄK0010']) {
+              for (const uniqueId of ['ANV0002', 'SÄK0010', 'ANV0037']) {
                 await page.goto(
                   viewport.width < 600
                     ? `/sv/requirements/${encodeURIComponent(uniqueId)}/1`
@@ -549,11 +547,10 @@ test('REQ-94: expanded requirement detail remains readable across widths and the
                   .poll(() =>
                     card.evaluate(el => {
                       const sections = Array.from(
-                        el.querySelectorAll(
-                          ':scope > [data-developer-mode-name="detail section"]',
-                        ),
+                        el.querySelectorAll(':scope > div:has(> div > h3)'),
                       ).slice(0, 3)
                       return (
+                        sections.length === 3 &&
                         sections.every(section => {
                           const text = section.lastElementChild as HTMLElement
                           const label = section.querySelector('h3')
@@ -567,7 +564,7 @@ test('REQ-94: expanded requirement detail remains readable across widths and the
                                 section.getBoundingClientRect().width,
                             ) < 1
                           )
-                        }) && sections.length === 3
+                        })
                       )
                     }),
                   )
@@ -579,11 +576,11 @@ test('REQ-94: expanded requirement detail remains readable across widths and the
                 expect(cardBounds.x + cardBounds.width).toBeLessThanOrEqual(
                   viewport.width,
                 )
-                for (const chip of await card
-                  .locator(
-                    '[data-developer-mode-name="requirement package chip"] > span > span',
-                  )
-                  .all()) {
+                if (uniqueId === 'ANV0037') {
+                  const chip = card.getByText('Användarvänlighet', {
+                    exact: true,
+                  })
+                  await expect(chip).toBeVisible()
                   await expect(chip).toHaveCSS('font-size', '10px')
                   await expect(chip).toHaveCSS('border-top-width', '2px')
                   await expect(chip).toHaveCSS('min-height', '24px')
@@ -600,7 +597,7 @@ test('REQ-94: expanded requirement detail remains readable across widths and the
                         '[data-requirement-detail-stepper-anchor="true"]',
                       )
                       const steps = el.querySelectorAll<HTMLElement>(
-                        ':scope > [data-developer-mode-name="status step"]',
+                        ':scope > div:not(.absolute)',
                       )
                       if (!viewport || steps.length === 0) return false
                       const bounds = viewport.getBoundingClientRect()
@@ -619,7 +616,7 @@ test('REQ-94: expanded requirement detail remains readable across widths and the
                   )
                   .toBe(true)
                 for (const step of await stepper
-                  .locator(':scope > [data-developer-mode-name="status step"]')
+                  .locator(':scope > div:not(.absolute)')
                   .all()) {
                   await expect(step).toHaveCSS('height', '24px')
                   expect(

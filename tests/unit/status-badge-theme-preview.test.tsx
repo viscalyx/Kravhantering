@@ -18,7 +18,6 @@ describe('StatusBadgeThemePreview', () => {
       <StatusBadgeThemePreview
         color="#3b82f6"
         copy={copy}
-        developerModeContext="status editor"
         iconName="PenLine"
         label="Draft"
         warningId="color-warning"
@@ -41,7 +40,6 @@ describe('StatusBadgeThemePreview', () => {
       <StatusBadgeThemePreview
         color="invalid-color"
         copy={copy}
-        developerModeContext="status editor"
         iconName="PenLine"
         label="Draft"
         warningId="color-warning"
@@ -59,7 +57,6 @@ describe('StatusBadgeThemePreview', () => {
       <StatusBadgeThemePreview
         color="#3b82f6"
         copy={copy}
-        developerModeContext="status editor"
         label="Draft"
         warningId="color-warning"
       />,

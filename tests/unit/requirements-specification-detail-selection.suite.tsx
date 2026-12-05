@@ -935,10 +935,7 @@ export function registerSelectionTests(context: SpecDetailWorkflowContext) {
       expect(results).toHaveTextContent('specification.bulkSaveUncertain')
       expect(results).toHaveTextContent('sql_failure')
       expect(results).toHaveTextContent('2026-11-17T12:00:00.000Z')
-      expect(results).toHaveAttribute(
-        'data-developer-mode-name',
-        'bulk save results',
-      )
+
       expect(
         context.fetchMock.mock.calls.filter(
           ([url, init]) =>
@@ -974,9 +971,7 @@ export function registerSelectionTests(context: SpecDetailWorkflowContext) {
       context.renderRequirementsSpecificationDetailClient(initialData)
       const liveRegion = screen
         .getAllByRole('status')
-        .find(
-          region => region.dataset.developerModeName === 'bulk save results',
-        )
+        .find(region => region.classList.contains('empty:sr-only'))
       expect(liveRegion).toBeEmptyDOMElement()
       context.selectRequirementRows([101, -41])
       fireEvent.click(
@@ -1007,10 +1002,7 @@ export function registerSelectionTests(context: SpecDetailWorkflowContext) {
         .getByText('specification.bulkSaveResults')
         .closest('[role="status"]')
       expect(results).toBe(liveRegion)
-      expect(results).toHaveAttribute(
-        'data-developer-mode-name',
-        'bulk save results',
-      )
+
       expect(results).toHaveTextContent('specification.bulkSaveSucceeded')
       expect(context.requirementRowCheckbox('items', 'KRAV0001')).toBeChecked()
       expect(

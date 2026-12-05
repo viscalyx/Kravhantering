@@ -13,7 +13,6 @@ export const VALIDATION_OWNERS = [
   'runtime',
   'sql',
   'performance',
-  'developer',
   'candidates',
   'assembly',
   'hsa',
@@ -31,7 +30,7 @@ const PR_ONLY = ['candidates', 'assembly', 'hsa', 'dast']
 export const WORKFLOW_OWNERS = {
   'quality-checks': ['documents', 'static', 'unit', 'packages'],
   'build-check': ['build'],
-  'integration-tests': ['browser', 'runtime', 'sql', 'developer'],
+  'integration-tests': ['browser', 'runtime', 'sql'],
   'requirements-list-performance': ['performance'],
   'container-pr-smoke': ['candidates', 'assembly', 'hsa'],
   'container-release': ['trusted'],
@@ -59,7 +58,6 @@ export const WORKFLOW_OWNERS = {
 const BROWSER_OWNERS = [
   'browser',
   'runtime',
-  'developer',
   'api',
   'zap-api',
   'dast',
@@ -115,8 +113,6 @@ function classifyPath(file) {
   )
     return rule('technical browser tests', ['static', 'browser'])
   if (file.startsWith('tests/integration/')) {
-    if (file.startsWith('tests/integration/developer-mode/'))
-      return rule('developer tests', ['static', 'developer'])
     if (file.startsWith('tests/integration/mcp/'))
       return rule('MCP tests', ['static', 'mcp'])
     const runtime = integrationManifest.suites.prodlike.chunks.some(chunk =>

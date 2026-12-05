@@ -120,39 +120,4 @@ describe('DeviationStepper', () => {
     const icons = container.querySelectorAll('svg[aria-hidden="true"]')
     expect(icons.length).toBeGreaterThanOrEqual(3)
   })
-
-  it('preserves developer-mode metadata for the stepper and every step', () => {
-    const developerModeContext =
-      'specification detail > deviation dialog: DEV-123'
-    const { container } = render(
-      <DeviationStepper
-        currentStep="review_requested"
-        developerModeContext={developerModeContext}
-      />,
-    )
-
-    expect(
-      container.querySelector('[data-developer-mode-name="deviation stepper"]'),
-    ).toHaveAttribute('data-developer-mode-context', developerModeContext)
-
-    const stepMarkers = Array.from(
-      container.querySelectorAll('[data-developer-mode-name="deviation step"]'),
-    )
-    expect(stepMarkers).toHaveLength(3)
-    expect(
-      stepMarkers.map(marker =>
-        marker.getAttribute('data-developer-mode-value'),
-      ),
-    ).toEqual(['draft', 'review_requested', 'decided'])
-    for (const marker of stepMarkers) {
-      expect(marker).toHaveAttribute(
-        'data-developer-mode-name',
-        'deviation step',
-      )
-      expect(marker).toHaveAttribute(
-        'data-developer-mode-context',
-        developerModeContext,
-      )
-    }
-  })
 })

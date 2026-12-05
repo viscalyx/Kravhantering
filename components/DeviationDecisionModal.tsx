@@ -11,7 +11,7 @@ import FieldLabelWithHelp from '@/components/FieldLabelWithHelp'
 import { modalResizableTextareaRows3ClassName } from '@/components/modal-textarea-class'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
 import { useModalFocus } from '@/hooks/useModalFocus'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { dialogPanelMotion, fadeMotion } from '@/lib/reduced-motion'
 import { stockholmDate } from '@/lib/specifications/agreement-dates'
@@ -164,11 +164,6 @@ export default function DeviationDecisionModal({
             aria-labelledby="deviation-decision-title"
             aria-modal="true"
             className="relative z-50 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-xl bg-white shadow-2xl dark:bg-secondary-900"
-            {...devMarker({
-              name: 'dialog',
-              priority: 420,
-              value: 'deviation-decision',
-            })}
             onKeyDown={handleKeyDown}
             ref={modalRef}
             role="dialog"
@@ -237,14 +232,7 @@ export default function DeviationDecisionModal({
 
               {scopeNotice && <p role="status">{scopeNotice}</p>}
               {decision === 1 && (
-                <section
-                  className="space-y-3"
-                  {...devMarker({
-                    name: 'approval terms',
-                    value: 'deviation conditions and validity',
-                    priority: 420,
-                  })}
-                >
+                <section className="space-y-3">
                   <FieldLabelWithHelp
                     help={td('conditionsHelp')}
                     htmlFor="deviation-conditions"

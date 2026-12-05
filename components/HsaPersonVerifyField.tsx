@@ -11,7 +11,7 @@ import {
   isHsaIdPrefix,
   splitHsaId,
 } from '@/lib/auth/hsa-id'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import type { RequirementResponsibilityPersonVerificationPurpose } from '@/lib/requirements/responsibility-person-verification-contract'
@@ -419,11 +419,6 @@ export default function HsaPersonVerifyField({
         <p
           className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
           role="status"
-          {...devMarker({
-            context: 'hsa person verification',
-            name: 'lookup unavailable status',
-            value: purpose,
-          })}
         >
           <ShieldAlert
             aria-hidden="true"
@@ -467,11 +462,6 @@ export default function HsaPersonVerifyField({
         <p
           className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
           role="status"
-          {...devMarker({
-            context: 'hsa person verification',
-            name: 'protection guidance',
-            value: purpose,
-          })}
         >
           <ShieldAlert
             aria-hidden="true"

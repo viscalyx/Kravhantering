@@ -62,13 +62,9 @@ describe('RequirementsImportSupportPanel', () => {
       screen.getByRole('heading', { level: 3, name: t('guideTitle') }),
     ).toHaveAttribute('id', 'support-heading')
     const guide = screen.getByRole('list')
-    expect(guide).toHaveAttribute('data-developer-mode-name', 'step guide')
+
     const steps = within(guide).getAllByRole('listitem')
-    expect(steps.map(step => step.dataset.developerModeValue)).toEqual([
-      'get files',
-      'ask ai assistant',
-      'add response',
-    ])
+
     expect(steps[0]).toHaveTextContent(t('step1Title'))
     expect(
       within(steps[0]).getByRole('button', { name: t('downloadTemplate') }),
@@ -125,10 +121,7 @@ describe('RequirementsImportSupportPanel', () => {
     )
 
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(toggle.parentElement).toHaveAttribute(
-      'data-developer-mode-value',
-      'own prompt or validation',
-    )
+
     expect(region).toBeInTheDocument()
     expect(region).toBeEmptyDOMElement()
     expect(

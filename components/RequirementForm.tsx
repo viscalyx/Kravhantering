@@ -26,7 +26,7 @@ import {
 } from '@/hooks/useTaxonomyOptions'
 import { useUnsavedRequirementEdit } from '@/hooks/useUnsavedRequirementEdit'
 import { useRouter } from '@/i18n/routing'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { apiFetch } from '@/lib/http/api-fetch'
 import { ARRAY_INPUT_MAX_ITEMS } from '@/lib/http/validation-constants'
@@ -562,10 +562,6 @@ export default function RequirementForm({
         <div
           className="mt-5 rounded-xl border border-amber-200 bg-amber-50/90 p-4 text-sm text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
           role="alert"
-          {...devMarker({
-            name: 'conflict recovery',
-            value: 'requirement edit',
-          })}
         >
           <div className="flex items-start gap-3">
             <AlertTriangle
@@ -614,10 +610,6 @@ export default function RequirementForm({
                   disabled={copying}
                   onClick={handleCopy}
                   type="button"
-                  {...devMarker({
-                    name: 'copy action',
-                    value: 'unsaved requirement edit',
-                  })}
                 >
                   {copying ? tc('loading') : t('reconciliation.copy')}
                 </button>
@@ -638,13 +630,7 @@ export default function RequirementForm({
         </p>
       )}
 
-      <div
-        className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4"
-        {...devMarker({
-          name: 'requirement form actions',
-          value: 'save and destination',
-        })}
-      >
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <FormActionRow
           className="flex-1"
           hint={

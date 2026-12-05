@@ -23,7 +23,7 @@ interface HsaPersonChangeModalProps {
   currentInputId: string
   currentLabel: string
   description: string
-  developerModeValue: string
+
   emailLabel: string
   errorFallback: string
   fetchingLabel: string
@@ -58,7 +58,7 @@ export default function HsaPersonChangeModal({
   currentHsaId,
   currentInputId,
   currentLabel,
-  developerModeValue,
+
   description,
   emailLabel,
   errorFallback,
@@ -140,7 +140,6 @@ export default function HsaPersonChangeModal({
   return (
     <FormModal
       closeDisabled={submitting}
-      developerModeValue={developerModeValue}
       maxWidthClassName="max-w-md"
       onClose={onClose}
       open={open}

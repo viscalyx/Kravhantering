@@ -33,7 +33,7 @@ describe('ColumnsPanel', () => {
 
   it('owns the columns tab panel contract', () => {
     renderAdminPanel(<ColumnsPanel />)
-    expectAdminPanelContract({ markerValue: 'columns', tabId: 'columns' })
+    expectAdminPanelContract({ tabId: 'columns' })
   })
 
   it('loads, edits, reorders, resets, and saves column defaults', async () => {

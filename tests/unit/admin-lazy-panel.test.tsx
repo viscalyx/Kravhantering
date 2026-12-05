@@ -34,10 +34,6 @@ describe('AdminLazyPanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'admin.panelLoading admin.identity.title',
     )
-    expect(screen.getByRole('tabpanel')).toHaveAttribute(
-      'data-developer-mode-name',
-      'panel loading',
-    )
   })
 
   it('contains a panel failure and offers an accessible reload action', () => {
@@ -60,9 +56,5 @@ describe('AdminLazyPanel', () => {
     expect(retry).toBeVisible()
     fireEvent.click(retry)
     expect(reload).toHaveBeenCalledOnce()
-    expect(screen.getByRole('tabpanel')).toHaveAttribute(
-      'data-developer-mode-name',
-      'panel load error',
-    )
   })
 })

@@ -52,7 +52,7 @@ import type {
   AiSafetyTermDirection,
   AiSafetyTermType,
 } from '@/lib/dal/ai-safety-rules'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import McpQuotaSettings, { type McpQuotaSettingKey } from './mcp-quota-settings'
@@ -880,12 +880,6 @@ export default function AiSettingsPanel({
     <section
       aria-labelledby={embedded ? 'admin-settings-ai-title' : 'ai-tab'}
       className="rounded-4xl border border-secondary-200/70 bg-white/90 p-6 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
-      {...devMarker({
-        context: 'admin center',
-        name: 'tab panel',
-        priority: 340,
-        value: 'ai',
-      })}
       id={embedded ? 'admin-settings-ai-section' : 'ai-panel'}
       role={embedded ? undefined : 'tabpanel'}
     >

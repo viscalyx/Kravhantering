@@ -29,10 +29,8 @@ function okJson(body: unknown) {
   return { ok: true, json: async () => body }
 }
 
-interface MarkerSpec {
-  context: string
+interface ReferenceDataPage {
   expectedFetchCalls?: number
-  expectedMarkers: string[]
   factory: () => Promise<{ default: React.ComponentType }>
   fetchHandler?: (
     input: RequestInfo | URL,
@@ -42,10 +40,9 @@ interface MarkerSpec {
   label: string
 }
 
-const pages: MarkerSpec[] = [
+const pages: ReferenceDataPage[] = [
   {
     label: 'KravomradenClient (areas)',
-    context: 'areas',
     factory: () =>
       import(
         '@/app/[locale]/requirement-areas/requirement-areas-client'
@@ -87,16 +84,9 @@ const pages: MarkerSpec[] = [
       }
       return okJson({}) as Response
     },
-    expectedMarkers: [
-      'create button',
-      'crud table',
-      'table action',
-      'table column',
-    ],
   },
   {
     label: 'RequirementPackagesClient (requirementPackages)',
-    context: 'requirementPackages',
     factory: () =>
       import(
         '@/app/[locale]/requirement-packages/requirement-packages-client'
@@ -139,17 +129,9 @@ const pages: MarkerSpec[] = [
       }
       return okJson({}) as Response
     },
-    expectedMarkers: [
-      'floating pill',
-      'text field',
-      'crud table',
-      'table action',
-      'table column',
-    ],
   },
   {
     label: 'KravversionsstatusarClient (requirement version statuses)',
-    context: 'requirement version statuses',
     factory: () =>
       import(
         '@/app/[locale]/requirement-statuses/requirement-statuses-client'
@@ -169,11 +151,9 @@ const pages: MarkerSpec[] = [
           },
         ],
       }),
-    expectedMarkers: ['crud table', 'table action'],
   },
   {
     label: 'KravunderlagClient (specifications)',
-    context: 'specifications',
     factory: () =>
       import('@/app/[locale]/specifications/specifications-client') as Promise<{
         default: React.ComponentType
@@ -252,17 +232,10 @@ const pages: MarkerSpec[] = [
 
       return okJson({}) as Response
     },
-    expectedMarkers: [
-      'floating pill',
-      'crud table',
-      'table action',
-      'text field',
-    ],
     expectedFetchCalls: 5,
   },
   {
     label: 'GovernanceObjectTypesClient (governance object types)',
-    context: 'governance object types',
     factory: () =>
       import(
         '@/app/[locale]/specifications/governance-object-types/governance-object-types-client'
@@ -271,11 +244,9 @@ const pages: MarkerSpec[] = [
       okJson({
         governanceObjectTypes: [{ id: 1, nameSv: 'R', nameEn: 'R' }],
       }),
-    expectedMarkers: ['create button', 'crud table', 'table action'],
   },
   {
     label: 'GenomforandeformerClient (implementation types)',
-    context: 'implementation types',
     factory: () =>
       import(
         '@/app/[locale]/specifications/implementation-types/implementation-types-client'
@@ -284,16 +255,15 @@ const pages: MarkerSpec[] = [
       okJson({
         types: [{ id: 1, nameSv: 'I', nameEn: 'I' }],
       }),
-    expectedMarkers: ['create button', 'crud table', 'table action'],
   },
 ]
 
-describe.each(pages)('$label developer-mode markers', spec => {
+describe.each(pages)('$label', spec => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it(`renders markers with context "${spec.context}"`, async () => {
+  it('loads the reference data', async () => {
     const responses = spec.fetchResponse()
     const queue = Array.isArray(responses) ? [...responses] : [responses]
     let unmount: (() => void) | undefined
@@ -313,55 +283,14 @@ describe.each(pages)('$label developer-mode markers', spec => {
       const { baseElement } = renderResult
       unmount = renderResult.unmount
 
-      await waitFor(() => {
-        expect(
-          baseElement.querySelector(
-            `[data-developer-mode-name="crud table"][data-developer-mode-context="${spec.context}"]`,
-          ),
-        ).toBeInTheDocument()
-      })
-
-      for (const marker of spec.expectedMarkers) {
-        await waitFor(() => {
-          const el = baseElement.querySelector(
-            `[data-developer-mode-name="${marker}"][data-developer-mode-context="${spec.context}"]`,
-          )
-          expect(
-            el,
-            `expected marker "${marker}" with context "${spec.context}"`,
-          ).toBeInTheDocument()
-        })
-      }
-
+      await waitFor(() =>
+        expect(baseElement.querySelector('tbody tr')).toBeInTheDocument(),
+      )
       const expectedFetchCalls = spec.expectedFetchCalls
       if (expectedFetchCalls !== undefined) {
         await waitFor(() => {
           expect(fetchSpy).toHaveBeenCalledTimes(expectedFetchCalls)
         })
-      }
-
-      const createBtn = baseElement.querySelector(
-        `[data-developer-mode-name="create button"][data-developer-mode-context="${spec.context}"]`,
-      )
-      if (spec.expectedMarkers.includes('create button')) {
-        expect(createBtn).toHaveAttribute('data-developer-mode-priority', '350')
-      } else {
-        expect(createBtn).toBeNull()
-      }
-
-      const crudTable = baseElement.querySelector(
-        `[data-developer-mode-name="crud table"][data-developer-mode-context="${spec.context}"]`,
-      )
-      expect(crudTable).toHaveAttribute('data-developer-mode-priority', '340')
-
-      if (spec.expectedMarkers.includes('table column')) {
-        const column = baseElement.querySelector(
-          `[data-developer-mode-name="table column"][data-developer-mode-context="${spec.context}"]`,
-        )
-        expect(column).toHaveAttribute(
-          'data-developer-mode-value',
-          'co-authors',
-        )
       }
     } finally {
       unmount?.()
@@ -370,10 +299,10 @@ describe.each(pages)('$label developer-mode markers', spec => {
   })
 })
 
-describe('RequirementPackagesClient error banner developer-mode marker', () => {
+describe('RequirementPackagesClient error banner', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('renders error banner with developer-mode attributes on delete failure', async () => {
+  it('renders error banner on delete failure', async () => {
     confirmMock.mockResolvedValue(true)
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
@@ -417,28 +346,19 @@ describe('RequirementPackagesClient error banner developer-mode marker', () => {
       const { container } = render(<Component />)
 
       await waitFor(() => {
-        expect(
-          container.querySelector('[data-developer-mode-name="crud table"]'),
-        ).toBeInTheDocument()
+        expect(container.querySelector('table')).toBeInTheDocument()
       })
 
       // Click delete button
       const deleteBtn = container.querySelector(
-        '[data-developer-mode-name="table action"][data-developer-mode-value="delete"]',
+        'button[title="common.delete"]',
       ) as HTMLButtonElement
       expect(deleteBtn).toBeInTheDocument()
       deleteBtn.click()
 
       await waitFor(() => {
-        const banner = container.querySelector(
-          '[data-developer-mode-name="error banner"][data-developer-mode-context="requirementPackages"]',
-        )
+        const banner = container.querySelector('[role="alert"]')
         expect(banner).toBeInTheDocument()
-        expect(banner).toHaveAttribute(
-          'data-developer-mode-value',
-          'delete-error',
-        )
-        expect(banner).toHaveAttribute('data-developer-mode-priority', '340')
       })
     } finally {
       fetchSpy.mockRestore()

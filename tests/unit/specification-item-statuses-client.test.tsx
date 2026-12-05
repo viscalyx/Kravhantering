@@ -327,9 +327,7 @@ describe('SpecificationItemStatusesClient', () => {
       screen.getByLabelText('specificationItemStatusAdmin.colorHex'),
     ).toBeRequired()
     expect(
-      document.querySelector(
-        '[data-developer-mode-name="theme contrast preview"]',
-      ),
+      document.querySelector('section[role="status"][aria-label]'),
     ).toBeTruthy()
   })
 

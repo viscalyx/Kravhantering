@@ -7,7 +7,7 @@ import CrudAdminPanel, {
 import FieldLabelWithHelp from '@/components/FieldLabelWithHelp'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
 import { useCrudAdminResource } from '@/hooks/useCrudAdminResource'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { isBuiltInSpecificationLifecycleStatus } from '@/lib/specifications/lifecycle-status-policy'
 
 const LIFECYCLE_STATUSES_HELP: HelpContent = {
@@ -83,14 +83,7 @@ export default function LifecycleStatusesClient() {
         <>
           {getName(item)}
           {isBuiltInSpecificationLifecycleStatus(item.id) && (
-            <p
-              className="mt-1 text-sm font-normal text-secondary-600 dark:text-secondary-300"
-              {...devMarker({
-                context: 'specification lifecycle statuses',
-                name: 'help text',
-                value: 'protected lifecycle status',
-              })}
-            >
+            <p className="mt-1 text-sm font-normal text-secondary-600 dark:text-secondary-300">
               {t('protectedDeletion')}
             </p>
           )}

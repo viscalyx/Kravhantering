@@ -521,18 +521,6 @@ export function registerAddingLocalTests(context: SpecDetailWorkflowContext) {
       const createLocalRequirementButton = screen.getByRole('button', {
         name: 'specification.newLocalRequirement',
       })
-      expect(createLocalRequirementButton).toHaveAttribute(
-        'data-developer-mode-name',
-        'floating pill',
-      )
-      expect(createLocalRequirementButton).toHaveAttribute(
-        'data-developer-mode-context',
-        'requirements specification detail',
-      )
-      expect(createLocalRequirementButton).toHaveAttribute(
-        'data-developer-mode-value',
-        'new local requirement',
-      )
 
       fireEvent.click(createLocalRequirementButton)
 

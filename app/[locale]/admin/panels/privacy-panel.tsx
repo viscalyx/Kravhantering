@@ -16,7 +16,7 @@ import AnimatedHelpPanel from '@/components/AnimatedHelpPanel'
 import { useConfirmModal } from '@/components/ConfirmModal'
 import FieldHelpButton from '@/components/FieldHelpButton'
 import { useDataSubjectExportDownload } from '@/components/privacy/useDataSubjectExportDownload'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { getResponseMessage } from '@/lib/http/response-message'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
@@ -448,12 +448,6 @@ export default function PrivacyErasurePanel() {
       <section
         aria-labelledby="privacy-tab"
         className="rounded-4xl border border-secondary-200/70 bg-white/90 p-6 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
-        {...devMarker({
-          context: 'admin center',
-          name: 'tab panel',
-          priority: 340,
-          value: 'privacy',
-        })}
         id="privacy-panel"
         role="tabpanel"
       >
@@ -669,10 +663,6 @@ export default function PrivacyErasurePanel() {
               <p
                 className="p-4 text-sm text-secondary-700 dark:text-secondary-200"
                 role="status"
-                {...devMarker({
-                  name: 'preview refresh notice',
-                  context: 'privacy erasure',
-                })}
               >
                 {ta('privacy.refreshRequired')}
               </p>
@@ -943,10 +933,6 @@ export default function PrivacyErasurePanel() {
                 <button
                   className="inline-flex min-h-11 items-center gap-2 rounded-full bg-red-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-800 disabled:opacity-60"
                   disabled={status === 'saving' || previewNeedsRefresh}
-                  {...devMarker({
-                    name: 'execute reviewed actions',
-                    context: 'privacy erasure',
-                  })}
                   onClick={executeErasure}
                   type="button"
                 >

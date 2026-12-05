@@ -11,7 +11,7 @@ import FormActionRow from '@/components/FormActionRow'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
 import ListWorkspace from '@/components/ListWorkspace'
 import { useCrudAdminResource } from '@/hooks/useCrudAdminResource'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import { offsetPanelMotion } from '@/lib/reduced-motion'
@@ -234,18 +234,13 @@ export default function QualityCharacteristicsClient() {
 
   return (
     <div className="section-padding">
-      <ListWorkspace context="qualityCharacteristics">
+      <ListWorkspace>
         <div className="flex items-center justify-between mb-2">
           <h1 className="text-2xl font-bold text-secondary-900 dark:text-secondary-100">
             {tn('qualityCharacteristics')}
           </h1>
           <button
             className="btn-primary inline-flex items-center gap-1.5"
-            {...devMarker({
-              context: 'quality characteristics',
-              name: 'create button',
-              priority: 350,
-            })}
             disabled={controller.submitting}
             onClick={controller.openCreate}
             title={getMutationActionTitle(tc('create'))}
@@ -273,12 +268,6 @@ export default function QualityCharacteristicsClient() {
             <motion.form
               className="glass rounded-2xl p-6 mb-6 space-y-5 max-w-lg"
               {...offsetPanelMotion(shouldReduceMotion)}
-              {...devMarker({
-                context: 'quality characteristics',
-                name: 'crud form',
-                priority: 340,
-                value: controller.editId ? 'edit' : 'create',
-              })}
               onSubmit={controller.submit}
             >
               <h2 className="text-lg font-semibold">
@@ -442,14 +431,7 @@ export default function QualityCharacteristicsClient() {
             {typesError}
           </div>
         ) : (
-          <div
-            className="space-y-8"
-            {...devMarker({
-              context: 'quality characteristics',
-              name: 'crud table',
-              priority: 340,
-            })}
-          >
+          <div className="space-y-8">
             {types.map(type => {
               const topLevel = controller.items
                 .filter(
@@ -488,11 +470,6 @@ export default function QualityCharacteristicsClient() {
                             <span className="flex shrink-0 gap-1">
                               <button
                                 className="text-primary-700 dark:text-primary-300 hover:text-primary-900 dark:hover:text-primary-100 min-h-11 min-w-11 inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 rounded"
-                                {...devMarker({
-                                  context: 'quality characteristics',
-                                  name: 'table action',
-                                  value: 'edit',
-                                })}
                                 disabled={parentActionDisabled}
                                 onClick={() => controller.openEdit(parent)}
                                 title={getMutationActionTitle(
@@ -505,11 +482,6 @@ export default function QualityCharacteristicsClient() {
                               </button>
                               <button
                                 className="text-red-700 dark:text-red-400 hover:text-red-900 dark:hover:text-red-200 min-h-11 min-w-11 inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 rounded"
-                                {...devMarker({
-                                  context: 'quality characteristics',
-                                  name: 'table action',
-                                  value: 'delete',
-                                })}
                                 disabled={parentActionDisabled}
                                 onClick={event => {
                                   void controller.remove(
@@ -554,11 +526,6 @@ export default function QualityCharacteristicsClient() {
                                     <span className="absolute right-0 top-1/2 flex shrink-0 -translate-y-1/2 gap-0.5 rounded bg-white/95 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 dark:bg-secondary-900/95">
                                       <button
                                         className="text-primary-700 dark:text-primary-300 hover:text-primary-900 dark:hover:text-primary-100 min-h-11 min-w-11 inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 rounded"
-                                        {...devMarker({
-                                          context: 'quality characteristics',
-                                          name: 'table action',
-                                          value: 'edit',
-                                        })}
                                         disabled={childActionDisabled}
                                         onClick={() =>
                                           controller.openEdit(child)
@@ -573,11 +540,6 @@ export default function QualityCharacteristicsClient() {
                                       </button>
                                       <button
                                         className="text-red-700 dark:text-red-400 hover:text-red-900 dark:hover:text-red-200 min-h-11 min-w-11 inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 rounded"
-                                        {...devMarker({
-                                          context: 'quality characteristics',
-                                          name: 'table action',
-                                          value: 'delete',
-                                        })}
                                         disabled={childActionDisabled}
                                         onClick={event => {
                                           void controller.remove(

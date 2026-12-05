@@ -154,9 +154,7 @@ describe('RequirementStatusesClient', () => {
       document.querySelector('[data-color-swatch="exact-rgb"]'),
     ).toHaveStyle({ backgroundColor: '#3b82f6' })
     expect(
-      document.querySelector(
-        '[data-developer-mode-name="theme contrast preview"]',
-      ),
+      document.querySelector('section[role="status"][aria-label]'),
     ).toBeTruthy()
   })
 

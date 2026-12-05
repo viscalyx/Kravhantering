@@ -11,7 +11,6 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useModalFocus } from '@/hooks/useModalFocus'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 export type OnDemandFeatureId = 'ai-authoring' | 'import-review'
 
@@ -27,12 +26,6 @@ interface OnDemandFeatureDialogProps {
   title: string
   variant: 'ai' | 'import'
   wide?: boolean
-}
-
-function featureContext(featureId: OnDemandFeatureId) {
-  return featureId === 'ai-authoring'
-    ? 'AI-assisted authoring'
-    : 'requirement import review'
 }
 
 function panelClassName(
@@ -56,7 +49,6 @@ function stateBodyClassName(variant: OnDemandFeatureDialogProps['variant']) {
 function FeatureStatePanel({
   closeLabel,
   description,
-  featureId,
   heading,
   onClose,
   reloadLabel,
@@ -67,7 +59,6 @@ function FeatureStatePanel({
 }: {
   closeLabel: string
   description?: string
-  featureId: OnDemandFeatureId
   heading: string
   onClose: () => void
   reloadLabel: string
@@ -96,12 +87,6 @@ function FeatureStatePanel({
       ref={panelRef}
       role="dialog"
       tabIndex={-1}
-      {...devMarker({
-        context: featureContext(featureId),
-        name: state === 'loading' ? 'feature loading' : 'feature load error',
-        priority: state === 'loading' ? 340 : 360,
-        value: featureId,
-      })}
     >
       <header className="flex items-center gap-3 border-b border-secondary-200 px-5 py-4 dark:border-secondary-800">
         {variant === 'ai' ? (
@@ -203,7 +188,6 @@ class FeatureErrorBoundary extends Component<
       <FeatureStatePanel
         closeLabel={this.props.closeLabel}
         description={this.props.errorDescription}
-        featureId={this.props.featureId}
         heading={this.props.errorTitle}
         onClose={this.props.onErrorClose}
         reloadLabel={this.props.reloadLabel}
@@ -264,7 +248,6 @@ export default function OnDemandFeatureDialog({
           fallback={
             <FeatureStatePanel
               closeLabel={closeLabel}
-              featureId={featureId}
               heading={loadingLabel}
               onClose={onErrorClose}
               reloadLabel={reloadLabel}

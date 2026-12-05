@@ -5,8 +5,6 @@ import { expectModalKeyboardIsolation } from '@/tests/support/modal-keyboard'
 import { expectNormReferenceIdentifierHints } from '@/tests/support/norm-reference-form'
 import { test, withVariantPage } from '@/tests/support/variant-page'
 
-const marker = (name: string) => `[data-developer-mode-name="${name}"]`
-
 test('A11Y-02: keeps keyboard focus in the top dialog and restores it when closing', async ({
   page,
 }) => {
@@ -474,14 +472,10 @@ test('LIFE-01B: association drafts, fixed groups and nested creation persist thr
       )
       await page.goto(`/sv/requirements/${saved.requirement.uniqueId}/edit`)
       await expect(
-        page
-          .locator(marker('association selection'))
-          .filter({ hasText: 'Kravpaket' }),
+        page.getByRole('group', { name: 'Kravpaket', exact: true }),
       ).toContainText(packageName)
       await expect(
-        page
-          .locator(marker('association selection'))
-          .filter({ hasText: 'Normreferenser' }),
+        page.getByRole('group', { name: 'Normreferenser', exact: true }),
       ).toContainText(normId)
       await expect(
         page.getByRole('button', { name: 'Detaljsida', exact: true }),
@@ -559,10 +553,7 @@ test('LIFE-01C: form selectors remain usable across widths, themes and navigatio
             })
             await choose.click()
             const dialog = page.getByRole('dialog')
-            await expect(dialog.getByRole('table')).toHaveAttribute(
-              'data-developer-mode-name',
-              'association table',
-            )
+
             expect(
               await page.evaluate(
                 () => document.documentElement.scrollWidth <= innerWidth,

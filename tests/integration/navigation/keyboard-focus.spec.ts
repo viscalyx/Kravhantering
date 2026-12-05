@@ -77,10 +77,7 @@ test('A11Y-04: keyboard focus remains visible across navigation and dialogs', as
           exact: true,
         })
         const close = form.getByRole('button', { name: 'Stäng', exact: true })
-        await expect(close).toHaveAttribute(
-          'data-developer-mode-value',
-          'close',
-        )
+
         await form
           .locator('#association-create-packages-name')
           .fill('Keyboard focus draft')
@@ -115,16 +112,10 @@ test('A11Y-04: keyboard focus remains visible across navigation and dialogs', as
           exact: true,
         })
         await expect(cancel).toBeFocused()
-        await expect(cancel).toHaveAttribute(
-          'data-developer-mode-value',
-          'cancel',
-        )
+
         await expectPaintedFocus(page, cancel, testInfo, 'secondary-cancel')
         await check(confirm, 'danger-confirm')
-        await expect(confirm).toHaveAttribute(
-          'data-developer-mode-value',
-          'confirm',
-        )
+
         await page.keyboard.press('Tab')
         await expect(cancel).toBeFocused()
         await page.keyboard.press('Shift+Tab')

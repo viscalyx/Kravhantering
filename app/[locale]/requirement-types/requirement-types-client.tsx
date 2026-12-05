@@ -11,7 +11,7 @@ import { useCallback, useRef, useState } from 'react'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
 import ListWorkspace from '@/components/ListWorkspace'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 
 const REQUIREMENT_TYPES_HELP: HelpContent = {
@@ -273,7 +273,7 @@ export default function RequirementTypesClient() {
 
   return (
     <div className="section-padding">
-      <ListWorkspace context="requirementTypes">
+      <ListWorkspace>
         <h1 className="mb-6 text-2xl font-bold text-secondary-900 dark:text-secondary-100">
           {tn('types')}
         </h1>
@@ -282,14 +282,6 @@ export default function RequirementTypesClient() {
           <section
             className="mb-6 rounded-xl border border-red-300 bg-red-50 px-4 py-4 text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
             role="alert"
-            {...devMarker({
-              context: 'requirement types',
-              name: 'source error alert',
-              priority: 340,
-              value: visibleFailedSources
-                .map(source => source.source)
-                .join(','),
-            })}
           >
             <div className="flex items-start gap-3">
               <AlertTriangle
@@ -311,12 +303,6 @@ export default function RequirementTypesClient() {
                   disabled={retrying}
                   onClick={() => void retryFailedSources()}
                   type="button"
-                  {...devMarker({
-                    context: 'requirement types',
-                    name: 'retry action',
-                    priority: 340,
-                    value: retrying ? 'pending' : 'ready',
-                  })}
                 >
                   {retrying ? (
                     <LoaderCircle
@@ -337,11 +323,6 @@ export default function RequirementTypesClient() {
           <p
             className="mb-6 flex items-center gap-2 rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800 dark:border-green-800 dark:bg-green-950/40 dark:text-green-200"
             role="status"
-            {...devMarker({
-              context: 'requirement types',
-              name: 'recovery status',
-              priority: 340,
-            })}
           >
             <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
             {tp('recovered')}
@@ -352,12 +333,6 @@ export default function RequirementTypesClient() {
           <p
             className="flex items-center gap-2 text-secondary-600 dark:text-secondary-400"
             role="status"
-            {...devMarker({
-              context: 'requirement types',
-              name: 'loading status',
-              priority: 330,
-              value: 'types',
-            })}
           >
             <LoaderCircle
               aria-hidden="true"
@@ -377,15 +352,6 @@ export default function RequirementTypesClient() {
           <p
             className="flex items-center gap-2 text-secondary-600 dark:text-secondary-400"
             role="status"
-            {...devMarker({
-              context: 'requirement types',
-              name: 'unavailable status',
-              priority: 330,
-              value:
-                qualityCharacteristics !== undefined
-                  ? 'types-quality-loaded'
-                  : 'types',
-            })}
           >
             <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
             {qualityCharacteristics !== undefined
@@ -395,15 +361,7 @@ export default function RequirementTypesClient() {
         ) : null}
 
         {types?.length === 0 ? (
-          <p
-            className="text-secondary-600 dark:text-secondary-400"
-            {...devMarker({
-              context: 'requirement types',
-              name: 'empty status',
-              priority: 330,
-              value: 'types',
-            })}
-          >
+          <p className="text-secondary-600 dark:text-secondary-400">
             {tp('empty.types')}
           </p>
         ) : null}
@@ -418,12 +376,6 @@ export default function RequirementTypesClient() {
                 <div
                   className="overflow-hidden rounded-2xl border bg-white/80 shadow-sm backdrop-blur-sm transition-all duration-200 hover:shadow-md dark:border-secondary-700 dark:bg-secondary-900/60"
                   key={type.id}
-                  {...devMarker({
-                    context: 'requirement types',
-                    name: 'type card',
-                    priority: 340,
-                    value: getTypeName(type),
-                  })}
                 >
                   {/* Zone A — Kravtyp */}
                   <div className="px-6 pt-6 pb-4">
@@ -435,14 +387,7 @@ export default function RequirementTypesClient() {
                   {/* Connector: dashed lines flanking ISO badge */}
                   <div className="mx-6 flex items-center gap-2">
                     <div className="h-px flex-1 border-t-2 border-dashed border-primary-200 dark:border-primary-700" />
-                    <span
-                      className="text-xs font-mono bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 px-2 py-0.5 rounded border border-primary-200 dark:border-primary-800 select-none"
-                      {...devMarker({
-                        context: 'requirement types',
-                        name: 'iso badge',
-                        priority: 330,
-                      })}
-                    >
+                    <span className="text-xs font-mono bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 px-2 py-0.5 rounded border border-primary-200 dark:border-primary-800 select-none">
                       ISO/IEC 25010:2023
                     </span>
                     <div className="h-px flex-1 border-t-2 border-dashed border-primary-200 dark:border-primary-700" />
@@ -450,26 +395,11 @@ export default function RequirementTypesClient() {
 
                   {/* Zone B — ISO koppling */}
                   <div className="mx-4 mb-4 mt-3 rounded-xl border-2 border-dashed border-primary-200 dark:border-primary-800 bg-primary-50/40 dark:bg-primary-950/20 p-4">
-                    <h3
-                      className="text-xs font-medium text-primary-600 dark:text-primary-400 mb-3 uppercase tracking-wide"
-                      {...devMarker({
-                        context: 'requirement types',
-                        name: 'quality heading',
-                        priority: 330,
-                      })}
-                    >
+                    <h3 className="text-xs font-medium text-primary-600 dark:text-primary-400 mb-3 uppercase tracking-wide">
                       {th('requirementTypes.quality.heading')}
                     </h3>
                     {qualityCharacteristicsResource.loading ? (
-                      <p
-                        className="flex items-center gap-2 text-sm text-secondary-600 dark:text-secondary-400"
-                        {...devMarker({
-                          context: 'requirement types',
-                          name: 'loading status',
-                          priority: 330,
-                          value: 'quality characteristics',
-                        })}
-                      >
+                      <p className="flex items-center gap-2 text-sm text-secondary-600 dark:text-secondary-400">
                         <LoaderCircle
                           aria-hidden="true"
                           className="h-4 w-4 animate-spin motion-reduce:animate-none"
@@ -477,15 +407,7 @@ export default function RequirementTypesClient() {
                         {tp('loading.qualityCharacteristics')}
                       </p>
                     ) : qualityCharacteristics === undefined ? (
-                      <p
-                        className="flex items-center gap-2 text-sm text-secondary-600 dark:text-secondary-400"
-                        {...devMarker({
-                          context: 'requirement types',
-                          name: 'unavailable status',
-                          priority: 330,
-                          value: 'quality characteristics',
-                        })}
-                      >
+                      <p className="flex items-center gap-2 text-sm text-secondary-600 dark:text-secondary-400">
                         <AlertTriangle
                           aria-hidden="true"
                           className="h-4 w-4 shrink-0"

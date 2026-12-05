@@ -31,7 +31,7 @@ import type {
   AiAdminRunProfileRecord,
 } from '@/lib/ai/admin-service'
 import type { AiRunProfileKey } from '@/lib/ai/profile-resolver'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { AttestationForm, ConnectionForm, SecretForm } from './connection-forms'
 import { FinancialStatusProvider } from './financial-status-context'
@@ -166,10 +166,6 @@ function RequestErrorAlert({
     <div
       className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100"
       role="alert"
-      {...devMarker({
-        context: 'AI connection registry',
-        name: 'AI connection error feedback',
-      })}
     >
       <span className="flex min-w-0 items-start gap-2">
         <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
@@ -247,13 +243,7 @@ function PendingModelVerifications({
   }
 
   return (
-    <section
-      className="mt-4 space-y-2"
-      {...devMarker({
-        name: 'Pending AI model verifications',
-        context: 'AI connection models',
-      })}
-    >
+    <section className="mt-4 space-y-2">
       <h6 className="font-semibold">{t('pending.title')}</h6>
       <p className="text-sm text-secondary-600 dark:text-secondary-300">
         {t('pending.description')}
@@ -268,10 +258,6 @@ function PendingModelVerifications({
             onClick={() => void open(attempt.id)}
             title={disabled || opening ? t('pending.busy') : undefined}
             type="button"
-            {...devMarker({
-              name: 'Open pending AI verification',
-              context: 'AI connection models',
-            })}
           >
             {opening
               ? t('pending.opening')
@@ -604,14 +590,7 @@ export default function AiConnectionsPanel() {
   }
 
   return (
-    <div
-      className="rounded-3xl border border-secondary-200 bg-white dark:border-secondary-700 dark:bg-secondary-900"
-      {...devMarker({
-        context: 'admin settings',
-        name: 'AI connection registry',
-        priority: 500,
-      })}
-    >
+    <div className="rounded-3xl border border-secondary-200 bg-white dark:border-secondary-700 dark:bg-secondary-900">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-secondary-200 p-5 dark:border-secondary-700">
         <div className="max-w-3xl">
           <h3
@@ -703,10 +682,6 @@ export default function AiConnectionsPanel() {
               <article>
                 <div
                   className={`relative isolate grid gap-4 p-5 transition-colors hover:bg-secondary-50 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] xl:items-center dark:hover:bg-secondary-800/40 ${expanded ? 'bg-primary-50/70 dark:bg-primary-950/30' : ''}`}
-                  {...devMarker({
-                    name: 'AI connection status row',
-                    context: 'AI connection registry',
-                  })}
                 >
                   <button
                     aria-controls={`ai-connection-${connection.id}`}
@@ -767,10 +742,6 @@ export default function AiConnectionsPanel() {
                         <div
                           className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
                           role="status"
-                          {...devMarker({
-                            context: 'AI connection registry',
-                            name: 'AI adapter unavailable status',
-                          })}
                         >
                           <TriangleAlert
                             aria-hidden="true"
@@ -1033,15 +1004,7 @@ export default function AiConnectionsPanel() {
                                                   {revision.externalModelId}
                                                 </p>
                                                 {revision.reasoning ? (
-                                                  <p
-                                                    className="mt-1 text-xs text-secondary-600 dark:text-secondary-300"
-                                                    {...devMarker({
-                                                      context:
-                                                        'AI connection model revision',
-                                                      name: 'AI model saved reasoning',
-                                                      priority: 310,
-                                                    })}
-                                                  >
+                                                  <p className="mt-1 text-xs text-secondary-600 dark:text-secondary-300">
                                                     {t(
                                                       'fields.reasoningEffort.label',
                                                     )}
@@ -1067,15 +1030,7 @@ export default function AiConnectionsPanel() {
                                                 )}
                                               </StatusBadge>
                                             </div>
-                                            <div
-                                              className="mt-3 flex flex-wrap gap-2"
-                                              {...devMarker({
-                                                context:
-                                                  'AI connection model revision',
-                                                name: 'AI model lifecycle and health actions',
-                                                priority: 310,
-                                              })}
-                                            >
+                                            <div className="mt-3 flex flex-wrap gap-2">
                                               {revision.status ===
                                               'verified' ? (
                                                 <button
@@ -1195,13 +1150,7 @@ export default function AiConnectionsPanel() {
                                   <span className="text-sm text-secondary-700 dark:text-secondary-200">
                                     {profileName(t, profile.profileKey)}
                                   </span>
-                                  <span
-                                    {...devMarker({
-                                      context: 'AI run profile impact',
-                                      name: 'Derived AI run profile status',
-                                      priority: 315,
-                                    })}
-                                  >
+                                  <span>
                                     <StatusBadge tone={status.tone}>
                                       {t(`directProfile.status.${status.key}`)}
                                     </StatusBadge>
@@ -1395,13 +1344,7 @@ export default function AiConnectionsPanel() {
                         : t('directProfile.noModel')}
                     </p>
                   </div>
-                  <span
-                    {...devMarker({
-                      context: 'AI run profile card',
-                      name: 'Derived AI run profile status',
-                      priority: 320,
-                    })}
-                  >
+                  <span>
                     <StatusBadge tone={status.tone}>
                       {t(`directProfile.status.${status.key}`)}
                     </StatusBadge>
@@ -1473,7 +1416,6 @@ export default function AiConnectionsPanel() {
 
       <FormModal
         closeDisabled={busy}
-        developerModeValue="AI connection form"
         onClose={closeDialog}
         open={dialog?.kind === 'connection'}
         title={
@@ -1514,7 +1456,6 @@ export default function AiConnectionsPanel() {
 
       <FormModal
         closeDisabled={busy}
-        developerModeValue="AI model form"
         maxWidthClassName="max-w-7xl"
         onClose={closeDialog}
         open={dialog?.kind === 'model'}
@@ -1559,7 +1500,6 @@ export default function AiConnectionsPanel() {
 
       <FormModal
         closeDisabled={busy}
-        developerModeValue="AI provider secret form"
         onClose={closeDialog}
         open={dialog?.kind === 'secret'}
         title={t('dialogs.secret')}
@@ -1642,7 +1582,6 @@ export default function AiConnectionsPanel() {
 
       <FormModal
         closeDisabled={busy || loading}
-        developerModeValue="AI attestation form"
         maxWidthClassName="max-w-4xl"
         onClose={closeDialog}
         open={dialog?.kind === 'attestation'}
@@ -1713,7 +1652,6 @@ export default function AiConnectionsPanel() {
 
       <FormModal
         closeDisabled={busy}
-        developerModeValue="AI run profile form"
         maxWidthClassName="max-w-4xl"
         onClose={closeDialog}
         open={dialog?.kind === 'profile'}

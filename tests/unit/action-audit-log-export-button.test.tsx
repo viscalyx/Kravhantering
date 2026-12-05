@@ -41,11 +41,6 @@ describe('ActionAuditLogExportButton', () => {
       url: '/api/admin/audit-events?action=x&locale=sv&format=csv',
     })
     expect(screen.getByRole('status')).toHaveTextContent('Preparing CSV')
-    expect(button).toHaveAttribute('data-developer-mode-context', 'action log')
-    expect(button).toHaveAttribute(
-      'data-developer-mode-name',
-      'CSV export button',
-    )
   })
 
   it('disables duplicate triggering while generation is pending', () => {

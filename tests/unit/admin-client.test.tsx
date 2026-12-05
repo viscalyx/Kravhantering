@@ -500,33 +500,21 @@ describe('AdminClient', () => {
     })
   })
 
-  it.each(['development', 'production'])(
-    'keeps navigation and fallback feedback usable with annotations appropriate for %s',
-    environment => {
-      vi.stubEnv('NODE_ENV', environment)
-      searchParamsMock.current = new URLSearchParams('tab=missing')
-      render(
-        <HelpProvider>
-          <AdminClient />
-        </HelpProvider>,
-      )
+  it('keeps navigation and fallback feedback usable', () => {
+    searchParamsMock.current = new URLSearchParams('tab=missing')
+    render(
+      <HelpProvider>
+        <AdminClient />
+      </HelpProvider>,
+    )
 
-      const navigation = screen.getByRole('tablist', { name: 'admin.title' })
-      const selectedTab = screen.getByRole('tab', { selected: true })
-      const notice = screen.getByText('admin.tabUnavailableFallback')
-      expect(navigation).toBeVisible()
-      expect(notice).toHaveAttribute('role', 'status')
-      for (const [element, marker] of [
-        [navigation, 'navigation'],
-        [selectedTab, 'edge tab'],
-        [notice, 'tab fallback notice'],
-      ] as const) {
-        expect(element.getAttribute('data-developer-mode-name')).toBe(
-          environment === 'production' ? null : marker,
-        )
-      }
-    },
-  )
+    const navigation = screen.getByRole('tablist', { name: 'admin.title' })
+    const selectedTab = screen.getByRole('tab', { selected: true })
+    const notice = screen.getByText('admin.tabUnavailableFallback')
+    expect(navigation).toBeVisible()
+    expect(notice).toHaveAttribute('role', 'status')
+    expect(selectedTab).toBeVisible()
+  })
 
   it('opens the taxonomy tab from the admin tab query parameter', () => {
     searchParamsMock.current = new URLSearchParams('tab=taxonomy')

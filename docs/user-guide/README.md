@@ -1,7 +1,7 @@
 <!-- AUTO-GENERERAD — redigera inte manuellt. Kör: npm run generate:guide -->
 # Kravhantering — Användarguide
 
-> Guiden genererades automatiskt av Playwright 2026-12-04.
+> Guiden genererades automatiskt av Playwright 2026-12-05.
 > Alla skärmdumpar visar det svenska gränssnittet.
 
 ## När en databasåtgärd inte kan bekräftas
@@ -1055,8 +1055,8 @@ markerade krav.
 ### Rapporter från kravdetaljsidan
 
 Från kravdetaljsidan kan du öppna rapportmenyn för att generera
-**Historikrapport**, **Förbättringsförslagshistorik** och **Granskningsrapport**
-som PDF.
+**Historikrapport** och **Förbättringsförslagshistorik** som PDF. För krav i
+status **Granskning** visas även **Granskningsrapport**.
 
 ![Rapporter från kravdetaljsidan](images/087-rapporter-kravdetalj.png)
 

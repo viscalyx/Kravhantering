@@ -46,14 +46,6 @@ describe('StewardshipLazyWorkspace', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       `stewardshipWorkspace.loading ${label}`,
     )
-    expect(screen.getByRole('status')).toHaveAttribute(
-      'data-developer-mode-name',
-      'workspace loading',
-    )
-    expect(screen.getByRole('status')).toHaveAttribute(
-      'data-developer-mode-value',
-      workspaceId,
-    )
   })
 
   it('contains a workspace failure and offers an accessible reload action', async () => {
@@ -85,10 +77,7 @@ describe('StewardshipLazyWorkspace', () => {
         name: 'stewardshipWorkspace.loadError.retry',
       }),
     ).toBeVisible()
-    expect(screen.getByRole('alert').closest('section')).toHaveAttribute(
-      'data-developer-mode-name',
-      'workspace load error',
-    )
+
     await user.click(
       screen.getByRole('button', {
         name: 'stewardshipWorkspace.loadError.retry',

@@ -63,9 +63,6 @@ npm run test:integration -- tests/integration/requirements/library.spec.ts
 
 In CI, the required full-suite Playwright gate is the pruned prodlike target in
 [`.github/workflows/integration-tests.yml`](../.github/workflows/integration-tests.yml).
-The same workflow keeps a small dev-server smoke for Developer Mode and local
-dev-server startup behavior; it does not run the full dev-server suite on every
-pull request.
 
 ### Database state across chunks
 
@@ -124,9 +121,6 @@ these locations:
 
 ## Other notes
 
-- Developer-mode and test infra notes live in `tests/integration` specs
-  (see `developer-mode/overlay.spec.ts`) and in `playwright.prodlike.config.ts`
-  where developer-mode surfaces are intentionally excluded for prodlike runs.
 - The MCP seeded scan is prodlike-only. The dev Playwright config excludes
   `tests/integration/mcp/seeded-scan.spec.ts`; run it with
   `npm run test:integration:prodlike`.

@@ -43,29 +43,6 @@ const buildTargetSuffix =
 // the project root and 404. Use a project-relative path with `./` prefix.
 const buildTargetModulePathRelative = `./lib/runtime/build-target${buildTargetSuffix}.ts`
 
-const explicitDeveloperModeEnabled =
-  process.env.ENABLE_DEVELOPER_MODE === 'true'
-const enableDeveloperMode =
-  !isProduction &&
-  (resolvedBuildTarget === 'dev' || explicitDeveloperModeEnabled)
-
-if (explicitDeveloperModeEnabled && isProduction) {
-  console.warn(
-    'ENABLE_DEVELOPER_MODE=true was ignored because NODE_ENV=production. ' +
-      'Production builds always alias Developer Mode packages to no-op stubs.',
-  )
-}
-// When developer mode is disabled, swap the `@viscalyx/developer-mode-*`
-// packages for first-party stubs in `lib/runtime/`. This deliberately avoids
-// pointing the alias at the published package's own `/noop` subpath so that
-// production builds (and the production runtime they produce) contain zero
-// references to the developer-mode packages — they can be pruned with
-// `npm prune --omit=dev` without breaking the build. Turbopack treats a
-// leading `/` as project-root-relative, so aliases use `./`-prefixed paths.
-const developerModeCoreNoopPathRelative =
-  './lib/runtime/developer-mode-core-noop.ts'
-const developerModeReactNoopPathRelative =
-  './lib/runtime/developer-mode-react-noop.tsx'
 const expoSqliteUnavailablePathRelative =
   './lib/runtime/expo-sqlite-unavailable.ts'
 
@@ -73,8 +50,7 @@ const UNSUPPORTED_WEBPACK_BUILD_MESSAGE = [
   'Webpack builds are unsupported for this app.',
   'Use the Turbopack build path via npm run build or npm run build:local-prod.',
   'If Webpack support is required, add explicit webpack(config) aliases matching',
-  'the Turbopack resolveAlias entries for @/lib/runtime/build-target,',
-  '@viscalyx/developer-mode-core, @viscalyx/developer-mode-react, and expo-sqlite.',
+  'the Turbopack resolveAlias entries for @/lib/runtime/build-target and expo-sqlite.',
   'Then add a CI-backed next build --webpack check and unit coverage that proves',
   'the Webpack aliases stay in sync.',
 ].join(' ')
@@ -141,9 +117,6 @@ const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
   generateEtags: true,
-  transpilePackages: enableDeveloperMode
-    ? ['@viscalyx/developer-mode-core', '@viscalyx/developer-mode-react']
-    : [],
   compiler: {
     removeConsole:
       resolvedBuildTarget !== 'dev'
@@ -165,19 +138,12 @@ const nextConfig: NextConfig = {
     ? { devIndicators: false }
     : {}),
   // Next.js 16 production builds use Turbopack for this app. These aliases
-  // swap in the right `build-target.*.ts` and developer-mode no-op modules.
+  // swap in the right `build-target.*.ts` module.
   turbopack: {
     resolveAlias: {
       'expo-sqlite': expoSqliteUnavailablePathRelative,
       ...(resolvedBuildTarget !== 'dev'
         ? { '@/lib/runtime/build-target': buildTargetModulePathRelative }
-        : {}),
-      ...(!enableDeveloperMode
-        ? {
-            '@viscalyx/developer-mode-core': developerModeCoreNoopPathRelative,
-            '@viscalyx/developer-mode-react':
-              developerModeReactNoopPathRelative,
-          }
         : {}),
     },
   },
