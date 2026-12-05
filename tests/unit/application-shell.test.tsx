@@ -57,9 +57,6 @@ vi.mock('@/components/ConfirmModal', () => ({
     <>{children}</>
   ),
 }))
-vi.mock('@/components/DeveloperModeProvider', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}))
 vi.mock('@/components/Footer', () => ({
   default: () => <footer>footer</footer>,
 }))
@@ -172,11 +169,6 @@ describe('application shell', () => {
     expect(
       skipLink.compareDocumentPosition(screen.getByRole('navigation')),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(skipLink).toHaveAttribute(
-      'data-developer-mode-value',
-      'skip to main content',
-    )
-    expect(main).toHaveAttribute('data-developer-mode-name', 'main content')
   })
 
   it('rejects an unsupported localized shell route', async () => {

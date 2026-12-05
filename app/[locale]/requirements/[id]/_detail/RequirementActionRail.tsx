@@ -6,7 +6,7 @@ import type { MouseEvent as ReactMouseEvent } from 'react'
 import { lazy, Suspense } from 'react'
 import StatusIcon from '@/components/StatusIcon'
 import { Link } from '@/i18n/routing'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import {
   STATUS_ARCHIVED,
   STATUS_DRAFT,
@@ -26,7 +26,7 @@ interface RequirementActionRailProps {
   canEdit: boolean
   canRestore: boolean
   currentStatusId: number
-  detailContext?: string
+
   displayVersionNumber?: number
   hasPendingWork: boolean
   hasPendingWorkAbovePublished: boolean
@@ -61,23 +61,6 @@ interface RequirementActionRailProps {
   unavailable?: boolean
 }
 
-function getTransitionActionDeveloperModeValue(
-  transition: TransitionTarget,
-): string {
-  switch (transition.id) {
-    case STATUS_DRAFT:
-      return 'move to draft'
-    case STATUS_REVIEW:
-      return 'move to review'
-    case STATUS_PUBLISHED:
-      return 'publish'
-    case STATUS_ARCHIVED:
-      return 'archive'
-    default:
-      return `move to ${transition.nameEn.toLowerCase()}`
-  }
-}
-
 export default function RequirementActionRail({
   unavailable = false,
   allowedTransitionStatusIds,
@@ -87,7 +70,7 @@ export default function RequirementActionRail({
   canEdit,
   canRestore,
   currentStatusId,
-  detailContext,
+
   displayVersionNumber,
   hasPendingWork,
   hasPendingWorkAbovePublished,
@@ -125,7 +108,6 @@ export default function RequirementActionRail({
     <div className="flex flex-col gap-2 shrink-0">
       <RequirementReportMenu
         currentStatusId={currentStatusId}
-        detailContext={detailContext}
         locale={locale}
         requirementId={requirementId}
         variant="standalone"
@@ -133,12 +115,6 @@ export default function RequirementActionRail({
       {canAddToSpecification && (
         <button
           className="btn-secondary inline-flex items-center gap-1.5 w-full justify-center min-h-11 min-w-11"
-          {...devMarker({
-            context: detailContext,
-            name: 'detail action',
-            priority: 360,
-            value: 'add to specification',
-          })}
           onClick={() => void onOpenAddToSpecification()}
           title={tp('addToSpecification')}
           type="button"
@@ -149,7 +125,6 @@ export default function RequirementActionRail({
       )}
       <Suspense fallback={<div aria-hidden="true" className="min-h-11" />}>
         <RequirementShareMenu
-          detailContext={detailContext}
           key={`${locale}/${requirementUniqueId}/${selectedVersionNumber ?? ''}`}
           locale={locale}
           requirementUniqueId={requirementUniqueId}
@@ -161,12 +136,6 @@ export default function RequirementActionRail({
           {canRestore && (
             <button
               className={`btn-secondary inline-flex items-center gap-1.5 w-full justify-center${restoreDisabled ? ' opacity-60 cursor-not-allowed' : ''}`}
-              {...devMarker({
-                context: detailContext,
-                name: 'detail action',
-                priority: 360,
-                value: 'restore version',
-              })}
               disabled={restoreDisabled}
               onClick={event => {
                 if (selectedVersionNumberForRestore == null) return
@@ -186,12 +155,6 @@ export default function RequirementActionRail({
           )}
           <button
             className="btn-primary inline-flex items-center gap-1.5 w-full justify-center"
-            {...devMarker({
-              context: detailContext,
-              name: 'detail action',
-              priority: 360,
-              value: 'back to latest',
-            })}
             disabled={backToLatestVersionNumber == null}
             onClick={() => {
               if (backToLatestVersionNumber == null) return
@@ -208,12 +171,6 @@ export default function RequirementActionRail({
             {allowedTransitionIds.has(STATUS_ARCHIVED) && (
               <button
                 className="btn-primary inline-flex items-center gap-1.5 w-full justify-center"
-                {...devMarker({
-                  context: detailContext,
-                  name: 'detail action',
-                  priority: 360,
-                  value: 'approve archiving',
-                })}
                 disabled={isTransitioning}
                 onClick={event => void onApproveArchiving(event)}
                 title={t('approveArchivingTooltip')}
@@ -226,12 +183,6 @@ export default function RequirementActionRail({
             {allowedTransitionIds.has(STATUS_PUBLISHED) && (
               <button
                 className="btn-secondary inline-flex items-center gap-1.5 w-full justify-center"
-                {...devMarker({
-                  context: detailContext,
-                  name: 'detail action',
-                  priority: 360,
-                  value: 'cancel archiving',
-                })}
                 disabled={isTransitioning}
                 onClick={event => void onCancelArchiving(event)}
                 title={t('cancelArchivingTooltip')}
@@ -258,14 +209,8 @@ export default function RequirementActionRail({
                 .map(transition => (
                   <button
                     className="btn-secondary inline-flex items-center gap-1.5 w-full justify-center"
-                    key={`transition-action-${transition.id}`}
-                    {...devMarker({
-                      context: detailContext,
-                      name: 'detail action',
-                      priority: 360,
-                      value: getTransitionActionDeveloperModeValue(transition),
-                    })}
                     disabled={isTransitioning}
+                    key={`transition-action-${transition.id}`}
                     onClick={event =>
                       void onTransition(transition.id, event.currentTarget)
                     }
@@ -286,12 +231,6 @@ export default function RequirementActionRail({
               currentStatusId === STATUS_PUBLISHED ? (
                 <button
                   className="btn-primary inline-flex items-center gap-1.5 w-full justify-center opacity-60 cursor-not-allowed"
-                  {...devMarker({
-                    context: detailContext,
-                    name: 'detail action',
-                    priority: 360,
-                    value: 'edit',
-                  })}
                   disabled
                   title={t('editBlockedByPendingWork')}
                   type="button"
@@ -303,17 +242,11 @@ export default function RequirementActionRail({
                 <Link
                   aria-disabled={unavailable || undefined}
                   className="btn-primary inline-flex items-center gap-1.5 w-full justify-center"
+                  href={`/requirements/${requirementUniqueId}/edit`}
                   onClick={event => {
                     if (unavailable) event.preventDefault()
                   }}
                   tabIndex={unavailable ? -1 : undefined}
-                  {...devMarker({
-                    context: detailContext,
-                    name: 'detail action',
-                    priority: 360,
-                    value: 'edit',
-                  })}
-                  href={`/requirements/${requirementUniqueId}/edit`}
                   title={tc('editTooltip')}
                 >
                   <span className="contents">
@@ -327,12 +260,6 @@ export default function RequirementActionRail({
               latestStatusForActions === STATUS_PUBLISHED && (
                 <button
                   className="btn-destructive inline-flex items-center gap-1.5 w-full justify-center"
-                  {...devMarker({
-                    context: detailContext,
-                    name: 'detail action',
-                    priority: 360,
-                    value: 'archive',
-                  })}
                   onClick={event => void onArchive(event)}
                   title={tc('archiveTooltip')}
                   type="button"
@@ -360,12 +287,6 @@ export default function RequirementActionRail({
               isViewingLatest && (
                 <button
                   className="btn-destructive inline-flex items-center gap-1.5 w-full justify-center"
-                  {...devMarker({
-                    context: detailContext,
-                    name: 'detail action',
-                    priority: 360,
-                    value: 'delete draft',
-                  })}
                   onClick={event => void onDeleteDraft(event)}
                   type="button"
                 >
@@ -379,12 +300,6 @@ export default function RequirementActionRail({
         canRestore && (
           <button
             className={`btn-secondary inline-flex items-center gap-1.5 w-full justify-center${restoreDisabled ? ' opacity-60 cursor-not-allowed' : ''}`}
-            {...devMarker({
-              context: detailContext,
-              name: 'detail action',
-              priority: 360,
-              value: 'restore version',
-            })}
             disabled={restoreDisabled}
             onClick={event => {
               if (selectedVersionNumberForRestore == null) return

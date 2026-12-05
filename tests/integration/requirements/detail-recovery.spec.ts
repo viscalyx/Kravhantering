@@ -38,10 +38,7 @@ test('REQ-22: detail retry preserves selection and keyboard focus', async ({
               name: locale === 'sv' ? 'Försök igen' : 'Retry',
               exact: true,
             })
-            await expect(retry).toHaveAttribute(
-              'data-developer-mode-value',
-              'retry detail',
-            )
+
             failure = 'server'
             await retry.focus()
             await retry.press('Enter')
@@ -120,10 +117,7 @@ test('REQ-24: workflow retry restores actions without reselecting the requiremen
     await expect(archive).toBeDisabled()
     failure = false
     const retry = page.getByRole('button', { name: 'Försök igen', exact: true })
-    await expect(retry).toHaveAttribute(
-      'data-developer-mode-value',
-      'retry statuses',
-    )
+
     await retry.click()
     await expect(alert).toHaveCount(0)
     await expect(archive).toBeEnabled()

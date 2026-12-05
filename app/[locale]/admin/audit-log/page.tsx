@@ -58,7 +58,7 @@ export default async function AuditLogPage({
 
   return (
     <main className="section-padding">
-      <ListWorkspace className="space-y-6" context="action audit log">
+      <ListWorkspace className="space-y-6">
         <ActionAuditLogView
           basePath={`/${locale}/admin/audit-log`}
           labels={actionAuditLogLabels(t)}

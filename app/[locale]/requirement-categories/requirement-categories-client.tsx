@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
 import ListWorkspace from '@/components/ListWorkspace'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { getResponseMessage } from '@/lib/http/response-message'
 
 const REQUIREMENT_CATEGORIES_HELP: HelpContent = {
@@ -86,7 +86,7 @@ export default function RequirementCategoriesClient() {
   if (loading) {
     return (
       <div className="section-padding">
-        <ListWorkspace context="requirement categories">
+        <ListWorkspace>
           <p
             className="text-secondary-600 dark:text-secondary-400"
             role="status"
@@ -100,7 +100,7 @@ export default function RequirementCategoriesClient() {
 
   return (
     <div className="section-padding">
-      <ListWorkspace className="space-y-6" context="requirement categories">
+      <ListWorkspace className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-secondary-900 dark:text-secondary-100">
             {t('title')}
@@ -129,11 +129,6 @@ export default function RequirementCategoriesClient() {
           <section
             aria-labelledby="requirement-categories-heading"
             className="overflow-hidden rounded-2xl border border-secondary-200/70 bg-white/90 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
-            {...devMarker({
-              context: 'requirement categories',
-              name: 'read-only list',
-              priority: 340,
-            })}
           >
             <h2 className="sr-only" id="requirement-categories-heading">
               {t('listHeading')}
@@ -155,12 +150,6 @@ export default function RequirementCategoriesClient() {
                     <tr
                       data-testid={`requirement-category-row-${category.id}`}
                       key={category.id}
-                      {...devMarker({
-                        context: 'requirement categories',
-                        name: 'category row',
-                        priority: 320,
-                        value: getName(category),
-                      })}
                     >
                       <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-secondary-500 dark:text-secondary-400">
                         {category.id}

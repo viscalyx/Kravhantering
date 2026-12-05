@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import AnimatedHelpPanel from '@/components/AnimatedHelpPanel'
 import DirtyStateButton from '@/components/DirtyStateButton'
 import FieldHelpButton from '@/components/FieldHelpButton'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
@@ -335,12 +335,6 @@ export default function IdentitySettingsPanel() {
     <section
       aria-labelledby="identity-tab"
       className="rounded-4xl border border-secondary-200/70 bg-white/90 p-6 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
-      {...devMarker({
-        context: 'admin center',
-        name: 'tab panel',
-        priority: 340,
-        value: 'identity',
-      })}
       id="identity-panel"
       ref={panelRef}
       role="tabpanel"

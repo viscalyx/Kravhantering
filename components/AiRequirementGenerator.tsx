@@ -44,7 +44,7 @@ import {
   MIN_REQUIREMENT_CANDIDATE_COUNT,
   SAFE_AI_TECHNICAL_CODE,
 } from '@/lib/ai/requirement-prompt'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
   getResponseMessage,
@@ -1297,11 +1297,6 @@ export default function AiRequirementGenerator({
           onKeyDown={handleKeyDown}
           ref={modalRef}
           role="dialog"
-          {...devMarker({
-            context: 'ai-requirement-generator',
-            name: 'dialog',
-            value: 'ai-requirement-generator',
-          })}
         >
           <div className="sr-only">
             <p aria-atomic="true" role="alert">
@@ -1316,10 +1311,6 @@ export default function AiRequirementGenerator({
               <h2
                 className="flex items-center gap-2 text-xl font-semibold text-secondary-900 dark:text-secondary-50"
                 id="ai-requirement-generator-title"
-                {...devMarker({
-                  context: 'ai-requirement-generator',
-                  name: 'dialog title',
-                })}
               >
                 <Sparkles aria-hidden className="h-5 w-5 text-primary-600" />
                 {t('generateTitle')}
@@ -1337,11 +1328,6 @@ export default function AiRequirementGenerator({
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-secondary-500 hover:bg-secondary-100 hover:text-secondary-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-secondary-400 dark:hover:bg-secondary-800 dark:hover:text-secondary-50"
                 onClick={handleClose}
                 type="button"
-                {...devMarker({
-                  context: 'ai-requirement-generator',
-                  name: 'button',
-                  value: 'close',
-                })}
               >
                 <X aria-hidden className="h-5 w-5" />
               </button>
@@ -1449,11 +1435,6 @@ export default function AiRequirementGenerator({
                           <button
                             aria-label={t('imageRemove')}
                             className="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded-full text-secondary-500 hover:bg-secondary-200 hover:text-secondary-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-secondary-400 dark:hover:bg-secondary-700 dark:hover:text-secondary-100"
-                            {...devMarker({
-                              context: 'ai-requirement-generator',
-                              name: 'button',
-                              value: 'remove image attachment',
-                            })}
                             onClick={() => {
                               setImages(current =>
                                 current.filter(item => item.id !== image.id),
@@ -1569,11 +1550,6 @@ export default function AiRequirementGenerator({
                 <div
                   className="rounded-lg border border-secondary-200 bg-secondary-50 p-3 text-sm dark:border-secondary-800 dark:bg-secondary-950/30"
                   role="status"
-                  {...devMarker({
-                    context: 'ai-requirement-generator',
-                    name: 'status',
-                    value: 'authoring profile',
-                  })}
                 >
                   <p className="font-medium text-secondary-900 dark:text-secondary-50">
                     {t('authoringProfile.title')}
@@ -1673,15 +1649,7 @@ export default function AiRequirementGenerator({
 
               {phase === 'error' ? (
                 <div className="space-y-4">
-                  <div
-                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200"
-                    {...devMarker({
-                      context: 'ai-requirement-generator',
-                      name: 'error summary',
-                      priority: 350,
-                      value: 'generation outcome and technical error details',
-                    })}
-                  >
+                  <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
                     <div className="flex items-start gap-2">
                       <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5" />
                       <div>
@@ -1782,11 +1750,6 @@ export default function AiRequirementGenerator({
                         disabled={inProgress}
                         onClick={handleGenerate}
                         type="button"
-                        {...devMarker({
-                          context: 'ai-requirement-generator',
-                          name: 'button',
-                          value: 'generate',
-                        })}
                       >
                         <RefreshCw aria-hidden className="h-4 w-4" />
                         {t('regenerateButton')}
@@ -2241,11 +2204,6 @@ export default function AiRequirementGenerator({
                       : undefined)
                   }
                   type="button"
-                  {...devMarker({
-                    context: 'ai-requirement-generator',
-                    name: 'button',
-                    value: 'generate',
-                  })}
                 >
                   {inProgress ? (
                     <Loader2 aria-hidden className="h-4 w-4 animate-spin" />

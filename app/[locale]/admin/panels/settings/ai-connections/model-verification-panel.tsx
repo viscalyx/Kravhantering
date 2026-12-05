@@ -20,7 +20,6 @@ import type {
 } from '@/lib/ai/admin-service'
 import { AI_CAPABILITY_KEYS } from '@/lib/ai/capability-keys'
 import { AI_RUN_PROFILE_KEYS } from '@/lib/ai/profile-resolver'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 export type VerificationPhase =
   | 'idle'
@@ -138,20 +137,8 @@ export function ModelVerificationPanel({
     <section
       aria-labelledby="ai-model-verification-title"
       className="min-w-0 space-y-4 rounded-2xl border border-secondary-200 p-3.5 sm:p-5 dark:border-secondary-700"
-      {...devMarker({
-        context: 'AI model form',
-        name: 'AI model verification panel',
-        priority: 430,
-      })}
     >
-      <div
-        className="flex flex-wrap items-center justify-between gap-2"
-        {...devMarker({
-          context: 'AI model verification',
-          name: 'AI model verification heading',
-          priority: 430,
-        })}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3
           className="font-semibold text-secondary-950 dark:text-secondary-50"
           id="ai-model-verification-title"
@@ -188,11 +175,6 @@ export function ModelVerificationPanel({
           aria-labelledby={`ai-verification-${group.key}`}
           className="min-w-0"
           key={group.key}
-          {...devMarker({
-            context: 'AI model verification',
-            name: `AI model verification ${group.key}`,
-            priority: 430,
-          })}
         >
           <h4
             className="mb-2 text-sm font-semibold text-secondary-950 dark:text-secondary-50"
@@ -304,14 +286,7 @@ export function ModelVerificationPanel({
           ) : null}
         </fieldset>
       ))}
-      <div
-        className="min-h-20 rounded-xl border border-secondary-200 bg-secondary-50 p-3 dark:border-secondary-700 dark:bg-secondary-950/50"
-        {...devMarker({
-          context: 'AI model verification',
-          name: 'AI model verification summary',
-          priority: 430,
-        })}
-      >
+      <div className="min-h-20 rounded-xl border border-secondary-200 bg-secondary-50 p-3 dark:border-secondary-700 dark:bg-secondary-950/50">
         <h4 className="mb-1 flex items-center gap-2 text-sm font-medium text-secondary-950 dark:text-secondary-50">
           <SummaryIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
           {t('modelVerification.checks.summary')}
@@ -328,10 +303,6 @@ export function ModelVerificationPanel({
           <p
             className="mt-2 text-xs text-secondary-600 dark:text-secondary-300"
             role="timer"
-            {...devMarker({
-              name: 'AI verification validity',
-              context: 'AI model form',
-            })}
           >
             {t('pending.remaining', { seconds: remainingSeconds })}
           </p>

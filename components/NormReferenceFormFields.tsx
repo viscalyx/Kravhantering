@@ -6,7 +6,7 @@ import { type ReactNode, useState } from 'react'
 import AnimatedHelpPanel from '@/components/AnimatedHelpPanel'
 import FieldHelpButton from '@/components/FieldHelpButton'
 import RequiredFieldMarker from '@/components/RequiredFieldMarker'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { getBrowserLinkUri } from '@/lib/norm-references/browser-link-uri'
 
 interface NormReferenceFormData {
@@ -258,11 +258,6 @@ export default function NormReferenceFormFields({
           <a
             aria-label={t('openUri')}
             className={uriLinkClass}
-            {...devMarker({
-              context: 'normReferences',
-              name: 'form action',
-              value: 'open URI',
-            })}
             href={browserLinkUri}
             rel="noopener noreferrer"
             target="_blank"

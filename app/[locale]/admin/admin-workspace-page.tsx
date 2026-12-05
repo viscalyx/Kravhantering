@@ -39,7 +39,7 @@ function loadingFallback(label: string): ReactNode {
   return (
     <div className="section-padding" role="status">
       <span className="sr-only">{label}</span>
-      <ListWorkspace className="space-y-6" context="admin">
+      <ListWorkspace className="space-y-6">
         <div className="h-40 rounded-4xl border border-secondary-200/70 bg-secondary-100/70 dark:border-secondary-700/60 dark:bg-secondary-900/70" />
         <div className="h-64 rounded-4xl border border-secondary-200/70 bg-white/70 dark:border-secondary-700/60 dark:bg-secondary-900/70" />
       </ListWorkspace>

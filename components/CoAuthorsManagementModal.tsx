@@ -34,7 +34,7 @@ interface CoAuthorDraft {
 
 interface CoAuthorsManagementModalProps {
   description: string
-  developerModeValue: string
+
   endpoint: string
   hsaIdHelp: string
   hsaIdLabel: string
@@ -96,7 +96,7 @@ function toCoAuthorRows(coAuthors: CoAuthorSummary[]): CoAuthorFormRow[] {
 
 export default function CoAuthorsManagementModal({
   description,
-  developerModeValue,
+
   endpoint,
   hsaIdHelp,
   hsaIdLabel,
@@ -282,7 +282,6 @@ export default function CoAuthorsManagementModal({
   return (
     <FormModal
       closeDisabled={saving}
-      developerModeValue={developerModeValue}
       maxWidthClassName="max-w-xl"
       onClose={onClose}
       open={open}

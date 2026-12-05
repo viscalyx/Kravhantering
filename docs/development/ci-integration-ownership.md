@@ -82,7 +82,7 @@ focused runs to exercise the same behavior as CI.
 The [scheduled isolated-chunk workflow](../../.github/workflows/integration-isolation-weekly.yml)
 uses the same browser-functional manifest
 with a fresh runner and seed per chunk. It complements the shared-database PR
-run. Developer Mode retains its dedicated dev-server smoke. Security MCP is the
+run. Security MCP is the
 sole owner of the seeded MCP scan, outside both integration results.
 
 Focused tests run in `quality-checks` (the Quality Checks workflow) or

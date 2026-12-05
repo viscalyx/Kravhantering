@@ -8,7 +8,7 @@ import {
 } from 'next-intl/server'
 import AuthExpiryGuard from '@/components/AuthExpiryGuard'
 import { ConfirmModalProvider } from '@/components/ConfirmModal'
-import DeveloperModeProvider from '@/components/DeveloperModeProvider'
+
 import Footer from '@/components/Footer'
 import { HelpProvider } from '@/components/HelpPanel'
 import LocaleStorageSync from '@/components/LocaleStorageSync'
@@ -16,7 +16,7 @@ import Navigation from '@/components/Navigation'
 import SkipToMainContent from '@/components/SkipToMainContent'
 import { routing } from '@/i18n/routing'
 import { readBuildMetadata } from '@/lib/build-metadata'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import '@/app/globals.css'
 
 type Params = Promise<{ locale: string }>
@@ -80,28 +80,22 @@ export default async function LocaleLayout({
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
-      <DeveloperModeProvider>
-        <ConfirmModalProvider>
-          <HelpProvider>
-            <LocaleStorageSync />
-            <AuthExpiryGuard />
-            <div className="min-h-screen">
-              <SkipToMainContent />
-              <Navigation buildMetadata={buildMetadata} />
-              <div className="flex min-h-screen flex-col transition-[padding-left] duration-200 md:pl-(--global-nav-width)">
-                <main
-                  className="flex-1"
-                  id="main-content"
-                  {...devMarker({ name: 'main content' })}
-                >
-                  {children}
-                </main>
-                <Footer />
-              </div>
+      <ConfirmModalProvider>
+        <HelpProvider>
+          <LocaleStorageSync />
+          <AuthExpiryGuard />
+          <div className="min-h-screen">
+            <SkipToMainContent />
+            <Navigation buildMetadata={buildMetadata} />
+            <div className="flex min-h-screen flex-col transition-[padding-left] duration-200 md:pl-(--global-nav-width)">
+              <main className="flex-1" id="main-content">
+                {children}
+              </main>
+              <Footer />
             </div>
-          </HelpProvider>
-        </ConfirmModalProvider>
-      </DeveloperModeProvider>
+          </div>
+        </HelpProvider>
+      </ConfirmModalProvider>
     </NextIntlClientProvider>
   )
 }

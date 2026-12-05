@@ -8,7 +8,6 @@ import {
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 export default function StatusesAndWorkflowsPanel() {
   const locale = useLocale()
@@ -52,12 +51,6 @@ export default function StatusesAndWorkflowsPanel() {
       className="rounded-4xl border border-secondary-200/70 bg-white/90 p-6 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
       id="statusesAndWorkflows-panel"
       role="tabpanel"
-      {...devMarker({
-        context: 'admin center',
-        name: 'tab panel',
-        priority: 340,
-        value: 'statuses and workflows',
-      })}
     >
       <div className="border-b border-secondary-200/70 pb-5 dark:border-secondary-700/60">
         <h2 className="text-xl font-semibold text-secondary-950 dark:text-secondary-50">

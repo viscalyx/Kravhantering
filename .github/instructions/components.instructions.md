@@ -21,8 +21,6 @@ applyTo: 'components/**/*.tsx'
 ## Required
 
 - `useTranslations('section')` for all UI text (client components only; server components use `getTranslations`)
-- Developer Mode labels stay in English. Follow
-  `.github/instructions/developer-mode.instructions.md` for that surface.
 
 ## Animation Patterns
 

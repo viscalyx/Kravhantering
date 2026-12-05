@@ -4,7 +4,7 @@ import { FileJson, FileText, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 import { useImportFileDownload } from '@/hooks/useImportFileDownload'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import type { AppLocale } from '@/lib/locale-preference'
 import {
   type AiRequestFile,
@@ -17,8 +17,6 @@ interface AiRequestFileDownloadsProps {
   /** The destination to download files for; `null` disables both buttons. */
   destination: AiRequestFileDestination | null
   locale: AppLocale
-  /** Developer Mode context of the surface that shows the buttons. */
-  markerContext: string
   /** Called when a download starts, for example to clear an earlier error. */
   onDownloadStart?: () => void
   onError: (message: string) => void
@@ -36,19 +34,16 @@ const FILES: readonly {
   file: AiRequestFile
   icon: typeof FileText
   labelKey: 'downloadReferenceData' | 'downloadTemplate'
-  markerValue: string
 }[] = [
   {
     file: 'template',
     icon: FileText,
     labelKey: 'downloadTemplate',
-    markerValue: 'ai request template',
   },
   {
     file: 'referenceData',
     icon: FileJson,
     labelKey: 'downloadReferenceData',
-    markerValue: 'reference data file',
   },
 ]
 
@@ -59,7 +54,7 @@ const FILES: readonly {
 export default function AiRequestFileDownloads({
   destination,
   locale,
-  markerContext,
+
   onDownloadStart,
   onError,
 }: AiRequestFileDownloadsProps) {
@@ -72,7 +67,7 @@ export default function AiRequestFileDownloads({
 
   return (
     <div className="flex flex-col gap-1">
-      {FILES.map(({ file, icon: Icon, labelKey, markerValue }) => {
+      {FILES.map(({ file, icon: Icon, labelKey }) => {
         const fileNameId = `${idPrefix}-${file}-name`
         const fileName = destination
           ? aiRequestFileName(file, locale, destination)
@@ -100,11 +95,6 @@ export default function AiRequestFileDownloads({
                     : undefined
               }
               type="button"
-              {...devMarker({
-                context: markerContext,
-                name: 'download button',
-                value: markerValue,
-              })}
             >
               {pendingFile === file ? (
                 <Loader2

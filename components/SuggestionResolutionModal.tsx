@@ -11,7 +11,7 @@ import { modalResizableTextareaRows3ClassName } from '@/components/modal-textare
 import SuggestionActorContext from '@/components/SuggestionActorContext'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
 import { useModalFocus } from '@/hooks/useModalFocus'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { dialogPanelMotion, fadeMotion } from '@/lib/reduced-motion'
 
@@ -152,11 +152,6 @@ export default function SuggestionResolutionModal({
             aria-labelledby="suggestion-resolution-title"
             aria-modal="true"
             className="relative z-50 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-xl bg-white shadow-2xl dark:bg-secondary-900"
-            {...devMarker({
-              name: 'dialog',
-              priority: 420,
-              value: 'suggestion-resolution',
-            })}
             onKeyDown={handleKeyDown}
             ref={modalRef}
             role="dialog"
@@ -232,13 +227,7 @@ export default function SuggestionResolutionModal({
               )}
 
               {resolution === 1 && (
-                <div
-                  {...devMarker({
-                    name: 'form field',
-                    value: 'suggestion-implementing-version',
-                    priority: 350,
-                  })}
-                >
+                <div>
                   <div className="mb-1 flex items-center gap-1.5">
                     <label
                       className="text-sm font-medium text-secondary-900 dark:text-secondary-100"

@@ -40,7 +40,10 @@ for (const [caseId, role] of [
           .getByRole('button', { name: 'Expand header', exact: true })
           .click()
         await expect(
-          rolePage.locator('[data-developer-mode-value="agreement selector"]'),
+          rolePage
+            .getByText(/^Agreement:?$/, { exact: true })
+            .and(rolePage.getByRole('term'))
+            .locator('..'),
         ).toContainText('None')
       }
       await expect(
@@ -94,7 +97,10 @@ test('SPEC-24: co-authors prepare whole agreements and cancel pending cases whil
         .getByRole('button', { name: 'Expand header', exact: true })
         .click()
       await expect(
-        page.locator('[data-developer-mode-value="agreement selector"]'),
+        page
+          .getByText(/^Agreement:?$/, { exact: true })
+          .and(page.getByRole('term'))
+          .locator('..'),
       ).toContainText('Current')
       const view = (await (
         await owner.get(
@@ -206,7 +212,10 @@ test('SPEC-24: co-authors prepare whole agreements and cancel pending cases whil
         .getByRole('button', { name: 'Confirm agreement', exact: true })
         .click()
       await expect(
-        ownerPage.locator('[data-developer-mode-value="agreement selector"]'),
+        ownerPage
+          .getByText(/^Agreement:?$/, { exact: true })
+          .and(ownerPage.getByRole('term'))
+          .locator('..'),
       ).toContainText('Current')
       const final = (await (await owner.get(endpoint)).json()) as {
         selectedAgreement: { id: number; state: string }

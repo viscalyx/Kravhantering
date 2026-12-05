@@ -445,10 +445,7 @@ test.describe('Requirements library', () => {
 
   test('REQ-03: requirement filters and the package chooser preserve keyboard focus and OR queries', async ({
     page,
-  }, testInfo) => {
-    const developerModeMarkersEnabled =
-      testInfo.config.configFile?.endsWith('playwright.prodlike.config.ts') !==
-      true
+  }) => {
     const band = page.getByRole('group', { exact: true, name: 'Kravpaket' })
     const trigger = band.getByRole('button', {
       name: 'Filtrera kravpaket',
@@ -489,12 +486,7 @@ test.describe('Requirements library', () => {
       await page.mouse.move(0, 0)
 
       await expect(band).toContainText('Inget kravpaketsfilter aktivt')
-      if (developerModeMarkersEnabled) {
-        await expect(band).toHaveAttribute(
-          'data-developer-mode-name',
-          'requirements package filter',
-        )
-      }
+
       await expect(packageFilterTitle).toHaveText('Kravpaket')
       await expect(packageFilterDivider).toHaveAttribute(
         'data-requirement-package-filter-divider',
@@ -522,16 +514,6 @@ test.describe('Requirements library', () => {
       expect(packageTitleFontSize).toBe(columnTitleFontSize)
       await expect(trigger).toHaveAttribute('aria-expanded', 'false')
       await expect(trigger).toHaveAttribute('aria-controls')
-      if (developerModeMarkersEnabled) {
-        await expect(trigger).toHaveAttribute(
-          'data-developer-mode-name',
-          'filter button',
-        )
-        await expect(trigger).toHaveAttribute(
-          'data-developer-mode-value',
-          'requirement package',
-        )
-      }
     })
 
     await test.step('open and dismiss the chooser with pointer interactions', async () => {
@@ -540,12 +522,7 @@ test.describe('Requirements library', () => {
         name: 'Tillgängliga kravpaket',
       })
       await expect(chooser).toBeVisible()
-      if (developerModeMarkersEnabled) {
-        await expect(chooser).toHaveAttribute(
-          'data-developer-mode-name',
-          'requirements package chooser',
-        )
-      }
+
       availableButtons = chooser.getByRole('button')
       const availableNames = (await availableButtons.allTextContents()).map(
         name => name.trim(),
@@ -1826,20 +1803,6 @@ test.describe('Requirements library', () => {
           await expect(link).toHaveAttribute('readonly', '')
           await expect(link).toBeInViewport({ ratio: 1 })
           await expect(page.locator('html')).toHaveCSS('color-scheme', theme)
-          for (const [element, marker] of [
-            [failure, 'copy failed'],
-            [link, 'share URL'],
-            [retry, 'retry copy'],
-          ] as const) {
-            await expect(element).toHaveAttribute(
-              'data-developer-mode-name',
-              'share recovery',
-            )
-            await expect(element).toHaveAttribute(
-              'data-developer-mode-value',
-              marker,
-            )
-          }
         })
 
         await test.step('copy manually and retry while access is denied', async () => {

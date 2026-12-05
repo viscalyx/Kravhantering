@@ -7,7 +7,6 @@ import type {
   ReferenceDataCatalog,
   ReferenceDataReadiness,
 } from '@/hooks/useTaxonomyOptions'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 interface ReferenceDataStatusProps {
   id: string
@@ -73,11 +72,6 @@ export default function ReferenceDataStatus({
         className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
         id={id}
         role="alert"
-        {...devMarker({
-          context: 'requirement form',
-          name: 'status',
-          value: 'reference data error',
-        })}
       >
         <div className="flex items-start gap-3">
           <AlertTriangle
@@ -111,11 +105,6 @@ export default function ReferenceDataStatus({
               }}
               ref={retryButtonRef}
               type="button"
-              {...devMarker({
-                context: 'requirement form reference data',
-                name: 'button',
-                value: 'retry failed catalogs',
-              })}
             >
               <RefreshCw aria-hidden="true" className="h-4 w-4" />
               {retrying ? tc('loading') : tc('retry')}
@@ -132,11 +121,6 @@ export default function ReferenceDataStatus({
         className="mb-5 flex items-center gap-2 rounded-xl border border-secondary-200 bg-secondary-50 p-3 text-sm text-secondary-700 dark:border-secondary-700 dark:bg-secondary-800/50 dark:text-secondary-200"
         id={id}
         role="status"
-        {...devMarker({
-          context: 'requirement form',
-          name: 'status',
-          value: 'reference data loading',
-        })}
       >
         <LoaderCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
         <span>{t('loading')}</span>
@@ -150,11 +134,6 @@ export default function ReferenceDataStatus({
         className="mb-5 flex items-center gap-2 rounded-xl border border-secondary-200 bg-secondary-50 p-3 text-sm text-secondary-700 dark:border-secondary-700 dark:bg-secondary-800/50 dark:text-secondary-200"
         id={id}
         role="status"
-        {...devMarker({
-          context: 'requirement form',
-          name: 'status',
-          value: 'reference data refreshing',
-        })}
       >
         <RefreshCw aria-hidden="true" className="h-4 w-4 shrink-0" />
         <span>{t('refreshing')}</span>

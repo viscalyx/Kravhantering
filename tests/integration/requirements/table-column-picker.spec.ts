@@ -284,12 +284,7 @@ test('REQ-76: compact headers and full requirement text remain usable', async ({
                 },
               )
               expect(geometry.filter(item => item.clipped)).toEqual([])
-              await expect(
-                page.locator('[data-requirement-header-control="area"]'),
-              ).toHaveAttribute(
-                'data-developer-mode-name',
-                'column header controls',
-              )
+
               for (const { label } of geometry) {
                 for (const action of ['Sortera efter', 'Filtrera efter']) {
                   const name = `${action} ${label}`
@@ -335,10 +330,7 @@ test('REQ-76: compact headers and full requirement text remain usable', async ({
                 exact: true,
               })
               await expect(wrap).toHaveText('Radbrytning av')
-              await expect(wrap).toHaveAttribute(
-                'data-developer-mode-value',
-                'wrap requirement text',
-              )
+
               const textCell = page
                 .locator('[data-requirements-data-table] tbody tr')
                 .first()

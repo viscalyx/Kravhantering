@@ -105,9 +105,6 @@ describe('DeviationFormModal', () => {
       .closest('.status-badge')
     expect(badge).toHaveAttribute('data-accent-color', '#eab308')
     expect(badge?.querySelector('svg')).toBeTruthy()
-    expect(
-      dialog.querySelector('[data-developer-mode-name="priority identity"]'),
-    ).toHaveAttribute('data-developer-mode-value', 'single')
 
     rerender(
       <DeviationFormModal

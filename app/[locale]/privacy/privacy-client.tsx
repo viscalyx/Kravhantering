@@ -4,7 +4,6 @@ import { FileJson, FileText, ShieldCheck } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
 import { useDataSubjectExportDownload } from '@/components/privacy/useDataSubjectExportDownload'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 const PRIVACY_DATA_EXPORT_HELP: HelpContent = {
   sections: [
@@ -50,11 +49,6 @@ export default function PrivacyClient({ currentUser }: ComponentProps) {
           <section
             aria-labelledby="privacy-data-export-title"
             className="rounded-4xl border border-secondary-200/70 bg-white/90 p-6 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
-            {...devMarker({
-              name: 'page',
-              priority: 330,
-              value: 'privacy data export',
-            })}
           >
             <div className="flex flex-col gap-4 border-b border-secondary-200/70 pb-5 dark:border-secondary-700/60 sm:flex-row sm:items-start sm:justify-between">
               <div>

@@ -178,9 +178,5 @@ describe('approval permission details', () => {
       />,
     )
     expect(screen.getAllByText('statusCancelled')).toHaveLength(2)
-    expect(screen.getByRole('status')).toHaveAttribute(
-      'data-developer-mode-value',
-      'cancelled',
-    )
   })
 })

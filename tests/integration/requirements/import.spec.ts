@@ -584,10 +584,7 @@ test.describe('Requirements import', () => {
       const support = dialog.getByRole('complementary', {
         name: 'Låt en extern AI ta fram krav',
       })
-      await expect(support).toHaveAttribute(
-        'data-developer-mode-name',
-        'support panel',
-      )
+
       await expect(support.getByRole('listitem')).toHaveCount(3)
       const ownPromptToggle = support.getByRole('button', {
         name: 'Egen prompt eller validering',
@@ -847,7 +844,7 @@ test.describe('Requirements import', () => {
             exact: true,
           })
           const input = dialog.locator(
-            '[data-developer-mode-name="input panel"]',
+            'div.space-y-5:has(textarea):has(select)',
           )
           const support = dialog.getByRole('complementary', {
             name: 'Låt en extern AI ta fram krav',
@@ -916,14 +913,12 @@ test.describe('Requirements import', () => {
         label: 'Ladda ner schema',
         busy: 'Laddar ner schema…',
         filename: 'kravimport.schema.json',
-        marker: 'schema',
       },
       {
         path: 'instruction',
         label: 'Ladda ner importinstruktion',
         busy: 'Laddar ner importinstruktion…',
         filename: 'kravimport-instruktion.md',
-        marker: 'import instruction',
       },
     ]) {
       await test.step(artifact.label, async () => {
@@ -955,10 +950,7 @@ test.describe('Requirements import', () => {
         try {
           const busy = support.getByRole('button', { name: artifact.busy })
           await expect(busy).toBeDisabled()
-          await expect(busy).toHaveAttribute(
-            'data-developer-mode-value',
-            `${artifact.marker} (downloading)`,
-          )
+
           await expect(support.getByRole('status')).toHaveText(artifact.busy)
           const other = support.getByRole('button', {
             name:
@@ -1207,11 +1199,7 @@ test.describe('Requirements import', () => {
         .getByRole('button', { name: 'Importera krav', exact: true })
         .click()
       await dialog.getByLabel('Kravområde').selectOption({ index: 1 })
-      const hint = dialog.getByText('Högst 8 MiB text i UTF-8.')
-      await expect(hint).toHaveAttribute(
-        'data-developer-mode-value',
-        'import JSON size limit',
-      )
+
       await expect(editor).toHaveAccessibleDescription(
         'Högst 8 MiB text i UTF-8.',
       )
@@ -1419,10 +1407,7 @@ test.describe('Requirements import', () => {
       name: 'Ladda ner valda kandidater',
     })
     await expect(downloadButton).toBeDisabled()
-    await expect(downloadButton).toHaveAttribute(
-      'data-developer-mode-name',
-      'download candidates button',
-    )
+
     await dialog.getByRole('switch').click()
     await dialog.getByRole('button', { name: 'Expandera alla' }).click()
     await dialog.getByLabel(/^Kravtext/).fill('Corrected remaining candidate')

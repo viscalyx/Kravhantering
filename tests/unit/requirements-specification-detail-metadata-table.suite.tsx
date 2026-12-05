@@ -72,7 +72,7 @@ export function registerMetadataTableTests(context: SpecDetailWorkflowContext) {
         name: 'specification.expandHeader',
       })
       expect(expand).toHaveAttribute('aria-expanded', 'false')
-      expect(expand).toHaveAttribute('data-developer-mode-name', 'disclosure')
+
       expect(
         screen.queryByText('Shared IAM business case'),
       ).not.toBeInTheDocument()
@@ -93,18 +93,7 @@ export function registerMetadataTableTests(context: SpecDetailWorkflowContext) {
         name: /specification\.editSpecification/i,
       })
       expect(editButton).toHaveAttribute('aria-expanded', 'false')
-      expect(editButton).toHaveAttribute(
-        'data-developer-mode-name',
-        'detail action',
-      )
-      expect(editButton).toHaveAttribute(
-        'data-developer-mode-context',
-        'requirements specification detail',
-      )
-      expect(editButton).toHaveAttribute(
-        'data-developer-mode-value',
-        'edit specification',
-      )
+
       expect(titleRow).toContainElement(
         screen.getByRole('heading', {
           level: 1,
@@ -122,11 +111,6 @@ export function registerMetadataTableTests(context: SpecDetailWorkflowContext) {
       expect(
         within(dialog).getByRole('textbox', { name: /specification\.name/ }),
       ).toHaveValue('Authorization and IAM')
-
-      const form = document.body.querySelector(
-        '[data-developer-mode-name="crud form"][data-developer-mode-context="requirements specification detail"]',
-      )
-      expect(form).toHaveAttribute('data-developer-mode-value', 'edit')
 
       fireEvent.click(screen.getByRole('button', { name: /common\.cancel/i }))
 

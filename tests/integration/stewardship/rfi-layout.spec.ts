@@ -57,9 +57,7 @@ test('SPEC-16d: reads RFI summaries and metadata in both desktop layouts', async
           await page.goto(
             '/sv/requirements/stewardship?tab=information-requests',
           )
-          const list = page.locator(
-            '[data-developer-mode-name="requirement area question list"]',
-          )
+          const list = page.locator('ul:has(> li button[aria-expanded])')
           const rows = list.locator(':scope > li')
           const first = rows.first()
           const disclosure = first.getByRole('button', { expanded: false })
@@ -68,7 +66,9 @@ test('SPEC-16d: reads RFI summaries and metadata in both desktop layouts', async
             await expect(first).toContainText('PWM-RFI001')
             await expect(first).toContainText('v1')
             await expectActiveQuestionBadge(
-              first.locator('[data-developer-mode-name="question status"]'),
+              first.locator(
+                'button[aria-expanded] span.inline-flex:has(> svg)',
+              ),
               theme,
             )
             await expect(rows.last().getByRole('status')).toHaveText(
@@ -78,17 +78,17 @@ test('SPEC-16d: reads RFI summaries and metadata in both desktop layouts', async
               rows
                 .last()
                 .locator(
-                  '[data-developer-mode-name="question status"] svg.lucide-archive',
+                  'button[aria-expanded] span.inline-flex:has(> svg) svg.lucide-archive',
                 ),
             ).toHaveCount(1)
             await expect(rows.last()).toContainText('v12')
           })
           await test.step('measure shared rows, separate metadata and four full-width filters', async () => {
             const text = first.locator(
-              '[data-developer-mode-name="question text"]',
+              'button[aria-expanded] span.grid > span:first-child',
             )
             const metadata = first.locator(
-              '[data-developer-mode-name="question metadata"]',
+              'button[aria-expanded] span.grid > span:nth-child(2)',
             )
             await expect
               .poll(async () => {
@@ -109,9 +109,7 @@ test('SPEC-16d: reads RFI summaries and metadata in both desktop layouts', async
                 )
               })
               .toBe(true)
-            const filters = page.locator(
-              '[data-developer-mode-name="question filters"]',
-            )
+            const filters = page.locator('div:has(> select):has(> label input)')
             await expect(filters.getByRole('combobox')).toHaveCount(3)
             await expect
               .poll(() =>
@@ -227,9 +225,11 @@ test('SPEC-114: long RFI text wraps and metadata stacks on narrow screens', asyn
     await test.step(`read and expand the full question at ${width}px`, async () => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/sv/requirements/stewardship?tab=information-requests')
-      const text = page.locator('[data-developer-mode-name="question text"]')
+      const text = page.locator(
+        'button[aria-expanded] span.grid > span:first-child',
+      )
       const metadata = page.locator(
-        '[data-developer-mode-name="question metadata"]',
+        'button[aria-expanded] span.grid > span:nth-child(2)',
       )
       await expect(text).toHaveText(longText)
       await expect
@@ -302,10 +302,7 @@ test('SPEC-115: keeps the RFI status live region mounted through archive and rea
   const announcement = row.getByRole('status')
   await expect(announcement).toHaveText('Aktiv')
   await expect(announcement).toHaveAttribute('aria-live', 'polite')
-  await expect(announcement).toHaveAttribute(
-    'data-developer-mode-name',
-    'question status announcement',
-  )
+
   await expect(row.locator('button [role="status"]')).toHaveCount(0)
   const original = await announcement.elementHandle()
   if (!original) throw new Error('Missing RFI status live region')
@@ -333,7 +330,7 @@ test('SPEC-115: keeps the RFI status live region mounted through archive and rea
         )
         .toBe(true)
       await expect(
-        row.locator('[data-developer-mode-name="question status"]'),
+        row.locator('button[aria-expanded] span.inline-flex:has(> svg)'),
       ).toHaveText(status)
       await expect(row.getByRole('button', { expanded: false })).toHaveCount(1)
     })

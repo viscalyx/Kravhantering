@@ -20,7 +20,7 @@ const baseProps = {
   currentHsaId: 'SE5560000001-old1',
   currentInputId: 'current-hsa-id',
   currentLabel: 'Current HSA-id',
-  developerModeValue: 'change person',
+
   description: 'Change the assigned person.',
   emailLabel: 'Email',
   errorFallback: 'Could not verify',

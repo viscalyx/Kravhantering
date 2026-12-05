@@ -136,10 +136,7 @@ test.describe('Requirement edit reconciliation', () => {
       await expect(
         dialog.getByRole('region', { name: 'Acceptanskriterium' }),
       ).toContainText('Den andra författarens kriterium')
-      await expect(dialog).toHaveAttribute(
-        'data-developer-mode-value',
-        'requirement edit reconciliation',
-      )
+
       await dialog
         .getByRole('button', { name: 'Kontrollera resultatet i formuläret' })
         .click()

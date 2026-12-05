@@ -56,7 +56,6 @@ function renderModal(onChanged = vi.fn()) {
   render(
     <CoAuthorsManagementModal
       description="Manage the co-authors."
-      developerModeValue="manage specification co-authors"
       endpoint="/api/requirements-specifications/1/co-authors"
       hsaIdHelp="specification.help.coAuthorHsaId"
       hsaIdLabel="specification.coAuthorHsaId"

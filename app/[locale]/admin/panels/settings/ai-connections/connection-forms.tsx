@@ -11,7 +11,7 @@ import type {
   AiAdminAttestationRecord,
   AiAdminConnectionDetail,
 } from '@/lib/ai/admin-service'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import {
   DialogActions,
@@ -476,11 +476,6 @@ export function AttestationForm({
         aria-live="polite"
         className={`flex items-start gap-2 rounded-xl border p-3 text-sm sm:col-span-2 ${bannerClass}`}
         role="status"
-        {...devMarker({
-          context: 'AI attestation form',
-          name: 'AI attestation approval status',
-          priority: 420,
-        })}
       >
         <BannerIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
         <p>{t(banner.key)}</p>

@@ -18,7 +18,6 @@ import {
   useState,
 } from 'react'
 import SpecificationPanelDivider from '@/components/SpecificationPanelDivider'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 type PanelLayout = 'both' | 'left' | 'right'
 
@@ -133,11 +132,6 @@ export default function SpecificationPanels({
       className={`relative grid min-w-0 grid-cols-1 items-start gap-6 xl:-mx-6 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)] xl:items-stretch xl:gap-4 xl:overflow-hidden ${columns}`}
       data-specification-detail-split-panel="true"
       ref={workspaceRef}
-      {...devMarker({
-        name: 'split workspace',
-        context: 'requirements specification detail',
-        value: 'collapsible panels',
-      })}
     >
       {(['left', 'right'] as const).map((side, index) => (
         <SpecificationPanel
@@ -227,11 +221,6 @@ function SpecificationPanel({
       ref={toggleRef}
       title={controlLabel}
       type="button"
-      {...devMarker({
-        name: 'panel toggle',
-        context: 'requirements specification detail',
-        value: `${side} panel`,
-      })}
     >
       <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
       {!expanded && (

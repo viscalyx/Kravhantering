@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Clock } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { forwardRef, useEffect, useRef, useState } from 'react'
 import StatusBadge from '@/components/StatusBadge'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { resolveStatusLabel } from '@/lib/requirements/status-label'
 
 interface Version {
@@ -25,7 +25,7 @@ interface Version {
 
 interface VersionHistoryProps {
   archivedStatusId?: number
-  developerModeContext?: string
+
   onVersionSelect: (versionNumber: number) => void
   selectedVersionNumber: number
   versions: Version[]
@@ -34,30 +34,9 @@ interface VersionHistoryProps {
 /** Max total versions before collapse logic kicks in */
 const MAX_VISIBLE_WITHOUT_COLLAPSE = 8
 
-function getVersionHistoryToggleDeveloperModeValue(
-  side: 'before' | 'after',
-  expanded: boolean,
-) {
-  if (side === 'before') {
-    return expanded ? 'hide newer versions' : 'show newer versions'
-  }
-
-  return expanded ? 'hide older versions' : 'show older versions'
-}
-
-function getVersionPillDeveloperModeValue(versionNumber: number) {
-  return `v${versionNumber}`
-}
-
 const VersionHistory = forwardRef<HTMLDivElement, VersionHistoryProps>(
   function VersionHistory(
-    {
-      developerModeContext,
-      archivedStatusId = 4,
-      versions,
-      selectedVersionNumber,
-      onVersionSelect,
-    },
+    { archivedStatusId = 4, versions, selectedVersionNumber, onVersionSelect },
     ref,
   ) {
     const t = useTranslations('requirement')
@@ -221,14 +200,7 @@ const VersionHistory = forwardRef<HTMLDivElement, VersionHistoryProps>(
       'inline-flex items-center gap-0.5 text-xs px-2 py-1 rounded-full border border-dashed border-secondary-300 dark:border-secondary-600 text-secondary-500 dark:text-secondary-400 hover:border-secondary-400 dark:hover:border-secondary-500 hover:text-secondary-700 dark:hover:text-secondary-300 transition-colors cursor-pointer'
 
     return (
-      <div
-        {...devMarker({
-          context: developerModeContext,
-          name: 'version history',
-          priority: 330,
-        })}
-        ref={ref}
-      >
+      <div ref={ref}>
         <div className="flex flex-wrap items-center gap-1.5">
           <Clock
             aria-hidden="true"
@@ -244,21 +216,11 @@ const VersionHistory = forwardRef<HTMLDivElement, VersionHistoryProps>(
                   : item.expanded
                     ? 'hideOlderVersions'
                     : 'showOlderVersions'
-              const toggleValue = getVersionHistoryToggleDeveloperModeValue(
-                item.side,
-                item.expanded,
-              )
 
               return (
                 <button
                   className={toggleClasses}
                   key={`version-history-toggle-${item.id}`}
-                  {...devMarker({
-                    context: developerModeContext,
-                    name: 'version history toggle',
-                    priority: 340,
-                    value: toggleValue,
-                  })}
                   onClick={item.onToggle}
                   title={t(titleKey)}
                   type="button"
@@ -288,14 +250,8 @@ const VersionHistory = forwardRef<HTMLDivElement, VersionHistoryProps>(
             return (
               <button
                 className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border border-secondary-200 font-medium transition-all duration-150 cursor-pointer hover:border-secondary-300 dark:border-secondary-700 dark:hover:border-secondary-600 ${isSelected ? 'ring-1 ring-secondary-400 dark:ring-secondary-500' : ''}`}
-                key={`version-pill-${v.versionNumber}`}
-                {...devMarker({
-                  context: developerModeContext,
-                  name: 'version pill',
-                  priority: 350,
-                  value: getVersionPillDeveloperModeValue(v.versionNumber),
-                })}
                 data-version-number={v.versionNumber}
+                key={`version-pill-${v.versionNumber}`}
                 onClick={() => onVersionSelect(v.versionNumber)}
                 type="button"
               >

@@ -13,7 +13,7 @@ import StatusBadge from '@/components/StatusBadge'
 import StatusBadgeThemePreview from '@/components/StatusBadgeThemePreview'
 import { useCrudAdminResource } from '@/hooks/useCrudAdminResource'
 import { isStrictHexColor } from '@/lib/color-contrast'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { getResponseMessage } from '@/lib/http/response-message'
 import { offsetPanelMotion } from '@/lib/reduced-motion'
@@ -198,7 +198,7 @@ export default function SpecificationItemStatusesClient() {
 
   return (
     <div className="section-padding">
-      <ListWorkspace context="specificationItemStatuses">
+      <ListWorkspace>
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-secondary-900 dark:text-secondary-100">
             {t('title')}
@@ -209,12 +209,6 @@ export default function SpecificationItemStatusesClient() {
           <p
             className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300"
             role="alert"
-            {...devMarker({
-              context: 'specification-item-statuses',
-              name: 'error banner',
-              priority: 340,
-              value: controller.deleteError ? 'delete-error' : 'load-error',
-            })}
           >
             {controller.deleteError ?? controller.loadError}
           </p>
@@ -223,12 +217,6 @@ export default function SpecificationItemStatusesClient() {
         {invalidStoredStatuses.length > 0 && (
           <p
             className="mb-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
-            {...devMarker({
-              context: 'specification-item-statuses',
-              name: 'invalid color warning',
-              priority: 350,
-              value: invalidStoredStatuses.map(status => status.id).join(','),
-            })}
             role="alert"
           >
             <AlertTriangle
@@ -248,16 +236,7 @@ export default function SpecificationItemStatusesClient() {
               {...offsetPanelMotion(shouldReduceMotion)}
             >
               <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-6 items-start">
-                <form
-                  className="space-y-5"
-                  {...devMarker({
-                    context: 'specification-item-statuses',
-                    name: 'crud form',
-                    priority: 340,
-                    value: 'edit',
-                  })}
-                  onSubmit={submit}
-                >
+                <form className="space-y-5" onSubmit={submit}>
                   <h2 className="text-lg font-semibold">{t('editItem')}</h2>
                   <div>
                     <FieldLabelWithHelp
@@ -423,7 +402,6 @@ export default function SpecificationItemStatusesClient() {
                       lightThemeLabel: t('lightTheme'),
                       title: t('themePreview'),
                     }}
-                    developerModeContext="specification-item-statuses"
                     iconName={controller.form.iconName}
                     label={previewLabel}
                     warningId="pis-color-warning"
@@ -550,14 +528,7 @@ export default function SpecificationItemStatusesClient() {
             {tc('loading')}
           </p>
         ) : (
-          <div
-            className="bg-white/80 dark:bg-secondary-900/60 backdrop-blur-sm rounded-2xl border shadow-sm overflow-x-auto"
-            {...devMarker({
-              context: 'specification-item-statuses',
-              name: 'crud table',
-              priority: 340,
-            })}
-          >
+          <div className="bg-white/80 dark:bg-secondary-900/60 backdrop-blur-sm rounded-2xl border shadow-sm overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-secondary-50/80 dark:bg-secondary-800/30 text-left text-secondary-700 dark:text-secondary-300">
@@ -573,13 +544,7 @@ export default function SpecificationItemStatusesClient() {
               </thead>
               <tbody>
                 {controller.items.length === 0 ? (
-                  <tr
-                    {...devMarker({
-                      context: 'specification-item-statuses',
-                      name: 'empty state',
-                      priority: 330,
-                    })}
-                  >
+                  <tr>
                     <td
                       className="px-4 py-10 text-center text-secondary-500 dark:text-secondary-400"
                       colSpan={6}
@@ -617,11 +582,6 @@ export default function SpecificationItemStatusesClient() {
                       <td className="py-3 px-4 text-right">
                         <button
                           className="text-sm text-primary-700 dark:text-primary-300 hover:underline min-h-11 min-w-11 inline-flex items-center focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 rounded disabled:opacity-50 disabled:pointer-events-none"
-                          {...devMarker({
-                            context: 'specification-item-statuses',
-                            name: 'table action',
-                            value: 'edit',
-                          })}
                           disabled={controller.submitting}
                           onClick={() => openEdit(status)}
                           type="button"

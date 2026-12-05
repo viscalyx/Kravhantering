@@ -31,7 +31,6 @@ export default function RootError({
         locale={locale}
         onRetry={unstable_retry ?? reset}
         pathname={pathname}
-        surface="root"
       />
     </main>
   )

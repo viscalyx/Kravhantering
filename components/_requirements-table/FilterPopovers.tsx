@@ -15,11 +15,10 @@ import {
   listenForTablePopoverKeys,
   useClientLayoutEffect,
 } from '@/components/_requirements-table/shared'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { modalPortalTarget } from '@/lib/modal-focus'
 
 interface FilterLabelProps {
-  developerModeValue: string
   label: string
 }
 
@@ -42,7 +41,7 @@ function FilterPopover({
   active,
   activeCount,
   children,
-  developerModeValue,
+
   focusOnOpen,
   label,
   variant,
@@ -97,11 +96,6 @@ function FilterPopover({
         aria-expanded={position !== null}
         aria-label={triggerLabel}
         className={`requirement-filter-trigger min-h-7 min-w-7 ${active ? 'text-primary-500' : 'text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-300'}`}
-        {...devMarker({
-          name: 'filter button',
-          priority: 300,
-          value: developerModeValue,
-        })}
         onClick={event => {
           event.stopPropagation()
           if (position) {
@@ -173,7 +167,7 @@ interface SearchFilterProps extends FilterLabelProps {
 
 export function SearchFilterPopover({
   activeValue,
-  developerModeValue,
+
   label,
   onChange,
 }: SearchFilterProps) {
@@ -204,7 +198,6 @@ export function SearchFilterPopover({
   return (
     <FilterPopover
       active={!!activeValue}
-      developerModeValue={developerModeValue}
       focusOnOpen={focusInput}
       label={label}
       variant="text"
@@ -282,7 +275,6 @@ function focusSelectionOnOpen(panel: HTMLDivElement, keyboard: boolean) {
 export default function MultiSelectFilterPopover<
   Option extends { id: number },
 >({
-  developerModeValue,
   getLabel,
   getParentId,
   label,
@@ -330,7 +322,6 @@ export default function MultiSelectFilterPopover<
     <FilterPopover
       active={value.length > 0}
       activeCount={value.length}
-      developerModeValue={developerModeValue}
       focusOnOpen={focusSelectionOnOpen}
       label={label}
       variant={getParentId ? 'grouped' : 'flat'}

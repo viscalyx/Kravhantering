@@ -16,7 +16,7 @@ import StatusBadge from '@/components/StatusBadge'
 import { useCrudAdminResource } from '@/hooks/useCrudAdminResource'
 import { Link } from '@/i18n/routing'
 import { getBadgeContrastColors, isStrictHexColor } from '@/lib/color-contrast'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { offsetPanelMotion } from '@/lib/reduced-motion'
 
@@ -245,7 +245,7 @@ export default function PriorityLevelsClient() {
 
   return (
     <div className="section-padding">
-      <ListWorkspace context="priorityLevels">
+      <ListWorkspace>
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-secondary-900 dark:text-secondary-100">
             {tn('priorityLevels')}
@@ -255,12 +255,6 @@ export default function PriorityLevelsClient() {
         {(controller.deleteError || controller.loadError) && (
           <p
             className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300"
-            {...devMarker({
-              context: 'priority-levels',
-              name: 'error banner',
-              priority: 340,
-              value: controller.deleteError ? 'delete-error' : 'load-error',
-            })}
             role="alert"
           >
             {controller.deleteError ?? controller.loadError}
@@ -270,12 +264,6 @@ export default function PriorityLevelsClient() {
         {invalidStoredPriorityCodes.length > 0 && (
           <p
             className="mb-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
-            {...devMarker({
-              context: 'priority-levels',
-              name: 'invalid color warning',
-              priority: 350,
-              value: invalidStoredPriorityCodes.join(','),
-            })}
             role="alert"
           >
             <AlertTriangle
@@ -295,16 +283,7 @@ export default function PriorityLevelsClient() {
               {...offsetPanelMotion(shouldReduceMotion)}
             >
               <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-6 items-start">
-                <form
-                  className="space-y-5"
-                  {...devMarker({
-                    context: 'priority-levels',
-                    name: 'crud form',
-                    priority: 340,
-                    value: 'edit',
-                  })}
-                  onSubmit={submit}
-                >
+                <form className="space-y-5" onSubmit={submit}>
                   <h2 className="text-lg font-semibold">{t('editItem')}</h2>
                   <div
                     className="grid grid-cols-1 gap-5 sm:grid-cols-2"
@@ -579,12 +558,6 @@ export default function PriorityLevelsClient() {
                   <section
                     aria-label={t('themePreview')}
                     className="space-y-3 rounded-xl border border-secondary-200 p-4 dark:border-secondary-700"
-                    {...devMarker({
-                      context: 'priority-levels',
-                      name: 'theme contrast preview',
-                      priority: 350,
-                      value: 'light-dark',
-                    })}
                     role="status"
                   >
                     <div>
@@ -770,14 +743,7 @@ export default function PriorityLevelsClient() {
             {tc('loading')}
           </p>
         ) : (
-          <div
-            className="bg-white/80 dark:bg-secondary-900/60 backdrop-blur-sm rounded-2xl border shadow-sm overflow-x-auto"
-            {...devMarker({
-              context: 'priority-levels',
-              name: 'crud table',
-              priority: 340,
-            })}
-          >
+          <div className="bg-white/80 dark:bg-secondary-900/60 backdrop-blur-sm rounded-2xl border shadow-sm overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-secondary-50/80 dark:bg-secondary-800/30 text-left text-secondary-700 dark:text-secondary-300">
@@ -795,13 +761,7 @@ export default function PriorityLevelsClient() {
               </thead>
               <tbody>
                 {controller.items.length === 0 ? (
-                  <tr
-                    {...devMarker({
-                      context: 'priority-levels',
-                      name: 'empty state',
-                      priority: 330,
-                    })}
-                  >
+                  <tr>
                     <td
                       className="px-4 py-10 text-center text-secondary-500 dark:text-secondary-400"
                       colSpan={6}
@@ -850,11 +810,6 @@ export default function PriorityLevelsClient() {
                         <td className="py-3 px-4 text-right">
                           <button
                             className="text-sm text-primary-700 dark:text-primary-300 hover:underline mr-3 min-h-11 min-w-11 inline-flex items-center focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 rounded disabled:opacity-50 disabled:pointer-events-none"
-                            {...devMarker({
-                              context: 'priority-levels',
-                              name: 'table action',
-                              value: 'edit',
-                            })}
                             disabled={controller.submitting}
                             onClick={() => openEdit(priorityLevel)}
                             type="button"

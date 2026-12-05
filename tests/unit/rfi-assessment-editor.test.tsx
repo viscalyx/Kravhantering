@@ -59,10 +59,7 @@ describe('RFI assessment editor', () => {
     expect(link).toHaveAttribute('href', documentUrl)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(link).toHaveAttribute(
-      'data-developer-mode-name',
-      'rfi assessment document link',
-    )
+
     expect(link.parentElement).toHaveTextContent(
       `Document link (optional): ${documentUrl}`,
     )
@@ -154,9 +151,6 @@ describe('RFI assessment editor', () => {
         documentReference: 'Agreement 14',
         documentUrl: 'https://example.org/14',
       })
-      expect(
-        screen.getByRole('button', { name: 'Save assessment' }),
-      ).toHaveAttribute('data-developer-mode-name', 'rfi assessment save')
     },
   )
 

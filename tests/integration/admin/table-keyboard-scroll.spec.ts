@@ -26,10 +26,7 @@ for (const [caseId, path] of [
             .getByRole('heading', { level: 1 })
             .innerText()
           const region = page.getByRole('region', { name: title, exact: true })
-          await expect(region).toHaveAttribute(
-            'data-developer-mode-name',
-            'table scroll region',
-          )
+
           await test.step('Read every column and leave the region using the keyboard', async () => {
             await expectKeyboardTableScroll(page, region)
           })

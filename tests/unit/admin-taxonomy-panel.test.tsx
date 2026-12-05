@@ -22,7 +22,7 @@ vi.mock('@/i18n/routing', () => ({
 describe('TaxonomyPanel', () => {
   it('owns the taxonomy tab panel contract and links', () => {
     const { container } = renderAdminPanel(<TaxonomyPanel />)
-    expectAdminPanelContract({ markerValue: 'taxonomy', tabId: 'taxonomy' })
+    expectAdminPanelContract({ tabId: 'taxonomy' })
     expect(
       container.querySelectorAll('[data-testid^="taxonomy-card-"]'),
     ).toHaveLength(7)

@@ -200,7 +200,10 @@ test('AUTHZ-11: a specification assignment governs editing notes and saving sele
         .click()
       await expect(selector).toHaveCount(0)
       await expect(
-        page.locator('[data-developer-mode-value="agreement selector"]'),
+        page
+          .getByText(/^Avtal:?$/, { exact: true })
+          .and(page.getByRole('term'))
+          .locator('..'),
       ).toContainText(reference)
     }
     async function openQuestions(page: Page) {

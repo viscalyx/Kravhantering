@@ -426,7 +426,7 @@ function emptySeed() {
 
 describe('dogfood seed inventory', () => {
   it('every Krav fills all required properties', () => {
-    expect(DOGFOOD_KRAV).toHaveLength(59)
+    expect(DOGFOOD_KRAV).toHaveLength(57)
     for (const k of DOGFOOD_KRAV) {
       expect(typeof k.area).toBe('number')
       expect(AREA_PREFIX_BY_ID[k.area]).toBeTruthy()

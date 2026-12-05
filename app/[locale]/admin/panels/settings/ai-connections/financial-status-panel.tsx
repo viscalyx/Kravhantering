@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useConfirmModal } from '@/components/ConfirmModal'
 import type { AiAdminConnectionDetail } from '@/lib/ai/admin-service'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { useFinancialStatus } from './financial-status-context'
 import { FinancialAmount } from './financial-status-summary'
 import { Field, inputClassName } from './form-controls'
@@ -52,10 +52,6 @@ export default function FinancialStatusPanel({
     <section
       aria-labelledby={`ai-financial-${connection.id}`}
       className="space-y-4 rounded-2xl border border-secondary-200 p-4 text-secondary-950 dark:border-secondary-700 dark:text-secondary-50"
-      {...devMarker({
-        name: 'AI organization and connection finances',
-        context: 'AI connection details',
-      })}
     >
       <h5 className="font-semibold" id={`ai-financial-${connection.id}`}>
         <button
@@ -64,10 +60,6 @@ export default function FinancialStatusPanel({
           className="flex min-h-9 w-full items-center gap-2 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
           onClick={() => setOpen(value => !value)}
           type="button"
-          {...devMarker({
-            name: 'Toggle AI provider financial details',
-            context: 'AI connection details',
-          })}
         >
           {open ? (
             <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -86,10 +78,6 @@ export default function FinancialStatusPanel({
                 disabled={busy}
                 onClick={() => void load()}
                 type="button"
-                {...devMarker({
-                  name: 'Refresh AI provider finances',
-                  context: 'AI connection details',
-                })}
               >
                 <RefreshCw
                   aria-hidden="true"
@@ -119,10 +107,6 @@ export default function FinancialStatusPanel({
                 <section
                   className="rounded-xl bg-secondary-50 p-3 dark:bg-secondary-950/50"
                   key={result.operation.id}
-                  {...devMarker({
-                    name: 'AI financial scope values',
-                    context: 'AI organization and connection finances',
-                  })}
                 >
                   <h6 className="font-semibold">
                     {t(`scope.${result.operation.scope}`)}
@@ -166,13 +150,7 @@ export default function FinancialStatusPanel({
             {managementSupported ||
             status?.managementCredential.active ||
             status?.managementCredential.candidates.length ? (
-              <div
-                className="space-y-3 border-t border-secondary-200 pt-4 dark:border-secondary-700"
-                {...devMarker({
-                  name: 'AI management credential controls',
-                  context: 'AI connection details',
-                })}
-              >
+              <div className="space-y-3 border-t border-secondary-200 pt-4 dark:border-secondary-700">
                 <h6 className="font-semibold">{t('credentialTitle')}</h6>
                 <p className="text-sm text-secondary-600 dark:text-secondary-300">
                   {t('credentialHelp')}

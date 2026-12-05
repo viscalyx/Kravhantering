@@ -2,7 +2,6 @@
 
 import { useRef } from 'react'
 import { useGeneratedOutputDownload } from '@/components/generated-output/useGeneratedOutputDownload'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 interface ActionAuditLogExportButtonProps {
   fallbackFilename: string
@@ -33,11 +32,6 @@ export default function ActionAuditLogExportButton({
         }}
         ref={buttonRef}
         type="button"
-        {...devMarker({
-          context: 'action log',
-          name: 'CSV export button',
-          priority: 330,
-        })}
       >
         {label}
       </button>

@@ -137,7 +137,7 @@ test.describe('Admin settings', () => {
         await expect(alert).toContainText('sql_failure')
         await expect(alert).toContainText('2026-11-16T12:00:00.000Z')
         await expect(
-          alert.locator('[data-developer-mode-name="error reference"]'),
+          alert.locator('span:text-matches("sql-browser-load-reference")'),
         ).toContainText('sql-browser-load-reference')
         await expect(
           alert.getByRole('button', { name: 'Försök igen' }),
@@ -1317,25 +1317,18 @@ test.describe('Admin settings', () => {
                 .getByRole('button', { name: 'Verifiera', exact: true })
                 .locator('svg'),
             ).toHaveClass(/lucide-play/)
-            await expect(initialPanel).toHaveAttribute(
-              'data-developer-mode-name',
-              'AI model verification panel',
-            )
-            await expect(
-              initialPanel.locator(
-                '[data-developer-mode-name="AI model verification summary"]',
-              ),
-            ).toHaveCount(1)
+
+            await expect(initialPanel.locator('div:has(> h4)')).toHaveCount(1)
             const layout = dialog.locator('form')
             await expect(layout).toHaveCSS(
               'grid-template-columns',
               /^\d+(?:\.\d+)?px \d+(?:\.\d+)?px$/,
             )
             const fields = dialog.locator(
-              '[data-developer-mode-name="AI model fields"]',
+              'div:has(> [role="status"]):has(input)',
             )
             const actions = dialog.locator(
-              '[data-developer-mode-name="AI model form actions"]',
+              'form > div:has(button[type="submit"])',
             )
             const fieldsBox = await fields.boundingBox()
             const panelBox = await initialPanel.boundingBox()
@@ -2180,11 +2173,5 @@ test('ADMIN-22: provider financial scopes, management lifecycle and stale refres
       panel.getByText('Nyckeln för denna omfattning saknas'),
     ).toHaveText('Nyckeln för denna omfattning saknas')
     await expect(panel.getByText('25,50 USD')).toHaveText('25,50 USD')
-    if (process.env.NODE_ENV !== 'production') {
-      await expect(panel).toHaveAttribute(
-        'data-developer-mode-name',
-        'AI organization and connection finances',
-      )
-    }
   })
 })

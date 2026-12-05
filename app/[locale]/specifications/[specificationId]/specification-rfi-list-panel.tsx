@@ -27,7 +27,7 @@ import RequirementsPanelHeader from '@/components/RequirementsPanelHeader'
 import RfiAssessmentEditor, {
   RfiAssessmentDetails,
 } from '@/components/rfi/RfiAssessmentEditor'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import {
@@ -542,10 +542,6 @@ export default function SpecificationRfiListPanel({
             aria-label={`${modeLabel} ${modeHint}`}
             className="flex min-w-0 items-center gap-2 rounded text-left text-xs text-secondary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:text-secondary-300"
             type="button"
-            {...devMarker({
-              name: 'rfi mode explanation',
-              value: 'full text on hover or keyboard focus',
-            })}
           >
             <span className="min-w-0 truncate font-medium text-secondary-900 dark:text-secondary-100">
               {modeLabel}
@@ -563,10 +559,6 @@ export default function SpecificationRfiListPanel({
           onClick={() => setShowIncludedOnly(current => !current)}
           title={viewFilterSwitchLabel}
           type="button"
-          {...devMarker({
-            name: 'rfi list action',
-            value: 'included-only filter',
-          })}
         >
           <ListFilter aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -617,7 +609,6 @@ export default function SpecificationRfiListPanel({
     <p
       className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/20 dark:text-red-300"
       role="alert"
-      {...devMarker({ name: 'error message', value: 'RFI list error' })}
     >
       {error}
     </p>
@@ -761,10 +752,7 @@ export default function SpecificationRfiListPanel({
       </FormModal>
 
       {(list.assessmentHistory?.length ?? 0) > 0 ? (
-        <details
-          className="rounded-lg border border-secondary-200 p-3 dark:border-secondary-700"
-          {...devMarker({ name: 'rfi assessment history' })}
-        >
+        <details className="rounded-lg border border-secondary-200 p-3 dark:border-secondary-700">
           <summary className="min-h-6 cursor-pointer text-sm font-medium text-secondary-900 dark:text-secondary-100">
             {t('assessment.history')}
           </summary>
@@ -842,10 +830,6 @@ export default function SpecificationRfiListPanel({
                           : areaScopeTitle
                       }
                       type="button"
-                      {...devMarker({
-                        name: 'rfi list area scope',
-                        value: group.areaName,
-                      })}
                     >
                       {scopeState.partiallyIncluded ? (
                         <span className="sr-only" id={areaScopeDescriptionId}>
@@ -979,10 +963,6 @@ export default function SpecificationRfiListPanel({
                                   : scopeStateTitle(item.isIncluded)
                               }
                               type="button"
-                              {...devMarker({
-                                name: 'rfi list question scope',
-                                value: item.questionCode,
-                              })}
                             >
                               <span
                                 className={scopeSwitchTrackClassName(

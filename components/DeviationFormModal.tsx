@@ -17,7 +17,7 @@ import { modalResizableTextareaRows4ClassName } from '@/components/modal-textare
 import StatusBadge from '@/components/StatusBadge'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
 import { useModalFocus } from '@/hooks/useModalFocus'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { dialogPanelMotion, fadeMotion } from '@/lib/reduced-motion'
 
@@ -147,11 +147,6 @@ export default function DeviationFormModal({
             aria-labelledby="deviation-form-title"
             aria-modal="true"
             className="relative z-50 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-xl bg-white shadow-2xl dark:bg-secondary-900"
-            {...devMarker({
-              name: 'dialog',
-              priority: 420,
-              value: 'deviation-form',
-            })}
             onKeyDown={handleKeyDown}
             ref={modalRef}
             role="dialog"
@@ -183,15 +178,7 @@ export default function DeviationFormModal({
                 </div>
               ) : null}
 
-              <div
-                {...devMarker({
-                  context: 'deviation-form',
-                  name: 'priority identity',
-                  priority: 350,
-                  value:
-                    resolvedPriorityLevels.length > 1 ? 'multiple' : 'single',
-                })}
-              >
+              <div>
                 <p className="text-xs font-medium text-secondary-500 dark:text-secondary-400">
                   {td(
                     resolvedPriorityLevels.length > 1

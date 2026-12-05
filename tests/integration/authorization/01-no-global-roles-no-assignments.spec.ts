@@ -222,22 +222,32 @@ async function assertReadOnlyRequirementDetail(page: Page): Promise<void> {
       'Du kan läsa kravet, men du kan inte ändra dess livscykel eller innehåll.',
     ),
   ).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Redigera krav' })).toHaveCount(0)
   await expect(
-    page.getByRole('button', { exact: true, name: 'Arkivera' }),
+    page.getByRole('link', { name: 'Redigera', exact: true }),
   ).toHaveCount(0)
-  await expect(
-    page.locator(
-      '[data-developer-mode-name="detail action"][data-developer-mode-value="edit"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value="archive"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value="approve archiving"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value="cancel archiving"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value="delete draft"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value="restore version"],' +
-        '[data-developer-mode-name="detail action"][data-developer-mode-value^="move to "]',
-    ),
-  ).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Dela' })).toBeVisible()
+  for (const name of [
+    'Redigera',
+    'Arkivera',
+    'Godkänn arkivering',
+    'Avbryt arkivering',
+    'Ta bort',
+    'Återskapa version',
+    'Granskning ↗',
+    'Publicera ↗',
+    '← Utkast',
+  ]) {
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
+  }
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
+    origin: new URL(page.url()).origin,
+  })
+  await page.getByRole('button', { name: 'Dela', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Kopiera länk (listvy)' }).click()
+  const sharedUrl = new URL('/sv/requirements', page.url())
+  sharedUrl.searchParams.set('selected', publishedRequirement.uniqueId)
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(sharedUrl.href)
 }
 
 test.describe('forbidden requirement specification surface', () => {

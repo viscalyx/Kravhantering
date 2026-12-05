@@ -93,10 +93,7 @@ describe('SuggestionFormModal', () => {
     )
     const actor = screen.getByRole('status', { name: 'createdBy' })
     expect(actor).toHaveTextContent('Reviewer')
-    expect(actor.parentElement).toHaveAttribute(
-      'data-developer-mode-value',
-      'suggestion-recorded-actor',
-    )
+
     expect(screen.getByRole('button', { name: 'save' })).toBeDisabled()
     await user.type(
       screen.getByRole('textbox', { name: /content/ }),

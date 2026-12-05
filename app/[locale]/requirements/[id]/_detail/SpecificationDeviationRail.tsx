@@ -6,14 +6,14 @@ import DeviationDecisionModal from '@/components/DeviationDecisionModal'
 import DeviationFormModal, {
   type DeviationPriorityLevel,
 } from '@/components/DeviationFormModal'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import RequirementReportMenu from './RequirementReportMenu'
 import type { UseDeviationWorkflowResult } from './use-deviation-workflow'
 
 interface SpecificationDeviationRailProps {
   canManageDeviationDrafts: boolean
   canReviewDeviationDecisions: boolean
-  detailContext?: string
+
   locale: string
   onRemoveFromSpecification?: (anchorEl: HTMLElement) => void | Promise<void>
   priorityLevel: DeviationPriorityLevel | null
@@ -27,7 +27,7 @@ interface SpecificationDeviationRailProps {
 export default function SpecificationDeviationRail({
   canManageDeviationDrafts,
   canReviewDeviationDecisions,
-  detailContext,
+
   locale,
   onRemoveFromSpecification,
   removeFromSpecificationDisabled,
@@ -50,7 +50,6 @@ export default function SpecificationDeviationRail({
     <div className="flex flex-col gap-2 shrink-0 sm:w-56">
       <RequirementReportMenu
         currentStatusId={0}
-        detailContext={detailContext}
         deviationStep={workflow.deviationStep}
         locale={locale}
         requirementId={requirementId}
@@ -67,12 +66,6 @@ export default function SpecificationDeviationRail({
         <a
           className="btn-secondary"
           href={`/${locale}/specifications/${specificationId}#agreement-history`}
-          {...devMarker({
-            context: detailContext ?? 'requirement detail',
-            name: 'detail action',
-            value: 'manage shared approval and renewal',
-            priority: 291,
-          })}
         >
           {td('manageApproval')}
         </a>
@@ -155,12 +148,6 @@ export default function SpecificationDeviationRail({
         <button
           className="btn-destructive px-3 w-full text-center"
           disabled={removeFromSpecificationDisabled || workflow.deviationSaving}
-          {...devMarker({
-            context: `${detailContext ?? 'requirement detail'} > specification actions`,
-            name: 'detail action',
-            priority: 291,
-            value: 'unlink library requirement',
-          })}
           onClick={event => void onRemoveFromSpecification(event.currentTarget)}
           type="button"
         >

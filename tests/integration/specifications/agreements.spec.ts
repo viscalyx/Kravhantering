@@ -26,12 +26,13 @@ const today = () =>
   )
 const futureDate = () => `${new Date().getUTCFullYear() + 2}-01-01`
 const card = (page: Page) =>
-  page.locator('[data-developer-mode-value="agreement selector"]')
+  page
+    .getByText(/^(?:Agreement|Avtal):?$/, { exact: true })
+    .and(page.getByRole('term'))
+    .locator('..')
 
 async function expectFullWidthAgreementStatus(page: Page) {
-  const status = card(page).locator(
-    '[data-developer-mode-value="agreement effective date and state"]',
-  )
+  const status = card(page).locator('[role="status"]')
   await expect(status).toBeVisible()
   await expect
     .poll(async () =>
@@ -53,9 +54,7 @@ async function expectFullWidthAgreementStatus(page: Page) {
 }
 
 async function expectAgreementDetailsFooter(dialog: Locator) {
-  const footer = dialog.locator(
-    '[data-developer-mode-value="agreement details actions"]',
-  )
+  const footer = dialog.locator('div:has(> button:text-is("Close"))')
   await expect(footer).toBeVisible()
   await expect(footer.getByRole('button').last()).toHaveText('Close')
   await expect
@@ -593,7 +592,7 @@ test('SPEC-28: edit the complete agreement in the requirement list and retain hi
     await draft(page, 'Agreement B', today())
     await expand(page, data.local.uniqueId)
     const actions = page.locator(
-      '[data-developer-mode-value="requirement action column"]',
+      ':is(fieldset[aria-label="Requirement actions"], fieldset[aria-label="Åtgärder för kravet"])',
     )
     const compare = actions.getByRole('button', {
       name: 'Compare with previous agreement',
@@ -754,7 +753,7 @@ test('SPEC-25: correct and cancel the first upcoming agreement, then resume inde
     await page.setViewportSize({ width: 375, height: 812 })
     await expectAgreementDetailsFooter(dialog)
     await dialog
-      .locator('[data-developer-mode-value="agreement details actions"]')
+      .locator('div:has(> button:text-is("Close"))')
       .getByRole('button', { name: 'Close', exact: true })
       .click()
     await expect(dialog).toBeHidden()
@@ -1035,7 +1034,9 @@ test('SPEC-23: compare and adopt a newer library version before the first agreem
       .click()
     await expect(cancel).toBeHidden()
     await page
-      .locator('[data-developer-mode-value="requirement action column"]')
+      .locator(
+        ':is(fieldset[aria-label="Requirement actions"], fieldset[aria-label="Åtgärder för kravet"])',
+      )
       .getByRole('button', { name: 'Undo change', exact: true })
       .click()
     await expand(page, source.uniqueId)
@@ -1699,7 +1700,7 @@ test('DEV-08: ends future-agreement deviations in a narrow viewport', async ({
         })
         await cancel.getByLabel(/^Reason/).fill('Upcoming request withdrawn')
         const cancellationActions = cancel.locator(
-          '[data-developer-mode-value="end deviation without a decision"]',
+          'div:has(> button:text-is("Close"))',
         )
         for (const width of [1440, 375]) {
           await page.setViewportSize({ width, height: 812 })
@@ -2098,10 +2099,7 @@ test('DEV-11: shared renewal and responsible closure survive draft discard', asy
         name: 'Request a deviation',
         exact: true,
       })
-      await expect(freshRequest).toHaveAttribute(
-        'data-developer-mode-value',
-        'new request without renewal link',
-      )
+
       await freshRequest.click()
       const freshDialog = page.getByRole('dialog', {
         name: 'Request a deviation',
@@ -2236,10 +2234,10 @@ test('DEV-12: follows up closed and expired permissions without changing history
         })
         const row = rowToggle.locator('xpath=ancestor::tr[1]')
         const marker = leftPanel.locator(
-          '[data-developer-mode-name="deviation follow-up"]',
+          '[role="status"]:has-text("action required")',
         )
         const listMarker = row.locator(
-          '[data-developer-mode-name="deviation follow-up"]',
+          '[role="status"]:has-text("action required")',
         )
         const endedMessage = 'Deviation permission has ended – action required'
         const listMessage = row.getByText(endedMessage, { exact: true })
@@ -2469,7 +2467,7 @@ test('SPEC-29: restricts removal to included items and explains mixed selections
                 await expand(page, id)
                 const action = page
                   .locator(
-                    '[data-developer-mode-value="requirement action column"]',
+                    ':is(fieldset[aria-label="Requirement actions"], fieldset[aria-label="Åtgärder för kravet"])',
                   )
                   .getByRole('button', {
                     name:
@@ -2493,10 +2491,7 @@ test('SPEC-29: restricts removal to included items and explains mixed selections
                 await action.getAttribute('aria-describedby')
               const explanation = page.locator(`[id="${descriptionId}"]`)
               await expect(explanation).toBeVisible()
-              await expect(explanation).toHaveAttribute(
-                'data-developer-mode-value',
-                'requirement removal unavailable',
-              )
+
               await action.press('Escape')
               await expect(explanation).toBeHidden()
               await action.press('Tab')
@@ -2519,7 +2514,7 @@ test('SPEC-29: restricts removal to included items and explains mixed selections
                 })
                 .check()
               const bulk = page.locator(
-                '[data-developer-mode-value="remove selected items"]',
+                ':is(button[aria-label^="Remove selected"], button[aria-label^="Ta bort valda"])',
               )
               await expect(bulk).toBeDisabled()
               await bulk.focus()
@@ -2544,7 +2539,7 @@ test('SPEC-29: restricts removal to included items and explains mixed selections
             await expand(page, data.local.uniqueId)
             const localRemove = page
               .locator(
-                '[data-developer-mode-value="requirement action column"]',
+                ':is(fieldset[aria-label="Requirement actions"], fieldset[aria-label="Åtgärder för kravet"])',
               )
               .getByRole('button', {
                 name:
@@ -2599,7 +2594,7 @@ test('SPEC-29: restricts removal to included items and explains mixed selections
               })
               .check()
             const bulk = page.locator(
-              '[data-developer-mode-value="remove selected items"]',
+              ':is(button[aria-label^="Remove selected"], button[aria-label^="Ta bort valda"])',
             )
             await expect(bulk).toBeEnabled()
             await expect(bulk).toHaveAttribute(

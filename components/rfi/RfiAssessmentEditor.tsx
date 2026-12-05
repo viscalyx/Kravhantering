@@ -6,7 +6,7 @@ import { useId, useState } from 'react'
 import AnimatedHelpPanel from '@/components/AnimatedHelpPanel'
 import FieldHelpButton from '@/components/FieldHelpButton'
 import FieldLabelWithHelp from '@/components/FieldLabelWithHelp'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { getBrowserLinkUri } from '@/lib/norm-references/browser-link-uri'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 import type { RfiAssessment, RfiListItemUpdate } from '@/lib/rfi/assessment'
@@ -58,7 +58,6 @@ export function RfiAssessmentDetails({
               href={documentHref}
               rel="noopener noreferrer"
               target="_blank"
-              {...devMarker({ name: 'rfi assessment document link' })}
             >
               {assessment.documentUrl}
             </a>
@@ -106,10 +105,7 @@ export default function RfiAssessmentEditor({
     'w-full rounded-md border border-secondary-300 bg-white px-3 py-2 text-sm text-secondary-900 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:opacity-50 dark:border-secondary-600 dark:bg-secondary-900 dark:text-secondary-100'
 
   return (
-    <div
-      className="space-y-3 rounded-md border border-secondary-200 p-3 dark:border-secondary-700"
-      {...devMarker({ name: 'rfi assessment editor' })}
-    >
+    <div className="space-y-3 rounded-md border border-secondary-200 p-3 dark:border-secondary-700">
       <p
         className="flex items-center gap-2 text-sm text-secondary-700 dark:text-secondary-200"
         role="status"
@@ -231,7 +227,6 @@ export default function RfiAssessmentEditor({
             disabled={saving || !relevance}
             title={!relevance ? t('assessment.chooseOutcome') : undefined}
             type="submit"
-            {...devMarker({ name: 'rfi assessment save' })}
           >
             {t(
               saving

@@ -19,7 +19,7 @@ import type { AsyncResourceState } from '@/hooks/useAsyncResource'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { useRouter } from '@/i18n/routing'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { getResponseMessage } from '@/lib/http/response-message'
 import { dialogPanelMotion, fadeMotion } from '@/lib/reduced-motion'
@@ -175,11 +175,6 @@ function GraduationTargetAreaModal({
             aria-labelledby={titleId}
             aria-modal="true"
             className="relative z-50 w-full max-w-lg rounded-lg border border-secondary-200 bg-white p-5 shadow-2xl dark:border-secondary-700 dark:bg-secondary-900"
-            {...devMarker({
-              name: 'dialog',
-              priority: 420,
-              value: 'graduate-local-requirement',
-            })}
             onKeyDown={handleKeyDown}
             ref={modalRef}
             role="dialog"
@@ -352,11 +347,6 @@ function SpecificationLocalRequirementEditModal({
             aria-labelledby="specification-local-requirement-edit-title"
             aria-modal="true"
             className="relative z-50 max-h-[calc(100dvh-2rem)] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl dark:bg-secondary-900"
-            {...devMarker({
-              name: 'dialog',
-              priority: 421,
-              value: 'edit local requirement',
-            })}
             onKeyDown={handleKeyDown}
             ref={modalRef}
             role="dialog"
@@ -884,31 +874,31 @@ export default function SpecificationLocalRequirementDetailClient({
     {
       id: 'area',
       label: t('area'),
-      markerValue: 'area',
+
       value: '-',
     },
     {
       id: 'category',
       label: t('category'),
-      markerValue: 'category',
+
       value: localName(requirement.requirementCategory) ?? '—',
     },
     {
       id: 'type',
       label: t('type'),
-      markerValue: 'type',
+
       value: localName(requirement.requirementType) ?? '—',
     },
     {
       id: 'quality-characteristic',
       label: t('qualityCharacteristic'),
-      markerValue: 'quality characteristic',
+
       value: localName(requirement.qualityCharacteristic) ?? '—',
     },
     {
       id: 'priority-level',
       label: t('priorityLevel'),
-      markerValue: 'priority level',
+
       value:
         requirement.priorityLevel && priorityLevelBadgeLabel ? (
           <StatusBadge
@@ -924,20 +914,20 @@ export default function SpecificationLocalRequirementDetailClient({
     {
       id: 'verifiable',
       label: t('verifiable'),
-      markerValue: 'verifiable',
+
       value: requirement.verifiable ? tc('yes') : tc('no'),
     },
 
     {
       id: 'needs-reference',
       label: tp('needsReference'),
-      markerValue: 'needs reference',
+
       value: requirement.needsReference ?? '—',
     },
     {
       id: 'specification-item-status',
       label: t('specificationItemStatus'),
-      markerValue: 'specification item status',
+
       value:
         requirement.specificationItemStatusNameEn ||
         requirement.specificationItemStatusNameSv ? (
@@ -962,28 +952,22 @@ export default function SpecificationLocalRequirementDetailClient({
     {
       id: 'created-at',
       label: tc('createdAt'),
-      markerValue: 'created at',
+
       value: new Date(requirement.createdAt).toLocaleDateString(locale),
     },
     {
       id: 'updated-at',
       label: tc('updatedAt'),
-      markerValue: 'updated at',
+
       value: new Date(requirement.updatedAt).toLocaleDateString(locale),
     },
   ]
-
-  const detailContext =
-    'requirements specification detail > detail pane: specification-local requirement'
-  const buildDetailSectionContext = (sectionName: string) =>
-    `${detailContext} > detail section: ${sectionName}`
 
   const references = requirement.normReferences.map(reference => ({
     href: reference.uri,
     id: `specification-local-normref-${reference.id}`,
     label: reference.normReferenceId,
-    markerContext: buildDetailSectionContext('normReferences'),
-    markerValue: reference.normReferenceId,
+
     title: reference.name,
   }))
 
@@ -1005,14 +989,7 @@ export default function SpecificationLocalRequirementDetailClient({
     : tp('localRequirementActionDisabledTooltip')
 
   return (
-    <div
-      {...devMarker({
-        context: 'requirements specification detail',
-        name: 'detail pane',
-        priority: 330,
-        value: 'specification local requirement',
-      })}
-    >
+    <div>
       <GraduationTargetAreaModal
         areas={graduationTargetAreas}
         error={graduationError}
@@ -1068,7 +1045,6 @@ export default function SpecificationLocalRequirementDetailClient({
                     acceptanceCriteriaLabel={t('acceptanceCriteria')}
                     description={requirement.description}
                     descriptionLabel={t('description')}
-                    developerModeContext={detailContext}
                     emptyLabel={tc('noneAvailable')}
                     metadata={metadata}
                     references={references}
@@ -1088,17 +1064,12 @@ export default function SpecificationLocalRequirementDetailClient({
                 <fieldset
                   aria-label={ta('requirementActionColumn')}
                   className="shrink-0 space-y-2 sm:w-56"
-                  {...devMarker({
-                    context: detailContext,
-                    name: 'compact centered requirement actions',
-                    value: 'requirement action column',
-                    priority: 350,
-                  })}
                 >
                   <div ref={setDeviationActionTarget} />
                   {canChangeContent && graduationTargetAreasLoaded ? (
                     <RequirementRemovalButton
                       className={railDangerButtonClass}
+                      onClick={event => void handleDelete(event)}
                       reason={
                         isDeleting
                           ? tc('deleting')
@@ -1111,13 +1082,6 @@ export default function SpecificationLocalRequirementDetailClient({
                                 ? ta('removalRequiresIncluded')
                                 : undefined
                       }
-                      {...devMarker({
-                        context: detailContext,
-                        name: 'detail action',
-                        priority: 291,
-                        value: 'delete local requirement',
-                      })}
-                      onClick={event => void handleDelete(event)}
                       type="button"
                     >
                       <Trash2
@@ -1135,12 +1099,6 @@ export default function SpecificationLocalRequirementDetailClient({
                       <button
                         className={railSecondaryButtonClass}
                         disabled={!canMutateLocalRequirement || isDeleting}
-                        {...devMarker({
-                          context: detailContext,
-                          name: 'detail action',
-                          priority: 290,
-                          value: 'edit local requirement',
-                        })}
                         onClick={handleOpenEditForm}
                         type="button"
                       >
@@ -1160,12 +1118,6 @@ export default function SpecificationLocalRequirementDetailClient({
                             <button
                               className={railSecondaryButtonClass}
                               disabled={isGraduating}
-                              {...devMarker({
-                                context: detailContext,
-                                name: 'detail action',
-                                priority: 292,
-                                value: 'graduate local requirement',
-                              })}
                               onClick={() => {
                                 setGraduationError(null)
                                 setShowGraduationModal(true)

@@ -1,6 +1,5 @@
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import type { Metadata } from 'next'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 type AuthErrorLocale = 'en' | 'sv'
@@ -89,12 +88,6 @@ export default async function AuthErrorPage({
         aria-labelledby="auth-error-title"
         className="flex min-h-[calc(100vh-6rem)] items-center justify-center"
         role="alert"
-        {...devMarker({
-          context: 'authentication',
-          name: 'auth callback error',
-          priority: 345,
-          value: code,
-        })}
       >
         <div className="w-full max-w-2xl rounded-lg border border-red-200/80 bg-white p-6 shadow-sm dark:border-red-900/60 dark:bg-secondary-900 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -126,11 +119,6 @@ export default async function AuthErrorPage({
                 <a
                   className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus-visible:ring-offset-secondary-900"
                   href={retryHref}
-                  {...devMarker({
-                    context: 'authentication',
-                    name: 'link',
-                    value: 'retry sign in',
-                  })}
                 >
                   <RefreshCw aria-hidden="true" className="h-4 w-4" />
                   {copy.retry}

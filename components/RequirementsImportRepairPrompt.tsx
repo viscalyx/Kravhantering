@@ -5,7 +5,7 @@ import { ChevronDown, ClipboardCopy } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useId, useMemo, useState } from 'react'
 import type { buildRequirementImportRepairPrompt } from '@/lib/ai/requirement-prompt'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import type { AppLocale } from '@/lib/locale-preference'
 import {
   COLLAPSIBLE_REGION_CLIP_CLASS,
@@ -33,8 +33,6 @@ interface CopyResult {
   prompt: string
   status: 'copied' | 'copyFailed'
 }
-
-const MARKER_CONTEXT = 'requirements import'
 
 const STATUS_TEXT = 'text-secondary-800 dark:text-secondary-200'
 
@@ -122,11 +120,6 @@ export default function RequirementsImportRepairPrompt({
             : undefined
         }
         type="button"
-        {...devMarker({
-          context: MARKER_CONTEXT,
-          name: 'copy action',
-          value: 'repair prompt',
-        })}
       >
         <ClipboardCopy aria-hidden="true" className="h-4 w-4 shrink-0" />
         {builder.status === 'loading'
@@ -144,13 +137,7 @@ export default function RequirementsImportRepairPrompt({
         </p>
       ) : null}
       {prompt === null ? null : (
-        <div
-          {...devMarker({
-            context: MARKER_CONTEXT,
-            name: 'disclosure',
-            value: 'repair prompt preview',
-          })}
-        >
+        <div>
           <button
             aria-controls={previewId}
             aria-expanded={previewOpen}

@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl'
 import type { ErrorInfo, ReactNode } from 'react'
 import { Component, Suspense } from 'react'
 import ListWorkspace from '@/components/ListWorkspace'
-import { devMarker } from '@/lib/developer-mode-markers'
 
 export type StewardshipWorkspaceId = 'norms' | 'packages' | 'questions' | 'rfi'
 
@@ -48,22 +47,11 @@ class StewardshipWorkspaceErrorBoundary extends Component<
 
     return (
       <div className="section-padding">
-        <ListWorkspace
-          className="space-y-6"
-          context="requirements library stewardship"
-        >
+        <ListWorkspace className="space-y-6">
           <h1 className={workspaceHeadingClassName}>
             {this.props.workspaceLabel}
           </h1>
-          <section
-            className="flex min-h-40 items-center rounded-2xl border border-red-200/80 bg-white/90 p-6 shadow-sm dark:border-red-900/70 dark:bg-secondary-900/80"
-            {...devMarker({
-              context: 'requirements library stewardship',
-              name: 'workspace load error',
-              priority: 360,
-              value: this.props.workspaceId,
-            })}
-          >
+          <section className="flex min-h-40 items-center rounded-2xl border border-red-200/80 bg-white/90 p-6 shadow-sm dark:border-red-900/70 dark:bg-secondary-900/80">
             <div role="alert">
               <h2 className="text-xl font-semibold text-red-800 dark:text-red-300">
                 {this.props.title}
@@ -94,26 +82,16 @@ interface StewardshipLazyWorkspaceProps {
 }
 
 function StewardshipWorkspaceLoading({
-  workspaceId,
   workspaceLabel,
-}: StewardshipLazyWorkspaceProps) {
+}: Pick<StewardshipLazyWorkspaceProps, 'workspaceLabel'>) {
   const t = useTranslations('stewardshipWorkspace')
 
   return (
     <div className="section-padding">
-      <ListWorkspace
-        className="space-y-6"
-        context="requirements library stewardship"
-      >
+      <ListWorkspace className="space-y-6">
         <h1 className={workspaceHeadingClassName}>{workspaceLabel}</h1>
         <section
           className="flex min-h-40 items-center justify-center rounded-2xl border border-secondary-200/70 bg-white/90 p-6 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
-          {...devMarker({
-            context: 'requirements library stewardship',
-            name: 'workspace loading',
-            priority: 340,
-            value: workspaceId,
-          })}
           role="status"
         >
           <span className="text-sm text-secondary-600 dark:text-secondary-300">
@@ -145,10 +123,7 @@ export default function StewardshipLazyWorkspace({
     >
       <Suspense
         fallback={
-          <StewardshipWorkspaceLoading
-            workspaceId={workspaceId}
-            workspaceLabel={workspaceLabel}
-          />
+          <StewardshipWorkspaceLoading workspaceLabel={workspaceLabel} />
         }
       >
         {children}

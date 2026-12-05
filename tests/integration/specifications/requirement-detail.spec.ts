@@ -2565,10 +2565,7 @@ test.describe('Requirements specification deterministic manual cases', () => {
           .getByRole('status')
           .filter({ hasText: 'Resultat av sparandet' })
         await expect(results).toContainText('vyn kunde inte uppdateras')
-        await expect(results).toHaveAttribute(
-          'data-developer-mode-name',
-          'bulk save results',
-        )
+
         await expect(results).toContainText(
           scenario.mode === 'mixed'
             ? 'Sparade: PWT-BULK-1.'
@@ -3432,10 +3429,7 @@ test.describe('Requirements specification deterministic manual cases', () => {
 
   test('SPEC-06: adds, selects, and removes a requirement in the specification detail UI', async ({
     page,
-  }, testInfo) => {
-    const developerModeMarkersEnabled =
-      testInfo.config.configFile?.endsWith('playwright.prodlike.config.ts') !==
-      true
+  }) => {
     const addRequests: unknown[] = []
     const catalogPageRequests: string[] = []
     const leftPackageFilterRequests: string[] = []
@@ -3843,27 +3837,11 @@ test.describe('Requirements specification deterministic manual cases', () => {
         .locator('[data-requirement-header-label="uniqueId"]')
         .click()
 
-      if (developerModeMarkersEnabled) {
-        await expect(leftPackageBand).toHaveAttribute(
-          'data-developer-mode-name',
-          'requirements package filter',
-        )
-        await expect(rightPackageBand).toHaveAttribute(
-          'data-developer-mode-name',
-          'requirements package filter',
-        )
-      }
-
       await rightPackageTrigger.click()
       const rightPackageChooser = page.getByRole('group', {
         name: 'Tillgängliga kravpaket',
       })
-      if (developerModeMarkersEnabled) {
-        await expect(rightPackageChooser).toHaveAttribute(
-          'data-developer-mode-name',
-          'requirements package chooser',
-        )
-      }
+
       await expect(
         rightPackageChooser.getByRole('button', {
           name: 'Lägg till PWT-MANUAL källpaket i kravpaketsfiltret',
@@ -3891,12 +3869,6 @@ test.describe('Requirements specification deterministic manual cases', () => {
       ).toHaveCount(1)
       await page.keyboard.press('Escape')
 
-      if (developerModeMarkersEnabled) {
-        await expect(leftPackageTrigger).toHaveAttribute(
-          'data-developer-mode-name',
-          'filter button',
-        )
-      }
       await leftPackageTrigger.click()
       const leftPackageChooser = page.getByRole('group', {
         name: 'Tillgängliga kravpaket',
@@ -5520,15 +5492,7 @@ test.describe('Requirements specification deterministic manual cases', () => {
           )
           await expect(link).toHaveAttribute('target', '_blank')
           await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-          await expect(link).toHaveAttribute(
-            'data-developer-mode-name',
-            'rfi assessment document link',
-          )
         }
-        await expect(history).toHaveAttribute(
-          'data-developer-mode-name',
-          'rfi assessment history',
-        )
       })
     } finally {
       const cleanupResponse = await specificationResponsibleRequest

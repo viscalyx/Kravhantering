@@ -56,7 +56,7 @@ Before opening or updating a PR:
 - Keep secrets out of commits. Use `.env.*.local` or the organization's secret
   manager.
 - Follow the matching `.github/instructions/*.md` file for specialized areas
-  such as schema changes, translations, reports, Developer Mode, auth, and tests.
+  such as schema changes, translations, reports, auth, and tests.
 
 ## Common Commands
 
@@ -113,8 +113,6 @@ tests/            Unit and integration tests
   and [database schema](docs/reference/database-schema.md).
 - Auth and authenticated local HTTP calls:
   [auth developer workflow](docs/development/auth-developer-workflow.md).
-- Developer Mode markers:
-  [Developer Mode overlay](docs/development/developer-mode-overlay.md).
 - MCP server:
   [user guide](docs/integrations/mcp-server-user-guide.md) and
   [contributor guide](docs/integrations/mcp-server-contributor-guide.md).
@@ -128,17 +126,6 @@ tests/            Unit and integration tests
   [reference data and AI](docs/governance/reference-data-and-ai.md).
 - Internationalization: translation strings live in [messages/](messages/), and
   locale routes use `/sv/...` and `/en/...`.
-
-## Developer Mode
-
-Developer Mode gives visible UI surfaces stable English names for contributors,
-tests, and AI-assisted workflows. When changing visible UI surfaces, update the
-relevant `devMarker(...)` call sites or scanner heuristics and the tests that
-assert those surfaces.
-
-Update [Developer Mode overlay](docs/development/developer-mode-overlay.md) only
-when the naming policy, runtime wiring, common marker vocabulary, or contributor
-checklist changes.
 
 ## Database
 

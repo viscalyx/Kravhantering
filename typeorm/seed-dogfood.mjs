@@ -819,20 +819,6 @@ const DOGFOOD_KRAV = [
     norm: [ID.norm.wcag22],
     item: ID.itemStatus.verifierad,
   },
-  {
-    area: ID.area.TIL,
-    desc: 'Developer Mode-overlayen är ett utvecklarverktyg och undantas från krav på WCAG-touch-target och mobilresponsivitet.',
-    ac: 'Developer Mode-chips renderas kompakt på desktop; dokumentation och tester anger uttryckligen undantaget.',
-    vm: 'Manuell verifiering enligt docs/development/developer-mode-overlay.md samt enhetstester av DeveloperModeProvider.',
-    cat: ID.cat.it,
-    type: ID.type.ickefunk,
-    qc: ID.qc.anpassningsbarhet,
-    risk: ID.risk.lag,
-    test: true,
-    pkg: [ID.pkg.sparbarhet],
-    norm: [],
-    item: ID.itemStatus.verifierad,
-  },
 
   // ====== LAG – Lagring (3) ======
   {
@@ -890,20 +876,6 @@ const DOGFOOD_KRAV = [
     test: true,
     pkg: [ID.pkg.sparbarhet, ID.pkg.versionshantering],
     norm: [ID.norm.iso27001],
-    item: ID.itemStatus.verifierad,
-  },
-  {
-    area: ID.area.LOG,
-    desc: 'Developer Mode ska visa en overlay som identifierar källfil, ID och version per komponent.',
-    ac: 'När Developer Mode är aktivt visas en chips-/badge-overlay på utvecklingsmiljö med källfilsnamn och versionsnummer; overlayen är osynlig i produktionsmoden.',
-    vm: 'Enhetstester i tests/unit/developer-mode-provider.test.tsx samt manuell verifiering enligt docs/development/developer-mode-overlay.md.',
-    cat: ID.cat.it,
-    type: ID.type.funk,
-    qc: ID.qc.analyserbarhet,
-    risk: ID.risk.lag,
-    test: true,
-    pkg: [ID.pkg.sparbarhet],
-    norm: [],
     item: ID.itemStatus.verifierad,
   },
   {
@@ -1344,13 +1316,13 @@ const DOGFOOD_KH_INFOR_INDEXES = [
   14, // IDN OIDC PKCE
   17, // BEH roller
   23, // ANV ConfirmModal anchor
-  31, // LAG versionering
-  34, // LOG spårbarhet
-  37, // DRF self-host
-  39, // DRF SQL Server compose
-  42, // DAT migrationer
-  46, // KVA npm run check
-  53, // RAP PDF
+  30, // LAG versionering
+  33, // LOG spårbarhet
+  35, // DRF self-host
+  37, // DRF SQL Server compose
+  40, // DAT migrationer
+  44, // KVA npm run check
+  51, // RAP PDF
 ]
 
 export {

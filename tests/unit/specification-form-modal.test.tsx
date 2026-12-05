@@ -248,14 +248,8 @@ describe('SpecificationFormModal', () => {
     },
   )
 
-  it('prefills the specification edit form and exposes developer-mode metadata', () => {
+  it('prefills the specification edit form', () => {
     renderEditModal()
-
-    expect(
-      screen.getByRole('dialog', {
-        name: /specification\.editSpecification/,
-      }),
-    ).toHaveAttribute('data-developer-mode-value', 'edit specification')
 
     expect(
       screen.getByRole('textbox', { name: /specification\.name/ }),
@@ -294,10 +288,8 @@ describe('SpecificationFormModal', () => {
       }),
     ).toBeInTheDocument()
 
-    const form = document.body.querySelector(
-      '[data-developer-mode-name="crud form"][data-developer-mode-context="requirements specification detail"]',
-    )
-    expect(form).toHaveAttribute('data-developer-mode-value', 'edit')
+    const form = document.body.querySelector('form')
+
     const fieldGrid = form?.querySelector('.grid')
     expect(fieldGrid).toHaveClass('grid-cols-1')
     expect(fieldGrid).toHaveClass('lg:grid-cols-2')

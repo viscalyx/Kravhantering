@@ -1363,11 +1363,6 @@ one committed update on release, including header/body alignment and pointer
 cancellation. Update this behavior contract and the relevant unit and manual
 integration cases when behavior changes.
 
-For visible labels, table surfaces, action pills and detail panes, follow the
-[Developer Mode instructions](../../.github/instructions/developer-mode.instructions.md)
-for markers and coverage. Feature-specific marker inventories belong in code
-and tests.
-
 ## RFI assessment evidence and history
 
 Included questions in a locked list have an assessment editor. Authors choose

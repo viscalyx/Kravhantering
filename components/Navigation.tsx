@@ -25,7 +25,7 @@ import { useModalFocus } from '@/hooks/useModalFocus'
 import { Link, usePathname } from '@/i18n/routing'
 import { canAccessAdminCenter } from '@/lib/auth/roles'
 import type { BuildMetadata } from '@/lib/build-metadata'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { dispatchGlobalNavigationLayoutEvent } from '@/lib/navigation-layout-events'
 
 type StewardshipTab = 'packages' | 'questions' | 'norms' | 'rfi'
@@ -474,11 +474,6 @@ export default function Navigation({ buildMetadata = null }: ComponentProps) {
           onNavigate?.()
         }}
         title={label}
-        {...devMarker({
-          context: 'navigation',
-          name: 'nav link',
-          value: item.id,
-        })}
       >
         <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
         {expanded ? (
@@ -503,11 +498,6 @@ export default function Navigation({ buildMetadata = null }: ComponentProps) {
         href="/requirement-areas"
         onClick={onNavigate}
         title={label}
-        {...devMarker({
-          context: 'navigation',
-          name: 'nav link',
-          value: 'requirement-areas',
-        })}
       >
         <FolderTree aria-hidden="true" className="h-5 w-5 shrink-0" />
         {expanded ? (
@@ -531,11 +521,6 @@ export default function Navigation({ buildMetadata = null }: ComponentProps) {
         }}
         title={label}
         type="button"
-        {...devMarker({
-          context: 'navigation',
-          name: 'button',
-          value: `help toggle ${helpOpen ? 'open' : 'closed'}`,
-        })}
       >
         <Info aria-hidden="true" className="h-5 w-5 shrink-0" />
         {expanded ? (
@@ -556,11 +541,6 @@ export default function Navigation({ buildMetadata = null }: ComponentProps) {
         href="/admin"
         onClick={onNavigate}
         title={label}
-        {...devMarker({
-          context: 'navigation',
-          name: 'link',
-          value: 'settings',
-        })}
       >
         <Settings2 aria-hidden="true" className="h-5 w-5 shrink-0" />
         {expanded ? (
@@ -617,11 +597,6 @@ export default function Navigation({ buildMetadata = null }: ComponentProps) {
             ? NAV_RAIL_EXPANDED_WIDTH
             : NAV_RAIL_COLLAPSED_WIDTH,
         }}
-        {...devMarker({
-          name: 'navigation',
-          priority: 320,
-          value: 'global side rail',
-        })}
       >
         <div className="flex shrink-0 flex-col gap-3 border-b border-secondary-200/70 px-3 py-4 dark:border-secondary-800">
           <button
@@ -630,11 +605,6 @@ export default function Navigation({ buildMetadata = null }: ComponentProps) {
             onClick={toggleDesktopRail}
             title={desktopExpanded ? t('collapseRail') : t('expandRail')}
             type="button"
-            {...devMarker({
-              context: 'navigation',
-              name: 'button',
-              value: desktopExpanded ? 'collapse rail' : 'expand rail',
-            })}
           >
             {desktopExpanded ? (
               <PanelLeftClose aria-hidden="true" className="h-5 w-5" />
@@ -651,11 +621,6 @@ export default function Navigation({ buildMetadata = null }: ComponentProps) {
             }`}
             href="/requirements"
             title={buildVersionTitle}
-            {...devMarker({
-              context: 'navigation',
-              name: 'link',
-              value: 'app title',
-            })}
           >
             <Logo className="h-8 w-8 shrink-0" />
             {desktopExpanded ? (
@@ -677,11 +642,6 @@ export default function Navigation({ buildMetadata = null }: ComponentProps) {
           ref={mobileDrawerReturnFocusRef}
           title={t('openMenu')}
           type="button"
-          {...devMarker({
-            context: 'navigation',
-            name: 'button',
-            value: 'open mobile drawer',
-          })}
         >
           <PanelLeftOpen aria-hidden="true" className="h-5 w-5" />
         </button>
@@ -711,11 +671,6 @@ export default function Navigation({ buildMetadata = null }: ComponentProps) {
             ref={mobileCloseButtonRef}
             title={t('closeMenu')}
             type="button"
-            {...devMarker({
-              context: 'navigation',
-              name: 'button',
-              value: 'close mobile drawer',
-            })}
           >
             <PanelLeftClose aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -726,11 +681,6 @@ export default function Navigation({ buildMetadata = null }: ComponentProps) {
                 href="/requirements"
                 onClick={closeMobileDrawer}
                 title={buildVersionTitle}
-                {...devMarker({
-                  context: 'navigation',
-                  name: 'link',
-                  value: 'app title',
-                })}
               >
                 <Logo className="h-8 w-8 shrink-0" />
                 <span className="min-w-0 truncate text-base tracking-tight">
@@ -742,11 +692,6 @@ export default function Navigation({ buildMetadata = null }: ComponentProps) {
               aria-label={t('mainNavigation')}
               className="flex min-h-0 flex-1 flex-col"
               data-global-navigation-rail="mobile-drawer"
-              {...devMarker({
-                name: 'navigation',
-                priority: 320,
-                value: 'mobile drawer',
-              })}
             >
               {renderRailContents(true, {
                 closeOnNavigate: true,

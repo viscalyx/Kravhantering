@@ -217,7 +217,7 @@ läge med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
   },
   "reference": "Öppna kravbiblioteket med de förberedda kraven. Anteckna dina filter och kolumnval så att du kan återställa vyn.",
   "outcomes": [
-    "Krav-ID-filtret begränsar listan och rensning återställer den. Kravpaketsbandet ligger kvar efter lyckad kataloginläsning, visar valda paket i lokaliserad alfabetisk ordning och behåller OR-logiken i frågan. Mus, beröring och tangentbord ger likvärdig åtkomst; fokus och annonseringar är förutsägbara. Tomma lägen, svenska och engelska texter, verktygstips, tillgänglighetsattribut och Developer Mode-markörer är korrekta. Filterknappens verktygstips täcker inte paket i den öppna väljaren, även när fokus flyttas tillbaka till filterknappen med Skift+Tabb före ett musklick. Det arkiverade kravet kan hittas via sin historiska kravpaketskoppling när arkiverad status väljs uttryckligen."
+    "Krav-ID-filtret begränsar listan och rensning återställer den. Kravpaketsbandet ligger kvar efter lyckad kataloginläsning, visar valda paket i lokaliserad alfabetisk ordning och behåller OR-logiken i frågan. Mus, beröring och tangentbord ger likvärdig åtkomst; fokus och annonseringar är förutsägbara. Tomma lägen, svenska och engelska texter, verktygstips och tillgänglighetsattribut är korrekta. Filterknappens verktygstips täcker inte paket i den öppna väljaren, även när fokus flyttas tillbaka till filterknappen med Skift+Tabb före ett musklick. Det arkiverade kravet kan hittas via sin historiska kravpaketskoppling när arkiverad status väljs uttryckligen."
   ],
   "evidence": [
     {
@@ -348,7 +348,7 @@ läge med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
   visar valda paket i lokaliserad alfabetisk ordning och behåller OR-logiken i
   frågan. Mus, beröring och tangentbord ger likvärdig åtkomst; fokus och
   annonseringar är förutsägbara. Tomma lägen, svenska och engelska texter,
-  verktygstips, tillgänglighetsattribut och Developer Mode-markörer är korrekta.
+  verktygstips och tillgänglighetsattribut är korrekta.
   Filterknappens verktygstips täcker inte paket i den öppna väljaren, även när
   fokus flyttas tillbaka till filterknappen med Skift+Tabb före ett musklick.
   Det arkiverade kravet kan hittas via sin historiska kravpaketskoppling när

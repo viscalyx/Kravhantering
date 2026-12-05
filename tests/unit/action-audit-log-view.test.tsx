@@ -174,13 +174,10 @@ describe('ActionAuditLogView', () => {
     expect(screen.getByLabelText(labels.to)).toHaveValue('2026-05-02T10:00')
     const help = screen.getByText(labels.timeRangeHelp)
     expect(help).toBeVisible()
-    expect(help).toHaveAttribute('data-developer-mode-name', 'UTC filter help')
+
     for (const bound of ['from', 'to'] as const) {
       const label = labels[bound]
-      expect(screen.getByLabelText(label)).toHaveAttribute(
-        'data-developer-mode-name',
-        `UTC ${bound} filter`,
-      )
+
       expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
         labels.timeRangeHelp,
       )

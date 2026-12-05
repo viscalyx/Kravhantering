@@ -36,7 +36,6 @@ function SelectionFilterDialog() {
           {showOptions ? 'Dölj alternativ' : 'Visa alternativ'}
         </button>
         <MultiSelectFilterPopover
-          developerModeValue="quality characteristic"
           getLabel={entry => entry.name}
           getParentId={grouped ? entry => entry.parent : undefined}
           label="Kvalitetsegenskap"

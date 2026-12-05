@@ -4,14 +4,14 @@ import { Printer } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useGeneratedOutputDownload } from '@/components/generated-output/useGeneratedOutputDownload'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { STATUS_REVIEW } from '@/lib/requirements/status-constants.mjs'
 import type { DeviationStep } from './types'
 import { useDetailActionMenu } from './useDetailActionMenu'
 
 interface RequirementReportMenuBaseProps {
   currentStatusId: number
-  detailContext?: string
+
   locale: string
   requirementId: number | string
 }
@@ -30,8 +30,7 @@ type RequirementReportMenuProps =
 export default function RequirementReportMenu(
   props: RequirementReportMenuProps,
 ) {
-  const { currentStatusId, detailContext, locale, requirementId, variant } =
-    props
+  const { currentStatusId, locale, requirementId, variant } = props
   const t = useTranslations('requirement')
   const tc = useTranslations('common')
   const td = useTranslations('deviation')
@@ -52,21 +51,6 @@ export default function RequirementReportMenu(
     void pdfDownload.download({ fallbackFilename, url })
   }
 
-  const buttonMarker =
-    variant === 'standalone'
-      ? devMarker({
-          context: detailContext,
-          name: 'report button',
-          priority: 290,
-          value: 'reports',
-        })
-      : devMarker({
-          context: detailContext,
-          name: 'report button',
-          priority: 290,
-          value: 'specification reports',
-        })
-
   return (
     <div className="relative" ref={reportMenu.rootRef}>
       <button
@@ -78,7 +62,6 @@ export default function RequirementReportMenu(
             ? 'btn-secondary w-full px-3 text-center min-h-11 min-w-11'
             : 'btn-secondary inline-flex items-center gap-1.5 w-full justify-center min-h-11 min-w-11'
         }
-        {...buttonMarker}
         id={reportMenu.triggerId}
         onClick={() => setShowReportMenu(prev => !prev)}
         ref={reportMenu.triggerRef}
@@ -108,12 +91,6 @@ export default function RequirementReportMenu(
             props.deviationStep === 'review_requested' ? (
               <button
                 className="flex items-center gap-2 w-full px-3 py-2 min-h-11 text-sm text-left hover:bg-secondary-50 dark:hover:bg-secondary-700 transition-colors"
-                {...devMarker({
-                  context: detailContext,
-                  name: 'report option',
-                  priority: 296,
-                  value: 'deviation review report',
-                })}
                 onClick={() =>
                   downloadPdf(
                     `/${locale}/requirements/reports/pdf/deviation-review/${requirementId}?spec=${props.specificationId}&item=${props.specificationItemId}`,
@@ -130,12 +107,6 @@ export default function RequirementReportMenu(
               <>
                 <button
                   className="flex items-center gap-2 w-full px-3 py-2 min-h-11 text-sm text-left hover:bg-secondary-50 dark:hover:bg-secondary-700 transition-colors"
-                  {...devMarker({
-                    context: detailContext,
-                    name: 'report option',
-                    priority: 296,
-                    value: 'history report',
-                  })}
                   onClick={() =>
                     downloadPdf(
                       `/${locale}/requirements/reports/pdf/history/${requirementId}`,
@@ -151,12 +122,6 @@ export default function RequirementReportMenu(
                 <hr className="my-1 border-0 border-t border-secondary-200 dark:border-secondary-700" />
                 <button
                   className="flex items-center gap-2 w-full px-3 py-2 min-h-11 text-sm text-left hover:bg-secondary-50 dark:hover:bg-secondary-700 transition-colors"
-                  {...devMarker({
-                    context: detailContext,
-                    name: 'report option',
-                    priority: 300,
-                    value: 'suggestion history report',
-                  })}
                   onClick={() =>
                     downloadPdf(
                       `/${locale}/requirements/reports/pdf/suggestion-history/${requirementId}`,
@@ -175,12 +140,6 @@ export default function RequirementReportMenu(
             <>
               <button
                 className="flex items-center gap-2 w-full px-3 py-2 min-h-11 text-sm text-left hover:bg-secondary-50 dark:hover:bg-secondary-700 transition-colors"
-                {...devMarker({
-                  context: detailContext,
-                  name: 'report option',
-                  priority: 296,
-                  value: 'history report',
-                })}
                 onClick={() =>
                   downloadPdf(
                     `/${locale}/requirements/reports/pdf/history/${requirementId}`,
@@ -196,12 +155,6 @@ export default function RequirementReportMenu(
               <hr className="my-1 border-0 border-t border-secondary-200 dark:border-secondary-700" />
               <button
                 className="flex items-center gap-2 w-full px-3 py-2 min-h-11 text-sm text-left hover:bg-secondary-50 dark:hover:bg-secondary-700 transition-colors"
-                {...devMarker({
-                  context: detailContext,
-                  name: 'report option',
-                  priority: 300,
-                  value: 'suggestion history report',
-                })}
                 onClick={() =>
                   downloadPdf(
                     `/${locale}/requirements/reports/pdf/suggestion-history/${requirementId}`,
@@ -219,12 +172,6 @@ export default function RequirementReportMenu(
                   <hr className="my-1 border-0 border-t border-secondary-200 dark:border-secondary-700" />
                   <button
                     className="flex items-center gap-2 w-full px-3 py-2 min-h-11 text-sm text-left hover:bg-secondary-50 dark:hover:bg-secondary-700 transition-colors"
-                    {...devMarker({
-                      context: detailContext,
-                      name: 'report option',
-                      priority: 298,
-                      value: 'review report',
-                    })}
                     onClick={() =>
                       downloadPdf(
                         `/${locale}/requirements/reports/pdf/review/${requirementId}`,

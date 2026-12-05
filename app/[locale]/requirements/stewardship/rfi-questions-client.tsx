@@ -20,7 +20,7 @@ import FieldLabelWithHelp from '@/components/FieldLabelWithHelp'
 import FloatingActionRail from '@/components/FloatingActionRail'
 import FormModal from '@/components/FormModal'
 import ListWorkspace from '@/components/ListWorkspace'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
@@ -862,14 +862,6 @@ export default function RfiQuestionsClient() {
       ? copy.handleSuggestions
       : copy.viewHandledSuggestions
     const targetText = targetLabel(target)
-    const markerValue =
-      target.kind === 'area'
-        ? `area ${target.areaPrefix || target.areaId} ${
-            hasUntreated ? 'untreated' : 'handled'
-          }`
-        : `question ${target.question.questionCode} ${
-            hasUntreated ? 'untreated' : 'handled'
-          }`
 
     return (
       <button
@@ -883,11 +875,6 @@ export default function RfiQuestionsClient() {
         onClick={() => setSuggestionTarget(target)}
         title={`${label}: ${targetText}`}
         type="button"
-        {...devMarker({
-          context: 'rfiQuestions',
-          name: 'suggestion indicator',
-          value: markerValue,
-        })}
       >
         <Icon aria-hidden="true" className="h-5 w-5" />
         {hasUntreated ? (
@@ -1005,11 +992,6 @@ export default function RfiQuestionsClient() {
               disabled={saving}
               onClick={() => void requestSuggestionReview(suggestion)}
               type="button"
-              {...devMarker({
-                context: 'rfiQuestions',
-                name: 'suggestion lifecycle action',
-                value: 'draft to review requested',
-              })}
             >
               <MessageSquareWarning aria-hidden="true" className="h-4 w-4" />
               {copy.requestReview}
@@ -1022,11 +1004,6 @@ export default function RfiQuestionsClient() {
                 disabled={saving}
                 onClick={() => void resolveSuggestion(suggestion, 'resolved')}
                 type="button"
-                {...devMarker({
-                  context: 'rfiQuestions',
-                  name: 'suggestion lifecycle action',
-                  value: 'review requested to resolved',
-                })}
               >
                 <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
                 {copy.markResolved}
@@ -1036,11 +1013,6 @@ export default function RfiQuestionsClient() {
                 disabled={saving}
                 onClick={() => void resolveSuggestion(suggestion, 'dismissed')}
                 type="button"
-                {...devMarker({
-                  context: 'rfiQuestions',
-                  name: 'suggestion lifecycle action',
-                  value: 'review requested to dismissed',
-                })}
               >
                 <X aria-hidden="true" className="h-4 w-4" />
                 {copy.dismiss}
@@ -1175,7 +1147,6 @@ export default function RfiQuestionsClient() {
     <p
       className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300"
       role="alert"
-      {...devMarker({ name: 'error message', value: 'RFI question error' })}
     >
       {error}
     </p>
@@ -1183,14 +1154,13 @@ export default function RfiQuestionsClient() {
 
   return (
     <main className="section-padding">
-      <ListWorkspace context="rfiQuestions" reserveActions>
+      <ListWorkspace reserveActions>
         <FloatingActionRail
           anchorRef={listAnchorRef}
-          developerModeContext="rfiQuestions"
           items={[
             {
               ariaLabel: copy.newQuestion,
-              developerModeValue: 'new RFI question',
+
               disabled: saving || editableAreas.length === 0,
               icon: <Plus aria-hidden="true" className="h-4 w-4" />,
               id: 'create',
@@ -1201,9 +1171,6 @@ export default function RfiQuestionsClient() {
         />
         <FormModal
           closeDisabled={saving}
-          developerModeValue={
-            form.id == null ? 'new RFI question' : 'edit RFI question'
-          }
           initialFocusRef={questionTextRef}
           onClose={closeQuestionForm}
           open={showQuestionForm}
@@ -1215,7 +1182,6 @@ export default function RfiQuestionsClient() {
         </FormModal>
         <FormModal
           closeDisabled={saving}
-          developerModeValue="RFI question suggestions"
           maxWidthClassName="max-w-3xl"
           onClose={() => setSuggestionTarget(null)}
           open={suggestionTarget != null}
@@ -1306,10 +1272,7 @@ export default function RfiQuestionsClient() {
 
         {!showQuestionForm && suggestionTarget == null ? errorAlert : null}
 
-        <div
-          className="mb-5 grid grid-cols-1 gap-3 rounded-2xl border bg-white/80 p-4 shadow-sm dark:border-secondary-800 dark:bg-secondary-900/60 md:grid-cols-3 min-[68.75rem]:grid-cols-[minmax(0,1fr)_220px_180px_180px]"
-          {...devMarker({ context: 'rfiQuestions', name: 'question filters' })}
-        >
+        <div className="mb-5 grid grid-cols-1 gap-3 rounded-2xl border bg-white/80 p-4 shadow-sm dark:border-secondary-800 dark:bg-secondary-900/60 md:grid-cols-3 min-[68.75rem]:grid-cols-[minmax(0,1fr)_220px_180px_180px]">
           <label className="relative block min-w-0 md:col-span-3 min-[68.75rem]:col-span-1">
             <Search
               aria-hidden="true"
@@ -1371,13 +1334,7 @@ export default function RfiQuestionsClient() {
                 {copy.loading}
               </p>
             ) : questions.length === 0 && groupedQuestions.length === 0 ? (
-              <div
-                className="rounded-2xl border bg-white/80 p-6 text-sm text-secondary-600 shadow-sm dark:border-secondary-800 dark:bg-secondary-900/60 dark:text-secondary-300"
-                {...devMarker({
-                  context: 'rfiQuestions',
-                  name: 'empty state',
-                })}
-              >
+              <div className="rounded-2xl border bg-white/80 p-6 text-sm text-secondary-600 shadow-sm dark:border-secondary-800 dark:bg-secondary-900/60 dark:text-secondary-300">
                 {copy.emptyQuestions}
               </div>
             ) : groupedQuestions.length === 0 ? (
@@ -1397,14 +1354,7 @@ export default function RfiQuestionsClient() {
 
                 return (
                   <section className="space-y-3" key={group.areaId}>
-                    <div
-                      className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 shadow-[0_8px_18px_-14px_rgba(67,56,202,0.45)] backdrop-blur dark:border-primary-800/70 dark:bg-primary-950/80"
-                      {...devMarker({
-                        context: 'rfiQuestions',
-                        name: 'requirement area heading',
-                        value: group.areaPrefix,
-                      })}
-                    >
+                    <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 shadow-[0_8px_18px_-14px_rgba(67,56,202,0.45)] backdrop-blur dark:border-primary-800/70 dark:bg-primary-950/80">
                       <h2 className="text-sm font-semibold text-primary-950 dark:text-primary-50">
                         {group.areaName}
                       </h2>
@@ -1419,14 +1369,7 @@ export default function RfiQuestionsClient() {
                       </div>
                     </div>
                     {group.questions.length > 0 ? (
-                      <ul
-                        className="divide-y divide-secondary-200 overflow-hidden rounded-xl border border-secondary-200 dark:divide-secondary-800 dark:border-secondary-800"
-                        {...devMarker({
-                          context: 'rfiQuestions',
-                          name: 'requirement area question list',
-                          value: group.areaPrefix,
-                        })}
-                      >
+                      <ul className="divide-y divide-secondary-200 overflow-hidden rounded-xl border border-secondary-200 dark:divide-secondary-800 dark:border-secondary-800">
                         {group.questions.map(question => {
                           const isExpanded = expandedQuestionIds.has(
                             question.id,
@@ -1460,11 +1403,6 @@ export default function RfiQuestionsClient() {
                                     toggleQuestionExpansion(question.id)
                                   }
                                   type="button"
-                                  {...devMarker({
-                                    context: 'rfiQuestions',
-                                    name: 'question disclosure',
-                                    value: question.questionCode,
-                                  })}
                                 >
                                   <div className="flex items-start gap-3">
                                     <ChevronRight
@@ -1479,24 +1417,10 @@ export default function RfiQuestionsClient() {
                                         : copy.showQuestionDetails}
                                     </span>
                                     <span className="grid min-w-0 flex-1 items-center gap-2 wrap-anywhere min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(15rem,38%)]">
-                                      <span
-                                        className="block text-[0.9375rem] leading-[1.45] font-semibold text-secondary-950 dark:text-secondary-50"
-                                        {...devMarker({
-                                          context: 'rfiQuestions',
-                                          name: 'question text',
-                                          value: question.questionCode,
-                                        })}
-                                      >
+                                      <span className="block text-[0.9375rem] leading-[1.45] font-semibold text-secondary-950 dark:text-secondary-50">
                                         {question.questionText}
                                       </span>
-                                      <span
-                                        className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs leading-normal text-secondary-600 dark:text-secondary-300 min-[1100px]:self-stretch min-[1100px]:border-l min-[1100px]:border-secondary-200 min-[1100px]:pl-3 dark:min-[1100px]:border-secondary-700"
-                                        {...devMarker({
-                                          context: 'rfiQuestions',
-                                          name: 'question metadata',
-                                          value: question.questionCode,
-                                        })}
-                                      >
+                                      <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs leading-normal text-secondary-600 dark:text-secondary-300 min-[1100px]:self-stretch min-[1100px]:border-l min-[1100px]:border-secondary-200 min-[1100px]:pl-3 dark:min-[1100px]:border-secondary-700">
                                         <span className="font-mono">
                                           {question.questionCode}
                                         </span>
@@ -1509,11 +1433,6 @@ export default function RfiQuestionsClient() {
                                               ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
                                               : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
                                           }`}
-                                          {...devMarker({
-                                            context: 'rfiQuestions',
-                                            name: 'question status',
-                                            value: question.questionCode,
-                                          })}
                                         >
                                           {questionStatusIcon(question)}
                                           {questionStatusLabel(question, copy)}
@@ -1527,11 +1446,6 @@ export default function RfiQuestionsClient() {
                                   aria-live="polite"
                                   className="sr-only"
                                   role="status"
-                                  {...devMarker({
-                                    context: 'rfiQuestions',
-                                    name: 'question status announcement',
-                                    value: question.questionCode,
-                                  })}
                                 >
                                   {questionStatusLabel(question, copy)}
                                 </span>
@@ -1545,11 +1459,6 @@ export default function RfiQuestionsClient() {
                                         onClick={() => editQuestion(question)}
                                         title={copy.editQuestion}
                                         type="button"
-                                        {...devMarker({
-                                          context: 'rfiQuestions',
-                                          name: 'question action',
-                                          value: `${question.questionCode} edit`,
-                                        })}
                                       >
                                         <Pencil
                                           aria-hidden="true"
@@ -1578,15 +1487,6 @@ export default function RfiQuestionsClient() {
                                             : copy.archive
                                         }
                                         type="button"
-                                        {...devMarker({
-                                          context: 'rfiQuestions',
-                                          name: 'question action',
-                                          value: `${question.questionCode} ${
-                                            question.isArchived
-                                              ? 'reactivate'
-                                              : 'archive'
-                                          }`,
-                                        })}
                                       >
                                         {question.isArchived ? (
                                           <RotateCcw

@@ -12,7 +12,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { type MouseEvent, useCallback, useEffect, useState } from 'react'
 import { useConfirmModal } from '@/components/ConfirmModal'
 import { downloadBlob } from '@/lib/browser-download'
-import { devMarker } from '@/lib/developer-mode-markers'
+
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
   getResponseMessage,
@@ -404,12 +404,6 @@ export default function ArchivingPanel() {
     <section
       aria-labelledby="archiving-tab"
       className="rounded-4xl border border-secondary-200/70 bg-white/88 p-6 shadow-soft dark:border-secondary-800 dark:bg-secondary-950/70"
-      {...devMarker({
-        context: 'admin center',
-        name: 'tab panel',
-        priority: 340,
-        value: 'archiving',
-      })}
       id="archiving-panel"
       role="tabpanel"
     >
@@ -422,15 +416,7 @@ export default function ArchivingPanel() {
         </p>
       </div>
 
-      <div
-        className="mt-6 border-t border-secondary-200/70 pt-6 dark:border-secondary-700/60"
-        {...devMarker({
-          context: 'admin center',
-          name: 'forensic evidence',
-          priority: 350,
-          value: 'AI forensic evidence',
-        })}
-      >
+      <div className="mt-6 border-t border-secondary-200/70 pt-6 dark:border-secondary-700/60">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h3 className="text-lg font-semibold text-secondary-950 dark:text-secondary-50">
@@ -664,11 +650,6 @@ export default function ArchivingPanel() {
 
         {retentionMessage ? (
           <p
-            {...devMarker({
-              context: 'admin center',
-              name: 'retention result',
-              value: retentionStatus,
-            })}
             className={`mt-4 text-sm font-medium ${
               retentionStatus === 'error'
                 ? 'text-red-700 dark:text-red-300'

@@ -29,10 +29,7 @@ test('A11Y-05: table keyboard access follows the visible columns', async ({
             ? 'Använd vänster och höger piltangent för att rulla mellan kolumnerna.'
             : 'Use the Left and Right arrow keys to scroll through the columns.',
         )
-        await expect(region).toHaveAttribute(
-          'data-developer-mode-value',
-          'keyboard scroll region',
-        )
+
         await test.step('Read every column and leave the region using the keyboard', async () => {
           await expectKeyboardTableScroll(page, region)
         })

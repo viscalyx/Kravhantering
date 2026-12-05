@@ -66,16 +66,6 @@ test('ADMIN-06B: reads full norm metadata and reaches actions at narrow widths',
       table.getByRole('definition').filter({ hasText: 'X'.repeat(180) }),
     ).toHaveText('X'.repeat(180))
 
-    for (const marker of [
-      'norm name and issuer',
-      'norm identification',
-      'norm status and actions',
-      'norm status',
-    ]) {
-      await expect(
-        row.locator(`[data-developer-mode-name="${marker}"]`),
-      ).toHaveCount(1)
-    }
     const measurements = []
     for (const width of [1440, 1920]) {
       await page.setViewportSize({ width, height: width === 1440 ? 900 : 1080 })
@@ -105,15 +95,16 @@ test('ADMIN-06B: reads full norm metadata and reaches actions at narrow widths',
           })
           for (let attempts = 0; attempts < 3; attempts++) {
             if (
-              (await themeToggle.getAttribute('data-developer-mode-value')) ===
-              theme
+              await page
+                .locator('html')
+                .evaluate((el, mode) => el.classList.contains(mode), theme)
             )
               break
             await themeToggle.click()
           }
-          await expect(themeToggle).toHaveAttribute(
-            'data-developer-mode-value',
-            theme,
+
+          await expect(page.locator('html')).toHaveClass(
+            new RegExp(`\\b${theme}\\b`),
           )
           const geometry = await row.evaluate(element => {
             const cells = Array.from(element.querySelectorAll('td'))
