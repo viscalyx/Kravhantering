@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import {
   chmodSync,
@@ -13,7 +13,7 @@ import {
 import { createConnection, createServer } from 'node:net'
 import { tmpdir, userInfo } from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { policyFixtureImage } from './fixtures/azure-codex-session-policy-image.mjs'
 
 const policyPath = path.join(
@@ -101,6 +101,7 @@ function fixture(
     bashProfile,
     env: {
       ...process.env,
+      SSH_AUTH_SOCK: '',
       AZURE_DEV_BASH_CODEX_PATH_PROFILE: bashProfile,
       AZURE_DEV_CODEX_USER: userInfo().username,
       AZURE_DEV_CODEX_USER_HOME: userHome,
@@ -261,9 +262,8 @@ describe('Azure Codex session policy', () => {
     )
     expect(pair.status, pair.stderr).toBe(0)
     const marker = path.join(state, 'krav', 'codex-gh-token-restart.boot-id')
-    expect(readFileSync(marker, 'utf8')).toBe(
-      readFileSync('/proc/sys/kernel/random/boot_id', 'utf8'),
-    )
+    const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
+    expect(readFileSync(marker, 'utf8')).toBe(`${boot} agent-path gh-token\n`)
     expect(readFileSync(calls, 'utf8')).toBe('restart\nrestart\n')
     writeFileSync(marker, 'previous-boot\n')
     expect(openTerminal().status).toBe(0)
@@ -315,9 +315,93 @@ exec /usr/bin/flock "$@"
     const retry = spawnSync('zsh', ['-di'], options)
     expect(retry.status, retry.stderr).toBe(0)
     expect(readFileSync(calls, 'utf8')).toBe('restart\n')
-    expect(readFileSync(marker, 'utf8')).toBe(
-      readFileSync('/proc/sys/kernel/random/boot_id', 'utf8'),
+    const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
+    expect(readFileSync(marker, 'utf8')).toBe(`${boot} agent-path gh-token\n`)
+  })
+
+  it('keeps Git signing available across SSH reconnects in the same boot', async () => {
+    const target = fixture()
+    const state = path.join(target.userHome, 'state')
+    const env = {
+      ...target.env,
+      HOME: target.userHome,
+      CODEX_HOME: path.join(target.userHome, '.codex'),
+      ZDOTDIR: target.userHome,
+      XDG_STATE_HOME: state,
+      GH_TOKEN: '',
+    }
+    const install = spawnSync('bash', [policyPath], { env, encoding: 'utf8' })
+    expect(install.status, install.stderr).toBe(0)
+    writeFileSync(
+      target.launcher,
+      '#!/bin/sh\necho "$SSH_AUTH_SOCK" >> "$HOME/restarts"\n',
     )
+    const restarts = path.join(target.userHome, 'restarts')
+    const terminal = (socket: string, token = '') => {
+      const shell = spawnSync('zsh', ['-di'], {
+        env: { ...env, GH_TOKEN: token, SSH_AUTH_SOCK: socket },
+        encoding: 'utf8',
+        input: 'exit 0\n',
+      })
+      expect(shell.status, shell.stderr).toBe(0)
+      expect(shell.stderr).not.toContain('setup failed')
+    }
+    const agents = ['first', 'second'].map(name => {
+      const socket = path.join(target.userHome, `${name}.sock`)
+      const forwarded = path.join(
+        target.userHome,
+        `vscode-ssh-auth-sock-${name}`,
+      )
+      symlinkSync(socket, forwarded)
+      const key = path.join(target.userHome, `${name}.key`)
+      const proc = spawn('ssh-agent', ['-D', '-a', socket], {
+        env,
+        stdio: 'ignore',
+      })
+      return {
+        socket: forwarded,
+        key,
+        publicKey: `${key}.pub`,
+        proc,
+        closed: once(proc, 'close'),
+      }
+    })
+    const sshAdd = (socket: string, ...args: string[]) =>
+      spawnSync('ssh-add', args, { env: { ...env, SSH_AUTH_SOCK: socket } })
+        .status
+    try {
+      for (const { socket, key } of agents) {
+        await vi.waitFor(() => expect(sshAdd(socket, '-l')).toBe(1))
+        expect(
+          spawnSync(
+            'ssh-keygen',
+            ['-q', '-t', 'ed25519', '-N', '', '-f', key],
+            { env },
+          ).status,
+        ).toBe(0)
+        expect(sshAdd(socket, key)).toBe(0)
+      }
+      const [first, second] = agents
+      terminal(first.socket)
+      const inheritedSocket = readFileSync(restarts, 'utf8').trim()
+      expect(sshAdd(inheritedSocket, '-T', first.publicKey)).toBe(0)
+      terminal(first.socket, 'fixture-only')
+      const expectedRestarts = `${inheritedSocket}\n${inheritedSocket}\n`
+      expect(readFileSync(restarts, 'utf8')).toBe(expectedRestarts)
+
+      terminal(second.socket)
+      expect(sshAdd(inheritedSocket, '-T', first.publicKey)).toBe(0)
+      first.proc.kill()
+      await first.closed
+      terminal(second.socket)
+      expect(sshAdd(inheritedSocket, '-T', second.publicKey)).toBe(0)
+      terminal(first.socket, 'fixture-only')
+      expect(sshAdd(inheritedSocket, '-T', second.publicKey)).toBe(0)
+      expect(readFileSync(restarts, 'utf8')).toBe(expectedRestarts)
+    } finally {
+      for (const agent of agents) agent.proc.kill()
+      await Promise.all(agents.map(agent => agent.closed))
+    }
   })
 
   it('defers the restart while a client is connected and retries after disconnect', async () => {
