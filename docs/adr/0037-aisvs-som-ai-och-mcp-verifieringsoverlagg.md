@@ -22,6 +22,58 @@ tillämpliga så länge Kravhantering inte har dessa funktioner. En agentmiljös
 tillfälliga interna arbete under ett avgränsat AI-anrop ändrar inte denna
 bedömning.
 
+## Beslut om säkerhetskontroller för AI-assisterat författande
+
+Kravhantering behåller de gemensamma AI-säkerhetsreglerna för både generering
+och reparation av kravförslag. Reglerna gäller före och efter modellanropet,
+även när en administratör byter AI-anslutning eller modell i en körprofil.
+De förvaltas enligt [ADR 0038][regler].
+
+### Vad täcker reglerna i AISVS v1.0?
+
+- **C2 – kontroll av indata (delvis).** Innan text lämnar applikationen söker
+  reglerna efter kända mönster, bland annat försök att åsidosätta instruktioner
+  eller dölja dem med kodning. En dold instruktion kan ändå passera och påverka
+  kravförslaget. [Regeltesterna][regeltest] visar exempel på både svenska och
+  engelska instruktioner som stoppas och legitima säkerhetskrav som släpps
+  igenom. [Testerna av AI-integrationslagret][lagertest] visar att ett stopp
+  sker innan texten når leverantören.
+- **C7 – kontroll av modellsvar (delvis).** Applikationen håller tillbaka
+  strömmad text och kontrollerar hela svaret, även modellens analys, innan
+  innehåll får lämnas vidare. Ett kravförslag måste också följa importens
+  schema. [Testerna av tillitsgränsen][gränstest] visar att blockerat innehåll
+  hålls tillbaka och att fel i svarsformatet kan lämnas till reparation.
+  Ett godkänt svar kan ändå innehålla felaktig, irrelevant eller skadlig text.
+  Användaren granskar förslaget och väljer vilka krav som ska importeras
+  enligt [ADR 0034][import]. När användaren sparar kontrollerar servern
+  behörighet och destination enligt [ADR 0033][importkontroll].
+
+### Varför räcker dagens regler?
+
+Förvaltningen accepterar risken att användaren väljer att importera ett
+olämpligt krav. Fler regler som söker efter enskilda ord kan också stoppa
+legitima krav. En separat tjänst i egen drift skulle kräva underhåll. Med en
+extern tjänst skulle ytterligare en part få tillgång till kravtext och
+modellsvar. Båda alternativen kan öka svarstiden och kräver att förvaltningen
+hanterar avbrott i ytterligare en tjänst.
+Den förväntade nyttan motiverar därför ingen extra tjänst. De gemensamma
+reglerna kan provas i CI med påhittade exempel utan externa AI-anrop.
+
+Om beslutet omprövas får en extern tjänst övervägas endast om användningen
+är avgiftsfri utan risk för debitering. Projektets krav på nollagring och
+förbud mot datainsamling gäller även då enligt [ADR 0053][integritet]. Vid
+avbrott eller förbrukad gratiskvot ska användaren se att den extra kontrollen
+uteblev och kunna fortsätta med de gemensamma reglerna. Om de obligatoriska
+reglerna inte kan läsas stoppas AI-anropet enligt [ADR 0038][regler].
+
+[regler]: ./0038-db-forvaltade-ai-sakerhetsregler.md
+[import]: ./0034-ai-assisterat-forfattande-anvander-kravimportkontraktet.md
+[importkontroll]: ./0033-kravimport-med-delat-schema-och-redigerbar-granskning.md
+[integritet]: ./0053-integritetsminimum-for-ai-anrop.md
+[regeltest]: ../../tests/unit/ai-safety.test.ts
+[lagertest]: ../../lib/__tests__/ai-integration-layer.test.ts
+[gränstest]: ../../lib/__tests__/ai-run-trust-boundary.test.ts
+
 ## MCP-kontrollmappning
 
 Mappningen använder versionsbundna kontroll-id:n från AISVS v1.0. Den anger
