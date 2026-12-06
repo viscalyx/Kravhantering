@@ -404,7 +404,7 @@ exec /usr/bin/flock "$@"
     }
   })
 
-  it('defers the restart while a client is connected and retries after disconnect', async () => {
+  it('repairs a replacement daemon once after its connected client disconnects', async () => {
     const target = fixture()
     const socketDir = path.join(target.userHome, '.codex', 'app-server-control')
     mkdirSync(socketDir, { recursive: true })
@@ -424,6 +424,12 @@ exec /usr/bin/flock "$@"
     expect(install.status, install.stderr).toBe(0)
     const openTerminal = () =>
       spawnSync('zsh', ['-di'], { env, input: 'exit\n', encoding: 'utf8' })
+    const bootstrapId = path.join(env.CODEX_HOME, 'krav-azure-bootstrap-id')
+    writeFileSync(bootstrapId, 'first-bootstrap\n')
+    const restart = 'app-server daemon restart\n'
+    expect(openTerminal().status).toBe(0)
+    expect(readFileSync(calls, 'utf8')).toBe(restart)
+    writeFileSync(bootstrapId, 'second-bootstrap\n')
     const server = createServer()
     server.listen(socketPath)
     await once(server, 'listening')
@@ -433,14 +439,16 @@ exec /usr/bin/flock "$@"
       try {
         await Promise.all([once(client, 'connect'), accepted])
         expect(openTerminal().status).toBe(0)
-        expect(existsSync(calls)).toBe(false)
+        expect(readFileSync(calls, 'utf8')).toBe(restart)
       } finally {
         client.destroy()
       }
       const [peer] = await accepted
       await once(peer, 'close')
       expect(openTerminal().status).toBe(0)
-      expect(readFileSync(calls, 'utf8')).toBe('app-server daemon restart\n')
+      expect(readFileSync(calls, 'utf8')).toBe(restart.repeat(2))
+      expect(openTerminal().status).toBe(0)
+      expect(readFileSync(calls, 'utf8')).toBe(restart.repeat(2))
     } finally {
       server.close()
     }

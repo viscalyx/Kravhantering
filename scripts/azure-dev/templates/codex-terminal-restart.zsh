@@ -36,14 +36,22 @@ if [[ -o interactive && ! -v ZSH_EXECUTION_STRING &&
 
     completed=''
     [[ ! -r $marker ]] || completed=$(<"$marker")
-    desired="$boot_id agent-path"
+    generation="$boot_id"
+    bootstrap_id_file="${CODEX_HOME:-$HOME/.codex}/krav-azure-bootstrap-id"
+    # Setup can replace the daemon in the same boot. Older units have no ID file.
+    if [[ -e $bootstrap_id_file ]]; then
+      bootstrap_id=$(<"$bootstrap_id_file") || exit 1
+      [[ -n $bootstrap_id ]] || exit 1
+      generation+=" $bootstrap_id"
+    fi
+    desired="$generation agent-path"
     if [[ -n ${GH_TOKEN:-} ]]; then
       desired+=" gh-token"
-    elif [[ ! -S $agent_link || $completed == "$boot_id" ]]; then
+    elif [[ ! -S $agent_link || $completed == "$generation" ]]; then
       # An older, boot-ID-only marker records a daemon that already has GH_TOKEN.
       exit 0
     fi
-    if [[ $completed == "$desired" || $completed == "$boot_id agent-path gh-token" ]]; then
+    if [[ $completed == "$desired" || $completed == "$generation agent-path gh-token" ]]; then
       exit 0
     fi
 

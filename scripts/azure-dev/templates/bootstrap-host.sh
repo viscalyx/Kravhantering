@@ -1241,6 +1241,7 @@ Environment=TMPDIR=${VSCODE_TEMP_DIR}
 Environment=TMP=${VSCODE_TEMP_DIR}
 Environment=TEMP=${VSCODE_TEMP_DIR}
 ExecStart=${CODEX_MANAGED_LAUNCHER} app-server daemon bootstrap
+ExecStartPost=/usr/bin/install -m 0600 /proc/sys/kernel/random/uuid ${CODEX_HOME_DIR}/krav-azure-bootstrap-id
 ExecStop=${CODEX_MANAGED_LAUNCHER} app-server daemon stop
 RemainAfterExit=yes
 
