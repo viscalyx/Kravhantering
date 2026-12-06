@@ -15,6 +15,12 @@ if [[ -o interactive && ! -v ZSH_EXECUTION_STRING && -n ${GH_TOKEN:-} ]]; then
       exit 0
     fi
 
+    # A connected client uses this daemon even when its CLI is sitting idle.
+    control_socket="${CODEX_HOME:-$HOME/.codex}/app-server-control/app-server-control.sock"
+    socket_path=$(realpath -m -- "$control_socket") || exit 1
+    clients=$(ss -xHn state established src "unix:$socket_path") || exit 1
+    [[ -z $clients ]] || exit 0
+
     # The daemon must inherit the token, but must not retain the terminal lock.
     export GH_TOKEN
     command codex app-server daemon restart 9>&- || exit 1

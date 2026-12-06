@@ -264,6 +264,7 @@ install_host_packages() {
     fuse-overlayfs \
     gh \
     git \
+    iproute2 \
     jq \
     libnss3-tools \
     lsb-release \

@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import {
   chmodSync,
   existsSync,
@@ -6,8 +7,10 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { createConnection, createServer } from 'node:net'
 import { tmpdir, userInfo } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -213,6 +216,7 @@ describe('Azure Codex session policy', () => {
       HOME: target.userHome,
       ZDOTDIR: target.userHome,
       XDG_STATE_HOME: state,
+      CODEX_HOME: path.join(target.userHome, '.codex'),
       GH_TOKEN: 'fixture-only',
     }
     writeFileSync(
@@ -238,6 +242,12 @@ describe('Azure Codex session policy', () => {
     expect(spawnSync('zsh', ['-dic', 'true'], { env }).status).toBe(0)
     expect(existsSync(calls)).toBe(false)
 
+    const ss = path.join(path.dirname(target.launcher), 'ss')
+    writeFileSync(ss, '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+    expect(openTerminal().stderr).toContain('The next terminal will retry')
+    expect(existsSync(calls)).toBe(false)
+    rmSync(ss)
+
     expect(openTerminal({ FAIL_RESTART: '1' }).stderr).toContain(
       'The next terminal will retry',
     )
@@ -258,6 +268,48 @@ describe('Azure Codex session policy', () => {
     writeFileSync(marker, 'previous-boot\n')
     expect(openTerminal().status).toBe(0)
     expect(readFileSync(calls, 'utf8')).toBe('restart\nrestart\nrestart\n')
+  })
+
+  it('defers the restart while a client is connected and retries after disconnect', async () => {
+    const target = fixture()
+    const socketDir = path.join(target.userHome, '.codex', 'app-server-control')
+    mkdirSync(socketDir, { recursive: true })
+    const socketPath = path.join(target.userHome, 'daemon.sock')
+    symlinkSync(socketPath, path.join(socketDir, 'app-server-control.sock'))
+    const calls = path.join(target.userHome, 'calls')
+    writeFileSync(target.launcher, '#!/bin/sh\necho "$*" >> "$HOME/calls"\n')
+    const env = {
+      ...target.env,
+      GH_TOKEN: 'fixture-only',
+      HOME: target.userHome,
+      ZDOTDIR: target.userHome,
+      CODEX_HOME: path.dirname(socketDir),
+      XDG_STATE_HOME: path.join(target.userHome, 'state'),
+    }
+    const install = spawnSync('bash', [policyPath], { env, encoding: 'utf8' })
+    expect(install.status, install.stderr).toBe(0)
+    const openTerminal = () =>
+      spawnSync('zsh', ['-di'], { env, input: 'exit\n', encoding: 'utf8' })
+    const server = createServer()
+    server.listen(socketPath)
+    await once(server, 'listening')
+    try {
+      const accepted = once(server, 'connection')
+      const client = createConnection(socketPath)
+      try {
+        await Promise.all([once(client, 'connect'), accepted])
+        expect(openTerminal().status).toBe(0)
+        expect(existsSync(calls)).toBe(false)
+      } finally {
+        client.destroy()
+      }
+      const [peer] = await accepted
+      await once(peer, 'close')
+      expect(openTerminal().status).toBe(0)
+      expect(readFileSync(calls, 'utf8')).toBe('app-server daemon restart\n')
+    } finally {
+      server.close()
+    }
   })
 
   it('restores every prior policy file when activation fails', () => {

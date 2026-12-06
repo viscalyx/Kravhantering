@@ -604,11 +604,12 @@ managed storage environment before the Powerlevel10k instant-prompt preamble so
 filesystem warnings do not trigger Powerlevel10k's initialization warning. VS
 Code injects its shell integration; do not source it manually in the profile.
 
-After each VM boot, the first interactive Zsh terminal with a forwarded
-`GH_TOKEN` restarts the shared Codex daemon before accepting commands. This
-gives Codex CLI access to GitHub when you start it from that terminal. Other
-terminals wait for an ongoing restart. If the restart fails, the next terminal
-with the token tries again.
+After each VM boot, an interactive Zsh terminal with a forwarded `GH_TOKEN`
+checks for clients connected to the shared Codex daemon. If a client is
+connected, the terminal opens normally and leaves the restart pending. Once
+clients disconnect, the next terminal with the token restarts the daemon before
+accepting commands. Codex CLI can then use GitHub. Other terminals wait for an
+ongoing restart. If the check or restart fails, the next terminal retries.
 
 ## Step 6: Run Setup
 
