@@ -204,6 +204,62 @@ describe('Azure Codex session policy', () => {
     },
   )
 
+  it('restarts with the forwarded token once per boot, retrying after failure', () => {
+    const target = fixture()
+    const calls = path.join(target.userHome, 'calls')
+    const state = path.join(target.userHome, 'state')
+    const env = {
+      ...target.env,
+      HOME: target.userHome,
+      ZDOTDIR: target.userHome,
+      XDG_STATE_HOME: state,
+      GH_TOKEN: 'fixture-only',
+    }
+    writeFileSync(
+      target.launcher,
+      [
+        '#!/bin/sh',
+        '[ "$GH_TOKEN" = fixture-only ] && [ "$*" = "app-server daemon restart" ] || exit 2',
+        'echo restart >> "$HOME/calls"',
+        'sleep 0.1',
+        '[ -z "$FAIL_RESTART" ]',
+      ].join('\n'),
+    )
+    const install = spawnSync('bash', [policyPath], { env, encoding: 'utf8' })
+    expect(install.status, install.stderr).toBe(0)
+
+    const openTerminal = (options: Record<string, string> = {}) =>
+      spawnSync('zsh', ['-di'], {
+        env: { ...env, ...options },
+        encoding: 'utf8',
+        input: 'exit\n',
+      })
+    expect(openTerminal({ GH_TOKEN: '' }).status).toBe(0)
+    expect(spawnSync('zsh', ['-dic', 'true'], { env }).status).toBe(0)
+    expect(existsSync(calls)).toBe(false)
+
+    expect(openTerminal({ FAIL_RESTART: '1' }).stderr).toContain(
+      'The next terminal will retry',
+    )
+    const pair = spawnSync(
+      'bash',
+      [
+        '-c',
+        'zsh -di </dev/null & first=$!; zsh -di </dev/null && wait "$first"',
+      ],
+      { env, encoding: 'utf8', timeout: 5000 },
+    )
+    expect(pair.status, pair.stderr).toBe(0)
+    const marker = path.join(state, 'krav', 'codex-gh-token-restart.boot-id')
+    expect(readFileSync(marker, 'utf8')).toBe(
+      readFileSync('/proc/sys/kernel/random/boot_id', 'utf8'),
+    )
+    expect(readFileSync(calls, 'utf8')).toBe('restart\nrestart\n')
+    writeFileSync(marker, 'previous-boot\n')
+    expect(openTerminal().status).toBe(0)
+    expect(readFileSync(calls, 'utf8')).toBe('restart\nrestart\nrestart\n')
+  })
+
   it('restores every prior policy file when activation fails', () => {
     const target = fixture()
     const originals = {
@@ -368,6 +424,8 @@ done
         '/case:rw,exec,nosuid,nodev,size=32m',
         '--mount',
         `type=bind,source=${dockerPolicyPath},target=/policy.sh,readonly`,
+        '--mount',
+        `type=bind,source=${path.join(path.dirname(dockerPolicyPath), 'codex-terminal-restart.zsh')},target=/codex-terminal-restart.zsh,readonly`,
         policyFixtureImage,
         'bash',
         '-c',

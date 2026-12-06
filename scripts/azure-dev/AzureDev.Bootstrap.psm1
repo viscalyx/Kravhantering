@@ -254,6 +254,7 @@ function Copy-AzureDevDevelopmentToolFiles {
     (Join-Path $templatesPath 'install-codex.sh'),
     (Join-Path $templatesPath 'install-azure-codex.sh'),
     (Join-Path $templatesPath 'install-azure-codex-session-policy.sh'),
+    (Join-Path $templatesPath 'codex-terminal-restart.zsh'),
     (Join-Path $templatesPath 'install-dotenv-linter.sh'),
     (Join-Path $templatesPath 'install-rolling-git-source.sh'),
     (Join-Path $templatesPath 'storage-report.sh'),

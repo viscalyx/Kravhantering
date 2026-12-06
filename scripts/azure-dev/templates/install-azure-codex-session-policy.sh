@@ -96,6 +96,7 @@ path=("${CODEX_BIN}" "\${path[@]}")
 export PATH
 # END managed Azure Codex command path
 EOF
+cat "$(dirname -- "${BASH_SOURCE[0]}")/codex-terminal-restart.zsh" >> "${zshrc_candidate}"
 chmod 0755 "${policy_temp_dir}"
 chmod 0644 "${sshd_candidate}" "${bash_candidate}"
 chmod 0644 "${zshrc_candidate}"

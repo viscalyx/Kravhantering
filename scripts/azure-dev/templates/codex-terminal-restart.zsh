@@ -1,0 +1,24 @@
+
+# BEGIN managed Azure Codex terminal restart
+if [[ -o interactive && ! -v ZSH_EXECUTION_STRING && -n ${GH_TOKEN:-} ]]; then
+  (
+    emulate -L zsh
+    umask 077
+    state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/krav"
+    marker="$state_dir/codex-gh-token-restart.boot-id"
+    boot_id=$(</proc/sys/kernel/random/boot_id) || exit 1
+    [[ -n $boot_id ]] || exit 1
+    mkdir -p -- "$state_dir" || exit 1
+    exec 9>>"$state_dir/codex-gh-token-restart.lock" || exit 1
+    flock -x 9 || exit 1
+    if [[ -r $marker && $(<"$marker") == "$boot_id" ]]; then
+      exit 0
+    fi
+
+    # The daemon must inherit the token, but must not retain the terminal lock.
+    export GH_TOKEN
+    command codex app-server daemon restart 9>&- || exit 1
+    print -r -- "$boot_id" >| "$marker"
+  ) >/dev/null 2>&1 || print -ru2 -- 'Codex terminal setup failed. The next terminal will retry.'
+fi
+# END managed Azure Codex terminal restart
