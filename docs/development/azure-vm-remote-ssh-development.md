@@ -604,6 +604,20 @@ managed storage environment before the Powerlevel10k instant-prompt preamble so
 filesystem warnings do not trigger Powerlevel10k's initialization warning. VS
 Code injects its shell integration; do not source it manually in the profile.
 
+After each VM boot, the first interactive Zsh terminal with a forwarded
+`GH_TOKEN` or SSH agent sets up the shared Codex daemon. The daemon gets a
+stable path to the forwarded agent for Git signing and SSH access. If the SSH
+connection drops, open a terminal after reconnecting. The profile links the
+same path to the new agent when the previous agent is unavailable. Running
+Codex sessions can then sign again. While two SSH connections overlap, Codex
+keeps using the first working agent.
+
+Initial setup requires a daemon restart. A terminal can also restart the daemon
+when `GH_TOKEN` first arrives after an agent-only start. If a Codex client is
+connected, setup defers that restart until a later terminal opens. Terminals
+wait up to 375 seconds for the setup lock. If setup reports a failure, the next
+terminal retries.
+
 ## Step 6: Run Setup
 
 In the PowerShell session at the repository root, run the read-only Azure

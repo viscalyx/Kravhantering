@@ -1,4 +1,5 @@
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import {
   chmodSync,
   existsSync,
@@ -6,11 +7,13 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { createConnection, createServer } from 'node:net'
 import { tmpdir, userInfo } from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { policyFixtureImage } from './fixtures/azure-codex-session-policy-image.mjs'
 
 const policyPath = path.join(
@@ -98,6 +101,7 @@ function fixture(
     bashProfile,
     env: {
       ...process.env,
+      SSH_AUTH_SOCK: '',
       AZURE_DEV_BASH_CODEX_PATH_PROFILE: bashProfile,
       AZURE_DEV_CODEX_USER: userInfo().username,
       AZURE_DEV_CODEX_USER_HOME: userHome,
@@ -203,6 +207,252 @@ describe('Azure Codex session policy', () => {
       expect(existsSync(target.systemctlCapture)).toBe(false)
     },
   )
+
+  it('restarts with the forwarded token once per boot, retrying after failure', () => {
+    const target = fixture()
+    const calls = path.join(target.userHome, 'calls')
+    const state = path.join(target.userHome, 'state')
+    const env = {
+      ...target.env,
+      HOME: target.userHome,
+      ZDOTDIR: target.userHome,
+      XDG_STATE_HOME: state,
+      CODEX_HOME: path.join(target.userHome, '.codex'),
+      GH_TOKEN: 'fixture-only',
+    }
+    writeFileSync(
+      target.launcher,
+      [
+        '#!/bin/sh',
+        '[ "$GH_TOKEN" = fixture-only ] && [ "$*" = "app-server daemon restart" ] || exit 2',
+        'echo restart >> "$HOME/calls"',
+        'sleep 0.1',
+        '[ -z "$FAIL_RESTART" ]',
+      ].join('\n'),
+    )
+    const install = spawnSync('bash', [policyPath], { env, encoding: 'utf8' })
+    expect(install.status, install.stderr).toBe(0)
+
+    const openTerminal = (options: Record<string, string> = {}) =>
+      spawnSync('zsh', ['-di'], {
+        env: { ...env, ...options },
+        encoding: 'utf8',
+        input: 'exit\n',
+      })
+    expect(openTerminal({ GH_TOKEN: '' }).status).toBe(0)
+    expect(spawnSync('zsh', ['-dic', 'true'], { env }).status).toBe(0)
+    expect(existsSync(calls)).toBe(false)
+
+    const ss = path.join(path.dirname(target.launcher), 'ss')
+    writeFileSync(ss, '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+    expect(openTerminal().stderr).toContain('The next terminal will retry')
+    expect(existsSync(calls)).toBe(false)
+    rmSync(ss)
+
+    expect(openTerminal({ FAIL_RESTART: '1' }).stderr).toContain(
+      'The next terminal will retry',
+    )
+    const pair = spawnSync(
+      'bash',
+      [
+        '-c',
+        'zsh -di </dev/null & first=$!; zsh -di </dev/null && wait "$first"',
+      ],
+      { env, encoding: 'utf8', timeout: 5000 },
+    )
+    expect(pair.status, pair.stderr).toBe(0)
+    const marker = path.join(state, 'krav', 'codex-gh-token-restart.boot-id')
+    const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
+    expect(readFileSync(marker, 'utf8')).toBe(`${boot} agent-path gh-token\n`)
+    expect(readFileSync(calls, 'utf8')).toBe('restart\nrestart\n')
+    writeFileSync(marker, 'previous-boot\n')
+    expect(openTerminal().status).toBe(0)
+    expect(readFileSync(calls, 'utf8')).toBe('restart\nrestart\nrestart\n')
+  })
+
+  it('times out waiting for the restart lock and retries in the next terminal', () => {
+    const target = fixture()
+    const state = path.join(target.userHome, 'state')
+    const env = {
+      ...target.env,
+      GH_TOKEN: 'fixture-only',
+      HOME: target.userHome,
+      CODEX_HOME: path.join(target.userHome, '.codex'),
+      XDG_STATE_HOME: state,
+      ZDOTDIR: target.userHome,
+    }
+    const install = spawnSync('bash', [policyPath], { env, encoding: 'utf8' })
+    expect(install.status, install.stderr).toBe(0)
+    writeFileSync(target.launcher, '#!/bin/sh\necho restart >> "$HOME/calls"\n')
+    // Exercise real contention with a shorter version of the production timeout.
+    writeFileSync(
+      path.join(path.dirname(target.launcher), 'flock'),
+      `#!/bin/sh
+if [ "$1 $2 $3" = "-x -w 375" ]; then
+  shift 3
+  exec /usr/bin/flock -x -w 0.02 "$@"
+fi
+exec /usr/bin/flock "$@"
+`,
+      { mode: 0o755 },
+    )
+    const dir = path.join(state, 'krav')
+    mkdirSync(dir, { recursive: true })
+    const lock = path.join(dir, 'codex-gh-token-restart.lock')
+    const marker = path.join(dir, 'codex-gh-token-restart.boot-id')
+    const calls = path.join(target.userHome, 'calls')
+    const options = { env, encoding: 'utf8' as const, input: 'exit 0\n' }
+    const waiting = spawnSync(
+      '/usr/bin/flock',
+      [lock, 'timeout', '2', 'zsh', '-di'],
+      options,
+    )
+    expect(waiting.status, waiting.stderr).toBe(0)
+    expect(waiting.stderr).toContain('The next terminal will retry')
+    expect(existsSync(marker)).toBe(false)
+    expect(existsSync(calls)).toBe(false)
+
+    const retry = spawnSync('zsh', ['-di'], options)
+    expect(retry.status, retry.stderr).toBe(0)
+    expect(readFileSync(calls, 'utf8')).toBe('restart\n')
+    const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
+    expect(readFileSync(marker, 'utf8')).toBe(`${boot} agent-path gh-token\n`)
+  })
+
+  it('keeps Git signing available across SSH reconnects in the same boot', async () => {
+    const target = fixture()
+    const state = path.join(target.userHome, 'state')
+    const env = {
+      ...target.env,
+      HOME: target.userHome,
+      CODEX_HOME: path.join(target.userHome, '.codex'),
+      ZDOTDIR: target.userHome,
+      XDG_STATE_HOME: state,
+      GH_TOKEN: '',
+    }
+    const install = spawnSync('bash', [policyPath], { env, encoding: 'utf8' })
+    expect(install.status, install.stderr).toBe(0)
+    writeFileSync(
+      target.launcher,
+      '#!/bin/sh\necho "$SSH_AUTH_SOCK" >> "$HOME/restarts"\n',
+    )
+    const restarts = path.join(target.userHome, 'restarts')
+    const terminal = (socket: string, token = '') => {
+      const shell = spawnSync('zsh', ['-di'], {
+        env: { ...env, GH_TOKEN: token, SSH_AUTH_SOCK: socket },
+        encoding: 'utf8',
+        input: 'exit 0\n',
+      })
+      expect(shell.status, shell.stderr).toBe(0)
+      expect(shell.stderr).not.toContain('setup failed')
+    }
+    const agents = ['first', 'second'].map(name => {
+      const socket = path.join(target.userHome, `${name}.sock`)
+      const forwarded = path.join(
+        target.userHome,
+        `vscode-ssh-auth-sock-${name}`,
+      )
+      symlinkSync(socket, forwarded)
+      const key = path.join(target.userHome, `${name}.key`)
+      const proc = spawn('ssh-agent', ['-D', '-a', socket], {
+        env,
+        stdio: 'ignore',
+      })
+      return {
+        socket: forwarded,
+        key,
+        publicKey: `${key}.pub`,
+        proc,
+        closed: once(proc, 'close'),
+      }
+    })
+    const sshAdd = (socket: string, ...args: string[]) =>
+      spawnSync('ssh-add', args, { env: { ...env, SSH_AUTH_SOCK: socket } })
+        .status
+    try {
+      for (const { socket, key } of agents) {
+        await vi.waitFor(() => expect(sshAdd(socket, '-l')).toBe(1))
+        expect(
+          spawnSync(
+            'ssh-keygen',
+            ['-q', '-t', 'ed25519', '-N', '', '-f', key],
+            { env },
+          ).status,
+        ).toBe(0)
+        expect(sshAdd(socket, key)).toBe(0)
+      }
+      const [first, second] = agents
+      terminal(first.socket)
+      const inheritedSocket = readFileSync(restarts, 'utf8').trim()
+      expect(sshAdd(inheritedSocket, '-T', first.publicKey)).toBe(0)
+      terminal(first.socket, 'fixture-only')
+      const expectedRestarts = `${inheritedSocket}\n${inheritedSocket}\n`
+      expect(readFileSync(restarts, 'utf8')).toBe(expectedRestarts)
+
+      terminal(second.socket)
+      expect(sshAdd(inheritedSocket, '-T', first.publicKey)).toBe(0)
+      first.proc.kill()
+      await first.closed
+      terminal(second.socket)
+      expect(sshAdd(inheritedSocket, '-T', second.publicKey)).toBe(0)
+      terminal(first.socket, 'fixture-only')
+      expect(sshAdd(inheritedSocket, '-T', second.publicKey)).toBe(0)
+      expect(readFileSync(restarts, 'utf8')).toBe(expectedRestarts)
+    } finally {
+      for (const agent of agents) agent.proc.kill()
+      await Promise.all(agents.map(agent => agent.closed))
+    }
+  })
+
+  it('repairs a replacement daemon once after its connected client disconnects', async () => {
+    const target = fixture()
+    const socketDir = path.join(target.userHome, '.codex', 'app-server-control')
+    mkdirSync(socketDir, { recursive: true })
+    const socketPath = path.join(target.userHome, 'daemon.sock')
+    symlinkSync(socketPath, path.join(socketDir, 'app-server-control.sock'))
+    const calls = path.join(target.userHome, 'calls')
+    writeFileSync(target.launcher, '#!/bin/sh\necho "$*" >> "$HOME/calls"\n')
+    const env = {
+      ...target.env,
+      GH_TOKEN: 'fixture-only',
+      HOME: target.userHome,
+      ZDOTDIR: target.userHome,
+      CODEX_HOME: path.dirname(socketDir),
+      XDG_STATE_HOME: path.join(target.userHome, 'state'),
+    }
+    const install = spawnSync('bash', [policyPath], { env, encoding: 'utf8' })
+    expect(install.status, install.stderr).toBe(0)
+    const openTerminal = () =>
+      spawnSync('zsh', ['-di'], { env, input: 'exit\n', encoding: 'utf8' })
+    const bootstrapId = path.join(env.CODEX_HOME, 'krav-azure-bootstrap-id')
+    writeFileSync(bootstrapId, 'first-bootstrap\n')
+    const restart = 'app-server daemon restart\n'
+    expect(openTerminal().status).toBe(0)
+    expect(readFileSync(calls, 'utf8')).toBe(restart)
+    writeFileSync(bootstrapId, 'second-bootstrap\n')
+    const server = createServer()
+    server.listen(socketPath)
+    await once(server, 'listening')
+    try {
+      const accepted = once(server, 'connection')
+      const client = createConnection(socketPath)
+      try {
+        await Promise.all([once(client, 'connect'), accepted])
+        expect(openTerminal().status).toBe(0)
+        expect(readFileSync(calls, 'utf8')).toBe(restart)
+      } finally {
+        client.destroy()
+      }
+      const [peer] = await accepted
+      await once(peer, 'close')
+      expect(openTerminal().status).toBe(0)
+      expect(readFileSync(calls, 'utf8')).toBe(restart.repeat(2))
+      expect(openTerminal().status).toBe(0)
+      expect(readFileSync(calls, 'utf8')).toBe(restart.repeat(2))
+    } finally {
+      server.close()
+    }
+  })
 
   it('restores every prior policy file when activation fails', () => {
     const target = fixture()
@@ -368,6 +618,8 @@ done
         '/case:rw,exec,nosuid,nodev,size=32m',
         '--mount',
         `type=bind,source=${dockerPolicyPath},target=/policy.sh,readonly`,
+        '--mount',
+        `type=bind,source=${path.join(path.dirname(dockerPolicyPath), 'codex-terminal-restart.zsh')},target=/codex-terminal-restart.zsh,readonly`,
         policyFixtureImage,
         'bash',
         '-c',
