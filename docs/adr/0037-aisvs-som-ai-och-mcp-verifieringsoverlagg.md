@@ -31,13 +31,21 @@ De förvaltas enligt [ADR 0038][regler].
 
 ### Vad täcker reglerna i AISVS v1.0?
 
-- **C2 – kontroll av indata (delvis).** Innan text lämnar applikationen söker
+- **C2 – kontroll av text (delvis).** Innan text lämnar applikationen söker
   reglerna efter kända mönster, bland annat försök att åsidosätta instruktioner
   eller dölja dem med kodning. En dold instruktion kan ändå passera och påverka
   kravförslaget. [Regeltesterna][regeltest] visar exempel på både svenska och
   engelska instruktioner som stoppas och legitima säkerhetskrav som släpps
   igenom. [Testerna av AI-integrationslagret][lagertest] visar att ett stopp
   sker innan texten når leverantören.
+- **C2 – kontroll av bilder (delvis).** Före modellanropet kontrollerar
+  applikationen bildens filtyp, storlek och mått. Den kodar om godkända bilder
+  till PNG och tar bort ursprungliga metadata. En instruktion i själva bilden
+  kan ändå påverka kravförslaget. Användaren ansvarar för att granska bilden
+  före uppladdning och bedöma förslaget före import. Förvaltningen accepterar
+  den kvarstående risken och avstår från automatisk textigenkänning (OCR) och
+  separat AI-granskning av bildinnehållet. [Bildtesterna][bildtest] visar
+  vilka filer som stoppas och vilka metadata som tas bort.
 - **C7 – kontroll av modellsvar (delvis).** Applikationen håller tillbaka
   strömmad text och kontrollerar hela svaret, även modellens analys, innan
   innehåll får lämnas vidare. Ett kravförslag måste också följa importens
@@ -71,6 +79,7 @@ reglerna inte kan läsas stoppas AI-anropet enligt [ADR 0038][regler].
 [importkontroll]: ./0033-kravimport-med-delat-schema-och-redigerbar-granskning.md
 [integritet]: ./0053-integritetsminimum-for-ai-anrop.md
 [regeltest]: ../../tests/unit/ai-safety.test.ts
+[bildtest]: ../../lib/__tests__/ai-image-sanitizer.test.ts
 [lagertest]: ../../lib/__tests__/ai-integration-layer.test.ts
 [gränstest]: ../../lib/__tests__/ai-run-trust-boundary.test.ts
 
