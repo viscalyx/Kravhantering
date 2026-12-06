@@ -22,6 +22,25 @@ tillämpliga så länge Kravhantering inte har dessa funktioner. En agentmiljös
 tillfälliga interna arbete under ett avgränsat AI-anrop ändrar inte denna
 bedömning.
 
+## Beslut om säkerhetskontroller för AI-assisterat författande
+
+C2 och C7 är två kapitel i OWASP:s standard för verifiering av AI-säkerhet
+(AISVS v1.0). C2 handlar om kontroll av indata. Här gäller det text och bilder
+som skickas till modellen. C7 handlar om modellens beteende och säker hantering
+av dess svar. Här gäller det kontrollen av kravförslag före import.
+
+Kravhantering behåller dagens kontroller för alla AI-anslutningar.
+Användaren granskar sitt underlag och avgör vilka föreslagna
+krav som ska importeras. Nyttan med att lägga till fler textregler,
+textigenkänning i bilder eller en separat AI-granskning bedöms därför vara
+liten. Fler regler kan stoppa legitima krav. En extra tjänst kräver underhåll
+och en extern tjänst skulle dessutom ge ännu en part tillgång till underlaget.
+
+Kontrollerna täcker delar av C2 och C7. En dold instruktion i text eller bild
+kan påverka kravförslaget. Modellen kan också lämna felaktig, irrelevant eller
+skadlig text som passerar kontrollerna. Förvaltningen accepterar risken att
+användaren trots sin granskning importerar ett olämpligt krav.
+
 ## MCP-kontrollmappning
 
 Mappningen använder versionsbundna kontroll-id:n från AISVS v1.0. Den anger
