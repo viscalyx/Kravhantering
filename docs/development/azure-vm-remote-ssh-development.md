@@ -608,8 +608,9 @@ After each VM boot, an interactive Zsh terminal with a forwarded `GH_TOKEN`
 checks for clients connected to the shared Codex daemon. If a client is
 connected, the terminal opens normally and leaves the restart pending. Once
 clients disconnect, the next terminal with the token restarts the daemon before
-accepting commands. Codex CLI can then use GitHub. Other terminals wait for an
-ongoing restart. If the check or restart fails, the next terminal retries.
+accepting commands. Codex CLI can then use GitHub. Other terminals wait up to
+375 seconds for the restart lock. If the wait expires, the check fails, or the
+restart fails, the terminal displays a message and the next terminal retries.
 
 ## Step 6: Run Setup
 

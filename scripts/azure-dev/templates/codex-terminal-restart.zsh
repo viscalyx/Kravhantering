@@ -10,7 +10,8 @@ if [[ -o interactive && ! -v ZSH_EXECUTION_STRING && -n ${GH_TOKEN:-} ]]; then
     [[ -n $boot_id ]] || exit 1
     mkdir -p -- "$state_dir" || exit 1
     exec 9>>"$state_dir/codex-gh-token-restart.lock" || exit 1
-    flock -x 9 || exit 1
+    # Match Codex 0.174.0's daemon operation lock: 300s shutdown grace + 75s.
+    flock -x -w 375 9 || exit 1
     if [[ -r $marker && $(<"$marker") == "$boot_id" ]]; then
       exit 0
     fi

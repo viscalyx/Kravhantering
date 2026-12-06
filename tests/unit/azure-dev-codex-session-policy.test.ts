@@ -270,6 +270,56 @@ describe('Azure Codex session policy', () => {
     expect(readFileSync(calls, 'utf8')).toBe('restart\nrestart\nrestart\n')
   })
 
+  it('times out waiting for the restart lock and retries in the next terminal', () => {
+    const target = fixture()
+    const state = path.join(target.userHome, 'state')
+    const env = {
+      ...target.env,
+      GH_TOKEN: 'fixture-only',
+      HOME: target.userHome,
+      CODEX_HOME: path.join(target.userHome, '.codex'),
+      XDG_STATE_HOME: state,
+      ZDOTDIR: target.userHome,
+    }
+    const install = spawnSync('bash', [policyPath], { env, encoding: 'utf8' })
+    expect(install.status, install.stderr).toBe(0)
+    writeFileSync(target.launcher, '#!/bin/sh\necho restart >> "$HOME/calls"\n')
+    // Exercise real contention with a shorter version of the production timeout.
+    writeFileSync(
+      path.join(path.dirname(target.launcher), 'flock'),
+      `#!/bin/sh
+if [ "$1 $2 $3" = "-x -w 375" ]; then
+  shift 3
+  exec /usr/bin/flock -x -w 0.02 "$@"
+fi
+exec /usr/bin/flock "$@"
+`,
+      { mode: 0o755 },
+    )
+    const dir = path.join(state, 'krav')
+    mkdirSync(dir, { recursive: true })
+    const lock = path.join(dir, 'codex-gh-token-restart.lock')
+    const marker = path.join(dir, 'codex-gh-token-restart.boot-id')
+    const calls = path.join(target.userHome, 'calls')
+    const options = { env, encoding: 'utf8' as const, input: 'exit 0\n' }
+    const waiting = spawnSync(
+      '/usr/bin/flock',
+      [lock, 'timeout', '2', 'zsh', '-di'],
+      options,
+    )
+    expect(waiting.status, waiting.stderr).toBe(0)
+    expect(waiting.stderr).toContain('The next terminal will retry')
+    expect(existsSync(marker)).toBe(false)
+    expect(existsSync(calls)).toBe(false)
+
+    const retry = spawnSync('zsh', ['-di'], options)
+    expect(retry.status, retry.stderr).toBe(0)
+    expect(readFileSync(calls, 'utf8')).toBe('restart\n')
+    expect(readFileSync(marker, 'utf8')).toBe(
+      readFileSync('/proc/sys/kernel/random/boot_id', 'utf8'),
+    )
+  })
+
   it('defers the restart while a client is connected and retries after disconnect', async () => {
     const target = fixture()
     const socketDir = path.join(target.userHome, '.codex', 'app-server-control')
