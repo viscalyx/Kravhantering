@@ -24,9 +24,13 @@ bedömning.
 
 ## Beslut om säkerhetskontroller för AI-assisterat författande
 
-Kravhantering behåller dagens kontroller av text och bilder före modellanropet
-(AISVS C2) och av modellsvar före import (C7). De gäller för alla
-AI-anslutningar. Användaren granskar sitt underlag och avgör vilka föreslagna
+C2 och C7 är två kapitel i OWASP:s standard för verifiering av AI-säkerhet
+(AISVS v1.0). C2 handlar om kontroll av indata. Här gäller det text och bilder
+som skickas till modellen. C7 handlar om modellens beteende och säker hantering
+av dess svar. Här gäller det kontrollen av kravförslag före import.
+
+Kravhantering behåller dagens kontroller för alla AI-anslutningar.
+Användaren granskar sitt underlag och avgör vilka föreslagna
 krav som ska importeras. Nyttan med att lägga till fler textregler,
 textigenkänning i bilder eller en separat AI-granskning bedöms därför vara
 liten. Fler regler kan stoppa legitima krav. En extra tjänst kräver underhåll
