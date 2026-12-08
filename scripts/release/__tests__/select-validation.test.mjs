@@ -158,6 +158,35 @@ describe('selection script input and reporting', () => {
     expect(result.commitSha).toBe(env.GITHUB_SHA)
     expect(execFileSync.mock.calls[0][1]).toContain('base...head')
   })
+  it.each(['pull_request', 'push'])(
+    'collects both sides of moves for %s workflow jobs',
+    eventName => {
+      const runGit = vi.fn((_command, args) => {
+        if (args[0] !== 'diff') return ''
+        expect(args).toContain('--no-renames')
+        return 'D\0app/page.tsx\0A\0docs/example.md\0'
+      })
+      const input = collectSelectionInput({
+        env: {
+          ...env,
+          GITHUB_EVENT_NAME: eventName,
+          GITHUB_EVENT_PATH: 'event.json',
+        },
+        fsImpl: {
+          readFileSync: () =>
+            JSON.stringify({
+              pull_request: { base: { sha: 'base' }, head: { sha: 'head' } },
+            }),
+        },
+        execFileSync: runGit,
+        includeRenameSources: true,
+      })
+      expect(input.collection.files).toEqual([
+        { filename: 'app/page.tsx', status: 'removed' },
+        { filename: 'docs/example.md', status: 'modified' },
+      ])
+    },
+  )
   it('handles initial trees, stable tags and explicit dispatch without inferring a main source', () => {
     expect(
       collectSelectionInput({

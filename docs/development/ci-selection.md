@@ -12,15 +12,17 @@ PR. The summary explains which owners run and whether publication is eligible.
 Documentation, contributor instructions and operator-note corrections select
 formatting, spelling, Markdown and link checks. Test paths select their complete
 owners and prerequisites, including nested and package tests. Shared runners
-and fixtures select their consumers. Production, dependency and packaging
-inputs select applicable validation and release work. Mixed inputs take the
-union. Unknown paths select all applicable owners. Renames use their destination;
-deletions use the deleted path. Failed or incomplete collection blocks checks.
+and fixtures select their consumers. Changes to application code, public assets,
+package manifests or lockfiles, build inputs, containers and runtime settings
+select every workflow job applicable to the event. Mixed changes take the union.
+Unknown paths select all applicable owners. Workflow jobs consider both paths
+of a rename and the deleted path of a removal. Failed or incomplete collection
+blocks checks.
 
 When all changed files are under the root `.agents/` directory, PRs and main
-pushes run the document checks and skip manual-case discovery. This includes
-skill instructions, scripts and supporting files. Moving a file into `.agents/`
-from elsewhere also selects the checks for removal of its source path.
+pushes run the document checks. This includes skill instructions, scripts and
+supporting files. Ordinary documentation also skips manual-case discovery.
+Changes under `docs/manual-tests/` run discovery to validate the mappings.
 
 Push selection compares the event's exact previous and new commits. If the
 previous commit is missing locally after a force-push, the collector fetches

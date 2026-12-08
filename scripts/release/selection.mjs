@@ -362,8 +362,48 @@ function classifyPath(file) {
   return rule('unknown path', VALIDATION_OWNERS, true)
 }
 
+// GitHub Actions runs the complete event suite for inputs that can affect the
+// running application. Release planning uses its own publication policy.
+function classifyWorkflowPath(file) {
+  if (file.startsWith('public/'))
+    return rule('public application assets', VALIDATION_OWNERS, true)
+  if (
+    /^(?:[^/]+\.md|domain-language-glossary\/[^/]+\.md|tests\/README\.md|tests\/release-smoke\/release-smoke\.md)$/u.test(
+      file,
+    )
+  )
+    return rule('documentation', ['documents'])
+  if (/^\.(?:claude|codex)\//u.test(file))
+    return rule('agent tooling', ['static', 'unit', 'powershell', 'setup'])
+
+  const policy = classifyPath(file)
+  if (policy.category === 'documentation' && prose.test(file)) {
+    if (/^scripts\/.*(?:__tests__|tests?)\//u.test(file))
+      return rule('unit test fixtures', ['static', 'unit'])
+    if (/^(?:containers|packages)\//u.test(file) && !file.endsWith('.md'))
+      return rule(
+        'packaged application inputs',
+        VALIDATION_OWNERS,
+        policy.release,
+      )
+  }
+  if (
+    policy.release ||
+    policy.category === 'development and test configuration' ||
+    policy.category === 'development environment' ||
+    file === 'scripts/start-prodlike.mjs' ||
+    file.startsWith('scripts/devcontainer/')
+  )
+    return rule(policy.category, VALIDATION_OWNERS, policy.release)
+  return policy
+}
+
+export function selectWorkflowValidation(input) {
+  return selectValidation(input, classifyWorkflowPath)
+}
+
 /** Complete facts in, scoped owners and publication permission out. Throws on uncertainty. */
-export function selectValidation(input) {
+export function selectValidation(input, classify = classifyPath) {
   const {
     eventName,
     ref,
@@ -406,7 +446,7 @@ export function selectValidation(input) {
       /[\r\n\0]/u.test(file)
     )
       throw new Error('Invalid changed path.')
-    return { path: file, ...classifyPath(file) }
+    return { path: file, ...classify(file) }
   })
   const applicable = VALIDATION_OWNERS.filter(owner => {
     if (workflow && !WORKFLOW_OWNERS[workflow]?.includes(owner)) return false
@@ -435,8 +475,11 @@ export function selectValidation(input) {
     classifications: facts.map(({ path, category }) => ({ path, category })),
     runManualMapping:
       full ||
-      !facts.length ||
-      facts.some(fact => fact.category !== 'agent guidance'),
+      facts.some(
+        fact =>
+          fact.path.startsWith('docs/manual-tests/') ||
+          fact.owners.some(owner => owner !== 'documents'),
+      ),
     owners,
     reasons,
     releaseEligible:

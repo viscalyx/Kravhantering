@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { selectValidation } from '../selection.mjs'
+import {
+  selectValidation,
+  selectWorkflowValidation,
+  VALIDATION_OWNERS,
+} from '../selection.mjs'
 
 const input = {
   eventName: 'push',
@@ -14,7 +18,7 @@ describe('shared release selection', () => {
   it('selects document checks and excludes publication for committed operator notes', () => {
     const result = selectValidation(input)
     expect(result.owners).toEqual(['documents'])
-    expect(result.runManualMapping).toBe(true)
+    expect(result.runManualMapping).toBe(false)
     expect(result.releaseEligible).toBe(false)
     expect(result.reasons.documents).toContain('documentation')
   })
@@ -51,6 +55,75 @@ describe('shared release selection', () => {
     expect(mixed.owners).toEqual([...new Set(['documents', ...other.owners])])
     expect(mixed.runManualMapping).toBe(true)
     expect(mixed.releaseEligible).toBe(other.releaseEligible)
+  })
+})
+
+describe('GitHub Actions workflow jobs', () => {
+  const pr = { ...input, eventName: 'pull_request', ref: 'refs/pull/1/merge' }
+  const files = (...paths) => ({ complete: true, files: paths })
+  it.each([
+    'package.json',
+    'package-lock.json',
+    'containers/hsa-person-lookup-adapter/package.json',
+    'app/page.tsx',
+    'lib/auth/config.ts',
+    'public/api-docs/schema.txt',
+    'containers/app/Dockerfile',
+    'containers/nginx/allowed-hosts.txt',
+    'next.config.ts',
+    'typeorm/migrations/0001.mjs',
+    '.env.production',
+    '.env.prodlike',
+    'scripts/start-prodlike.mjs',
+    'new-area/new-runtime',
+  ])('runs every applicable workflow job for %s', path => {
+    const collection = files('.agents/skills/example/SKILL.md', path)
+    expect(selectWorkflowValidation({ ...pr, collection }).owners).toEqual(
+      VALIDATION_OWNERS.filter(owner => owner !== 'trusted'),
+    )
+    const prOnly = ['candidates', 'assembly', 'hsa', 'dast', 'zap-api']
+    expect(selectWorkflowValidation({ ...input, collection }).owners).toEqual(
+      VALIDATION_OWNERS.filter(owner => !prOnly.includes(owner)),
+    )
+  })
+  it.each([
+    ['.agents/skills/example/tests/helper.spec.ts', false],
+    ['GLOSSARY-MAP.md', false],
+    ['domain-language-glossary/operations.md', false],
+    ['docs/development/ci-selection.md', false],
+    ['tests/release-smoke/release-smoke.md', false],
+    ['docs/manual-tests/README.md', true],
+  ])('keeps document-only jobs for %s', (path, mapping) => {
+    const result = selectWorkflowValidation({ ...pr, collection: files(path) })
+    expect(result.owners).toEqual(['documents'])
+    expect(result.runManualMapping).toBe(mapping)
+  })
+  it.each([
+    'tests/integration/requirements/create.spec.ts',
+    'tests/integration/authentication/login.spec.ts',
+    'tests/sql-integration/transactions.test.ts',
+    'tests/support/variant-page.ts',
+    'tests/unit/query.test.ts',
+  ])('preserves integration job selection for %s', path => {
+    const request = {
+      ...pr,
+      workflow: 'integration-tests',
+      collection: files(path, '.agents/config.yml'),
+    }
+    expect(selectWorkflowValidation(request).owners).toEqual(
+      selectValidation(request).owners,
+    )
+  })
+  it.each([
+    ['.claude/worktree-create.sh', ['static', 'unit', 'powershell', 'setup']],
+    [
+      'scripts/__tests__/fixtures/release-image-version-current.md',
+      ['static', 'unit'],
+    ],
+  ])('selects tooling checks for %s', (path, owners) => {
+    expect(
+      selectWorkflowValidation({ ...pr, collection: files(path) }).owners,
+    ).toEqual(owners)
   })
 })
 

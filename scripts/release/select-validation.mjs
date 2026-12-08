@@ -1,6 +1,10 @@
 import childProcess from 'node:child_process'
 import fs from 'node:fs'
-import { selectValidation, WORKFLOW_OWNERS } from './selection.mjs'
+import {
+  selectValidation,
+  selectWorkflowValidation,
+  WORKFLOW_OWNERS,
+} from './selection.mjs'
 
 /** Parse Git's NUL-delimited name-status output without quoting or rename ambiguity. */
 export function changedPathFacts(text) {
@@ -40,6 +44,7 @@ export function collectSelectionInput({
   fsImpl = fs,
   execFileSync = childProcess.execFileSync,
   cwd = process.cwd(),
+  includeRenameSources = false,
 } = {}) {
   const event = env.GITHUB_EVENT_PATH
     ? JSON.parse(fsImpl.readFileSync(env.GITHUB_EVENT_PATH, 'utf8'))
@@ -63,7 +68,7 @@ export function collectSelectionInput({
         'diff',
         '--name-status',
         '-z',
-        '--find-renames',
+        includeRenameSources ? '--no-renames' : '--find-renames',
         `${event.pull_request.base.sha}...${event.pull_request.head.sha}`,
       ]),
     )
@@ -88,7 +93,7 @@ export function collectSelectionInput({
           'diff',
           '--name-status',
           '-z',
-          '--find-renames',
+          includeRenameSources ? '--no-renames' : '--find-renames',
           before,
           commitSha,
         ]),
@@ -165,8 +170,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const workflow = process.argv[2]
       if (!WORKFLOW_OWNERS[workflow])
         throw new Error(`Unknown workflow scope: ${workflow}`)
-      const selection = selectValidation({
-        ...collectSelectionInput(),
+      const selection = selectWorkflowValidation({
+        ...collectSelectionInput({ includeRenameSources: true }),
         workflow,
       })
       if (process.env.GITHUB_OUTPUT)
