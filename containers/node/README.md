@@ -50,8 +50,7 @@ the helper upgrades only the listed packages from the public BaseOS and
 AppStream repositories and removes package-manager metadata. The hook is
 permanent; an empty list skips the upgrade.
 
-The list is currently empty. The selected base includes the fixed
-`libzstd-1.5.5-9.el10_3.1` and `json-glib-1.8.0-6.el10_3` RPMs.
+The list is currently empty.
 
 When a fixable container finding affects an inherited RPM and UBI 10 BaseOS
 or AppStream offers the fixed version, add the package to the list. Record
