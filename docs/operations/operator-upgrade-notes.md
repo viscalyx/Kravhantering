@@ -13,6 +13,12 @@ changes.
 
 ## Unreleased
 
+### Runtime diagnostic tools
+
+After you deploy the new release images, you can use curl and RPM again in
+application and HSA containers. You can also keep using host diagnostics.
+Apply security updates by deploying the complete release images.
+
 ### JSON request body limits
 
 Before rollout, align external ingress limits with the application. Ordinary
