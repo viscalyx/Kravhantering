@@ -56,6 +56,13 @@ describe('lint-target-size.mjs', () => {
     ])
   })
 
+  it('preserves a class separator after an escaped lone surrogate', () => {
+    const source = String.raw`<button className={'\uD800\uFEFFsize-5'} />`
+    expect(inspectSource(source, 'view.jsx')).toMatchObject([
+      { tokens: ['size-5'] },
+    ])
+  })
+
   it('accepts the canonical multiline annotation with concrete evidence', () => {
     const diagnostics = inspectSource(
       `export function View() {
