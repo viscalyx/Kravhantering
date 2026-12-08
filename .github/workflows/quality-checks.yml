@@ -143,11 +143,12 @@ jobs:
           npm ci --prefix "$baseline" --ignore-scripts --no-audit --no-fund
           for compiler in "$baseline/node_modules/.bin/tsc" ./node_modules/.bin/tsc; do
             version=$("$compiler" --version)
-            if ! /usr/bin/time -a -o "$GITHUB_STEP_SUMMARY" -f "- $version: %e s, %M KiB peak RSS (exit %x)" \
+            if ! /usr/bin/time -o "$baseline/timing.txt" -f "- $version: %e s, %M KiB peak RSS (exit %x)" \
               "$compiler" --noEmit --incremental false; then
               # New syntax or configuration can require the updated compiler.
               if [[ "$compiler" != "$baseline/node_modules/.bin/tsc" ]]; then exit 1; fi
             fi
+            tee -a "$GITHUB_STEP_SUMMARY" < "$baseline/timing.txt"
           done
 
       - name: Run Python type check
