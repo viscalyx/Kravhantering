@@ -24,11 +24,11 @@ flow after rollout. See the
 ### Bundled Keycloak image update
 
 If you use the bundled identity provider, make the target release's Keycloak
-26.8.2-3 image available to the deployment host before rollout. The image
-security assessment assumes the standard providers and Java trust store.
-Review site-specific providers, trust-store changes, and added recovery tools
-before using this image. After replacement, verify sign-in, token refresh,
-sign-out, and administrative access.
+26.8.2-4 image available to the deployment host before rollout. Check whether
+any site-specific provider uses Guava to deserialize untrusted Java data.
+The security assessment assumes the standard providers and the system Java
+trust store. Review changes to either before rollout. After replacement,
+verify sign-in, token refresh, sign-out, and administrative access.
 
 ### Action log time filters
 
