@@ -15,7 +15,7 @@ export function withLintSourceFile(api, filePath, text, scriptKind, inspect) {
 }
 
 export function getLintLiteralText(node, rawText = node.getText()) {
-  // The decoder also consumes a BOM at the start of a cooked token value.
+  // The decoder also consumes a BOM at the start of a decoded token segment.
   // Rescan possible occurrences so concatenation and literal offsets retain it.
   if (!rawText.includes('\uFEFF') && !rawText.includes('\\u')) return node.text
   const scanner = createScanner(false, undefined, rawText)
@@ -25,5 +25,5 @@ export function getLintLiteralText(node, rawText = node.getText()) {
     scanner.reScanTemplateToken(false)
   }
   const value = scanner.getTokenValue()
-  return value.startsWith('\uFEFF') ? value : node.text
+  return value.includes('\uFEFF') ? value : node.text
 }
