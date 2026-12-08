@@ -68,16 +68,15 @@ including when the workflow stops for approval.
    Say `Evidence is missing or inconclusive` when it prevents a conclusion.
    Mark any production digest unverified unless deployment evidence
    confirms it.
-2. Include the complete finding report in the final reply unless the user
-   explicitly requests a summary. Use the [finding report](references/finding-report.md)
-   for scope, field and entry order, and scanner totals. Link the retained
-   report and scanner evidence after the entries when available.
-3. When approval is needed, name the exact change and ask the user directly
-   whether to apply it. Wait for the decision before adopting it.
-4. Before sending, check the actual reply against the reviewed checklist.
-   Unless the user explicitly requested a summary, match every in-scope
-   finding by image, advisory, and affected package copy to a reply entry
-   with all five fields in order. Confirm the reply includes the recommendation
-   and reason, gate and runtime results, exception need, next check, and
-   approval question when applicable. Add missing entries or details before
-   sending.
+2. Use the [finding report](references/finding-report.md) for scope, entry
+   order, and scanner totals. Before sending a full report or linking to one,
+   match every reviewed image, advisory, and affected package copy to an
+   entry with all five fields in order.
+3. When waiting for approval, keep the final chat reply brief. State the
+   exact change, verification results, and proposed PR and ticket actions.
+   Link the complete finding report and available scanner evidence. Make
+   the last line of the reply a direct question asking the user to approve
+   those actions. Wait for their answer before applying the change.
+4. When no approval is pending, include the complete finding report in the
+   final reply unless the user explicitly requests a summary. Link the
+   retained report and available scanner evidence after the findings.
