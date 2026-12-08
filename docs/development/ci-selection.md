@@ -17,6 +17,11 @@ inputs select applicable validation and release work. Mixed inputs take the
 union. Unknown paths select all applicable owners. Renames use their destination;
 deletions use the deleted path. Failed or incomplete collection blocks checks.
 
+When all changed files are under the root `.agents/` directory, PRs and main
+pushes run the document checks and skip manual-case discovery. This includes
+skill instructions, scripts and supporting files. Moving a file into `.agents/`
+from elsewhere also selects the checks for removal of its source path.
+
 Push selection compares the event's exact previous and new commits. If the
 previous commit is missing locally after a force-push, the collector fetches
 that SHA from `origin` before comparing. This also covers Dependabot updates:

@@ -86,6 +86,7 @@ const documentation =
 const prose = /\.(?:md|mdx|rst|txt)$/u
 
 function classifyPath(file) {
+  if (file.startsWith('.agents/')) return rule('agent guidance', ['documents'])
   if (file.startsWith('.github/actions/report-validation/'))
     return rule('shared validation reporting', VALIDATION_OWNERS, true)
   if (
@@ -432,6 +433,10 @@ export function selectValidation(input) {
     preview,
     workflow,
     classifications: facts.map(({ path, category }) => ({ path, category })),
+    runManualMapping:
+      full ||
+      !facts.length ||
+      facts.some(fact => fact.category !== 'agent guidance'),
     owners,
     reasons,
     releaseEligible:

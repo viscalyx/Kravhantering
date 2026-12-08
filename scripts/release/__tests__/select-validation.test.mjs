@@ -33,6 +33,18 @@ describe('selection script input and reporting', () => {
         .collection.files,
     ).toEqual([{ filename: 'docs/guide.md', status: 'modified' }])
   })
+  it('preserves application checks when a file moves into agent guidance', () => {
+    const files = changedPathFacts('R100\0app/page.tsx\0.agents/example.tsx\0')
+    const result = selectValidation({
+      eventName: 'push',
+      ref: env.GITHUB_REF,
+      commitSha: env.GITHUB_SHA,
+      collection: { complete: true, files },
+    })
+    expect(result.owners).toContain('browser')
+    expect(result.runManualMapping).toBe(true)
+    expect(result.releaseEligible).toBe(true)
+  })
   it.each(['M\0file', 'M\0', 'X\0file\0', 'R100\0from\0'])(
     'rejects incomplete Git output %j',
     value => expect(() => changedPathFacts(value)).toThrow(),

@@ -16,6 +16,13 @@ export function changedPathFacts(text) {
     const first = tokens.shift()
     const filename = /^[RC]/u.test(status) ? tokens.shift() : first
     if (!first || !filename) throw new Error('Incomplete changed-path record.')
+    if (
+      status.startsWith('R') &&
+      filename.startsWith('.agents/') &&
+      !first.startsWith('.agents/')
+    ) {
+      files.push({ filename: first, status: 'removed' })
+    }
     files.push({
       filename,
       status: status.startsWith('R')

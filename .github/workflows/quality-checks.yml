@@ -90,6 +90,7 @@ jobs:
         run: npm ci
 
       - name: Validate manual case mappings and measure discovery
+        if: fromJSON(needs.select.outputs.selection).runManualMapping
         shell: bash
         run: |
           export PLAYWRIGHT_TRANSFORM_CACHE_DIR="$(mktemp -d)"

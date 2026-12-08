@@ -14,8 +14,43 @@ describe('shared release selection', () => {
   it('selects document checks and excludes publication for committed operator notes', () => {
     const result = selectValidation(input)
     expect(result.owners).toEqual(['documents'])
+    expect(result.runManualMapping).toBe(true)
     expect(result.releaseEligible).toBe(false)
     expect(result.reasons.documents).toContain('documentation')
+  })
+  it.each([
+    ['pull_request', 'refs/pull/1/merge'],
+    ['push', 'refs/heads/main'],
+  ])('selects only document checks for agent files on %s', (eventName, ref) => {
+    const result = selectValidation({
+      ...input,
+      eventName,
+      ref,
+      collection: {
+        complete: true,
+        files: [
+          '.agents/skills/resolve-dependency-drift/SKILL.md',
+          '.agents/skills/example/tests/helper.test.ts',
+          '.agents/config.yml',
+        ],
+      },
+    })
+    expect(result.owners).toEqual(['documents'])
+    expect(result.runManualMapping).toBe(false)
+    expect(result.releaseEligible).toBe(false)
+  })
+  it.each([
+    'app/page.tsx',
+    'docs/manual-tests/README.md',
+    '.agents-extra/config.yml',
+  ])('preserves validation for %s alongside agent changes', file => {
+    const select = files =>
+      selectValidation({ ...input, collection: { complete: true, files } })
+    const other = select([file])
+    const mixed = select(['.agents/skills/example/SKILL.md', file])
+    expect(mixed.owners).toEqual([...new Set(['documents', ...other.owners])])
+    expect(mixed.runManualMapping).toBe(true)
+    expect(mixed.releaseEligible).toBe(other.releaseEligible)
   })
 })
 
