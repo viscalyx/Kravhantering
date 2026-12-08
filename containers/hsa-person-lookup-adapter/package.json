@@ -5,6 +5,9 @@
   "packageManager": "npm@12.2.3",
   "type": "module",
   "description": "REST to SOAP GetHsaPerson adapter for HSA person lookup",
+  "engines": {
+    "node": "26"
+  },
   "devEngines": {
     "packageManager": {
       "name": "npm",

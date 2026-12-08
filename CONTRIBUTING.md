@@ -16,7 +16,7 @@ The default development environment is the VS Code Dev Container.
 Use **Kravhantering Development (Elevated)** only when agent sandboxing needs
 extra container permissions such as `SYS_ADMIN` and `seccomp=unconfined`.
 
-Host-based development also works when Node.js 24, npm, and a Docker-compatible
+Host-based development also works when Node.js 26, npm, and a Docker-compatible
 `docker compose` runtime are installed:
 
 ```sh

@@ -36,7 +36,7 @@ describe.skipIf(!image)(
   'built application runtime',
   { timeout: 60_000 },
   () => {
-    it('runs Node 24 with the supported identity and release proof tools', () => {
+    it('runs Node 26 with the supported identity and release proof tools', () => {
       expect(
         node(`
       const {execFileSync} = require('node:child_process')
@@ -49,7 +49,7 @@ describe.skipIf(!image)(
       }))
     `),
       ).toEqual({
-        major: 24,
+        major: 26,
         uid: 1000,
         gid: 1000,
         cwd: '/app',

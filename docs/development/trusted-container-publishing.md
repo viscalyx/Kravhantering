@@ -31,7 +31,7 @@ index.
 ## Application UBI Inputs
 
 The application dependency, application build, transient-cleanup compiler
-and runtime stages use the same public UBI 10 Node.js 24 minimal pin.
+and runtime stages use the same public UBI 10 Node.js 26 minimal pin.
 The `ubi-node-runtime` dependency lane owns the selection. Public builds
 require no Red Hat account, subscription, credentials, or private package source.
 

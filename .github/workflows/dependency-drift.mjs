@@ -459,7 +459,7 @@ export function selectAvailableVersion(config, tags, currentTag, options = {}) {
     throw new Error(`${config.name} tag "${currentTag}" is unsupported.`)
   }
   // The selected latest channel changes through its immutable digest. Numeric
-  // UBI tags advance within the supported Node 24 / UBI 10 repository.
+  // UBI tags advance within the supported Node 26 / UBI 10 repository.
   if (UBI_NODE_IMAGES[config.name] && currentTag === 'latest') return current
   let selected = current
   for (const tag of tags) {

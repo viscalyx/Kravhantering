@@ -13,7 +13,7 @@ Remote-SSH and run the app with `npm run dev`.
 It assumes a development server has already been prepared with Podman:
 
 - the dedicated `kravhantering` user exists and runs rootless Podman
-- Node.js 24 and npm are installed
+- Node.js 26 and npm are installed
 - the repository is cloned under the `kravhantering` user's home directory
 - SQL Server and Keycloak can run on the server through Podman or Quadlet
 - SQL Server is reachable on `127.0.0.1:1433`
@@ -223,7 +223,7 @@ npm --version
 ```
 
 `whoami` should print `kravhantering`, and `node --version` should print
-`v24.x`.
+`v26.x`.
 
 ## Connect from VS Code
 

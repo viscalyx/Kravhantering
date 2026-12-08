@@ -50,7 +50,7 @@ describe.skipIf(!image)('built opt-in demo seed', { timeout: 30_000 }, () => {
     expect(result.stderr).toBe('')
     expect(result.status).toBe(0)
     expect(JSON.parse(result.stdout)).toEqual({
-      major: 24,
+      major: 26,
       uid: 1000,
       gid: 1000,
       cwd: '/workspace',

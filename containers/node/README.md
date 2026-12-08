@@ -7,7 +7,7 @@ declares its workload packages, commands and final user, then runs
 
 ## Image scope
 
-The digest-pinned UBI 10 Node.js 24 minimal base serves the build and runtime
+The digest-pinned UBI 10 Node.js 26 minimal base serves the build and runtime
 stages for:
 
 - `app-runtime`, `db-job`, and `demo-seed` in
@@ -50,9 +50,13 @@ the helper upgrades only the listed packages from the public BaseOS and
 AppStream repositories and removes package-manager metadata. The hook is
 permanent; an empty list skips the upgrade.
 
+<!-- markdownlint-disable MD013 -->
 | Packages | Vulnerabilities | Fixed version | Advisory |
-| -------- | --------------- | ------------- | -------- |
-| None     | —               | —             | —        |
+| --- | --- | --- | --- |
+| `json-glib` | CVE-2026-120194 | `1.8.0-6.el10_3` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:104770) |
+| `libzstd` | CVE-2026-124851 | `1.5.5-9.el10_3.1` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:109203) |
+| `sqlite-libs` | CVE-2026-119373, CVE-2026-119374, CVE-2026-119379, CVE-2026-119586 | `3.46.1-7.el10_3` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:104829) |
+<!-- markdownlint-enable MD013 -->
 
 This table is the record for every list entry. Add a package to the list and
 this table when a fixable container finding affects an inherited base RPM and

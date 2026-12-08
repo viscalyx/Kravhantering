@@ -4,7 +4,7 @@
 set -eu
 
 [ "$(id -u)" = 0 ]
-[ "$(node -p 'process.versions.node.split(".")[0]')" = 24 ]
+[ "$(node -p 'process.versions.node.split(".")[0]')" = 26 ]
 
 # Nodemon is a development-only runner. No runtime image invokes it, and its
 # bundled JavaScript dependencies are outside the application's npm lockfile.
@@ -13,7 +13,7 @@ microdnf remove -y nodejs-nodemon
 # Public RPM fixes can precede refreshed base images. Keep this hook when the
 # list is empty; README.md#runtime-security-packages owns the entry rules and
 # records each entry's vulnerabilities and advisory.
-security_update_packages=''
+security_update_packages='json-glib libzstd sqlite-libs'
 if [ -n "$security_update_packages" ]; then
   # shellcheck disable=SC2086 # Split the package list into arguments.
   microdnf --disablerepo='*' --enablerepo=ubi-10-baseos-rpms \
@@ -58,5 +58,5 @@ mkdir -p /usr/local/bin
 ln -s /usr/bin/node /usr/local/bin/node
 
 # Keep workload dependencies; remove the npm CLI payload.
-rm -rf /usr/lib/node_modules_24/npm
-rm -f /usr/bin/npm /usr/bin/npx /usr/bin/npm-24 /usr/bin/npx-24
+rm -rf /usr/lib/node_modules_26/npm
+rm -f /usr/bin/npm /usr/bin/npx /usr/bin/npm-26 /usr/bin/npx-26

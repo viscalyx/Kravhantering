@@ -411,7 +411,7 @@ codex sandbox -P kravhantering-development -C /workspace -- \
       localhost/kravhantering/hsa-directory-mock:local \
       -e "console.log(\"Codex Podman container probe passed\")"
   '
-node --version 2>/dev/null | grep -Eq '^v24\.'
+node --version 2>/dev/null | grep -Eq '^v26\.'
 npm --version >/dev/null 2>&1
 test "$(npm config get cache)" = "/mnt/krav-azure-dev-data/cache/npm/vscode"
 storage-report --help >/dev/null

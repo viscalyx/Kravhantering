@@ -3,7 +3,7 @@
 This directory owns the runtime contract for one-shot database jobs, built with
 the `db-job` target from the same app Dockerfile as the runtime app image.
 
-The dependency and final stages use the same pinned UBI 10 Node.js 24 minimal
+The dependency and final stages use the same pinned UBI 10 Node.js 26 minimal
 base. The final stage applies the [shared UBI adaptation](../node/README.md)
 and runs Node.js directly as UID/GID `1000:1000` with administrative user
 overrides. Read-only roots, writable `/tmp`, and SQL Server CA mounts selected

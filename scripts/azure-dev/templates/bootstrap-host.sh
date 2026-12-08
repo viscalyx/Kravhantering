@@ -208,7 +208,7 @@ configure_repositories() {
   rm -f /etc/apt/sources.list.d/nodesource.list
   cat > /etc/apt/sources.list.d/nodesource.sources <<EOF
 Types: deb
-URIs: https://deb.nodesource.com/node_24.x
+URIs: https://deb.nodesource.com/node_26.x
 Suites: nodistro
 Components: main
 Architectures: $(dpkg --print-architecture)

@@ -135,7 +135,7 @@ afterEach(() => {
 })
 
 describe('dependency drift selection', () => {
-  it('selects supported UBI 10 revisions while retaining Node 24 and digest refresh channels', () => {
+  it('selects supported UBI 10 revisions while retaining Node 26 and digest refresh channels', () => {
     const config = IMAGE_CONFIGS['ubi-node-runtime']
     const tags = [
       'latest',
@@ -392,7 +392,7 @@ describe('drift detection', () => {
         status: 401,
         headers: {
           'www-authenticate':
-            'Bearer realm="https://registry.access.redhat.com/token",service="registry",scope="repository:ubi10/nodejs-24-minimal:pull"',
+            'Bearer realm="https://registry.access.redhat.com/token",service="registry",scope="repository:ubi10/nodejs-26-minimal:pull"',
         },
       }),
       new Response(JSON.stringify({ access_token: 'anonymous-token' })),
@@ -429,19 +429,19 @@ describe('drift detection', () => {
     })
     expect(requests).toEqual([
       {
-        url: 'https://registry.access.redhat.com/v2/ubi10/nodejs-24-minimal/manifests/latest',
+        url: 'https://registry.access.redhat.com/v2/ubi10/nodejs-26-minimal/manifests/latest',
         authorization: undefined,
       },
       {
-        url: 'https://registry.access.redhat.com/token?service=registry&scope=repository%3Aubi10%2Fnodejs-24-minimal%3Apull',
+        url: 'https://registry.access.redhat.com/token?service=registry&scope=repository%3Aubi10%2Fnodejs-26-minimal%3Apull',
         authorization: undefined,
       },
       {
-        url: 'https://registry.access.redhat.com/v2/ubi10/nodejs-24-minimal/manifests/latest',
+        url: 'https://registry.access.redhat.com/v2/ubi10/nodejs-26-minimal/manifests/latest',
         authorization: 'Bearer anonymous-token',
       },
       {
-        url: `https://registry.access.redhat.com/v2/ubi10/nodejs-24-minimal/manifests/${digest('b')}`,
+        url: `https://registry.access.redhat.com/v2/ubi10/nodejs-26-minimal/manifests/${digest('b')}`,
         authorization: undefined,
       },
     ])
@@ -465,7 +465,7 @@ describe('drift detection', () => {
 
   it('detects supported numeric UBI revision updates from synchronized ARG inputs', async () => {
     const root = temporaryDirectory()
-    const image = 'registry.access.redhat.com/ubi10/nodejs-24-minimal'
+    const image = 'registry.access.redhat.com/ubi10/nodejs-26-minimal'
     const unit = {
       id: 'ubi-node-runtime',
       detector: 'ubi-node-runtime',
@@ -482,7 +482,7 @@ describe('drift detection', () => {
     const replies = [
       new Response(JSON.stringify({ tags: ['latest', '10.1', null] }), {
         headers: {
-          link: '</v2/ubi10/nodejs-24-minimal/tags/list?last=10.1>; rel="next"',
+          link: '</v2/ubi10/nodejs-26-minimal/tags/list?last=10.1>; rel="next"',
         },
       }),
       new Response(
@@ -513,7 +513,7 @@ describe('drift detection', () => {
 
   it('checks the shared UBI digest with a single anonymous registry lookup', async () => {
     const root = temporaryDirectory()
-    const image = 'registry.access.redhat.com/ubi10/nodejs-24-minimal'
+    const image = 'registry.access.redhat.com/ubi10/nodejs-26-minimal'
     const provisioner = 'containers/hsa-mtls-provisioner/Dockerfile'
     const lockPath = 'containers/hsa-mtls-provisioner/toolchain.lock.json'
     const unit = {
@@ -569,11 +569,11 @@ describe('drift detection', () => {
     })
     expect(requests).toEqual([
       {
-        url: 'https://registry.access.redhat.com/v2/ubi10/nodejs-24-minimal/tags/list?n=1000',
+        url: 'https://registry.access.redhat.com/v2/ubi10/nodejs-26-minimal/tags/list?n=1000',
         authorization: undefined,
       },
       {
-        url: 'https://registry.access.redhat.com/v2/ubi10/nodejs-24-minimal/manifests/latest',
+        url: 'https://registry.access.redhat.com/v2/ubi10/nodejs-26-minimal/manifests/latest',
         authorization: undefined,
       },
     ])
@@ -581,7 +581,7 @@ describe('drift detection', () => {
 
   it('rejects a mismatched provisioner base lock before checking the registry', async () => {
     const root = temporaryDirectory()
-    const image = 'registry.access.redhat.com/ubi10/nodejs-24-minimal'
+    const image = 'registry.access.redhat.com/ubi10/nodejs-26-minimal'
     const dockerfile = 'containers/hsa-mtls-provisioner/Dockerfile'
     const lockPath = 'containers/hsa-mtls-provisioner/toolchain.lock.json'
     const unit = {

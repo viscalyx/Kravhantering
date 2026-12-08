@@ -20,7 +20,7 @@ const CLASSIFIER_PATH = path.resolve(
   'scripts/containers/classify-ci-runtime-evidence.mjs',
 )
 const UBI_RUNTIME_TAG =
-  'registry.access.redhat.com/ubi10/nodejs-24-minimal:latest'
+  'registry.access.redhat.com/ubi10/nodejs-26-minimal:latest'
 const temporaryDirectories = []
 
 function createRuntimeToolchain({ prefix, profile }) {
