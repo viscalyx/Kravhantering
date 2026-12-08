@@ -233,7 +233,7 @@
     "rimraf": "^6.1.4",
     "swagger-ui-dist": "^5.36.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3",
+    "typescript": "7.1.1-rc",
     "unpdf": "^2.2.3",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"

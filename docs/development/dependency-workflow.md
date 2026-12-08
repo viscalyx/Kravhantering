@@ -117,6 +117,30 @@ npm toolchain, Lychee toolchain, devcontainer base image, and production image
 drift creates issues labeled `automation:dependency-drift`, `dependencies`,
 and `ready-for-agent`.
 
+### TypeScript updates
+
+The root project pins TypeScript 7.1 for the compiler and both source
+linters. Keep the optional native package for each supported platform in the
+lockfile. After a clean `npm ci`, run `npm exec -- tsc --version` to verify
+that the native compiler starts on the build host.
+
+`npm run type-check` clears stale development route types, regenerates them
+with `next typegen`, and runs `tsc --noEmit`. Both production build commands
+clear the Next.js output directory and use Next.js's default CLI type checker.
+The Tailwind and target-size linters share one `typescript/sync` client per
+scan. They parse in-memory source, visit nodes with the public AST guards,
+and release each retained file after inspection.
+
+For a compiler update, run both lint commands and their focused tests, the
+full dependency checks, and `npm run transient-cleanup:build`. Verify
+`npm run build` and `npm run build:local-prod` after development route
+generation. Build the standalone app image twice with
+`npm run container:build:app-runtime:no-cache` to exercise clean installs.
+On compiler-update pull requests, Quality Checks records elapsed time and
+peak memory for both compilers against the same generated route types.
+Before merging a release candidate, pin the published stable version, rerun
+these checks, and record the exact version and results in the pull request.
+
 ### Dependency Drift Issue Lifecycle
 
 Each actionable available target has its own Dependency Drift issue. A new
