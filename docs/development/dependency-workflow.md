@@ -119,10 +119,11 @@ and `ready-for-agent`.
 
 ### TypeScript updates
 
-The root project pins TypeScript 7.1 for the compiler and both source
-linters. Keep the optional native package for each supported platform in the
-lockfile. After a clean `npm ci`, run `npm exec -- tsc --version` to verify
-that the native compiler starts on the build host.
+The root project uses a caret range for TypeScript. The lockfile selects the
+exact version used by the compiler and both source linters. Keep the optional
+native package for each supported platform in the lockfile. After a clean
+`npm ci`, run `npm exec -- tsc --version` to verify that the native compiler
+starts on the build host.
 
 `npm run type-check` clears stale development route types, regenerates them
 with `next typegen`, and runs `tsc --noEmit`. Both production build commands
@@ -138,8 +139,9 @@ generation. Build the standalone app image twice with
 `npm run container:build:app-runtime:no-cache` to exercise clean installs.
 On compiler-update pull requests, Quality Checks records elapsed time and
 peak memory for both compilers against the same generated route types.
-Before merging a release candidate, pin the published stable version, rerun
-these checks, and record the exact version and results in the pull request.
+Before merging a release candidate, update the caret range and lockfile to the
+published stable release, rerun these checks, and record the exact version and
+results in the pull request.
 
 ### Dependency Drift Issue Lifecycle
 
