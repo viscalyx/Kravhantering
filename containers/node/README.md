@@ -2,8 +2,7 @@
 
 `ubi-compat.sh` adapts the selected UBI Node.js minimal base for all six
 published runtime images and the local HSA topology helper. Each Dockerfile
-declares its workload packages, commands and final user, then runs
-`finalize-runtime.sh` after its last package-dependent build operation.
+declares its workload packages, commands and final user.
 
 ## Image scope
 
@@ -79,8 +78,9 @@ toolchain remain the responsibility of their consuming Dockerfiles.
 The selected minimal base includes `openssl-libs-3.5.9-1.el10_3`, which also
 fixes [CVE-2026-84782](https://access.redhat.com/security/cve/CVE-2026-84782).
 It includes fixed curl, Brotli, PCRE2, certificate, and RPM cryptography
-packages, so these packages need no additional helper update. Final runtimes
-remove the unused curl and package-management dependency chain described below.
+packages, so these packages need no additional helper update. The base also
+includes the fixed `krb5-libs-1.21.3-11.el10_3.2` package from
+[the Red Hat Kerberos advisory](https://access.redhat.com/errata/RHSA-2026:99624).
 The shared helper uses the inherited OpenSSL library. The provisioner additionally
 installs its locked OpenSSL 3.5.9 CLI package from the public UBI 10 BaseOS
 repository. The container vulnerability policy evaluates the completed images.
@@ -94,35 +94,6 @@ npm lockfile and is affected by
 Deploy a new immutable project release to receive the updated runtime packages.
 Existing release images and installed containers do not change when a base pin
 or a public RPM repository changes.
-
-## Runtime package removal
-
-The finalizer removes unused Kerberos and its complete package dependency
-closure: `krb5-libs`, `libcurl-minimal`, `curl`, `librepo`, `libdnf`,
-`microdnf`, `rpm`, `rpm-libs`, `libsolv`, and `libmodulemd`. Kerberos supplies
-GSSAPI to libcurl; curl and repository/package-management libraries keep the
-rest of this chain installed. The supported production workloads do not use
-those tools or native Kerberos authentication. Application clients and health
-checks run in Node.js; the provisioner uses Node.js and OpenSSL.
-
-The selected base includes the Kerberos fix from
-[RHSA-2026:99624](https://access.redhat.com/errata/RHSA-2026:99624).
-Before changing the list, inspect production commands and native libraries and
-validate the full dependency closure. The finalizer tests an ordinary RPM erase
-transaction before applying the same explicit list. A new dependency fails the
-build for reassessment rather than expanding the removal list automatically.
-
-Package updates and the license download finish before removal. The
-provisioner's RPM toolchain verification also finishes first. Finalization
-checks that CA trust, OpenSSL libraries and crypto-policy configuration remain
-unchanged, and retains the RPM database for external SBOM inventory. Final
-image scans and workload checks establish that removal is complete and that
-production behavior still works. Lower base-image layers remain unchanged.
-
-Final runtime images contain no curl, RPM CLI, or package manager. Use host
-tools for diagnostics and deploy rebuilt images for updates. Before restoring this
-dependency chain, verify the final images and supported workloads with the
-packages present.
 
 ## Licenses and image identity
 
