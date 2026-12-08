@@ -50,13 +50,12 @@ the helper upgrades only the listed packages from the public BaseOS and
 AppStream repositories and removes package-manager metadata. The hook is
 permanent; an empty list skips the upgrade.
 
-| Packages | Vulnerabilities | Fixed version | Advisory |
-| --- | --- | --- | --- |
-| `json-glib` | `CVE-2026-120194` | `1.8.0-6.el10_3` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:104770) |
+The list is currently empty. The selected base includes the fixed
+`libzstd-1.5.5-9.el10_3.1` and `json-glib-1.8.0-6.el10_3` RPMs.
 
-This table is the record for every list entry. Add a package to the list and
-this table when a fixable container finding affects an inherited base RPM and
-the fixed version is already in UBI 10 BaseOS or AppStream. A vendor advisory
+When a fixable container finding affects an inherited RPM and UBI 10 BaseOS
+or AppStream offers the fixed version, add the package to the list. Record
+its advisory and fixed version here. A vendor advisory
 can precede public UBI package availability. Verify the installed RPM in the
 rebuilt images and require the completed-image vulnerability gate to pass
 before release. Remove an entry when the unmodified pinned runtime base
