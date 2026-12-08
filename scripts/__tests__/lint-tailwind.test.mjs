@@ -183,14 +183,14 @@ export function View() {
   })
 
   it('locates an asserted class after non-ASCII text in a TypeScript file', () => {
-    const source = '/* 🐈 */ const boxClass = <string>"!px-4"'
+    const source = '\uFEFF/* 🐈 */ const boxClass = <string>"!px-4"'
     const lists = extractClassListsFromScript(source, 'box.ts')
 
     expect(findCanonicalClassDiagnostics(source, lists, canonicalize)).toEqual([
       {
         filePath: 'box.ts',
         line: 1,
-        column: 36,
+        column: 37,
         current: '!px-4',
         replacement: 'px-4!',
       },
@@ -210,6 +210,18 @@ export function View() {
       'rounded-[2rem]',
       'min-h-[40px]',
     ])
+  })
+
+  it('preserves leading Unicode whitespace in class strings and template spans', () => {
+    const source = [
+      String.raw`const boxClass = "\uFEFF !px-4"`,
+      `const classes = tw\`head \${value}\\uFEFF p-4\``,
+      'const view = <div className="\uFEFF m-2" />',
+    ].join('\n')
+
+    expect(
+      extractClassListsFromScript(source, 'box.tsx').map(item => item.text),
+    ).toEqual(['\uFEFF !px-4', 'head ', '\uFEFF p-4', '\uFEFF m-2'])
   })
 
   it('reports violations across JavaScript, JSX, and CSS in one scan', async () => {

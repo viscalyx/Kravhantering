@@ -9,6 +9,7 @@ import { __unstable__loadDesignSystem } from '@tailwindcss/node'
 import { ScriptKind, SyntaxKind } from 'typescript/ast'
 import * as ts from 'typescript/ast/is'
 import { API } from 'typescript/sync'
+import { getLintLiteralText, withLintSourceFile } from './lint-source-file.mjs'
 
 const DEFAULT_ROOTS = ['app', 'components', 'lib']
 const DEFAULT_CLASS_FUNCTIONS = ['cn', 'clsx', 'classNames', 'tw']
@@ -89,13 +90,14 @@ function isClassFunctionExpression(node, classFunctions) {
 
 function getLiteralSegment(node, sourceFile) {
   const rawText = node.getText(sourceFile)
-  const literalTextIndex = rawText.indexOf(node.text)
+  const text = getLintLiteralText(node, rawText)
+  const literalTextIndex = rawText.indexOf(text)
   const textStart =
     node.getStart(sourceFile) + (literalTextIndex >= 0 ? literalTextIndex : 1)
 
   return {
     start: textStart,
-    text: node.text,
+    text,
   }
 }
 
@@ -337,15 +339,16 @@ export function extractClassListsFromScript(
   filePath,
   options = {},
 ) {
-  using localApi = options.api ? undefined : new API()
-  using retained = (options.api ?? localApi).createSourceFile(
+  return withLintSourceFile(
+    options.api,
     filePath,
     sourceText,
-    {
-      scriptKind: getScriptKind(filePath),
-    },
+    getScriptKind(filePath),
+    sourceFile => collectClassLists(sourceFile, filePath, options),
   )
-  const { sourceFile } = retained
+}
+
+function collectClassLists(sourceFile, filePath, options) {
   const classFunctions = new Set(
     options.classFunctions ?? DEFAULT_CLASS_FUNCTIONS,
   )

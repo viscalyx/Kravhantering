@@ -7,6 +7,7 @@ import { NodeFlags, ScriptKind, SyntaxKind } from 'typescript/ast'
 import * as ts from 'typescript/ast/is'
 import { getLeadingCommentRanges } from 'typescript/ast/scanner'
 import { API } from 'typescript/sync'
+import { getLintLiteralText, withLintSourceFile } from './lint-source-file.mjs'
 
 const DEFAULT_ROOTS = ['app', 'components']
 const SOURCE_EXTENSIONS = new Set(['.jsx', '.tsx'])
@@ -89,11 +90,11 @@ function getStaticExpressionFragments(
   seen = new Set(),
 ) {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-    return [node.text]
+    return [getLintLiteralText(node)]
   }
 
   if (ts.isTemplateExpression(node)) {
-    const fragments = [node.head.text]
+    const fragments = [getLintLiteralText(node.head)]
     for (const span of node.templateSpans) {
       fragments.push(
         ...getStaticExpressionFragments(
@@ -102,7 +103,7 @@ function getStaticExpressionFragments(
           sourceFile,
           seen,
         ),
-        span.literal.text,
+        getLintLiteralText(span.literal),
       )
     }
     return fragments
@@ -187,7 +188,7 @@ function getClassFragments(node, bindings, sourceFile) {
   if (!attribute?.initializer) return []
 
   if (ts.isStringLiteral(attribute.initializer)) {
-    return [attribute.initializer.text]
+    return [getLintLiteralText(attribute.initializer)]
   }
 
   if (
@@ -616,11 +617,13 @@ function findNearbyAnnotation(node, sourceFile) {
 }
 
 export function inspectSource(source, filePath, api) {
-  using localApi = api ? undefined : new API()
-  using retained = (api ?? localApi).createSourceFile(filePath, source, {
-    scriptKind: filePath.endsWith('.jsx') ? ScriptKind.JSX : ScriptKind.TSX,
-  })
-  const { sourceFile } = retained
+  const scriptKind = filePath.endsWith('.jsx') ? ScriptKind.JSX : ScriptKind.TSX
+  return withLintSourceFile(api, filePath, source, scriptKind, sourceFile =>
+    inspectControls(sourceFile, filePath),
+  )
+}
+
+function inspectControls(sourceFile, filePath) {
   const bindings = buildBindings(sourceFile)
   const diagnostics = []
 
