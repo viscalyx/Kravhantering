@@ -37,6 +37,25 @@ describe('lint-target-size.mjs', () => {
     ])
   })
 
+  it('locates a compact JSX control on a line starting with a byte-order mark', () => {
+    const source = '\uFEFF<button aria-label="Remove" className="size-5" />'
+    expect(inspectSource(source, 'view.jsx')).toMatchObject([
+      {
+        line: 1,
+        column: 2,
+        tagName: 'button',
+        identity: 'aria-label="Remove"',
+      },
+    ])
+  })
+
+  it('preserves a Unicode space between concatenated class names', () => {
+    const source = String.raw`<button className={'button' + '\uFEFFsize-5'} />`
+    expect(inspectSource(source, 'view.jsx')).toMatchObject([
+      { tokens: ['size-5'] },
+    ])
+  })
+
   it('accepts the canonical multiline annotation with concrete evidence', () => {
     const diagnostics = inspectSource(
       `export function View() {
