@@ -133,13 +133,14 @@ jobs:
         if: github.event_name == 'pull_request' && contains(fromJSON(needs.select.outputs.owners), 'static')
         shell: bash
         run: |
-          git show HEAD^1:package-lock.json > "$RUNNER_TEMP/base-package-lock.json"
-          previous=$(node -p 'require(process.argv[1]).packages["node_modules/typescript"].version' "$RUNNER_TEMP/base-package-lock.json")
+          baseline="$RUNNER_TEMP/typescript-baseline"
+          mkdir -p "$baseline"
+          git archive HEAD^1 package.json package-lock.json .npmrc | tar -x -C "$baseline"
+          previous=$(node -p 'require(process.argv[1]).packages["node_modules/typescript"].version' "$baseline/package-lock.json")
           current=$(node -p 'require("typescript/package.json").version')
           if [[ "$previous" == "$current" ]]; then exit 0; fi
 
-          baseline="$RUNNER_TEMP/typescript-baseline"
-          npm install --prefix "$baseline" --ignore-scripts --no-audit --no-fund "typescript@$previous"
+          npm ci --prefix "$baseline" --ignore-scripts --no-audit --no-fund
           for compiler in "$baseline/node_modules/.bin/tsc" ./node_modules/.bin/tsc; do
             version=$("$compiler" --version)
             if ! /usr/bin/time -a -o "$GITHUB_STEP_SUMMARY" -f "- $version: %e s, %M KiB peak RSS (exit %x)" \
