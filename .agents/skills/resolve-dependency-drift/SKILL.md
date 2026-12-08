@@ -74,9 +74,10 @@ including when the workflow stops for approval.
    entry with all five fields in order.
 3. When waiting for approval, keep the final chat reply brief. State the
    exact change, verification results, and proposed PR and ticket actions.
-   Link the complete finding report and available scanner evidence. Make
-   the last line of the reply a direct question asking the user to approve
-   those actions. Wait for their answer before applying the change.
+   Link the complete finding report and available scanner evidence. Ask for
+   approval once, in a direct question on the last line of the final chat
+   reply. Do not use a question tool for this decision. Wait for the
+   user's answer before applying the change.
 4. When no approval is pending, include the complete finding report in the
    final reply unless the user explicitly requests a summary. Link the
    retained report and available scanner evidence after the findings.
