@@ -137,8 +137,6 @@ full dependency checks, and `npm run transient-cleanup:build`. Verify
 `npm run build` and `npm run build:local-prod` after development route
 generation. Build the standalone app image twice with
 `npm run container:build:app-runtime:no-cache` to exercise clean installs.
-On compiler-update pull requests, Quality Checks records elapsed time and
-peak memory for both compilers against the same generated route types.
 Before merging a release candidate, update the caret range and lockfile to the
 published stable release, rerun these checks, and record the exact version and
 results in the pull request.
