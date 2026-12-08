@@ -3,7 +3,10 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import ts from 'typescript'
+import { NodeFlags, ScriptKind, SyntaxKind } from 'typescript/ast'
+import * as ts from 'typescript/ast/is'
+import { getLeadingCommentRanges } from 'typescript/ast/scanner'
+import { API } from 'typescript/sync'
 
 const DEFAULT_ROOTS = ['app', 'components']
 const SOURCE_EXTENSIONS = new Set(['.jsx', '.tsx'])
@@ -109,7 +112,7 @@ function getStaticExpressionFragments(
     ts.isParenthesizedExpression(node) ||
     ts.isAsExpression(node) ||
     ts.isSatisfiesExpression(node) ||
-    ts.isTypeAssertionExpression(node) ||
+    ts.isTypeAssertion(node) ||
     ts.isNonNullExpression(node)
   ) {
     return getStaticExpressionFragments(
@@ -139,7 +142,7 @@ function getStaticExpressionFragments(
 
   if (
     ts.isBinaryExpression(node) &&
-    node.operatorToken.kind === ts.SyntaxKind.PlusToken
+    node.operatorToken.kind === SyntaxKind.PlusToken
   ) {
     const left = getStaticExpressionFragments(
       node.left,
@@ -214,7 +217,7 @@ function isStaticClassExpression(node, bindings, seen = new Set()) {
     ts.isParenthesizedExpression(node) ||
     ts.isAsExpression(node) ||
     ts.isSatisfiesExpression(node) ||
-    ts.isTypeAssertionExpression(node) ||
+    ts.isTypeAssertion(node) ||
     ts.isNonNullExpression(node)
   ) {
     return isStaticClassExpression(node.expression, bindings, seen)
@@ -227,7 +230,7 @@ function isStaticClassExpression(node, bindings, seen = new Set()) {
   }
   if (
     ts.isBinaryExpression(node) &&
-    node.operatorToken.kind === ts.SyntaxKind.PlusToken
+    node.operatorToken.kind === SyntaxKind.PlusToken
   ) {
     return (
       isStaticClassExpression(node.left, bindings, seen) &&
@@ -301,7 +304,7 @@ function getDeclarationScope(declaration, sourceFile) {
   const declarationList = declaration.parent
   const isBlockScoped =
     ts.isVariableDeclarationList(declarationList) &&
-    Boolean(declarationList.flags & ts.NodeFlags.BlockScoped)
+    Boolean(declarationList.flags & NodeFlags.BlockScoped)
   let current = declaration.parent
 
   while (current) {
@@ -343,7 +346,7 @@ function buildBindings(sourceFile) {
       scopeBindings.set(node.name.text, node.initializer)
       bindings.set(scope, scopeBindings)
     }
-    ts.forEachChild(node, visit)
+    node.forEachChild(visit)
   }
 
   visit(sourceFile)
@@ -550,7 +553,7 @@ function getAssociatedComment(node, sourceFile) {
     }
   }
 
-  const comments = ts.getLeadingCommentRanges(source, node.getFullStart()) ?? []
+  const comments = getLeadingCommentRanges(source, node.getFullStart()) ?? []
   const comment = comments.at(-1)
   if (!comment || source.slice(comment.end, targetStart).trim() !== '') {
     return null
@@ -575,7 +578,7 @@ function hasTargetBetween(sourceFile, annotationEnd, targetStart) {
       found = true
       return
     }
-    ts.forEachChild(node, visit)
+    node.forEachChild(visit)
   }
 
   visit(sourceFile)
@@ -612,14 +615,12 @@ function findNearbyAnnotation(node, sourceFile) {
   return { evidence, exception }
 }
 
-export function inspectSource(source, filePath) {
-  const sourceFile = ts.createSourceFile(
-    filePath,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    filePath.endsWith('.jsx') ? ts.ScriptKind.JSX : ts.ScriptKind.TSX,
-  )
+export function inspectSource(source, filePath, api) {
+  using localApi = api ? undefined : new API()
+  using retained = (api ?? localApi).createSourceFile(filePath, source, {
+    scriptKind: filePath.endsWith('.jsx') ? ScriptKind.JSX : ScriptKind.TSX,
+  })
+  const { sourceFile } = retained
   const bindings = buildBindings(sourceFile)
   const diagnostics = []
 
@@ -666,7 +667,7 @@ export function inspectSource(source, filePath) {
         }
       }
     }
-    ts.forEachChild(node, visit)
+    node.forEachChild(visit)
   }
 
   visit(sourceFile)
@@ -726,9 +727,10 @@ export async function runTargetSizeLint({
   const files = await discoverFiles({ cwd, roots })
   const diagnostics = []
 
+  using api = new API()
   for (const filePath of files) {
     const source = await fs.readFile(path.join(cwd, filePath), 'utf8')
-    diagnostics.push(...inspectSource(source, filePath))
+    diagnostics.push(...inspectSource(source, filePath, api))
   }
 
   return { diagnostics }

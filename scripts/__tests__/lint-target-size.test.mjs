@@ -270,6 +270,23 @@ function Second() {
     expect(diagnostics[0]?.identity).toBe('aria-label="Uncovered"')
   })
 
+  it('applies a leading JavaScript comment to its adjacent JSX control', () => {
+    const source = [
+      'const covered = (',
+      '  /* WCAG 2.5.8 target-size exception: spacing — verified by geometry test. */',
+      '  <button className="size-5" />',
+      ')',
+      'const other = ["🐈", <button className="size-5" />]',
+    ].join('\r\n')
+
+    expect(
+      formatResults({ diagnostics: inspectSource(source, 'view.jsx') }),
+    ).toBe(
+      'Target-size policy lint found 1 unapproved compact target:\n' +
+        'view.jsx:5:22 size-5 (unlabelled): missing WCAG 2.5.8 target-size exception annotation\n',
+    )
+  })
+
   it('uses alternate identity attributes and a defined unlabelled fallback', () => {
     const diagnostics = inspectSource(
       `<button className="size-5" data-testid="compact" />
