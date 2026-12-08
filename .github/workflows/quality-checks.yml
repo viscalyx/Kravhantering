@@ -22,7 +22,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
         with:
-          fetch-depth: 2
           persist-credentials: false
 
       - name: Guard privacy display-name enforcement test
@@ -128,28 +127,6 @@ jobs:
       - name: Run type check
         run: npm run type-check
         if: contains(fromJSON(needs.select.outputs.owners), 'static')
-
-      - name: Measure compiler upgrade on the same generated route types
-        if: github.event_name == 'pull_request' && contains(fromJSON(needs.select.outputs.owners), 'static')
-        shell: bash
-        run: |
-          baseline="$RUNNER_TEMP/typescript-baseline"
-          mkdir -p "$baseline"
-          git archive HEAD^1 package.json package-lock.json .npmrc | tar -x -C "$baseline"
-          previous=$(node -p 'require(process.argv[1]).packages["node_modules/typescript"].version' "$baseline/package-lock.json")
-          current=$(node -p 'require("typescript/package.json").version')
-          if [[ "$previous" == "$current" ]]; then exit 0; fi
-
-          npm ci --prefix "$baseline" --ignore-scripts --no-audit --no-fund
-          for compiler in "$baseline/node_modules/.bin/tsc" ./node_modules/.bin/tsc; do
-            version=$("$compiler" --version)
-            if ! /usr/bin/time -o "$baseline/timing.txt" -f "- $version: %e s, %M KiB peak RSS (exit %x)" \
-              "$compiler" --noEmit --incremental false; then
-              # New syntax or configuration can require the updated compiler.
-              if [[ "$compiler" != "$baseline/node_modules/.bin/tsc" ]]; then exit 1; fi
-            fi
-            tee -a "$GITHUB_STEP_SUMMARY" < "$baseline/timing.txt"
-          done
 
       - name: Run Python type check
         run: npm run lint:py
