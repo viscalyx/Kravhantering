@@ -945,7 +945,7 @@ Noble. GitVersion 6.7 supports both runtimes; bootstrap restores and executes
 the local tool, and smoke validation checks the selected SDK and tool again.
 No Microsoft feed or .NET backports PPA is needed. Docker and optional
 Tailscale repositories use the validated guest codename. NodeSource retains
-its Node 24 `nodistro` feed, and npm remains pinned by the repository.
+its Node 26 `nodistro` feed, and npm remains pinned by the repository.
 The repository's Playwright release supports Ubuntu 26.04 and installs its
 browser dependencies through the existing `install --with-deps` command.
 
@@ -1160,7 +1160,7 @@ Validation must prove these implementation contracts:
 - the remote global Git name and email exactly match the resolved setup values.
 - when SSH signing is configured, the forwarded agent contains the selected
   key and Git can create a temporary signed commit.
-- expected major tools are installed: Node 24, npm, .NET 8.0, Git, GitHub CLI,
+- expected major tools are installed: Node 26, npm, .NET 8.0, Git, GitHub CLI,
   `btop`, the owned and executable absolute user-managed Codex launcher at the
   exact bootstrap target, GitHub Copilot CLI, Docker CLI, Compose, Buildx, Podman,
   `podman-compose`, Python, `dotenv-linter`, Lychee, and Playwright.

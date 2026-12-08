@@ -235,7 +235,7 @@ for setup, migrations, seeding, and the developer browse workflow.
 
 ## Prerequisites
 
-- Node.js >= 24
+- Node.js 26.x
 - npm
 - Docker Desktop or another Docker-compatible `docker compose` runtime
 

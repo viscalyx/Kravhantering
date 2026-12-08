@@ -7,7 +7,7 @@ receive a CA signing key.
 The source-of-truth profile is
 `containers/hsa-mtls/certificate-profile.json`. The independently pinned build
 toolchain is recorded in `toolchain.lock.json`. Every image build verifies the
-selected UBI 10 Node.js 24 minimal base image, tag, digest, Node major, and
+selected UBI 10 Node.js 26 minimal base image, tag, digest, Node major, and
 public RPM versions. It checks the exact installed Node and OpenSSL binary
 versions and queries RPM for the name, epoch, version-release, architecture,
 source RPM, and vendor of `openssl`, `openssl-libs`, and `ca-certificates`.

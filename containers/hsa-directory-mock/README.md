@@ -222,7 +222,7 @@ npm run test:hsa-mock
 ## Release Test Support
 
 The dependency and runtime stages use the same digest-pinned public UBI 10
-Node.js 24 minimal base. The runtime uses the shared UBI adaptation and runs as
+Node.js 26 minimal base. The runtime uses the shared UBI adaptation and runs as
 UID/GID `1000:1000`, with a read-only root and its role-specific certificate
 bundle mounted read-only. It generates no runtime certificates. Building needs
 no Red Hat account or subscription; npm dependencies retain the locked graph

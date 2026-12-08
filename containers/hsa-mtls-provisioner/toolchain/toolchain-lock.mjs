@@ -47,7 +47,7 @@ export function verifyToolchainLock({ lock, observed, selection }) {
 
   if (
     typeof lock.installedNodeVersion !== 'string' ||
-    !/^24\.\d+\.\d+$/u.test(lock.installedNodeVersion)
+    !/^26\.\d+\.\d+$/u.test(lock.installedNodeVersion)
   ) {
     mismatch('lock field installedNodeVersion is invalid')
   }

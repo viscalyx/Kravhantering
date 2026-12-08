@@ -22,7 +22,7 @@
   "features": {
     "ghcr.io/devcontainers/features/node:2": {
       "nodeGitTagPrefix": "v",
-      "version": "24",
+      "version": "26",
       "nvmVersion": "latest",
       "npmVersion": "12.2.3"
     },

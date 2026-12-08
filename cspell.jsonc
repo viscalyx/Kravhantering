@@ -75,6 +75,7 @@
     "libmodulemd",
     "librepo",
     "libsolv",
+    "libzstd",
     "microdnf",
     "nodistro",
     "kravantal",

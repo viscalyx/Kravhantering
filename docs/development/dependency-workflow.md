@@ -31,7 +31,7 @@ dependencies.
 
 ## Normal Install
 
-Use the Node major declared in `.nvmrc` and `package.json` (currently Node 24).
+Use the Node major declared in `.nvmrc` and `package.json` (currently Node 26).
 With nvm, run `nvm install` and `nvm use` first. Bootstrap the repository npm
 version after cloning or when the canonical npm version changes:
 
@@ -248,7 +248,7 @@ one maintenance owner and match its selected identity.
 
 ## Shared UBI Node Image Maintenance
 
-The `ubi-node-runtime` unit selects the public UBI 10 Node.js 24 minimal image
+The `ubi-node-runtime` unit selects the public UBI 10 Node.js 26 minimal image
 for build and runtime stages. Its `selectedReference` in
 `.github/dependency-maintenance.json` is the immutable build selection.
 
@@ -264,7 +264,7 @@ Vendor images keep their independent maintenance lanes and lock format.
 
 The weekly Dependency Drift workflow and its manual unit choices query
 `registry.access.redhat.com` anonymously. Numeric UBI 10 version/revision tags
-advance within the selected Node 24 repository; source tags and other major
+advance within the selected Node 26 repository; source tags and other major
 versions are excluded. A selected `latest` channel stays on that channel and
 reports changed digests. Every selected reference includes a SHA-256 digest;
 `latest` alone is never a build or deployment identity. When the registry
@@ -275,8 +275,8 @@ Use the
 for reviewed updates. Verify the exact replacement input through existing
 image and release checks, then deliver a new immutable project release through
 the normal publishing path. Installed releases do not follow moving base tags.
-The requirement is no-cost anonymous Node 24 update eligibility through at least
-April 2028; current anonymous access does not guarantee future availability.
+The requirement is no-cost anonymous Node 26 update eligibility through at least
+April 2029; current anonymous access does not guarantee future availability.
 
 ## Rolling Development Tool Integrity
 

@@ -5,6 +5,9 @@
   "packageManager": "npm@12.2.3",
   "type": "module",
   "description": "SOAP GetHsaPerson mock for the HSA directory",
+  "engines": {
+    "node": "26"
+  },
   "devEngines": {
     "packageManager": {
       "name": "npm",

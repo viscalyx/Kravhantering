@@ -142,7 +142,7 @@ describe('dependency maintenance discovery', () => {
           'containers/hsa-mtls-topology/Dockerfile',
           'containers/hsa-person-lookup-adapter/Dockerfile',
         ].map(path => ({
-          image: 'registry.access.redhat.com/ubi10/nodejs-24-minimal',
+          image: 'registry.access.redhat.com/ubi10/nodejs-26-minimal',
           path,
           reference: ubi.selectedReference,
         })),
@@ -307,7 +307,7 @@ describe('dependency maintenance policy', () => {
       const unit = registry.units.find(unit => unit.id === 'ubi-node-runtime')
       unit.selectedReference = `${unit.image}:${tag}${tag === 'latest' ? '' : `@${digest('a')}`}`
       expect(validateDependencyMaintenance(root, registry)).toContain(
-        'UBI unit "ubi-node-runtime" must select its public Node 24 repository with a supported tag and sha256 digest.',
+        'UBI unit "ubi-node-runtime" must select its public Node 26 repository with a supported tag and sha256 digest.',
       )
     },
   )
@@ -363,7 +363,7 @@ describe('dependency maintenance policy', () => {
     const unit = registry.units.find(unit => unit.id === 'ubi-node-runtime')
     expect(
       registry.units.filter(unit =>
-        unit.image?.startsWith('registry.access.redhat.com/ubi10/nodejs-24'),
+        unit.image?.startsWith('registry.access.redhat.com/ubi10/nodejs-26'),
       ),
     ).toEqual([unit])
     write(

@@ -19,7 +19,7 @@ not include the optional `kravhantering-demo-seed` image. Treat demo seed as a
 separate opt-in demonstration artifact if a disposable offline demo environment
 needs it.
 
-The project-owned Node images use UBI 10 Node.js 24. Export and verify the
+The project-owned Node images use UBI 10 Node.js 26. Export and verify the
 complete published images selected by the topology's locks. Disconnected hosts
 do not pull UBI bases, install RPMs, download license files, or need Red Hat
 registry credentials for those images. The nginx, SQL Server, Keycloak, and

@@ -57,7 +57,7 @@ describe.skipIf(!image)('built HSA directory mock', { timeout: 60_000 }, () => {
         }))
       `),
     ).toEqual({
-      major: 24,
+      major: 26,
       uid: 1000,
       gid: 1000,
       cwd: '/app/containers/hsa-directory-mock',

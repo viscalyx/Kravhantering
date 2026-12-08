@@ -6,7 +6,7 @@ verktyg och åtkomster som behövs för att ändra och testa Kravhantering.
 ## Basverktyg
 
 - Git.
-- Node.js 24.
+- Node.js 26.
 - Den exakta npm-versionen i `package.json` (`packageManager`).
 - En Unix-liknande terminal.
 - Docker-kompatibel `docker compose`.

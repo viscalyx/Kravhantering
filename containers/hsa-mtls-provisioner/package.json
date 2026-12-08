@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "npm@12.2.3",
   "engines": {
-    "node": "24"
+    "node": "26"
   },
   "devEngines": {
     "packageManager": {

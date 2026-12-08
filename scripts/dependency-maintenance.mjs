@@ -30,7 +30,7 @@ const DEPENDABOT_KIND_ECOSYSTEMS = {
   'npm-package': 'npm',
 }
 export const UBI_NODE_IMAGES = {
-  'ubi-node-runtime': 'registry.access.redhat.com/ubi10/nodejs-24-minimal',
+  'ubi-node-runtime': 'registry.access.redhat.com/ubi10/nodejs-26-minimal',
 }
 const HSA_PROVISIONER_PATH = 'containers/hsa-mtls-provisioner'
 
@@ -71,7 +71,7 @@ export function readUbiSelection(unit, root) {
     reference !== `${image}:${match.groups.tag}@${match.groups.digest}`
   ) {
     throw new Error(
-      `UBI unit "${unit.id}" must select its public Node 24 repository with a supported tag and sha256 digest.`,
+      `UBI unit "${unit.id}" must select its public Node 26 repository with a supported tag and sha256 digest.`,
     )
   }
   const lockPath = ubiProvisionerToolchainLockPath(unit)

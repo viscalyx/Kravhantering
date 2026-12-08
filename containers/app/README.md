@@ -40,7 +40,7 @@ developer `.env` file. Pass `--build-arg NEXT_PUBLIC_SITE_URL=<origin>` when
 building a deployable image for another origin.
 
 `app-runtime` is the long-running Next.js image. Its build and final stages
-use the public UBI 10 Node.js 24 minimal base.
+use the public UBI 10 Node.js 26 minimal base.
 See [shared UBI runtime packaging](../node/README.md) for CPU requirements,
 build network access, and license files. It is based on
 `output: "standalone"` and only copies `.next/standalone`, `.next/static`, and
@@ -61,7 +61,7 @@ the optional demo seed modules and defaults to `seed:demo`. It also owns
 `demo:clear --confirm-clear-non-required-data` so destructive demo-data
 operations stay behind the same opt-in image boundary. Use it only for
 disposable demonstration and test environments. Its final stage uses the
-pinned public UBI 10 Node.js 24 minimal runtime, the shared Node compatibility
+pinned public UBI 10 Node.js 26 minimal runtime, the shared Node compatibility
 adaptation, and the UBI database dependency output. It preserves UID/GID
 `1000:1000`, supports an explicit administrative user override, and runs with
 a read-only root and a writable `/tmp`. SQL Server CA files remain read-only

@@ -22,7 +22,7 @@ npm run test:azure-codex-policy:prepare
 npm run test -- tests/unit/azure-dev-codex-session-policy.test.ts
 ```
 
-The fixture reuses the maintained UBI Node.js 24 Minimal digest. The preparation
+The fixture reuses the maintained UBI Node.js 26 Minimal digest. The preparation
 step installs `useradd` and `runuser` before the network-disabled test runs.
 
 ## Integration tests

@@ -6,11 +6,11 @@ import { verifyToolchainLock } from '../toolchain/toolchain-lock.mjs'
 
 const lock = Object.freeze({
   baseDigest: `sha256:${'a'.repeat(64)}`,
-  baseImage: 'registry.access.redhat.com/ubi10/nodejs-24-minimal',
+  baseImage: 'registry.access.redhat.com/ubi10/nodejs-26-minimal',
   baseTag: 'latest',
   caCertificatesPackageVersion: '2025.2.80_v9.0.305-102.el10_1',
-  nodeVersion: '24',
-  installedNodeVersion: '24.19.0',
+  nodeVersion: '26',
+  installedNodeVersion: '26.13.1',
   packages: [
     {
       name: 'openssl',
@@ -48,7 +48,7 @@ function validInput() {
     observed: {
       packages: structuredClone(lock.packages),
       caCertificatesPackageVersion: lock.caCertificatesPackageVersion,
-      nodeVersion: '24.19.0',
+      nodeVersion: '26.13.1',
       opensslPackageVersion: lock.opensslPackageVersion,
       opensslVersion: lock.opensslVersion,
     },
@@ -117,7 +117,7 @@ describe('HSA provisioner toolchain lock', () => {
 
   it('rejects exact Node version drift within the selected major', () => {
     const input = validInput()
-    input.observed.nodeVersion = '24.18.0'
+    input.observed.nodeVersion = '26.13.0'
     assert.throws(() => verifyToolchainLock(input), /installed Node version/u)
   })
 

@@ -2,7 +2,7 @@
 
 Use the [bundled watcher](../scripts/watch-ci.mjs) for each publication wait.
 Resolve the skill directory from this skill's location and invoke its absolute
-path with Node.js 24 or newer:
+path with the Node.js version selected by the repository's `.nvmrc`:
 
 ```sh
 node '<skill-directory>/scripts/watch-ci.mjs' \
