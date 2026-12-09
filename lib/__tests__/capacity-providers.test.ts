@@ -69,6 +69,40 @@ it('registers all signals once across repeated startup hooks', async () => {
     expect(exporter).toHaveBeenCalledOnce()
 })
 
+it('continues startup when the provider module cannot load', async () => {
+  vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://localhost:4318')
+  const diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.doMock('@/lib/observability/capacity-providers', () => {
+    throw new Error('provider module unavailable')
+  })
+  try {
+    await expect(register()).resolves.toBeUndefined()
+    expect(diagnostic).toHaveBeenCalledOnce()
+    expect(hasCapacityOtelRecorder()).toBe(false)
+  } finally {
+    vi.doUnmock('@/lib/observability/capacity-providers')
+  }
+})
+
+it('continues startup and logs a redacted error when exporter setup fails', async () => {
+  vi.stubEnv('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'http://localhost:4318')
+  const diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {})
+  exporters.traces.mockImplementationOnce(
+    class {
+      constructor() {
+        throw new Error('exporter rejected token=private-value')
+      }
+    },
+  )
+
+  await expect(register()).resolves.toBeUndefined()
+  expect(hasCapacityOtelRecorder()).toBe(false)
+  expect(diagnostic).toHaveBeenCalledWith(
+    expect.stringContaining('OpenTelemetry'),
+    expect.objectContaining({ message: 'exporter rejected token=[REDACTED]' }),
+  )
+})
+
 it('shares one shutdown and drains every provider even when a peer fails', async () => {
   await shutdownCapacityProviders()
   const pendingLog = Promise.withResolvers<void>()
