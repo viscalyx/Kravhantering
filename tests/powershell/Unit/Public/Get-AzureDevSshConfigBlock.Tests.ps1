@@ -14,8 +14,8 @@ Describe 'Get-AzureDevSshConfigBlock' -Tag 'Unit' {
 
   Context 'When a workstation connects to the capacity dashboard' {
     It 'Should forward Grafana over loopback and keep OTLP on the VM' {
-      $context = [pscustomobject]@{
-        Config = [pscustomobject]@{
+      $context = [System.Management.Automation.PSObject]@{
+        Config = [System.Management.Automation.PSObject]@{
           SshPrivateKeyPath = Join-Path $TestDrive 'identity'
           SshKnownHostsPath = Join-Path $TestDrive 'known_hosts'
           SshHostAlias = 'test-vm'

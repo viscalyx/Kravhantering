@@ -1162,8 +1162,8 @@ Print or explicitly apply the managed SSH block:
 ./scripts/azure-dev.ps1 ssh-config -Apply
 ```
 
-Forwarded ports are `3000`, `3001`, `3300`, `4443`, `1433`, `8080`, `18000`, `9323`,
-and `51204`.
+Forwarded ports are `3000`, `3001`, `3300`, `4443`, `1433`, `8080`, `18000`,
+`9323`, and `51204`.
 
 ### Browse the capacity dashboard
 
@@ -1178,9 +1178,13 @@ install -Dm644 -t ~/.config/containers/systemd \
 systemctl --user daemon-reload
 ```
 
-The current 0.42.0 image has blocking vulnerability findings. Use a candidate
-approved for your environment before starting a shared service. On the VM,
-start the service and wait for Grafana and the provisioned dashboard:
+The following commands are for evaluation on your personal development VM.
+The image gate blocks promotion of LGTM 0.42.0. Before rolling this out to a
+shared environment, select a fixed candidate, update its canonical lock and
+runtime references, and pass the
+[image promotion gate](./trusted-container-publishing.md#vulnerability-promotion-policy).
+
+On the VM, start the service and wait for the provisioned dashboard:
 
 ```sh
 systemctl --user start krav-otel.service

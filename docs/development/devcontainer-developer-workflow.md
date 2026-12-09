@@ -237,7 +237,7 @@ has blocking vulnerability findings. Keep it out of shared environments
 until a candidate passes the repository image gate or receives an approved
 exception.
 
-For an approved collector on the host, use
+For evaluation on a personal development host, use
 `docker compose -f docker-compose.otel.yml up -d`. For a devcontainer, run the following
 from the repository root on the host.
 
