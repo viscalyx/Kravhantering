@@ -146,6 +146,31 @@ describe('capacity OpenTelemetry export', () => {
     expect(trace.getSpanContext(startSpan.mock.calls[0][2])).toBeUndefined()
   })
 
+  it('isolates exporter failures even when the diagnostic sink is unavailable', async () => {
+    vi.stubEnv('OTEL_SDK_ENABLED', 'true')
+    vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://localhost:4318')
+    const { recordCapacityOtelEvent } = await import(
+      '@/lib/observability/capacity-otel'
+    )
+    const diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      setCapacityOtelRecorder(() => {
+        throw new Error('export failed')
+      })
+      expect(() => recordCapacityOtelEvent({})).not.toThrow()
+      expect(diagnostic).toHaveBeenCalledOnce()
+      diagnostic.mockImplementation(() => {
+        throw new Error('sink closed')
+      })
+      setCapacityOtelRecorder(() => {
+        throw 'unavailable'
+      })
+      expect(() => recordCapacityOtelEvent({})).not.toThrow()
+    } finally {
+      diagnostic.mockRestore()
+    }
+  })
+
   it('exports metrics, spans, and logs from safe capacity payloads', async () => {
     vi.stubEnv('OTEL_SDK_ENABLED', 'true')
     vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://127.0.0.1:4318')
