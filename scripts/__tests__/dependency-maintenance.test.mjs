@@ -9,6 +9,7 @@ import {
   discoverRuntimeImageInputs,
   floatingNpmToolchainInstallPaths,
   normalizeImageRepository,
+  OBSERVABILITY_REPOSITORIES,
   parseDependabotEntries,
   unreviewedInstallScripts,
   validateDeferrals,
@@ -148,19 +149,19 @@ describe('dependency maintenance discovery', () => {
         })),
       ]),
     )
-    expect(discoverImageLocks(process.cwd())).toHaveLength(6)
+    expect(discoverImageLocks(process.cwd())).toHaveLength(10)
     expect(discoverRuntimeImageInputs(process.cwd())).toEqual(
       expect.arrayContaining([
         {
           image: 'quay.io/keycloak/keycloak',
           path: 'docker-compose.idp.yml',
         },
-        ...[
-          'docker-compose.otel.yml',
-          'scripts/azure-dev/templates/quadlet/krav-otel.container',
-          '.devcontainer/docker-compose.yml',
-          '.devcontainer/elevated/docker-compose.yml',
-        ].map(path => ({ image: 'docker.io/grafana/otel-lgtm', path })),
+        ...Object.entries(OBSERVABILITY_REPOSITORIES).flatMap(([name, repo]) =>
+          [
+            'docker-compose.otel.yml',
+            `scripts/azure-dev/templates/quadlet/krav-otel-${name.replace('otel-', '')}.container`,
+          ].map(path => ({ image: `docker.io/${repo}`, path })),
+        ),
       ]),
     )
   })

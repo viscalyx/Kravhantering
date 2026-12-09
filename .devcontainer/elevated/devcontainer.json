@@ -208,9 +208,9 @@
   "forwardPorts": [
     3000,
     3001,
-    "otel-lgtm:3000",
-    "otel-lgtm:4317",
-    "otel-lgtm:4318",
+    "grafana:3000",
+    "otel-collector:4317",
+    "otel-collector:4318",
     4443,
     1433,
     8080,
@@ -226,15 +226,15 @@
       "label": "Next.js Dev Server 2",
       "onAutoForward": "notify"
     },
-    "otel-lgtm:3000": {
-      "label": "Grafana LGTM",
+    "grafana:3000": {
+      "label": "Grafana",
       "onAutoForward": "notify"
     },
-    "otel-lgtm:4317": {
+    "otel-collector:4317": {
       "label": "OpenTelemetry OTLP gRPC",
       "onAutoForward": "silent"
     },
-    "otel-lgtm:4318": {
+    "otel-collector:4318": {
       "label": "OpenTelemetry OTLP HTTP",
       "onAutoForward": "silent"
     },

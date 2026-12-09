@@ -63,8 +63,8 @@ Describe 'Invoke-AzureDevSmokeValidation' -Tag 'Unit' {
         -ParameterFilter {
           $FilePath -eq 'ssh' -and
           $Arguments[-1] -match ' 1\.2\.3$' -and
-          $Arguments[-1].Contains('systemctl --user cat krav-otel.service') -and
-          $Arguments[-1].Contains('if systemctl --user is-active --quiet krav-otel.service; then') -and
+          $Arguments[-1].Contains('systemctl --user cat krav-otel-collector.service') -and
+          $Arguments[-1].Contains('if systemctl --user is-active --quiet krav-otel-collector.service; then') -and
           $Arguments[-1].Contains('14318') -and
           $Arguments[-1].Contains(
             'Smoke validation command failed at line %s (exit %s): %s'

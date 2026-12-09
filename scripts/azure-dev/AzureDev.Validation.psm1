@@ -555,8 +555,8 @@ check_user_service krav-hsa-person-lookup-adapter.service hsa-person-lookup-adap
 require_loopback_port 'SQL Server' 1433
 require_loopback_port 'Keycloak' 8080
 # The optional collector is installed during bootstrap and started on demand.
-systemctl --user cat krav-otel.service >/dev/null
-if systemctl --user is-active --quiet krav-otel.service; then
+systemctl --user cat krav-otel-collector.service >/dev/null
+if systemctl --user is-active --quiet krav-otel-collector.service; then
   require_loopback_port 'Grafana' 3300
   require_loopback_port 'OTLP gRPC' 14317
   require_loopback_port 'OTLP HTTP' 14318

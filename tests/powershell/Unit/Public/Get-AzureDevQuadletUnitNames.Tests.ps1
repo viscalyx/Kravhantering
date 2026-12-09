@@ -16,8 +16,20 @@ Describe 'Get-AzureDevQuadletUnitNames' -Tag 'Unit' {
     It 'Should identify the collector resources' {
       $value = Get-AzureDevQuadletUnitNames
 
-      $value | Should-ContainCollection 'krav-otel.container'
-      $value | Should-ContainCollection 'krav-otel-data.volume'
+      foreach ($resource in @(
+        'krav-otel.network',
+        'krav-otel-grafana.volume',
+        'krav-otel-grafana.container',
+        'krav-otel-loki.volume',
+        'krav-otel-loki.container',
+        'krav-otel-tempo.volume',
+        'krav-otel-tempo.container',
+        'krav-otel-prometheus.volume',
+        'krav-otel-prometheus.container',
+        'krav-otel-collector.container'
+      )) {
+        $value | Should-ContainCollection $resource
+      }
     }
   }
 }

@@ -1,0 +1,9 @@
+{
+  "name": "otel-collector",
+  "role": "development-observability",
+  "image": "docker.io/otel/opentelemetry-collector-contrib",
+  "tag": "0.166.0",
+  "manifestDigest": "sha256:3a457b435f530121ad979771bc23d11f7ddd2cc7be219d27db0e6c3751750118",
+  "imageId": "sha256:494c35ccd4ec77efd973caead47ce018e5890f08222232f5e4d7953944d2fd74",
+  "source": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases"
+}

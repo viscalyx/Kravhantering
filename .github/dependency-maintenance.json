@@ -78,7 +78,9 @@
       "skill": "resolve-dependency-drift",
       "image": "mcr.microsoft.com/devcontainers/base",
       "lockPath": "containers/devcontainer-base/image.lock.json",
-      "paths": [".devcontainer/Dockerfile"]
+      "paths": [
+        ".devcontainer/Dockerfile"
+      ]
     },
     {
       "id": "ubi-node-runtime",
@@ -97,13 +99,49 @@
       ]
     },
     {
-      "id": "grafana-otel-lgtm",
+      "id": "grafana",
       "kind": "image-lock",
       "lane": "issue",
-      "detector": "grafana-otel-lgtm",
+      "detector": "grafana",
       "skill": "resolve-dependency-drift",
-      "image": "docker.io/grafana/otel-lgtm",
-      "lockPath": "containers/grafana-otel-lgtm/image.lock.json"
+      "image": "docker.io/grafana/grafana",
+      "lockPath": "containers/grafana/image.lock.json"
+    },
+    {
+      "id": "loki",
+      "kind": "image-lock",
+      "lane": "issue",
+      "detector": "loki",
+      "skill": "resolve-dependency-drift",
+      "image": "docker.io/grafana/loki",
+      "lockPath": "containers/loki/image.lock.json"
+    },
+    {
+      "id": "tempo",
+      "kind": "image-lock",
+      "lane": "issue",
+      "detector": "tempo",
+      "skill": "resolve-dependency-drift",
+      "image": "docker.io/grafana/tempo",
+      "lockPath": "containers/tempo/image.lock.json"
+    },
+    {
+      "id": "prometheus",
+      "kind": "image-lock",
+      "lane": "issue",
+      "detector": "prometheus",
+      "skill": "resolve-dependency-drift",
+      "image": "docker.io/prom/prometheus",
+      "lockPath": "containers/prometheus/image.lock.json"
+    },
+    {
+      "id": "otel-collector",
+      "kind": "image-lock",
+      "lane": "issue",
+      "detector": "otel-collector",
+      "skill": "resolve-dependency-drift",
+      "image": "docker.io/otel/opentelemetry-collector-contrib",
+      "lockPath": "containers/otel-collector/image.lock.json"
     },
     {
       "id": "nginx",

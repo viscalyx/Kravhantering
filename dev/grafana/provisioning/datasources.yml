@@ -1,0 +1,16 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: Prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: true
+  - name: Loki
+    uid: Loki
+    type: loki
+    url: http://loki:3100
+  - name: Tempo
+    uid: Tempo
+    type: tempo
+    url: http://tempo:3200

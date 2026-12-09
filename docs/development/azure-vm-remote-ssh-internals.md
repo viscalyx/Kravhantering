@@ -1063,12 +1063,13 @@ only to loopback:
 127.0.0.1:14318  Optional OTLP HTTP
 ```
 
-Bootstrap installs the optional `krav-otel.service` Quadlet and its data
-volume. The developer starts that service explicitly. The host app uses
-loopback OTLP. Only the Grafana port is added to the workstation SSH block.
-Smoke validation checks the unit definition and, if running, all three
-loopback bindings. Storage reconciliation stops the collector before touching
-Podman storage and preserves its named volume.
+Bootstrap installs a private telemetry network, four data volumes and five
+optional Quadlet services. Starting `krav-otel-collector.service` also starts
+Grafana, Prometheus, Loki and Tempo. The host app sends OTLP over loopback.
+The workstation SSH block forwards Grafana. Smoke validation checks the
+collector unit definition and, while running, all three loopback bindings.
+Storage reconciliation stops the stack before touching Podman storage and
+preserves its named volumes.
 
 Do not add Azure NSG rules for support ports. Workstation access goes through
 OpenSSH or VS Code Remote SSH port forwarding.
