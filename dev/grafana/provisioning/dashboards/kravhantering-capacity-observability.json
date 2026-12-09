@@ -146,7 +146,7 @@
             "uid": "${prometheus}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.50, sum by (le, operation) (rate(kravhantering_capacity_duration_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.50, sum by (le, operation) (rate(kravhantering_capacity_duration_milliseconds_bucket[$__rate_interval])))",
           "legendFormat": "p50 {{operation}}",
           "range": true,
           "refId": "A"
@@ -157,7 +157,7 @@
             "uid": "${prometheus}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le, operation) (rate(kravhantering_capacity_duration_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, operation) (rate(kravhantering_capacity_duration_milliseconds_bucket[$__rate_interval])))",
           "legendFormat": "p95 {{operation}}",
           "range": true,
           "refId": "B"
@@ -168,7 +168,7 @@
             "uid": "${prometheus}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum by (le, operation) (rate(kravhantering_capacity_duration_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.99, sum by (le, operation) (rate(kravhantering_capacity_duration_milliseconds_bucket[$__rate_interval])))",
           "legendFormat": "p99 {{operation}}",
           "range": true,
           "refId": "C"
@@ -377,7 +377,7 @@
             "uid": "${prometheus}"
           },
           "editorMode": "code",
-          "expr": "sum by (operation) (rate(kravhantering_capacity_cost_sum[$__rate_interval]))",
+          "expr": "sum by (operation) (rate(kravhantering_capacity_cost_USD_sum[$__rate_interval]))",
           "legendFormat": "cost {{operation}}",
           "range": true,
           "refId": "A"
@@ -448,7 +448,7 @@
         }
       ],
       "title": "Capacity Trace Drilldown",
-      "type": "traces"
+      "type": "table"
     }
   ],
   "refresh": "10s",

@@ -97,6 +97,15 @@
       ]
     },
     {
+      "id": "grafana-otel-lgtm",
+      "kind": "image-lock",
+      "lane": "issue",
+      "detector": "grafana-otel-lgtm",
+      "skill": "resolve-dependency-drift",
+      "image": "docker.io/grafana/otel-lgtm",
+      "lockPath": "containers/grafana-otel-lgtm/image.lock.json"
+    },
+    {
       "id": "nginx",
       "kind": "image-lock",
       "lane": "issue",

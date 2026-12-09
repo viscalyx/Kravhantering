@@ -226,6 +226,10 @@ Server, Keycloak, and Kong. They do not append a manifest digest to the runtime
 reference. Production, release-smoke, and operator-controlled references keep
 their separate immutable identity policy.
 
+The Grafana LGTM development collector follows the same tag policy in
+`docker-compose.otel.yml` and both devcontainer profiles. The reviewed
+Linux AMD64 identity is in `containers/grafana-otel-lgtm/image.lock.json`.
+
 A coordinated image update changes the lock and every supported development
 reference in one change. Same-tag digest drift remains reportable; review the
 upstream change before updating the evidence recorded in the lock.

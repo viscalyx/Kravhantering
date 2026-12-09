@@ -1,0 +1,9 @@
+{
+  "name": "grafana-otel-lgtm",
+  "role": "development-observability",
+  "image": "docker.io/grafana/otel-lgtm",
+  "tag": "0.42.0",
+  "manifestDigest": "sha256:543e6e6f818e05fac825929cfb724c4a5b0f86b6836e205418a351083c2c1a20",
+  "imageId": "sha256:79845b4fcc3b88c8195d50f97a31999ebb602aff3f96c35761d5a0c64d04a01b",
+  "source": "https://github.com/grafana/docker-otel-lgtm/releases"
+}

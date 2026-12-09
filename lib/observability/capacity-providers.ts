@@ -1,0 +1,65 @@
+import { randomUUID } from 'node:crypto'
+import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-proto'
+import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-proto'
+import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto'
+import { resourceFromAttributes } from '@opentelemetry/resources'
+import {
+  BatchLogRecordProcessor,
+  LoggerProvider,
+} from '@opentelemetry/sdk-logs'
+import {
+  MeterProvider,
+  PeriodicExportingMetricReader,
+} from '@opentelemetry/sdk-metrics'
+import {
+  BasicTracerProvider,
+  BatchSpanProcessor,
+} from '@opentelemetry/sdk-trace-base'
+import {
+  hasCapacityOtelRecorder,
+  initializeCapacityOtel,
+} from './capacity-otel'
+import { getOpenTelemetryServiceName } from './otel-config'
+
+export function registerCapacityProviders(): void {
+  if (hasCapacityOtelRecorder()) return
+
+  // Private providers export only application capacity events. Framework
+  // spans can include request URLs, query parameters or other user input.
+  const resource = resourceFromAttributes({
+    'service.name': getOpenTelemetryServiceName(),
+    'service.instance.id': randomUUID(),
+  })
+  const endpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT?.trim()
+  const traces = new BasicTracerProvider({
+    resource,
+    spanProcessors:
+      endpoint || process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?.trim()
+        ? [new BatchSpanProcessor(new OTLPTraceExporter())]
+        : [],
+  })
+  const meters = new MeterProvider({
+    resource,
+    readers:
+      endpoint || process.env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT?.trim()
+        ? [
+            new PeriodicExportingMetricReader({
+              exporter: new OTLPMetricExporter(),
+            }),
+          ]
+        : [],
+  })
+  const logs = new LoggerProvider({
+    resource,
+    processors:
+      endpoint || process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT?.trim()
+        ? [new BatchLogRecordProcessor({ exporter: new OTLPLogExporter() })]
+        : [],
+  })
+  const scope = 'kravhantering.capacity'
+  initializeCapacityOtel(
+    traces.getTracer(scope),
+    meters.getMeter(scope),
+    logs.getLogger(scope),
+  )
+}

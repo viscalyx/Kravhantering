@@ -10,4 +10,3 @@ providers:
     allowUiUpdates: true
     options:
       path: /otel-lgtm/grafana/conf/provisioning/dashboards/custom
-      foldersFromFilesStructure: true

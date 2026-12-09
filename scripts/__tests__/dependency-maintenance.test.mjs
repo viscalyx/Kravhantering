@@ -148,13 +148,18 @@ describe('dependency maintenance discovery', () => {
         })),
       ]),
     )
-    expect(discoverImageLocks(process.cwd())).toHaveLength(5)
+    expect(discoverImageLocks(process.cwd())).toHaveLength(6)
     expect(discoverRuntimeImageInputs(process.cwd())).toEqual(
       expect.arrayContaining([
         {
           image: 'quay.io/keycloak/keycloak',
           path: 'docker-compose.idp.yml',
         },
+        ...[
+          'docker-compose.otel.yml',
+          '.devcontainer/docker-compose.yml',
+          '.devcontainer/elevated/docker-compose.yml',
+        ].map(path => ({ image: 'docker.io/grafana/otel-lgtm', path })),
       ]),
     )
   })
