@@ -1,5 +1,8 @@
 import { redactSensitiveText } from '@/lib/http/safe-errors'
-import { recordCapacityOtelEvent } from '@/lib/observability/capacity-otel'
+import {
+  type CapacityOtelPayload,
+  recordCapacityOtelEvent,
+} from '@/lib/observability/capacity-otel'
 import {
   type RequestCorrelationIds,
   resolveRequestCorrelationIds,
@@ -85,8 +88,6 @@ export interface ObserveCapacityOptions extends Partial<RequestCorrelationIds> {
   toolName?: string
 }
 
-type CapacityLogValue = boolean | number | string | null
-
 function sanitizeOperation(value: string): string {
   return redactSensitiveText(value).slice(0, 160)
 }
@@ -124,7 +125,7 @@ function collectIds(
 
 function writeCapacityLog(
   level: CapacityEventLevel,
-  payload: Record<string, CapacityLogValue>,
+  payload: CapacityOtelPayload,
 ): void {
   if (process.env.CAPACITY_JSON_LOGS_ENABLED === 'false') return
 
@@ -145,7 +146,7 @@ export function recordCapacityEvent(input: CapacityEventInput): void {
     const level =
       input.level ?? (input.outcome === 'failure' ? 'error' : 'info')
     const metrics = input.metrics ?? {}
-    const payload: Record<string, CapacityLogValue> = {
+    const payload: CapacityOtelPayload = {
       channel: 'capacity-observability',
       ts: new Date().toISOString(),
       level,
@@ -209,7 +210,7 @@ export function recordCapacityEvent(input: CapacityEventInput): void {
       if (safeValue !== null) payload[key] = safeValue
     }
 
-    recordCapacityOtelEvent(payload)
+    recordCapacityOtelEvent(payload, input.request?.headers.get('traceparent'))
     writeCapacityLog(level, payload)
   } catch (error) {
     try {

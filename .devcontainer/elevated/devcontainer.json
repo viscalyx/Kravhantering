@@ -9,8 +9,7 @@
     "kong",
     "hsa-person-lookup-adapter",
     "hsa-directory-mock",
-    "hsa-mtls-provisioner",
-    "otel-lgtm"
+    "hsa-mtls-provisioner"
   ],
   "workspaceFolder": "/workspace",
   "shutdownAction": "stopCompose",
@@ -206,7 +205,18 @@
   },
 
   // Use 'forwardPorts' to make a list of ports inside the container available locally
-  "forwardPorts": [3000, 3001, "otel-lgtm:3000", "otel-lgtm:4317", "otel-lgtm:4318", 4443, 1433, 8080, 9323, 51204],
+  "forwardPorts": [
+    3000,
+    3001,
+    "otel-lgtm:3000",
+    "otel-lgtm:4317",
+    "otel-lgtm:4318",
+    4443,
+    1433,
+    8080,
+    9323,
+    51204
+  ],
   "portsAttributes": {
     "3000": {
       "label": "Next.js Dev Server 1",

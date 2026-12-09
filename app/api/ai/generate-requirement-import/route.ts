@@ -49,6 +49,7 @@ import {
   aiRunFailureError,
   aiRunProfileError,
   aiUsageMetricValue,
+  capacityUsageMetrics,
   checkAiRequirementImportThrottle,
   countImageBytes,
   createAiRequirementImportThrottleResponse,
@@ -101,6 +102,7 @@ function aiRequestBytesExceededResponse(): NextResponse {
 }
 
 function createStreamRecorder(
+  request: Request,
   context: RequestCorrelationIds,
   imageBytes: number,
   imageCount: number,
@@ -121,10 +123,11 @@ function createStreamRecorder(
       metrics: {
         image_bytes: imageBytes,
         image_count: imageCount,
-        token_count: usage ? aiUsageMetricValue(usage.totalTokens) : null,
+        ...capacityUsageMetrics(usage),
       },
       operation: AI_GENERATE_REQUIREMENT_IMPORT_OPERATION,
       outcome,
+      request,
       requestId: context.requestId,
       source: 'rest' as const,
       statusCode,
@@ -198,6 +201,7 @@ export const POST = secureMutationRoute<GenerateRequirementImportBody>({
   handler: async ({ body, context, db: authorizationDb, request }) => {
     const db = authorizationDb ?? (await getRequestSqlServerDataSource())
     const recordTerminal = createStreamRecorder(
+      request,
       context,
       countImageBytes(body.images),
       body.images.length,

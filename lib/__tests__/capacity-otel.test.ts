@@ -1,4 +1,9 @@
+import { createHash } from 'node:crypto'
+import { type Meter, metrics, trace } from '@opentelemetry/api'
+import { logs } from '@opentelemetry/api-logs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setCapacityOtelRecorder } from '@/lib/observability/capacity-otel'
+import { createCapacityOtelRecorder } from '@/lib/observability/capacity-signals'
 
 const eventCounterAdd = vi.fn()
 const throttledCounterAdd = vi.fn()
@@ -9,55 +14,25 @@ const spanSetStatus = vi.fn()
 const startSpan = vi.fn()
 const logEmit = vi.fn()
 
-vi.mock('@opentelemetry/api', () => ({
-  metrics: {
-    getMeter: () => ({
-      createCounter: (name: string) => ({
-        add:
-          name === 'kravhantering.capacity.throttled'
-            ? throttledCounterAdd
-            : eventCounterAdd,
-      }),
-      createHistogram: () => ({
-        record: histogramRecord,
-      }),
-    }),
-  },
-  SpanStatusCode: {
-    ERROR: 2,
-    OK: 1,
-  },
-  trace: {
-    getTracer: () => ({
-      startSpan,
-    }),
-  },
-}))
-
-vi.mock('@opentelemetry/api-logs', () => ({
-  logs: {
-    getLogger: () => ({
-      emit: logEmit,
-    }),
-  },
-  SeverityNumber: {
-    ERROR: 17,
-    INFO: 9,
-    WARN: 13,
-  },
-}))
-
 describe('capacity OpenTelemetry export', () => {
-  beforeEach(async () => {
-    const { metrics, trace } = await import('@opentelemetry/api')
-    const { logs } = await import('@opentelemetry/api-logs')
-    const { initializeCapacityOtel } = await import(
-      '@/lib/observability/capacity-otel'
-    )
-    initializeCapacityOtel(
-      trace.getTracer('test'),
-      metrics.getMeter('test'),
-      logs.getLogger('test'),
+  beforeEach(() => {
+    vi.clearAllMocks()
+    const meter = metrics.getMeter('test')
+    setCapacityOtelRecorder(
+      createCapacityOtelRecorder(
+        { ...trace.getTracer('test'), startSpan, startActiveSpan: vi.fn() },
+        {
+          ...meter,
+          createCounter: (name: string) => ({
+            add:
+              name === 'kravhantering.capacity.throttled'
+                ? throttledCounterAdd
+                : eventCounterAdd,
+          }),
+          createHistogram: () => ({ record: histogramRecord }),
+        } as Meter,
+        { ...logs.getLogger('test'), emit: logEmit },
+      ),
     )
     startSpan.mockReturnValue({
       addEvent: spanAddEvent,
@@ -67,7 +42,6 @@ describe('capacity OpenTelemetry export', () => {
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
     vi.unstubAllEnvs()
   })
 
@@ -123,6 +97,55 @@ describe('capacity OpenTelemetry export', () => {
     ).not.toContain('private-')
   })
 
+  it('joins an incoming trace and attaches the log to its capacity span', async () => {
+    vi.stubEnv('OTEL_SDK_ENABLED', 'true')
+    vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://localhost:4318')
+    const { recordCapacityOtelEvent } = await import(
+      '@/lib/observability/capacity-otel'
+    )
+    recordCapacityOtelEvent(
+      {
+        event: 'capacity.throttled',
+        level: 'error',
+        outcome: 'failure',
+        status_code: 429,
+        throttled: true,
+      },
+      '00-11111111111111111111111111111111-2222222222222222-01',
+    )
+    expect(trace.getSpanContext(startSpan.mock.calls[0][2])).toMatchObject({
+      traceId: '11111111111111111111111111111111',
+      spanId: '2222222222222222',
+      isRemote: true,
+    })
+    expect(trace.getSpan(logEmit.mock.calls[0][0].context)).toBe(
+      startSpan.mock.results[0].value,
+    )
+    expect(throttledCounterAdd).toHaveBeenCalledOnce()
+  })
+
+  it('counts a threshold warning without counting usage or duration twice', async () => {
+    vi.stubEnv('OTEL_SDK_ENABLED', 'true')
+    vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://localhost:4318')
+    const { recordCapacityOtelEvent } = await import(
+      '@/lib/observability/capacity-otel'
+    )
+    recordCapacityOtelEvent(
+      {
+        event: 'capacity.threshold_exceeded',
+        level: 'warn',
+        status_code: 600,
+        duration_ms: 30000,
+        token_count: 123,
+        cost: 0.12,
+      },
+      'invalid',
+    )
+    expect(eventCounterAdd).toHaveBeenCalledOnce()
+    expect(histogramRecord).not.toHaveBeenCalled()
+    expect(trace.getSpanContext(startSpan.mock.calls[0][2])).toBeUndefined()
+  })
+
   it('exports metrics, spans, and logs from safe capacity payloads', async () => {
     vi.stubEnv('OTEL_SDK_ENABLED', 'true')
     vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://127.0.0.1:4318')
@@ -170,16 +193,25 @@ describe('capacity OpenTelemetry export', () => {
       'capacity ai.generate-requirements',
       expect.objectContaining({
         attributes: expect.objectContaining({
-          correlation_id: 'aaaaaaaa111122223333bbbbbbbbbbbb',
-          request_id: '00000000-1234-4321-abcd-123456789abc',
+          correlation_id: createHash('sha256')
+            .update('aaaaaaaa111122223333bbbbbbbbbbbb')
+            .digest('hex'),
+          request_id: createHash('sha256')
+            .update('00000000-1234-4321-abcd-123456789abc')
+            .digest('hex'),
         }),
       }),
+      expect.anything(),
     )
     expect(logEmit).toHaveBeenCalledWith(
       expect.objectContaining({
         attributes: expect.objectContaining({
-          correlation_id: 'aaaaaaaa111122223333bbbbbbbbbbbb',
-          request_id: '00000000-1234-4321-abcd-123456789abc',
+          correlation_id: createHash('sha256')
+            .update('aaaaaaaa111122223333bbbbbbbbbbbb')
+            .digest('hex'),
+          request_id: createHash('sha256')
+            .update('00000000-1234-4321-abcd-123456789abc')
+            .digest('hex'),
         }),
         body: 'capacity.operation.completed',
       }),

@@ -17,8 +17,9 @@ import {
 } from '@opentelemetry/sdk-trace-base'
 import {
   hasCapacityOtelRecorder,
-  initializeCapacityOtel,
+  setCapacityOtelRecorder,
 } from './capacity-otel'
+import { createCapacityOtelRecorder } from './capacity-signals'
 import { getOpenTelemetryServiceName } from './otel-config'
 
 export function registerCapacityProviders(): void {
@@ -57,9 +58,11 @@ export function registerCapacityProviders(): void {
         : [],
   })
   const scope = 'kravhantering.capacity'
-  initializeCapacityOtel(
-    traces.getTracer(scope),
-    meters.getMeter(scope),
-    logs.getLogger(scope),
+  setCapacityOtelRecorder(
+    createCapacityOtelRecorder(
+      traces.getTracer(scope),
+      meters.getMeter(scope),
+      logs.getLogger(scope),
+    ),
   )
 }

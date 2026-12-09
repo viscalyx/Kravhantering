@@ -6,6 +6,10 @@ throttling som begränsade strukturerade JSON log events på
 plattformen äger log collection, dashboards, alerts, retention och SIEM-
 eller APM delivery.
 
+JSON är standard. Plattformen kan också ta emot samma kapacitetshändelser
+som spår, mätvärden och loggar via en OpenTelemetry-collector. Driftansvariga
+kan stänga av JSON-flödet när de har verifierat insamlingen och retentionen.
+
 Det håller capacity observability separat från applikationens `Åtgärdslogg`
 och från `Säkerhetslogg`-strömmen. Capacity events får innehålla säkra metrics
 som duration, item counts, token counts, cost och retry-after seconds, men får

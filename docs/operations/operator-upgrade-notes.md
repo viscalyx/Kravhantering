@@ -13,6 +13,13 @@ changes.
 
 ## Unreleased
 
+### Capacity monitoring
+
+Existing deployments continue to write capacity events to JSON. If you enable
+OpenTelemetry, keep JSON collection active until you verify traces, metrics,
+logs and retention in the target environment. Restore JSON collection if the
+collector becomes unavailable.
+
 ### Runtime diagnostic tools
 
 After you deploy the new release images, you can use curl and RPM again in

@@ -843,7 +843,7 @@ applikationens JSON-logg stängs av.
 
 **Separat förberedelse:** Starta Grafana enligt
 [utvecklarguiden](../development/devcontainer-developer-workflow.md#local-capacity-dashboard)
-och starta applikationen med `npm run dev`.
+och starta applikationen med `OTEL_SDK_ENABLED=true npm run dev`.
 
 **Kräver mänsklig observation:** Jämför rapportens mätvärden, loggpost och
 spår i Grafana med applikationens terminal vid båda körningarna.
@@ -873,7 +873,7 @@ spår i Grafana med applikationens terminal vid båda körningarna.
    Observability**. Välj ett tidsintervall som omfattar rapporten och leta
    upp operationens varaktighet, loggpost och spår. Jämför med JSON-raden
    för samma händelse i terminalen.
-3. Starta om appen med `CAPACITY_JSON_LOGS_ENABLED=false npm run dev`.
+3. Starta om appen med `OTEL_SDK_ENABLED=true CAPACITY_JSON_LOGS_ENABLED=false npm run dev`.
    Hämta rapporten igen och upprepa jämförelsen för det nya klockslaget.
 4. Starta om appen med `npm run dev` för att återställa JSON-loggningen.
 

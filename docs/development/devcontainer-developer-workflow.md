@@ -232,13 +232,24 @@ for validation and rotation guidance.
 
 ### Local capacity dashboard
 
-Both profiles start Grafana LGTM and send OpenTelemetry data from the app to
-`http://otel-lgtm:4318`. For host-based development, start the collector from
-the repository root with `docker compose -f docker-compose.otel.yml up -d`.
-The host app uses `http://127.0.0.1:4318`. The default OTLP ports are 4318
-for HTTP and 4317 for gRPC. Host port 3300 serves Grafana. When VS Code
-forwards the Compose service from a remote host, the Ports view lists the
-local address assigned to Grafana.
+The collector is opt-in. The reviewed candidate for Grafana LGTM 0.42.0
+has blocking vulnerability findings. Keep it out of shared environments
+until a candidate passes the repository image gate or receives an approved
+exception.
+
+For an approved collector on the host, use
+`docker compose -f docker-compose.otel.yml up -d`. For a devcontainer, run
+`docker compose -f .devcontainer/docker-compose.yml --profile observability up -d otel-lgtm`
+from the repository root on the host. Use the elevated Compose file for the
+elevated devcontainer. Start the app with `OTEL_SDK_ENABLED=true npm run dev`.
+The devcontainer sends OTLP to `http://otel-lgtm:4318` on its private network.
+
+Host defaults are 3300 for Grafana, 14317 for OTLP gRPC and 14318 for OTLP
+HTTP. If another stack uses those ports, set `OTEL_GRAFANA_HOST_PORT`,
+`OTEL_GRPC_HOST_PORT` and `OTEL_HTTP_HOST_PORT` to available ports before
+starting Compose. For a host app, set `OTEL_EXPORTER_OTLP_ENDPOINT` to the
+matching loopback HTTP address. The VS Code Ports view shows addresses
+assigned to forwarded services.
 
 Open `http://localhost:3300` and select **Kravhantering Capacity Observability**
 to inspect event volume, failures, throttling, durations, status codes, item
