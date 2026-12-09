@@ -86,7 +86,8 @@ vi.mock('@/lib/generated-output/spool', () => ({
   generatedOutputCapacitySnapshot: routeState.generatedOutputCapacitySnapshot,
 }))
 
-vi.mock('@/lib/observability/capacity', () => ({
+vi.mock('@/lib/observability/capacity', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/observability/capacity')>()),
   recordCapacityEvent: routeState.recordCapacityEvent,
 }))
 

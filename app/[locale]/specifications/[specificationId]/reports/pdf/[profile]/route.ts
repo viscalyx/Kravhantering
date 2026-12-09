@@ -12,6 +12,7 @@ import {
   parseSearchParams,
   positiveIntegerStringSchema,
 } from '@/lib/http/validation'
+import { observeCapacity } from '@/lib/observability/capacity'
 import {
   createPdfItemLimitError,
   runSynchronousPdfGeneration,
@@ -97,11 +98,22 @@ export async function GET(
               ? labels.managementReportTitle
               : labels.progressReportTitle
 
-        return renderReportModelPdfResponse(
-          buildSpecificationProfileReport(data, profile, locale),
-          locale,
-          `${title} ${data.specification.name} ${data.specification.specificationCode}.pdf`,
-          capacity,
+        return observeCapacity(
+          {
+            request,
+            correlationId: runtime.context.correlationId,
+            requestId: runtime.context.requestId,
+            operation: 'reports.specification_pdf_render',
+            source: 'rest',
+            metrics: { item_count: data.items.length },
+          },
+          () =>
+            renderReportModelPdfResponse(
+              buildSpecificationProfileReport(data, profile, locale),
+              locale,
+              `${title} ${data.specification.name} ${data.specification.specificationCode}.pdf`,
+              capacity,
+            ),
         )
       },
     )

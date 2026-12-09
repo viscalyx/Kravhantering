@@ -192,8 +192,13 @@ export function createCapacityOtelRecorder(
     const attributes = getMetricAttributes(payload)
     eventCounter.add(1, attributes)
 
-    // A threshold warning repeats the terminal event's measurements.
-    if (payload.event === 'capacity.threshold_exceeded') return
+    // Slow-operation warnings repeat terminal measurements. Output limits
+    // are terminal failures and carry a capacity reason.
+    if (
+      payload.event === 'capacity.threshold_exceeded' &&
+      !payload.capacity_reason
+    )
+      return
 
     if (payload.event === 'capacity.throttled' || payload.throttled === true) {
       throttledCounter.add(1, attributes)

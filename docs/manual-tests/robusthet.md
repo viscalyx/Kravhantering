@@ -873,7 +873,8 @@ spår i Grafana med applikationens terminal vid båda körningarna.
    Observability**. Välj ett tidsintervall som omfattar rapporten och leta
    upp operationens varaktighet, loggpost och spår. Jämför med JSON-raden
    för samma händelse i terminalen.
-3. Starta om appen med `OTEL_SDK_ENABLED=true CAPACITY_JSON_LOGS_ENABLED=false npm run dev`.
+3. Behåll `OTEL_SDK_ENABLED=true` och starta om appen med
+   `CAPACITY_JSON_LOGS_ENABLED=false`.
    Hämta rapporten igen och upprepa jämförelsen för det nya klockslaget.
 4. Starta om appen med `npm run dev` för att återställa JSON-loggningen.
 
