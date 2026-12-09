@@ -22,8 +22,40 @@ import {
 import { createCapacityOtelRecorder } from './capacity-signals'
 import { getOpenTelemetryServiceName } from './otel-config'
 
+// Match the recorder's process-wide lifetime across Next.js module graphs.
+const runtime = globalThis as typeof globalThis & {
+  kravCapacityProviders?: {
+    traces: BasicTracerProvider
+    meters: MeterProvider
+    logs: LoggerProvider
+    shutdown?: Promise<void>
+  }
+}
+
+export function shutdownCapacityProviders(): Promise<void> {
+  const providers = runtime.kravCapacityProviders
+  if (!providers) return Promise.resolve()
+  if (providers.shutdown) return providers.shutdown
+
+  setCapacityOtelRecorder(undefined)
+  const handles = [providers.traces, providers.meters, providers.logs]
+  providers.shutdown = Promise.allSettled(
+    handles.map(async provider => provider.shutdown()),
+  ).then(results => {
+    delete runtime.kravCapacityProviders
+    const failures = results.filter(result => result.status === 'rejected')
+    if (failures.length) {
+      throw new AggregateError(
+        failures.map(result => result.reason),
+        'Capacity provider shutdown failed',
+      )
+    }
+  })
+  return providers.shutdown
+}
+
 export function registerCapacityProviders(): void {
-  if (hasCapacityOtelRecorder()) return
+  if (runtime.kravCapacityProviders || hasCapacityOtelRecorder()) return
 
   // Private providers export only application capacity events. Framework
   // spans can include request URLs, query parameters or other user input.
@@ -65,4 +97,5 @@ export function registerCapacityProviders(): void {
       logs.getLogger(scope),
     ),
   )
+  runtime.kravCapacityProviders = { traces, meters, logs }
 }

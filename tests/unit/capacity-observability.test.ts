@@ -9,6 +9,7 @@ describe('capacity observability', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
   })
 
   it('writes stable JSON events with correlation metadata', () => {
@@ -107,6 +108,10 @@ describe('capacity observability', () => {
 
   it('can disable capacity JSON logs without disabling OTel export', () => {
     vi.stubEnv('CAPACITY_JSON_LOGS_ENABLED', 'false')
+    vi.stubEnv('OTEL_SDK_ENABLED', 'true')
+    vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://127.0.0.1:4318')
+    const recorder = vi.fn()
+    vi.stubGlobal('recordKravCapacityOtel', recorder)
     const infoSpy = vi
       .spyOn(console, 'info')
       .mockImplementation(() => undefined)
@@ -121,6 +126,13 @@ describe('capacity observability', () => {
     })
 
     expect(parseCapacityEvents(infoSpy)).toEqual([])
+    expect(recorder).toHaveBeenCalledOnce()
+    expect(recorder.mock.calls[0]?.[0]).toMatchObject({
+      event: 'capacity.operation.completed',
+      operation: 'reports.specification_items',
+      request_id: 'request-1',
+      outcome: 'success',
+    })
   })
 
   it('records operation completion and threshold events', async () => {

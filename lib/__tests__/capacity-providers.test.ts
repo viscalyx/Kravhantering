@@ -1,6 +1,10 @@
+import { LoggerProvider } from '@opentelemetry/sdk-logs'
+import { MeterProvider } from '@opentelemetry/sdk-metrics'
+import { BasicTracerProvider } from '@opentelemetry/sdk-trace-base'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { register } from '@/instrumentation'
 import { hasCapacityOtelRecorder } from '@/lib/observability/capacity-otel'
+import { shutdownCapacityProviders } from '@/lib/observability/capacity-providers'
 
 const exporters = vi.hoisted(() => ({
   logs: vi.fn(class {}),
@@ -20,6 +24,7 @@ vi.mock('@opentelemetry/exporter-trace-otlp-proto', () => ({
 beforeEach(() => {
   vi.clearAllMocks()
   vi.stubGlobal('recordKravCapacityOtel', undefined)
+  vi.stubGlobal('kravCapacityProviders', undefined)
   vi.stubEnv('NEXT_RUNTIME', 'nodejs')
   vi.stubEnv('OTEL_SDK_ENABLED', 'true')
   for (const suffix of ['', '_LOGS', '_METRICS', '_TRACES']) {
@@ -27,6 +32,7 @@ beforeEach(() => {
   }
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
 })
@@ -61,4 +67,52 @@ it('registers all signals once across repeated startup hooks', async () => {
   await register()
   for (const exporter of Object.values(exporters))
     expect(exporter).toHaveBeenCalledOnce()
+})
+
+it('shares one shutdown and drains every provider even when a peer fails', async () => {
+  await shutdownCapacityProviders()
+  const pendingLog = Promise.withResolvers<void>()
+  const logs = vi
+    .spyOn(LoggerProvider.prototype, 'shutdown')
+    .mockReturnValue(pendingLog.promise)
+  const meters = vi
+    .spyOn(MeterProvider.prototype, 'shutdown')
+    .mockResolvedValue()
+  const failure = new Error('trace export failed')
+  const traces = vi
+    .spyOn(BasicTracerProvider.prototype, 'shutdown')
+    .mockRejectedValue(failure)
+  vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://127.0.0.1:4318')
+  await register()
+
+  const shutdown = shutdownCapacityProviders()
+  expect(shutdownCapacityProviders()).toBe(shutdown)
+  const settled = vi.fn()
+  const observed = shutdown.then(settled, settled)
+  await register()
+  expect(hasCapacityOtelRecorder()).toBe(false)
+  // Give the rejection time to propagate while the log exporter is still draining.
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(settled).not.toHaveBeenCalled()
+
+  pendingLog.resolve()
+  await observed
+  expect(settled).toHaveBeenCalledWith(
+    expect.objectContaining({ errors: [failure] }),
+  )
+  await shutdownCapacityProviders()
+  for (const provider of [logs, meters, traces])
+    expect(provider).toHaveBeenCalledOnce()
+  await register()
+  expect(hasCapacityOtelRecorder()).toBe(true)
+})
+
+it('completes shutdown successfully after all registered providers drain', async () => {
+  vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://127.0.0.1:4318')
+  vi.spyOn(LoggerProvider.prototype, 'shutdown').mockResolvedValue()
+  vi.spyOn(MeterProvider.prototype, 'shutdown').mockResolvedValue()
+  vi.spyOn(BasicTracerProvider.prototype, 'shutdown').mockResolvedValue()
+  await register()
+  await shutdownCapacityProviders()
+  expect(hasCapacityOtelRecorder()).toBe(false)
 })
