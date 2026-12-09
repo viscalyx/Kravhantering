@@ -783,6 +783,7 @@ stop_user_quadlet_services_before_storage_change() {
       krav-hsa-directory-mock.service \
       krav-db.service \
       krav-idp.service \
+      krav-otel.service \
       krav-hsa-mtls-provisioner.service \
       krav-support-network.service || true
 }
@@ -1454,6 +1455,7 @@ stop_managed_containers() {
     krav-hsa-directory-mock.service \
     krav-db.service \
     krav-idp.service \
+    krav-otel.service \
     krav-hsa-mtls-provisioner.service \
     krav-support-network.service || true
 
@@ -1463,6 +1465,7 @@ stop_managed_containers() {
     hsa-directory-mock \
     db \
     idp \
+    otel-lgtm \
     hsa-mtls-provisioner >/dev/null 2>&1 || true
 
   run_user_podman "${uid}" network rm --force krav-support >/dev/null 2>&1 || true

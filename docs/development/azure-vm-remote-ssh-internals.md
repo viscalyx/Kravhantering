@@ -1058,7 +1058,17 @@ only to loopback:
 127.0.0.1:1433   SQL Server
 127.0.0.1:8080   Keycloak
 127.0.0.1:18443  Kong HSA mTLS proxy
+127.0.0.1:3300   Optional Grafana UI
+127.0.0.1:14317  Optional OTLP gRPC
+127.0.0.1:14318  Optional OTLP HTTP
 ```
+
+Bootstrap installs the optional `krav-otel.service` Quadlet and its data
+volume. The developer starts that service explicitly. The host app uses
+loopback OTLP. Only the Grafana port is added to the workstation SSH block.
+Smoke validation checks the unit definition and, if running, all three
+loopback bindings. Storage reconciliation stops the collector before touching
+Podman storage and preserves its named volume.
 
 Do not add Azure NSG rules for support ports. Workstation access goes through
 OpenSSH or VS Code Remote SSH port forwarding.
