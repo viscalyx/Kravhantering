@@ -1,0 +1,23 @@
+[Unit]
+Description=Kravhantering development telemetry (otel-collector)
+Requires=krav-otel-grafana.service krav-otel-loki.service krav-otel-tempo.service krav-otel-prometheus.service
+After=krav-otel-grafana.service krav-otel-loki.service krav-otel-tempo.service krav-otel-prometheus.service
+
+[Container]
+ContainerName=krav-otel-collector
+Image=docker.io/otel/opentelemetry-collector-contrib:0.166.0
+Network=krav-otel.network
+PodmanArgs=--network-alias=otel-collector
+PublishPort=127.0.0.1:14317:4317
+PublishPort=127.0.0.1:14318:4318
+Volume=/workspace/dev/otel/collector.yml:/etc/otelcol-contrib/config.yaml:ro
+
+[Service]
+Environment=HOME=%h
+Environment=XDG_CONFIG_HOME=%h/.config
+Environment=XDG_DATA_HOME=%h/.local/share
+Environment=XDG_RUNTIME_DIR=%t
+Environment=CONTAINERS_CONF=%h/.config/containers/containers.conf
+Environment=CONTAINERS_STORAGE_CONF=%h/.config/containers/storage.conf
+Restart=on-failure
+TimeoutStartSec=900

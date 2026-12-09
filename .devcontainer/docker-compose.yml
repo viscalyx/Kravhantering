@@ -69,7 +69,7 @@ services:
       CLAUDE_CONFIG_DIR: /home/vscode/.claude
       NODE_ENV: ${NODE_ENV:-development}
       NEXT_TELEMETRY_DISABLED: ${NEXT_TELEMETRY_DISABLED:-1}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-lgtm:4318}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
       OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
       OTEL_SDK_ENABLED: ${OTEL_SDK_ENABLED:-false}
       OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-kravhantering}
@@ -267,18 +267,41 @@ services:
       start_period: 10s
       timeout: 5s
 
-  otel-lgtm:
+  grafana:
+    extends:
+      file: ../docker-compose.otel.yml
+      service: grafana
     profiles: [observability]
-    image: docker.io/grafana/otel-lgtm:0.42.0
-    ports:
-      - "127.0.0.1:${OTEL_GRAFANA_HOST_PORT:-3300}:3000"
-      - "127.0.0.1:${OTEL_GRPC_HOST_PORT:-14317}:4317"
-      - "127.0.0.1:${OTEL_HTTP_HOST_PORT:-14318}:4318"
-    volumes:
-      - ../dev/grafana/provisioning/dashboard-provider.yml:/otel-lgtm/grafana/conf/provisioning/dashboards/kravhantering.yml:ro
-      - ../dev/grafana/provisioning/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/custom:ro
+
+  loki:
+    extends:
+      file: ../docker-compose.otel.yml
+      service: loki
+    profiles: [observability]
+
+  tempo:
+    extends:
+      file: ../docker-compose.otel.yml
+      service: tempo
+    profiles: [observability]
+
+  prometheus:
+    extends:
+      file: ../docker-compose.otel.yml
+      service: prometheus
+    profiles: [observability]
+
+  otel-collector:
+    extends:
+      file: ../docker-compose.otel.yml
+      service: otel-collector
+    profiles: [observability]
 
 volumes:
+  otel-grafana:
+  otel-loki:
+  otel-tempo:
+  otel-prometheus:
   sqlserver-devcontainer-data:
   codex-tmp:
   codex-state:

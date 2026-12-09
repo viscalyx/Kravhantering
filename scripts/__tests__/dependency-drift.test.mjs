@@ -135,6 +135,18 @@ afterEach(() => {
 })
 
 describe('dependency drift selection', () => {
+  it.each([
+    ['grafana', '13.4.0-distroless', '13.4.0'],
+    ['loki', '3.7.11', '3.7.12-rc.1'],
+    ['tempo', '3.1.1', 'v3.1.1'],
+    ['prometheus', 'v3.16.0-distroless', 'v3.16.0'],
+    ['otel-collector', '0.166.0', 'latest'],
+  ])('keeps the reviewed image variant for %s', (name, tag, rejected) => {
+    const config = IMAGE_CONFIGS[name]
+    expect(config.parseTag(tag)?.tag).toBe(tag)
+    expect(config.parseTag(rejected)).toBeNull()
+  })
+
   it('selects supported UBI 10 revisions while retaining Node 26 and digest refresh channels', () => {
     const config = IMAGE_CONFIGS['ubi-node-runtime']
     const tags = [

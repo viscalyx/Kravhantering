@@ -83,15 +83,15 @@ describe('development environment contract', () => {
           'scripts/azure-dev/templates/quadlet/krav-db.container',
         ],
       },
-      {
-        lockPath: 'containers/grafana-otel-lgtm/image.lock.json',
-        referencePaths: [
-          '.devcontainer/docker-compose.yml',
-          '.devcontainer/elevated/docker-compose.yml',
-          'docker-compose.otel.yml',
-          'scripts/azure-dev/templates/quadlet/krav-otel.container',
-        ],
-      },
+      ...['grafana', 'loki', 'tempo', 'prometheus', 'otel-collector'].map(
+        name => ({
+          lockPath: `containers/${name}/image.lock.json`,
+          referencePaths: [
+            'docker-compose.otel.yml',
+            `scripts/azure-dev/templates/quadlet/krav-otel-${name.replace('otel-', '')}.container`,
+          ],
+        }),
+      ),
       {
         lockPath: 'containers/keycloak/image.lock.json',
         referencePaths: [

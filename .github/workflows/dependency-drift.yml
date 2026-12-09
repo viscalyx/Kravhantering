@@ -14,7 +14,11 @@ on:
           - lychee
           - devcontainer-base
           - ubi-node-runtime
-          - grafana-otel-lgtm
+          - grafana
+          - loki
+          - tempo
+          - prometheus
+          - otel-collector
           - nginx
           - sqlserver
           - keycloak

@@ -78,6 +78,7 @@
     "libzstd",
     "microdnf",
     "nodistro",
+    "distroless",
     "kravantal",
     "Skapaåtgärden",
     "unarchived",

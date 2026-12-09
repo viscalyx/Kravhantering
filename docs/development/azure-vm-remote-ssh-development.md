@@ -3,7 +3,8 @@
 This guide describes the optional disposable Azure VM development environment.
 The VM is for one developer, runs the app directly in `/workspace`, and runs
 SQL Server, Keycloak, Kong and HSA support services in rootless Podman.
-An optional Grafana LGTM container provides local capacity telemetry.
+Optional Grafana, Prometheus, Loki, Tempo and OpenTelemetry Collector
+containers provide local capacity telemetry.
 
 Use the devcontainer for normal local work. Use this VM when you need a larger
 remote Linux host opened from VS Code Remote SSH.
@@ -1167,32 +1168,28 @@ Forwarded ports are `3000`, `3001`, `3300`, `4443`, `1433`, `8080`, `18000`,
 
 ### Browse the capacity dashboard
 
-Azure VM bootstrap installs the optional rootless Podman Quadlet. On an
-existing VM, install only the collector units from the updated checkout in
-the VM terminal:
+Bootstrap installs the optional rootless Podman units. On an existing personal
+development VM, run these commands as `vscode` in the VM terminal to install
+and start just the telemetry stack from the current checkout:
 
 ```sh
 cd /workspace
 install -Dm644 -t ~/.config/containers/systemd \
-  scripts/azure-dev/templates/quadlet/krav-otel{.container,-data.volume}
+  scripts/azure-dev/templates/quadlet/krav-otel*
 systemctl --user daemon-reload
-```
-
-The following commands are for evaluation on your personal development VM.
-The image gate blocks promotion of LGTM 0.42.0. Before rolling this out to a
-shared environment, select a fixed candidate, update its canonical lock and
-runtime references, and pass the
-[image promotion gate](./trusted-container-publishing.md#vulnerability-promotion-policy).
-
-On the VM, start the service and wait for the provisioned dashboard:
-
-```sh
-systemctl --user start krav-otel.service
-curl -fo /dev/null --retry 30 --retry-delay 2 --retry-all-errors \
+systemctl --user start krav-otel-collector.service
+curl -fo /dev/null --retry 45 --retry-delay 2 --retry-all-errors \
   http://127.0.0.1:3300/api/dashboards/uid/kravhantering-capacity-observability
-OTEL_SDK_ENABLED=true OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:14318 \
-  npm run dev
+npm run dev:fresh
 ```
+
+The Collector routes OTLP metrics to Prometheus, logs to Loki and traces to
+Tempo. Grafana provisions all three data sources and the capacity dashboard.
+The development defaults send application telemetry to the VM loopback address
+`http://127.0.0.1:14318`. The images are for personal development evaluation.
+Promotion to a shared environment requires a passing
+[image gate](./trusted-container-publishing.md#vulnerability-promotion-policy)
+or an approved exception.
 
 With the managed SSH connection open, browse to
 [the capacity dashboard](http://localhost:3300/d/kravhantering-capacity-observability).
@@ -1202,9 +1199,11 @@ If that local port is busy, select a free local port in the Ports view and
 open its forwarded address. OTLP stays on VM loopback. Open a procurement
 report to populate the dashboard. Allow one minute for the first metrics.
 
-Run `systemctl --user stop krav-otel.service` to stop just the collector.
-Podman keeps the telemetry in the named volume `krav-otel-data`. Use
-`journalctl --user -u krav-otel.service` for startup diagnostics.
+Stop all five services with `systemctl --user stop krav-otel-collector.service`.
+Grafana, Loki, Tempo and Prometheus each keep a named volume. For diagnostics,
+use `journalctl --user -u 'krav-otel-*.service'`. If Loki reports throttled
+writes, check free space on the Podman data disk. Loki pauses ingestion at
+90% usage and resumes after space becomes available.
 
 ## Step 9: Add Another Workstation
 

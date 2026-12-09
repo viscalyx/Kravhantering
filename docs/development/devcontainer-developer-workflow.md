@@ -232,10 +232,10 @@ for validation and rotation guidance.
 
 ### Local capacity dashboard
 
-The collector is opt-in. The reviewed candidate for Grafana LGTM 0.42.0
-has blocking vulnerability findings. Keep it out of shared environments
-until a candidate passes the repository image gate or receives an approved
-exception.
+The optional stack runs Grafana, Prometheus, Loki, Tempo and the
+OpenTelemetry Collector in separate containers. The reviewed images are for
+personal development evaluation. Shared environments require a passing
+repository image gate or an approved exception.
 
 For evaluation on a personal development host, use
 `docker compose -f docker-compose.otel.yml up -d`. For a devcontainer, run the following
@@ -243,12 +243,12 @@ from the repository root on the host.
 
 ```sh
 docker compose -f .devcontainer/docker-compose.yml \
-  --profile observability up -d otel-lgtm
+  --profile observability up -d otel-collector
 ```
 
 Use the elevated Compose file for the
 elevated devcontainer. Start the app with `OTEL_SDK_ENABLED=true npm run dev`.
-The devcontainer sends OTLP to `http://otel-lgtm:4318` on its private network.
+The devcontainer sends OTLP to `http://otel-collector:4318` on its private network.
 
 Host defaults are 3300 for Grafana, 14317 for OTLP gRPC and 14318 for OTLP
 HTTP. If another stack uses those ports, set `OTEL_GRAFANA_HOST_PORT`,
