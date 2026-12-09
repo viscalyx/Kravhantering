@@ -72,7 +72,7 @@ services:
       NEXT_TELEMETRY_DISABLED: ${NEXT_TELEMETRY_DISABLED:-1}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-lgtm:4318}
       OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
-      OTEL_SDK_ENABLED: ${OTEL_SDK_ENABLED:-true}
+      OTEL_SDK_ENABLED: ${OTEL_SDK_ENABLED:-false}
       OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-kravhantering}
       DOTNET_CLI_TELEMETRY_OPTOUT: ${DOTNET_CLI_TELEMETRY_OPTOUT:-1}
       DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: ${DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE:-true}
@@ -286,11 +286,12 @@ services:
       timeout: 5s
 
   otel-lgtm:
+    profiles: [observability]
     image: docker.io/grafana/otel-lgtm:0.42.0
     ports:
       - "127.0.0.1:${OTEL_GRAFANA_HOST_PORT:-3300}:3000"
-      - "127.0.0.1:${OTEL_GRPC_HOST_PORT:-4317}:4317"
-      - "127.0.0.1:${OTEL_HTTP_HOST_PORT:-4318}:4318"
+      - "127.0.0.1:${OTEL_GRPC_HOST_PORT:-14317}:4317"
+      - "127.0.0.1:${OTEL_HTTP_HOST_PORT:-14318}:4318"
     volumes:
       - ../../dev/grafana/provisioning/dashboard-provider.yml:/otel-lgtm/grafana/conf/provisioning/dashboards/kravhantering.yml:ro
       - ../../dev/grafana/provisioning/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/custom:ro

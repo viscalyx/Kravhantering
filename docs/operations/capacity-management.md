@@ -89,8 +89,13 @@ with protobuf encoding. To sample ten percent of new traces, set
 The JavaScript Logs Bridge API in the selected SDK is experimental.
 
 Only the capacity recorder uses these providers. Request and correlation
-identifiers are included in exported logs and spans when they are UUIDs or
-32 hexadecimal digits. Other caller-supplied identifiers stay out of OTLP.
+identifiers in UUID or 32-digit hexadecimal form are represented by their
+SHA-256 hashes in exported logs and spans. This permits correlation without
+sending a caller's raw header value. Other identifier formats are omitted.
+A valid W3C trace parent on a measured request supplies the parent span. The
+capacity log carries the resulting trace and span IDs. Threshold warnings
+increment event counts. Usage and duration histograms count the terminal
+measurement once. The cost histogram records provider-reported USD amounts.
 
 ## Identifiers
 

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import {
   aiRunFailureError,
+  capacityUsageMetrics,
   checkAiRequirementImportThrottle,
   countImageBytes,
   createUnavailableAiStreamResponse,
@@ -16,7 +17,7 @@ import {
   validateRequirementImportImages,
   validateRequirementImportScope,
 } from '@/app/api/ai/requirement-import-shared'
-import type { AiRunFailure } from '@/lib/ai/run-contracts'
+import type { AiRunFailure, AiRunUsage } from '@/lib/ai/run-contracts'
 import type { AiSafetyDecision, AiSafetyScreeningResult } from '@/lib/ai/safety'
 import type { SqlServerDatabase } from '@/lib/db'
 import { clearInMemoryThrottleForTests } from '@/lib/observability/throttle'
@@ -78,6 +79,35 @@ function makeScreening(decision: AiSafetyDecision): AiSafetyScreeningResult {
     forensicEvidence: [],
   }
 }
+
+describe('capacityUsageMetrics', () => {
+  const unavailable = { reason: 'not_reported', status: 'unavailable' } as const
+  const usage: AiRunUsage = {
+    totalTokens: { status: 'reported', value: 19 },
+    cost: { status: 'reported', value: { amount: '0.125', currency: 'USD' } },
+    inputTokens: unavailable,
+    outputTokens: unavailable,
+    analysisTokens: unavailable,
+  }
+  it('records the USD cost and token count reported by the provider', () => {
+    expect(capacityUsageMetrics(usage)).toEqual({
+      cost: 0.125,
+      token_count: 19,
+    })
+  })
+  it('omits unavailable or non-USD costs', () => {
+    expect(capacityUsageMetrics()).toEqual({ cost: null, token_count: null })
+    expect(
+      capacityUsageMetrics({ ...usage, cost: unavailable }).cost,
+    ).toBeNull()
+    expect(
+      capacityUsageMetrics({
+        ...usage,
+        cost: { status: 'reported', value: { amount: '10', currency: 'EUR' } },
+      }).cost,
+    ).toBeNull()
+  })
+})
 
 describe('guardAiInput', () => {
   beforeEach(() => {

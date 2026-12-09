@@ -9,6 +9,7 @@ import {
 } from '@/lib/ai/requirement-prompt'
 import type {
   AiRunFailure,
+  AiRunUsage,
   AiTaskContentPart,
   AiUsageMetric,
 } from '@/lib/ai/run-contracts'
@@ -56,6 +57,19 @@ export const AI_RUN_REQUEST_DEADLINE_MS = 5 * 60 * 1_000
 
 export function aiUsageMetricValue<T>(metric: AiUsageMetric<T>): T | null {
   return metric.status === 'unavailable' ? null : metric.value
+}
+
+export function capacityUsageMetrics(usage?: AiRunUsage): {
+  cost: number | null
+  token_count: number | null
+} {
+  const cost = usage && aiUsageMetricValue(usage.cost)
+  const usd =
+    cost?.currency === 'USD' && cost.amount.trim() ? Number(cost.amount) : NaN
+  return {
+    cost: Number.isFinite(usd) && usd >= 0 ? usd : null,
+    token_count: usage ? aiUsageMetricValue(usage.totalTokens) : null,
+  }
 }
 
 export function aiRunProfileError(
