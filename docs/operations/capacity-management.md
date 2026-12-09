@@ -82,7 +82,15 @@ outcome and status code as labels to bound the number of time series.
 Keep the default JSON output until you verify collection and dashboards in
 the target environment. Set `CAPACITY_JSON_LOGS_ENABLED=false` to disable the
 JSON stream independently of OpenTelemetry. Operations owns collector routing,
-sampling, retention and dashboard promotion.
+sampling, retention and dashboard promotion. The app exports OTLP over HTTP
+with protobuf encoding. To sample ten percent of new traces, set
+`OTEL_TRACES_SAMPLER=parentbased_traceidratio` and
+`OTEL_TRACES_SAMPLER_ARG=0.1`. Metrics and logs continue independently.
+The JavaScript Logs Bridge API in the selected SDK is experimental.
+
+Only the capacity recorder uses these providers. Request and correlation
+identifiers are included in exported logs and spans when they are UUIDs or
+32 hexadecimal digits. Other caller-supplied identifiers stay out of OTLP.
 
 ## Identifiers
 

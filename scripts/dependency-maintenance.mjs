@@ -104,6 +104,10 @@ const ISSUE_DETECTOR_CONTRACTS = {
     kind: 'image-lock',
     skill: DEPENDENCY_DRIFT_SKILL,
   },
+  'grafana-otel-lgtm': {
+    kind: 'image-lock',
+    skill: DEPENDENCY_DRIFT_SKILL,
+  },
   keycloak: {
     kind: 'image-lock',
     skill: DEPENDENCY_DRIFT_SKILL,
@@ -307,6 +311,7 @@ function isRuntimeImageFile(relativePath) {
 
 function isDevelopmentRuntimeImageFile(relativePath) {
   return (
+    relativePath === 'docker-compose.otel.yml' ||
     /^\.devcontainer\/.*\.ya?ml$/u.test(relativePath) ||
     /^scripts\/azure-dev\/templates\/quadlet\/.*\.container$/u.test(
       relativePath,

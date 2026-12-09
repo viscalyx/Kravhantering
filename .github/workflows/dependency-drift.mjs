@@ -87,6 +87,21 @@ export const IMAGE_CONFIGS = {
     registryRepository: 'devcontainers/base',
     versionSortValue: version => [version.major, version.minor, version.patch],
   },
+  'grafana-otel-lgtm': {
+    image: 'docker.io/grafana/otel-lgtm',
+    listTags: () =>
+      fetchRegistryTags('registry-1.docker.io', 'grafana/otel-lgtm'),
+    lockPath: 'containers/grafana-otel-lgtm/image.lock.json',
+    name: 'grafana-otel-lgtm',
+    parseTag: tag =>
+      parseReleaseTag(
+        tag,
+        /^(?<major>0|[1-9]\d*)\.(?<minor>0|[1-9]\d*)\.(?<patch>0|[1-9]\d*)$/u,
+      ),
+    registryHost: 'registry-1.docker.io',
+    registryRepository: 'grafana/otel-lgtm',
+    versionSortValue: version => [version.major, version.minor, version.patch],
+  },
   nginx: {
     image: 'docker.io/library/nginx',
     listTags: () => fetchRegistryTags('registry-1.docker.io', 'library/nginx'),
@@ -196,7 +211,11 @@ export function parseArgs(argv, env) {
 }
 
 export function parseDevcontainerBaseTag(tag) {
-  const match = tag.match(DEVCONTAINER_BASE_TAG_PATTERN)
+  return parseReleaseTag(tag, DEVCONTAINER_BASE_TAG_PATTERN)
+}
+
+function parseReleaseTag(tag, pattern) {
+  const match = tag.match(pattern)
   if (!match?.groups) return null
   return {
     major: Number(match.groups.major),

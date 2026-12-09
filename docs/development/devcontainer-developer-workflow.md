@@ -236,7 +236,9 @@ Both profiles start Grafana LGTM and send OpenTelemetry data from the app to
 `http://otel-lgtm:4318`. For host-based development, start the collector from
 the repository root with `docker compose -f docker-compose.otel.yml up -d`.
 The host app uses `http://127.0.0.1:4318`. The default OTLP ports are 4318
-for HTTP and 4317 for gRPC.
+for HTTP and 4317 for gRPC. Host port 3300 serves Grafana. When VS Code
+forwards the Compose service from a remote host, the Ports view lists the
+local address assigned to Grafana.
 
 Open `http://localhost:3300` and select **Kravhantering Capacity Observability**
 to inspect event volume, failures, throttling, durations, status codes, item

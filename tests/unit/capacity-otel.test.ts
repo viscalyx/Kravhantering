@@ -48,7 +48,17 @@ vi.mock('@opentelemetry/api-logs', () => ({
 }))
 
 describe('capacity OpenTelemetry export', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    const { metrics, trace } = await import('@opentelemetry/api')
+    const { logs } = await import('@opentelemetry/api-logs')
+    const { initializeCapacityOtel } = await import(
+      '@/lib/observability/capacity-otel'
+    )
+    initializeCapacityOtel(
+      trace.getTracer('test'),
+      metrics.getMeter('test'),
+      logs.getLogger('test'),
+    )
     startSpan.mockReturnValue({
       addEvent: spanAddEvent,
       end: spanEnd,
@@ -62,6 +72,7 @@ describe('capacity OpenTelemetry export', () => {
   })
 
   it('does not export when OTel is not explicitly enabled', async () => {
+    vi.stubEnv('OTEL_SDK_ENABLED', 'false')
     vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://127.0.0.1:4318')
     const { recordCapacityOtelEvent } = await import(
       '@/lib/observability/capacity-otel'
@@ -69,13 +80,13 @@ describe('capacity OpenTelemetry export', () => {
 
     recordCapacityOtelEvent({
       channel: 'capacity-observability',
-      correlation_id: 'workflow-1',
+      correlation_id: 'aaaaaaaa111122223333bbbbbbbbbbbb',
       event: 'capacity.operation.completed',
       event_id: 'event-1',
       level: 'info',
       operation: 'reports.specification_items',
       outcome: 'success',
-      request_id: 'request-1',
+      request_id: '00000000-1234-4321-abcd-123456789abc',
       source: 'rest',
       ts: '2026-05-17T10:00:00.000Z',
     })
@@ -83,6 +94,33 @@ describe('capacity OpenTelemetry export', () => {
     expect(eventCounterAdd).not.toHaveBeenCalled()
     expect(startSpan).not.toHaveBeenCalled()
     expect(logEmit).not.toHaveBeenCalled()
+  })
+
+  it('keeps free-form correlation headers and unrecognized content out of all signals', async () => {
+    vi.stubEnv('OTEL_SDK_ENABLED', 'true')
+    vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://127.0.0.1:4318')
+    const { recordCapacityOtelEvent } = await import(
+      '@/lib/observability/capacity-otel'
+    )
+    recordCapacityOtelEvent({
+      correlation_id: 'private-caller-id',
+      request_id: 'private-actor-id',
+      prompt: 'private-prompt',
+      event: 'capacity.operation.completed',
+      operation: 'reports.specification_items',
+      outcome: 'success',
+      source: 'rest',
+    })
+    expect(logEmit).toHaveBeenCalledOnce()
+    expect(startSpan).toHaveBeenCalledOnce()
+    expect(eventCounterAdd).toHaveBeenCalledOnce()
+    expect(
+      JSON.stringify([
+        logEmit.mock.calls,
+        startSpan.mock.calls,
+        eventCounterAdd.mock.calls,
+      ]),
+    ).not.toContain('private-')
   })
 
   it('exports metrics, spans, and logs from safe capacity payloads', async () => {
@@ -94,7 +132,7 @@ describe('capacity OpenTelemetry export', () => {
 
     recordCapacityOtelEvent({
       channel: 'capacity-observability',
-      correlation_id: 'workflow-1',
+      correlation_id: 'aaaaaaaa111122223333bbbbbbbbbbbb',
       cost: 0.12,
       duration_ms: 42,
       event: 'capacity.operation.completed',
@@ -103,7 +141,7 @@ describe('capacity OpenTelemetry export', () => {
       level: 'info',
       operation: 'ai.generate-requirements',
       outcome: 'success',
-      request_id: 'request-1',
+      request_id: '00000000-1234-4321-abcd-123456789abc',
       source: 'rest',
       status_code: 200,
       token_count: 100,
@@ -132,16 +170,16 @@ describe('capacity OpenTelemetry export', () => {
       'capacity ai.generate-requirements',
       expect.objectContaining({
         attributes: expect.objectContaining({
-          correlation_id: 'workflow-1',
-          request_id: 'request-1',
+          correlation_id: 'aaaaaaaa111122223333bbbbbbbbbbbb',
+          request_id: '00000000-1234-4321-abcd-123456789abc',
         }),
       }),
     )
     expect(logEmit).toHaveBeenCalledWith(
       expect.objectContaining({
         attributes: expect.objectContaining({
-          correlation_id: 'workflow-1',
-          request_id: 'request-1',
+          correlation_id: 'aaaaaaaa111122223333bbbbbbbbbbbb',
+          request_id: '00000000-1234-4321-abcd-123456789abc',
         }),
         body: 'capacity.operation.completed',
       }),
