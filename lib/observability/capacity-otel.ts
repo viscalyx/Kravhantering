@@ -18,7 +18,9 @@ export function hasCapacityOtelRecorder(): boolean {
   return runtime.recordKravCapacityOtel !== undefined
 }
 
-export function setCapacityOtelRecorder(record: CapacityOtelRecorder): void {
+export function setCapacityOtelRecorder(
+  record: CapacityOtelRecorder | undefined,
+): void {
   runtime.recordKravCapacityOtel = record
 }
 
