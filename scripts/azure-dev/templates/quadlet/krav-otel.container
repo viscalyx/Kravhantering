@@ -1,0 +1,27 @@
+[Unit]
+Description=Kravhantering local capacity dashboard and OTLP collector
+
+[Container]
+ContainerName=otel-lgtm
+Image=docker.io/grafana/otel-lgtm:0.42.0
+PublishPort=127.0.0.1:3300:3000
+PublishPort=127.0.0.1:14317:4317
+PublishPort=127.0.0.1:14318:4318
+Volume=krav-otel-data.volume:/data
+Volume=/workspace/dev/grafana/provisioning/dashboard-provider.yml:/otel-lgtm/grafana/conf/provisioning/dashboards/kravhantering.yml:ro
+Volume=/workspace/dev/grafana/provisioning/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/custom:ro
+HealthCmd=test -f /tmp/ready
+HealthInterval=10s
+HealthRetries=5
+HealthStartPeriod=120s
+HealthTimeout=5s
+
+[Service]
+Environment=HOME=%h
+Environment=XDG_CONFIG_HOME=%h/.config
+Environment=XDG_DATA_HOME=%h/.local/share
+Environment=XDG_RUNTIME_DIR=%t
+Environment=CONTAINERS_CONF=%h/.config/containers/containers.conf
+Environment=CONTAINERS_STORAGE_CONF=%h/.config/containers/storage.conf
+Restart=on-failure
+TimeoutStartSec=900

@@ -227,7 +227,8 @@ reference. Production, release-smoke, and operator-controlled references keep
 their separate immutable identity policy.
 
 The Grafana LGTM development collector follows the same tag policy in
-`docker-compose.otel.yml` and both devcontainer profiles. The reviewed
+`docker-compose.otel.yml`, both devcontainer profiles and the Azure development
+Quadlet. The reviewed
 Linux AMD64 identity is in `containers/grafana-otel-lgtm/image.lock.json`.
 
 A coordinated image update changes the lock and every supported development

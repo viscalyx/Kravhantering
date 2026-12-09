@@ -2,7 +2,8 @@
 
 This guide describes the optional disposable Azure VM development environment.
 The VM is for one developer, runs the app directly in `/workspace`, and runs
-only SQL Server, Keycloak, Kong, and HSA support services in rootless Podman.
+SQL Server, Keycloak, Kong and HSA support services in rootless Podman.
+An optional Grafana LGTM container provides local capacity telemetry.
 
 Use the devcontainer for normal local work. Use this VM when you need a larger
 remote Linux host opened from VS Code Remote SSH.
@@ -1161,8 +1162,45 @@ Print or explicitly apply the managed SSH block:
 ./scripts/azure-dev.ps1 ssh-config -Apply
 ```
 
-Forwarded ports are `3000`, `3001`, `4443`, `1433`, `8080`, `18000`, `9323`,
+Forwarded ports are `3000`, `3001`, `3300`, `4443`, `1433`, `8080`, `18000`, `9323`,
 and `51204`.
+
+### Browse the capacity dashboard
+
+Azure VM bootstrap installs the optional rootless Podman Quadlet. On an
+existing VM, install only the collector units from the updated checkout in
+the VM terminal:
+
+```sh
+cd /workspace
+install -Dm644 -t ~/.config/containers/systemd \
+  scripts/azure-dev/templates/quadlet/krav-otel{.container,-data.volume}
+systemctl --user daemon-reload
+```
+
+The current 0.42.0 image has blocking vulnerability findings. Use a candidate
+approved for your environment before starting a shared service. On the VM,
+start the service and wait for Grafana and the provisioned dashboard:
+
+```sh
+systemctl --user start krav-otel.service
+curl -fo /dev/null --retry 30 --retry-delay 2 --retry-all-errors \
+  http://127.0.0.1:3300/api/dashboards/uid/kravhantering-capacity-observability
+OTEL_SDK_ENABLED=true OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:14318 \
+  npm run dev
+```
+
+With the managed SSH connection open, browse to
+[the capacity dashboard](http://localhost:3300/d/kravhantering-capacity-observability).
+On an existing workstation, apply the updated SSH block as described above
+and reconnect, or use the VS Code **Ports** view to forward VM port 3300.
+If that local port is busy, select a free local port in the Ports view and
+open its forwarded address. OTLP stays on VM loopback. Open a procurement
+report to populate the dashboard. Allow one minute for the first metrics.
+
+Run `systemctl --user stop krav-otel.service` to stop just the collector.
+Podman keeps the telemetry in the named volume `krav-otel-data`. Use
+`journalctl --user -u krav-otel.service` for startup diagnostics.
 
 ## Step 9: Add Another Workstation
 

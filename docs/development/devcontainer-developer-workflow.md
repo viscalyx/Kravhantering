@@ -238,8 +238,8 @@ until a candidate passes the repository image gate or receives an approved
 exception.
 
 For an approved collector on the host, use
-`docker compose -f docker-compose.otel.yml up -d`. For a devcontainer, run the following from the
-repository root on the host.
+`docker compose -f docker-compose.otel.yml up -d`. For a devcontainer, run the following
+from the repository root on the host.
 
 ```sh
 docker compose -f .devcontainer/docker-compose.yml \

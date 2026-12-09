@@ -84,6 +84,15 @@ describe('development environment contract', () => {
         ],
       },
       {
+        lockPath: 'containers/grafana-otel-lgtm/image.lock.json',
+        referencePaths: [
+          '.devcontainer/docker-compose.yml',
+          '.devcontainer/elevated/docker-compose.yml',
+          'docker-compose.otel.yml',
+          'scripts/azure-dev/templates/quadlet/krav-otel.container',
+        ],
+      },
+      {
         lockPath: 'containers/keycloak/image.lock.json',
         referencePaths: [
           '.devcontainer/docker-compose.yml',

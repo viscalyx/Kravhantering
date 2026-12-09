@@ -157,6 +157,7 @@ describe('dependency maintenance discovery', () => {
         },
         ...[
           'docker-compose.otel.yml',
+          'scripts/azure-dev/templates/quadlet/krav-otel.container',
           '.devcontainer/docker-compose.yml',
           '.devcontainer/elevated/docker-compose.yml',
         ].map(path => ({ image: 'docker.io/grafana/otel-lgtm', path })),
