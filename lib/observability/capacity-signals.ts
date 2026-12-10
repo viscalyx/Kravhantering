@@ -17,6 +17,7 @@ import type {
   CapacityOtelRecorder,
   CapacityOtelValue,
 } from './capacity-otel'
+import { getOpenTelemetryEnvironment } from './otel-config'
 
 function asNumber(value: CapacityOtelValue | undefined): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
@@ -64,6 +65,14 @@ function getSignalAttributes(payload: CapacityOtelPayload): Attributes {
     'tool_name',
     'surface',
     'cursor_failure_category',
+    'report_family',
+    'output_format',
+    'output_stage',
+    'output_outcome',
+    'output_reason',
+    'generated_file',
+    'server_transfer',
+    'client_receipt',
     'capacity_reason',
     'ts',
   ]) {
@@ -78,6 +87,11 @@ function getSignalAttributes(payload: CapacityOtelPayload): Attributes {
   }
   for (const key of [
     'duration_ms',
+    'admission_ms',
+    'data_ms',
+    'generation_ms',
+    'pdf_worker_ms',
+    'transfer_ms',
     'status_code',
     'retry_after_seconds',
     'item_count',
@@ -188,6 +202,98 @@ export function createCapacityOtelRecorder(
     unit: 'USD',
   })
 
+  const reportAttempts = meter.createCounter('kravhantering.report.attempts', {
+    description:
+      'Completed report and export attempts, counted once at their terminal event.',
+    unit: '{attempt}',
+  })
+  const firstReportObservation = meter.createGauge(
+    'kravhantering.report.first_observation',
+    {
+      description:
+        'Unix time of the first report or export terminal observation for this series and process.',
+      unit: 's',
+    },
+  )
+  const firstReportObservations = new Map<string, number>()
+  const reportObservation = meter.createGauge(
+    'kravhantering.report.observation',
+    {
+      description:
+        'Unix time of the latest report or export terminal observation.',
+      unit: 's',
+    },
+  )
+  const reportDuration = meter.createHistogram(
+    'kravhantering.report.duration',
+    {
+      advice: {
+        explicitBucketBoundaries: [
+          0, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000,
+          60000, 120000, 300000, 600000,
+        ],
+      },
+      description:
+        'Report and export server time from admission to transfer end, rejection, or failure.',
+      unit: 'ms',
+    },
+  )
+  const quotaFailures = meter.createCounter(
+    'kravhantering.report.quota_failures',
+    {
+      description:
+        'Failures to coordinate the shared actor quota, including quota release.',
+      unit: '{failure}',
+    },
+  )
+  const quotaFailureObservation = meter.createGauge(
+    'kravhantering.report.quota_failure_observation',
+    {
+      description:
+        'Unix time of the most recent actor quota coordination failure.',
+      unit: 's',
+    },
+  )
+  const environment = getOpenTelemetryEnvironment()
+
+  function recordReportMetrics(payload: CapacityOtelPayload): void {
+    if (
+      payload.operation === 'generated_output.actor_admission' &&
+      payload.capacity_reason === 'quota_check_unavailable'
+    ) {
+      quotaFailures.add(1, { environment })
+      quotaFailureObservation.record(Date.now() / 1000, { environment })
+    }
+    if (!payload.report_family) return
+
+    const labels = {
+      environment,
+      operation: getString(payload.operation),
+      report_family: getString(payload.report_family),
+      output_format: getString(payload.output_format),
+    }
+    const outcome = {
+      ...labels,
+      stage: getString(payload.output_stage),
+      outcome: getString(payload.output_outcome),
+      reason: getString(payload.output_reason),
+      generated_file: getString(payload.generated_file),
+      server_transfer: getString(payload.server_transfer),
+    }
+    const now = Date.now() / 1000
+    const series = JSON.stringify(outcome)
+    let first = firstReportObservations.get(series)
+    if (first === undefined) {
+      first = now
+      firstReportObservations.set(series, first)
+    }
+    reportAttempts.add(1, outcome)
+    firstReportObservation.record(first, outcome)
+    reportObservation.record(now, outcome)
+    const duration = asNumber(payload.duration_ms)
+    if (duration !== null) reportDuration.record(duration, labels)
+  }
+
   function recordMetrics(payload: CapacityOtelPayload): void {
     const attributes = getMetricAttributes(payload)
     eventCounter.add(1, attributes)
@@ -199,6 +305,8 @@ export function createCapacityOtelRecorder(
       !payload.capacity_reason
     )
       return
+
+    recordReportMetrics(payload)
 
     if (payload.event === 'capacity.throttled' || payload.throttled === true) {
       throttledCounter.add(1, attributes)
@@ -259,9 +367,9 @@ export function createCapacityOtelRecorder(
     })
   }
 
-  return (payload, traceParent) => {
+  return (payload, traceParent, traceContext) => {
     const attributes = getSignalAttributes(payload)
-    const active = context.active()
+    const active = traceContext ?? context.active()
     const remote = traceParent ? parseTraceParent(traceParent) : null
     const parent = remote
       ? trace.setSpanContext(active, { ...remote, isRemote: true })

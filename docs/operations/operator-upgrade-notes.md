@@ -63,6 +63,14 @@ source selectors, a private state directory, and dedicated reader credentials.
 Configure the app server connection and verify access and the default retention
 for each source. Follow the [platform logging guide](platform-logging.md).
 
+### Report and export monitoring
+
+Provision the report dashboard and enable application on-call routing for
+its three alert rules. Set the windows and thresholds for the environment.
+Replace duplicate quota and temporary storage rules. Keep restricted export
+observations in the protected journal and verify them with approved readers.
+Follow [report and export monitoring](capacity-management.md#reports-and-exports-in-grafana).
+
 ### Capacity monitoring
 
 Keep local capacity JSON collection active after you verify OpenTelemetry

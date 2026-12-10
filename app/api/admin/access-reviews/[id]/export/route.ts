@@ -14,6 +14,7 @@ import {
 import { buildAccessReviewExport } from '@/lib/access-review/service'
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { observeGeneratedOutputStage } from '@/lib/generated-output/observe'
 import { throwIfGenerationAborted } from '@/lib/generated-output/operation'
 import { runBoundedStructuredOutput } from '@/lib/generated-output/structured-runner'
 import {
@@ -54,16 +55,22 @@ export const POST = secureMutationRoute({
         return await runSynchronousPdfGeneration(
           db,
           context,
+          'admin.access_review_pdf_export',
           request.signal,
           async ({ capacity, itemLimit, signal }) => {
-            const exportPayload = await buildAccessReviewExport(
-              db,
-              params.id,
-              actor,
-              new Date(),
-              {
-                createItemLimitError: createPdfItemLimitError,
-                maxItems: itemLimit,
+            const exportPayload = await observeGeneratedOutputStage(
+              'data',
+              async () => {
+                return buildAccessReviewExport(
+                  db,
+                  params.id,
+                  actor,
+                  new Date(),
+                  {
+                    createItemLimitError: createPdfItemLimitError,
+                    maxItems: itemLimit,
+                  },
+                )
               },
             )
             const response = await renderPdfResponse(
@@ -89,6 +96,7 @@ export const POST = secureMutationRoute({
       return await runBoundedStructuredOutput({
         db,
         context,
+        operation: 'admin.access_review_json_export',
         output: 'json',
         requestSignal: request.signal,
         collect: async ({ maxItems, itemLimitError }) => {

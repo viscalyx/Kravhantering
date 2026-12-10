@@ -8,6 +8,7 @@ import {
   traverseActionAuditEventsForCsv,
 } from '@/lib/audit/action-audit'
 import { runBoundedCsvOutput } from '@/lib/generated-output/csv-runner'
+import { parseCapacityEvents } from '@/tests/helpers/capacity-events'
 
 vi.mock('@/lib/generated-output/actor-quota', async () => ({
   runWithExportActorQuota: (
@@ -75,6 +76,32 @@ function run(
 }
 
 describe('bounded CSV runner', () => {
+  it('records one terminal transfer and leaves client receipt unknown', async () => {
+    const capacity = vi.spyOn(console, 'info').mockImplementation(() => {})
+    try {
+      const response = await run(async writer => {
+        await writer.writeRow('Öppen')
+      })
+      const decoded = await response.arrayBuffer()
+      expect(response.headers.get('X-Generated-Output-Bytes')).toBe(
+        String(decoded.byteLength),
+      )
+      expect(parseCapacityEvents(capacity)).toEqual([
+        expect.objectContaining({
+          operation: 'requirements.specification_csv_export',
+          report_family: 'specification_requirements',
+          output_format: 'csv',
+          generated_file: 'ready',
+          server_transfer: 'completed',
+          client_receipt: 'unknown',
+          outcome: 'success',
+        }),
+      ])
+    } finally {
+      capacity.mockRestore()
+    }
+  })
+
   it('returns a localized header-only action-log CSV for zero matches', async () => {
     const query = vi
       .fn()

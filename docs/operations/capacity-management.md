@@ -333,3 +333,65 @@ and recovery boundary are documented in the
 
 Operations is responsible for setting environment-specific thresholds and
 reviewing capacity data at least monthly or before major releases.
+
+## Reports and exports in Grafana
+
+Open **Kravhantering reports and exports**. Select the service, environment,
+report family, file format, and UTC interval. The population starts at quota
+admission for authorized generation requests. Request parsing or authorization
+checks that stop a request before admission do not enter this population.
+The dashboard groups completed attempts by result and measures server duration
+until the response ends, fails, is interrupted, or generation is declined.
+The technical failure rate divides technical failures by all observed
+attempts in the same selection, including quota and size declines. Unknown
+appears when there are no current observations for the selection.
+
+Use the terminal record to open its Tempo trace. Admission covers the
+shared actor quota and local capacity. Data covers collection, including
+staged row writes during CSV generation. Generation covers final file
+writes or rendering. Worker-based PDFs have a child span for the worker's
+lifetime. Transfer measures server stream delivery. Temporary storage errors
+can occur during admission, generation, or transfer.
+
+The JSON and OTLP forms of one terminal record share an `event_id`. Use
+the report attempt counter for totals. When comparing logs, deduplicate by
+`event_id`. Admission records and threshold warnings are separate events.
+Shared Grafana uses fixed family, format, stage, outcome, and reason labels.
+Access review, data subject, and archive export records use the protected
+report channel with restricted readers. Do not forward that channel to the
+shared operations receiver.
+
+### Confirm delivery
+
+The report may have a complete file even if the client disconnected.
+`generated_file=ready` confirms file generation and
+`server_transfer=completed` confirms that the server delivered the full
+file to its HTTP response stream. The server records client receipt as
+unknown. To confirm receipt, an authorized client compares the number of
+bytes of the received file after HTTP decoding with
+`X-Generated-Output-Bytes`. Compare bytes after removing any HTTP transfer
+or content coding. A short or interrupted response does not confirm receipt.
+For a report that contains non-public information, give support the UTC time,
+family, format, and byte counts without sending file content.
+
+### Route report alerts
+
+The provisioned rules start enabled. Route `area=generated_output` to the
+application on-call destination. Set the evaluation window, thresholds, and
+pending periods for the environment. An administrator or operator can pause
+the rules in provisioning and reload them. Check the following cases.
+
+- First quota coordination failure. Check SQL availability, runtime
+  permissions, and lock waits.
+- Repeated temporary storage failures. The first failed attempt appears in
+  Grafana. For repeat failures, check free space, write permission, and
+  readiness.
+- Repeated other technical failures. Check the family, format, and terminal
+  stage. Check SQL lock waits during collection, worker errors and limits
+  during PDF generation, and delivery diagnostics during transfer.
+
+The repeated technical failure rule excludes quota coordination and temporary
+storage failures because their rules already cover them. Retire any
+environment-specific duplicate rules. In development, compare one quota
+decline with controlled technical faults and confirm actual delivery at the
+configured on-call destination.

@@ -6,6 +6,7 @@ import {
 } from '@/app/api/rfi-questions/_schemas'
 import { getSpecificationById } from '@/lib/dal/requirements-specifications'
 import { getSpecificationRfiList } from '@/lib/dal/rfi-questions'
+import { observeGeneratedOutputStage } from '@/lib/generated-output/observe'
 import { runBoundedStructuredOutput } from '@/lib/generated-output/structured-runner'
 import { csvContentDisposition } from '@/lib/http/content-disposition'
 import { withRestResponsePolicy } from '@/lib/http/response-policy'
@@ -85,16 +86,15 @@ async function getHandler(
       const response = await runSynchronousPdfGeneration(
         runtime.db,
         runtime.context,
+        'requirements.rfi_list_pdf_export',
         request.signal,
         async ({ capacity, itemLimit }) => {
-          const list = await getSpecificationRfiList(
-            runtime.db,
-            specification.id,
-            {
+          const list = await observeGeneratedOutputStage('data', async () => {
+            return getSpecificationRfiList(runtime.db, specification.id, {
               createItemLimitError: createPdfItemLimitError,
               maxItems: itemLimit,
-            },
-          )
+            })
+          })
           return renderPdfResponse(
             createElement(SpecificationRfiListPdfRenderer, {
               list,
@@ -112,6 +112,7 @@ async function getHandler(
     const response = await runBoundedStructuredOutput({
       db: runtime.db,
       context: runtime.context,
+      operation: 'requirements.rfi_list_csv_export',
       output: 'csv',
       requestSignal: request.signal,
       headers: {

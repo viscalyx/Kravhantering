@@ -1,3 +1,5 @@
+import type { Context } from '@opentelemetry/api'
+import type { GeneratedOutputObservation } from '@/lib/generated-output/observation-contract'
 import { redactSensitiveText } from '@/lib/http/safe-errors'
 import {
   type CapacityOtelPayload,
@@ -44,20 +46,25 @@ export type CapacityReason =
 
 export interface CapacityMetrics {
   active_count?: number | null
+  admission_ms?: number
   byte_count?: number | null
   byte_limit?: number | null
   concurrency_limit?: number | null
   continuation_available?: boolean | null
   cost?: number | null
+  data_ms?: number
+  generation_ms?: number
   image_bytes?: number | null
   image_count?: number | null
   item_count?: number | null
   item_limit?: number | null
   page_limit?: number | null
+  pdf_worker_ms?: number
   returned_count?: number | null
   throttled?: boolean | null
   timeout_ms?: number | null
   token_count?: number | null
+  transfer_ms?: number
   worker_memory_limit_bytes?: number | null
 }
 
@@ -66,16 +73,19 @@ export interface CapacityEventInput extends Partial<RequestCorrelationIds> {
   cursorFailureCategory?: CapacityCursorFailureCategory
   durationMs?: number
   event: CapacityEventName
+  generatedOutput?: GeneratedOutputObservation
   level?: CapacityEventLevel
   metrics?: CapacityMetrics
   operation: string
   outcome: CapacityEventOutcome
   request?: Request
+  restricted?: boolean
   retryAfterSeconds?: number
   source: CapacityEventSource
   statusCode?: number
   surface?: CapacityPageSurface
   toolName?: string
+  traceContext?: Context
 }
 
 export interface ObserveCapacityOptions extends Partial<RequestCorrelationIds> {
@@ -145,7 +155,9 @@ export function recordCapacityEvent(input: CapacityEventInput): void {
       input.level ?? (input.outcome === 'failure' ? 'error' : 'info')
     const metrics = input.metrics ?? {}
     const payload: CapacityOtelPayload = {
-      channel: 'capacity-observability',
+      channel: input.restricted
+        ? 'restricted-report-observability'
+        : 'capacity-observability',
       ts: new Date().toISOString(),
       level,
       event: input.event,
@@ -155,6 +167,7 @@ export function recordCapacityEvent(input: CapacityEventInput): void {
       source: input.source,
       operation: sanitizeOperation(input.operation),
       outcome: input.outcome,
+      ...input.generatedOutput,
     }
 
     const durationMs = safeNumber(input.durationMs)
@@ -194,7 +207,16 @@ export function recordCapacityEvent(input: CapacityEventInput): void {
     if (typeof metrics.throttled === 'boolean') {
       payload.throttled = metrics.throttled
     }
+    if (input.restricted) {
+      delete payload.request_id
+      delete payload.correlation_id
+    }
     const integerMetrics = {
+      admission_ms: metrics.admission_ms,
+      data_ms: metrics.data_ms,
+      generation_ms: metrics.generation_ms,
+      pdf_worker_ms: metrics.pdf_worker_ms,
+      transfer_ms: metrics.transfer_ms,
       active_count: metrics.active_count,
       byte_count: metrics.byte_count,
       byte_limit: metrics.byte_limit,
@@ -208,7 +230,13 @@ export function recordCapacityEvent(input: CapacityEventInput): void {
       if (safeValue !== null) payload[key] = safeValue
     }
 
-    recordCapacityOtelEvent(payload, input.request?.headers.get('traceparent'))
+    if (!input.restricted) {
+      recordCapacityOtelEvent(
+        payload,
+        input.request?.headers.get('traceparent'),
+        input.traceContext,
+      )
+    }
     writeCapacityLog(level, payload)
   } catch (error) {
     try {

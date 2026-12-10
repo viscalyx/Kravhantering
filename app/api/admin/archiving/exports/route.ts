@@ -43,6 +43,7 @@ export const POST = secureMutationRoute({
       return await runBoundedStructuredOutput({
         db,
         context,
+        operation: 'admin.archive_json_export',
         output: 'json',
         requestSignal: request.signal,
         collect: async ({ transaction }) => {

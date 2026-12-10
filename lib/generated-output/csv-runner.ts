@@ -2,15 +2,18 @@ import type { ApplicationSettings } from '@/lib/application-settings'
 import { getApplicationSettings } from '@/lib/dal/application-settings'
 import type { SqlServerDatabase } from '@/lib/db'
 import { escapeCsvField } from '@/lib/export-csv'
-import { runWithExportActorQuota } from '@/lib/generated-output/actor-quota'
 import {
   GeneratedOutputError,
   generatedOutputErrorResponse,
   isGeneratedOutputError,
 } from '@/lib/generated-output/errors'
 import {
+  observeGeneratedOutputStage,
+  runObservedGeneratedOutput,
+  setGeneratedOutputMetrics,
+} from '@/lib/generated-output/observe'
+import {
   ClientCancelledGeneratedOutputError,
-  createGeneratedOutputTerminalRecorder,
   createGenerationDeadline,
   type GeneratedOutputOperation,
   GeneratedOutputTimeoutError,
@@ -53,10 +56,6 @@ export interface RunBoundedCsvOutputOptions {
 async function generateBoundedCsvOutput(
   options: RunBoundedCsvOutputOptions,
 ): Promise<Response> {
-  const terminal = createGeneratedOutputTerminalRecorder(
-    options.operation,
-    options.context,
-  )
   let settings: CsvOutputSettings | undefined
   let spool: GeneratedOutputSpool | undefined
   let deadline: ReturnType<typeof createGenerationDeadline> | undefined
@@ -73,13 +72,24 @@ async function generateBoundedCsvOutput(
       settings == null ? undefined : settings.csvExportTimeoutSeconds * 1000,
   })
 
+  setGeneratedOutputMetrics(terminalMetrics)
   try {
-    settings = await getApplicationSettings(options.db)
-    spool = await acquireGeneratedOutputSpool({
-      concurrencyLimit: settings.csvExportConcurrencyPerNode,
-      maxFileBytes: settings.csvExportMaxFileBytes,
-      output: 'csv',
-    })
+    const admitted = await observeGeneratedOutputStage(
+      'admission',
+      async () => {
+        settings = await getApplicationSettings(options.db)
+        return {
+          settings,
+          spool: await acquireGeneratedOutputSpool({
+            concurrencyLimit: settings.csvExportConcurrencyPerNode,
+            maxFileBytes: settings.csvExportMaxFileBytes,
+            output: 'csv',
+          }),
+        }
+      },
+    )
+    spool = admitted.spool
+    settings = admitted.settings
     deadline = createGenerationDeadline(
       settings.csvExportTimeoutSeconds,
       options.requestSignal,
@@ -98,37 +108,32 @@ async function generateBoundedCsvOutput(
 
     const generationSignal = deadline.signal
     const maxItems = settings.csvExportMaxItems
-    await options.generateRows({
-      maxItems,
-      signal: generationSignal,
-      writeRow: async serializedRow => {
-        throwIfGenerationAborted(generationSignal)
-        if (itemCount >= maxItems) {
-          throw itemLimitError(maxItems)
-        }
-        await csvWriter.write(`\r\n${serializedRow}`)
-        itemCount += 1
-      },
-    })
+    await observeGeneratedOutputStage('data', () =>
+      options.generateRows({
+        maxItems,
+        signal: generationSignal,
+        writeRow: async serializedRow => {
+          throwIfGenerationAborted(generationSignal)
+          if (itemCount >= maxItems) {
+            throw itemLimitError(maxItems)
+          }
+          await csvWriter.write(`\r\n${serializedRow}`)
+          itemCount += 1
+        },
+      }),
+    )
 
-    byteCount = await csvWriter.close()
+    byteCount = await observeGeneratedOutputStage('generation', () =>
+      csvWriter.close(),
+    )
     writer = undefined
     throwIfGenerationAborted(generationSignal)
     deadline.dispose()
     deadline = undefined
 
-    const response = await createGeneratedOutputFileResponse(
-      spool,
-      options.responseHeaders,
-      {
-        onCancel: () => terminal.cancelled(terminalMetrics()),
-        onComplete: () => terminal.completed(terminalMetrics()),
-        onError: () =>
-          terminal.failed(
-            new Error('CSV response stream failed'),
-            terminalMetrics(),
-          ),
-      },
+    const file = spool
+    const response = await observeGeneratedOutputStage('generation', () =>
+      createGeneratedOutputFileResponse(file, options.responseHeaders),
     )
     spool = undefined
     return response
@@ -148,22 +153,6 @@ async function generateBoundedCsvOutput(
     spool?.releaseGeneration()
     await ignoreCleanupFailure(spool?.releaseSpool())
     spool = undefined
-    terminal.failed(error, terminalMetrics())
-
-    if (error instanceof GeneratedOutputTimeoutError) {
-      return generatedOutputErrorResponse(
-        generatedOutputErrorFromTimeout('csv', error),
-      )
-    }
-    if (isGeneratedOutputError(error)) {
-      return generatedOutputErrorResponse(error)
-    }
-    if (error instanceof ClientCancelledGeneratedOutputError) {
-      return new Response(null, {
-        headers: { 'Cache-Control': 'no-store' },
-        status: 499,
-      })
-    }
     throw error
   } finally {
     deadline?.dispose()
@@ -199,16 +188,27 @@ export async function runBoundedCsvOutput(
   options: RunBoundedCsvOutputOptions,
 ): Promise<Response> {
   try {
-    return await runWithExportActorQuota(
+    return await runObservedGeneratedOutput(
       options.db,
       options.context,
-      'csv',
+      options.operation,
       options.requestSignal,
       signal => generateBoundedCsvOutput({ ...options, requestSignal: signal }),
     )
   } catch (error) {
+    if (error instanceof GeneratedOutputTimeoutError) {
+      return generatedOutputErrorResponse(
+        generatedOutputErrorFromTimeout('csv', error),
+      )
+    }
     if (isGeneratedOutputError(error))
       return generatedOutputErrorResponse(error)
+    if (error instanceof ClientCancelledGeneratedOutputError) {
+      return new Response(null, {
+        headers: { 'Cache-Control': 'no-store' },
+        status: 499,
+      })
+    }
     throw error
   }
 }

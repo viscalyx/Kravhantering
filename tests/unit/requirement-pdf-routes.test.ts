@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { QueryFailedError } from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_APPLICATION_SETTINGS } from '@/lib/application-settings'
+import { markGeneratedOutputFileReady } from '@/lib/generated-output/observation-context'
 
 vi.mock('@/lib/generated-output/actor-quota', async () => ({
   runWithExportActorQuota: (
@@ -285,12 +286,8 @@ describe('requirement PDF routes', () => {
       releaseSpool: vi.fn(async () => {}),
     })
     routeState.createGeneratedOutputFileResponse.mockImplementation(
-      async (
-        _spool: unknown,
-        headers: HeadersInit,
-        lifecycle: { onComplete: () => void },
-      ) => {
-        lifecycle.onComplete()
+      async (_spool: unknown, headers: HeadersInit) => {
+        markGeneratedOutputFileReady(4)
         return new Response('%PDF', { headers, status: 200 })
       },
     )
@@ -875,12 +872,6 @@ describe('requirement PDF routes', () => {
   })
 
   it('records cancellation from the PDF response stream', async () => {
-    routeState.createGeneratedOutputFileResponse.mockImplementationOnce(
-      async (_spool, headers: HeadersInit, lifecycle) => {
-        lifecycle.onCancel()
-        return new Response('%PDF', { headers, status: 200 })
-      },
-    )
     const { GET } = await import(
       '@/app/[locale]/requirements/reports/pdf/list/route'
     )
@@ -893,7 +884,7 @@ describe('requirement PDF routes', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(await response.text()).toBe('%PDF')
+    await response.body?.cancel()
     expect(routeState.recordCapacityEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'capacity.operation.cancelled',
@@ -906,9 +897,16 @@ describe('requirement PDF routes', () => {
 
   it('records failure from the PDF response stream', async () => {
     routeState.createGeneratedOutputFileResponse.mockImplementationOnce(
-      async (_spool, headers: HeadersInit, lifecycle) => {
-        lifecycle.onError()
-        return new Response('%PDF', { headers, status: 200 })
+      async (_spool, headers: HeadersInit) => {
+        markGeneratedOutputFileReady(4)
+        return new Response(
+          new ReadableStream({
+            pull(controller) {
+              controller.error(new Error('PDF test transfer failed'))
+            },
+          }),
+          { headers },
+        )
       },
     )
     const { GET } = await import(
@@ -923,7 +921,9 @@ describe('requirement PDF routes', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(await response.text()).toBe('%PDF')
+    await expect(response.arrayBuffer()).rejects.toThrow(
+      'PDF test transfer failed',
+    )
     expect(routeState.recordCapacityEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'capacity.operation.failed',

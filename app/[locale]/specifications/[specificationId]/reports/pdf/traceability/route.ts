@@ -7,6 +7,7 @@ import {
   resolveReportSpecification,
 } from '@/app/[locale]/requirements/reports/pdf/route-helpers'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
+import { observeGeneratedOutputStage } from '@/lib/generated-output/observe'
 import { parseSearchParams } from '@/lib/http/validation'
 import {
   createPdfItemLimitError,
@@ -48,18 +49,21 @@ export async function GET(
     return await runSynchronousPdfGeneration(
       runtime.db,
       runtime.context,
+      'requirements.specification_traceability_pdf',
       request.signal,
       async ({ capacity, itemLimit, signal }) => {
-        const data = await collectSpecificationTraceabilityData(
-          runtime.db,
-          specification,
-          parsedQuery.data,
-          {
-            createItemLimitError: createPdfItemLimitError,
-            maxItems: itemLimit,
-            signal,
-          },
-        )
+        const data = await observeGeneratedOutputStage('data', async () => {
+          return collectSpecificationTraceabilityData(
+            runtime.db,
+            specification,
+            parsedQuery.data,
+            {
+              createItemLimitError: createPdfItemLimitError,
+              maxItems: itemLimit,
+              signal,
+            },
+          )
+        })
         const label = getReportLabels(locale).filenames.traceability
         return renderReportModelPdfResponse(
           buildSpecificationTraceabilityReport(data, locale),

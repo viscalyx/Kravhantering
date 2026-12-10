@@ -1,6 +1,5 @@
 import { getApplicationSettings } from '@/lib/dal/application-settings'
 import type { SqlServerDatabase } from '@/lib/db'
-import { runWithExportActorQuota } from '@/lib/generated-output/actor-quota'
 import {
   type GeneratedOutputCapacity,
   runWithGeneratedOutputCapacity,
@@ -12,8 +11,14 @@ import {
   isGeneratedOutputError,
 } from '@/lib/generated-output/errors'
 import {
+  observeGeneratedOutputStage,
+  runObservedGeneratedOutput,
+  setGeneratedOutputMetrics,
+} from '@/lib/generated-output/observe'
+import {
   ClientCancelledGeneratedOutputError,
   createGenerationDeadline,
+  type GeneratedOutputOperation,
   GeneratedOutputTimeoutError,
   generatedOutputErrorFromTimeout,
   throwIfGenerationAborted,
@@ -43,7 +48,14 @@ async function generateSynchronousPdf<T>(
   requestSignal: AbortSignal | undefined,
   work: (context: SynchronousPdfGenerationContext) => Promise<T>,
 ): Promise<T> {
-  const settings = await getApplicationSettings(db)
+  const settings = await observeGeneratedOutputStage('admission', () =>
+    getApplicationSettings(db),
+  )
+  setGeneratedOutputMetrics(() => ({
+    itemLimit: settings.pdfReportMaxRequirements,
+    concurrencyLimit: settings.pdfReportConcurrencyPerNode,
+    timeoutMs: settings.pdfReportTimeoutSeconds * 1000,
+  }))
   const deadline = createGenerationDeadline(
     settings.pdfReportTimeoutSeconds,
     requestSignal,
@@ -103,10 +115,15 @@ export function synchronousGeneratedOutputErrorResponse(
 export async function runSynchronousPdfGeneration(
   db: SqlServerDatabase,
   context: RequestContext,
+  operation: GeneratedOutputOperation,
   requestSignal: AbortSignal | undefined,
   work: (context: SynchronousPdfGenerationContext) => Promise<Response>,
 ): Promise<Response> {
-  return runWithExportActorQuota(db, context, 'pdf', requestSignal, signal =>
-    generateSynchronousPdf(db, signal, work),
+  return runObservedGeneratedOutput(
+    db,
+    context,
+    operation,
+    requestSignal,
+    signal => generateSynchronousPdf(db, signal, work),
   )
 }

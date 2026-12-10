@@ -20,6 +20,8 @@ import {
   type GeneratedOutputKind,
 } from '@/lib/generated-output/errors'
 
+import { markGeneratedOutputFileReady } from './observation-context'
+
 const OWNED_DIRECTORY_PREFIX = 'kravhantering-output-'
 const STALE_DIRECTORY_AGE_MS = (600 + 5 * 60) * 1000
 const startupCleanupByBase = new Map<string, Promise<void>>()
@@ -211,6 +213,7 @@ export async function createGeneratedOutputFileResponse(
     throw new Error('Generated output file is empty or missing')
   }
   spool.releaseGeneration()
+  markGeneratedOutputFileReady(file.size)
 
   const responseHeaders = new Headers(headers)
   responseHeaders.set('Cache-Control', 'no-store')

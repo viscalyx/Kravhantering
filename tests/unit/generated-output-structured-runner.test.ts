@@ -40,6 +40,7 @@ describe('bounded structured output', () => {
       db,
       context,
       output: 'json',
+      operation: 'admin.archive_json_export',
       headers: { 'Content-Disposition': 'attachment' },
       collect: async () => ({
         text: 'å"',
@@ -64,6 +65,7 @@ describe('bounded structured output', () => {
       db,
       context,
       output: 'csv',
+      operation: 'requirements.rfi_list_csv_export',
       collect: async () => 'name\nå',
     })
     const bytes = new Uint8Array(await response.arrayBuffer())
@@ -76,6 +78,7 @@ describe('bounded structured output', () => {
       db,
       context,
       output: 'json',
+      operation: 'admin.archive_json_export',
       collect: async ({ query }) => ({
         first: await query('SELECT TOP (1) id FROM example WHERE id = @0', [1]),
         second: await query('SELECT id FROM example'),
@@ -100,6 +103,7 @@ describe('bounded structured output', () => {
         db,
         context,
         output: 'json',
+        operation: 'admin.archive_json_export',
         collect: async ({ query }) => query('SELECT id FROM example'),
       }),
     ).rejects.toMatchObject({
@@ -117,6 +121,7 @@ describe('bounded structured output', () => {
       db: { ...db, transaction } as unknown as SqlServerDatabase,
       context,
       output: 'json',
+      operation: 'admin.archive_json_export',
       collect: ({ transaction: read }) =>
         read('SERIALIZABLE', async tx => tx.query('SELECT id FROM example')),
     })
@@ -132,6 +137,7 @@ describe('bounded structured output', () => {
         db: { ...db, transaction } as unknown as SqlServerDatabase,
         context,
         output: 'json',
+        operation: 'admin.archive_json_export',
         collect: ({ transaction: read }) =>
           read('SERIALIZABLE', async tx => tx.query('SELECT id FROM example')),
       }),
@@ -143,6 +149,7 @@ describe('bounded structured output', () => {
         db,
         context,
         output: 'json',
+        operation: 'admin.archive_json_export',
         collect: async ({ query }) => query('DELETE FROM example'),
       }),
     ).rejects.toThrow('requires a SELECT query')
@@ -162,6 +169,7 @@ describe('bounded structured output', () => {
       db,
       context,
       output: 'json',
+      operation: 'admin.archive_json_export',
       collect: async ({ query }) =>
         Promise.all([
           query('SELECT id FROM first'),
@@ -185,6 +193,7 @@ describe('bounded structured output', () => {
         db,
         context,
         output: 'json',
+        operation: 'admin.archive_json_export',
         collect: async () => 'too large',
       }),
     ).rejects.toMatchObject({

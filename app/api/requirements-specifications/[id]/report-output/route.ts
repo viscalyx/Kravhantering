@@ -92,6 +92,7 @@ async function getHandler(
     const response = await runBoundedStructuredOutput({
       db: runtime.db,
       context: runtime.context,
+      operation: `requirements.specification_${profile}_json`,
       output: 'json',
       requestSignal: request.signal,
       collect: async ({ maxItems, signal, itemLimitError }) => {

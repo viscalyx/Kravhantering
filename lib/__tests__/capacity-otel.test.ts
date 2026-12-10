@@ -30,6 +30,7 @@ describe('capacity OpenTelemetry export', () => {
                 : eventCounterAdd,
           }),
           createHistogram: () => ({ record: histogramRecord }),
+          createGauge: () => ({ record: vi.fn() }),
         } as Meter,
         { ...logs.getLogger('test'), emit: logEmit },
       ),

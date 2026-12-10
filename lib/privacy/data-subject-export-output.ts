@@ -1,14 +1,16 @@
 import { getApplicationSettings } from '@/lib/dal/application-settings'
 import type { SqlServerDatabase } from '@/lib/db'
-import { runWithExportActorQuota } from '@/lib/generated-output/actor-quota'
 import {
   GeneratedOutputError,
   isGeneratedOutputError,
 } from '@/lib/generated-output/errors'
 import {
-  createGeneratedOutputTerminalRecorder,
+  observeGeneratedOutputStage,
+  runObservedGeneratedOutput,
+  setGeneratedOutputMetrics,
+} from '@/lib/generated-output/observe'
+import {
   createGenerationDeadline,
-  type GeneratedOutputOperation,
   type GeneratedOutputTerminalMetrics,
   throwIfGenerationAborted,
 } from '@/lib/generated-output/operation'
@@ -79,10 +81,8 @@ interface BoundedDataSubjectExportConfiguration
     signal: AbortSignal,
   ) => Promise<number>
   maxItems: number
-  operation: GeneratedOutputOperation
   output: DataSubjectExportDelivery
   responseHeaders: (payload: DataSubjectExportV1) => HeadersInit
-  streamErrorMessage: string
   timeoutSeconds: number
 }
 
@@ -91,7 +91,6 @@ async function generatePdfDataSubjectExport(
   settings: Awaited<ReturnType<typeof getApplicationSettings>>,
 ): Promise<GeneratedDataSubjectExport> {
   return generateBoundedDataSubjectExport(options, {
-    operation: 'privacy.data_subject_pdf_export',
     output: 'pdf',
     capacityField: 'activePdf',
     concurrencyLimit: settings.pdfReportConcurrencyPerNode,
@@ -117,7 +116,6 @@ async function generatePdfDataSubjectExport(
       ),
       'Content-Type': 'application/pdf',
     }),
-    streamErrorMessage: 'Privacy PDF response stream failed',
   })
 }
 
@@ -126,7 +124,6 @@ async function generateJsonDataSubjectExport(
   settings: Awaited<ReturnType<typeof getApplicationSettings>>,
 ): Promise<GeneratedDataSubjectExport> {
   return generateBoundedDataSubjectExport(options, {
-    operation: 'privacy.data_subject_json_export',
     output: 'json',
     capacityField: 'activeCsv',
     concurrencyLimit: settings.csvExportConcurrencyPerNode,
@@ -147,7 +144,6 @@ async function generateJsonDataSubjectExport(
       ),
       'Content-Type': 'application/json;charset=utf-8',
     }),
-    streamErrorMessage: 'Privacy JSON response stream failed',
   })
 }
 
@@ -155,68 +151,63 @@ async function generateBoundedDataSubjectExport(
   options: GenerateDataSubjectExportOptions,
   configuration: BoundedDataSubjectExportConfiguration,
 ): Promise<GeneratedDataSubjectExport> {
-  const terminal = createGeneratedOutputTerminalRecorder(
-    configuration.operation,
-    options.context,
-  )
   let spool: GeneratedOutputSpool | undefined
   let deadline: ReturnType<typeof createGenerationDeadline> | undefined
   let byteCount = 0
   let itemCount = 0
-  const terminalMetrics = (): GeneratedOutputTerminalMetrics => ({
-    activeCount: generatedOutputCapacitySnapshot()[configuration.capacityField],
+  let activeCountBeforeFailure: number | undefined
+  setGeneratedOutputMetrics(error => ({
+    activeCount:
+      activeCountBeforeFailure ??
+      generatedOutputCapacitySnapshot()[configuration.capacityField],
     byteCount,
     concurrencyLimit: configuration.concurrencyLimit,
-    itemCount,
+    itemCount: observedItemCount(error, itemCount),
     itemLimit: configuration.maxItems,
     timeoutMs: configuration.timeoutSeconds * 1000,
     ...configuration.additionalMetrics,
-  })
+  }))
 
   try {
-    spool = await acquireGeneratedOutputSpool({
-      concurrencyLimit: configuration.concurrencyLimit,
-      maxFileBytes: configuration.maxFileBytes,
-      output: configuration.output,
-    })
+    spool = await observeGeneratedOutputStage('admission', () =>
+      acquireGeneratedOutputSpool({
+        concurrencyLimit: configuration.concurrencyLimit,
+        maxFileBytes: configuration.maxFileBytes,
+        output: configuration.output,
+      }),
+    )
     deadline = createGenerationDeadline(
       configuration.timeoutSeconds,
       options.requestSignal,
     )
-    const payload = await collectDataSubjectExport(options.db, options.input, {
-      createItemLimitError: configuration.createItemLimitError,
-      maxItems: configuration.maxItems,
-      signal: deadline.signal,
-    })
+    const generationSignal = deadline.signal
+    const file = spool
+    const payload = await observeGeneratedOutputStage('data', () =>
+      collectDataSubjectExport(options.db, options.input, {
+        createItemLimitError: configuration.createItemLimitError,
+        maxItems: configuration.maxItems,
+        signal: generationSignal,
+      }),
+    )
     itemCount = payload.summary.itemCount
     throwIfGenerationAborted(deadline.signal)
-    byteCount = await configuration.generate(
-      payload,
-      spool.filePath,
-      deadline.signal,
+    byteCount = await observeGeneratedOutputStage('generation', () =>
+      configuration.generate(payload, file.filePath, generationSignal),
     )
     throwIfGenerationAborted(deadline.signal)
     deadline.dispose()
     deadline = undefined
-    const response = await createGeneratedOutputFileResponse(
-      spool,
-      configuration.responseHeaders(payload),
-      {
-        onCancel: () => terminal.cancelled(terminalMetrics()),
-        onComplete: () => terminal.completed(terminalMetrics()),
-        onError: () =>
-          terminal.failed(
-            new Error(configuration.streamErrorMessage),
-            terminalMetrics(),
-          ),
-      },
+    const response = await observeGeneratedOutputStage('generation', () =>
+      createGeneratedOutputFileResponse(
+        file,
+        configuration.responseHeaders(payload),
+      ),
     )
-    // The response stream now owns spool cleanup and terminal recording.
     spool = undefined
     return { payload, response }
   } catch (error) {
-    itemCount = observedItemCount(error, itemCount)
-    terminal.failed(error, terminalMetrics())
+    activeCountBeforeFailure =
+      generatedOutputCapacitySnapshot()[configuration.capacityField]
     throw error
   } finally {
     deadline?.dispose()
@@ -277,10 +268,12 @@ function observedItemCount(error: unknown, current: number): number {
 export async function generateDataSubjectExport(
   options: GenerateDataSubjectExportOptions,
 ): Promise<GeneratedDataSubjectExport> {
-  return runWithExportActorQuota(
+  return runObservedGeneratedOutput(
     options.db,
     options.context,
-    options.delivery,
+    options.delivery === 'pdf'
+      ? 'privacy.data_subject_pdf_export'
+      : 'privacy.data_subject_json_export',
     options.requestSignal,
     signal =>
       generateDataSubjectExportOutput({ ...options, requestSignal: signal }),

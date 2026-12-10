@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
+import { observeGeneratedOutputStage } from '@/lib/generated-output/observe'
 import {
   createPdfItemLimitError,
   runSynchronousPdfGeneration,
@@ -37,17 +38,23 @@ export async function GET(
     return await runSynchronousPdfGeneration(
       runtime.db,
       runtime.context,
+      'requirements.suggestion_history_pdf_report',
       request.signal,
       async ({ capacity, itemLimit }) => {
-        await assertRequirementReportItemLimit(runtime.db, id, {
-          collection: 'versions-and-suggestions',
-          createItemLimitError: createPdfItemLimitError,
-          maxItems: itemLimit,
-        })
-        const [requirement, suggestions] = await Promise.all([
-          collectRequirementForReport(runtime.db, id),
-          collectSuggestionsForReport(runtime.db, id),
-        ])
+        const [requirement, suggestions] = await observeGeneratedOutputStage(
+          'data',
+          async () => {
+            await assertRequirementReportItemLimit(runtime.db, id, {
+              collection: 'versions-and-suggestions',
+              createItemLimitError: createPdfItemLimitError,
+              maxItems: itemLimit,
+            })
+            return Promise.all([
+              collectRequirementForReport(runtime.db, id),
+              collectSuggestionsForReport(runtime.db, id),
+            ])
+          },
+        )
         const label = getReportLabels(locale).filenames.suggestionHistory
         return renderReportModelPdfResponse(
           buildSuggestionHistoryReport(requirement, suggestions, locale),

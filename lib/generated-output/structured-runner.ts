@@ -1,7 +1,12 @@
 import { getApplicationSettings } from '@/lib/dal/application-settings'
 import type { SqlServerDatabase } from '@/lib/db'
-import { runWithExportActorQuota } from '@/lib/generated-output/actor-quota'
 import { GeneratedOutputError } from '@/lib/generated-output/errors'
+import type { GeneratedOutputOperation } from '@/lib/generated-output/observation-contract'
+import {
+  observeGeneratedOutputStage,
+  runObservedGeneratedOutput,
+  setGeneratedOutputMetrics,
+} from '@/lib/generated-output/observe'
 import {
   createGenerationDeadline,
   throwIfGenerationAborted,
@@ -28,22 +33,31 @@ export async function runBoundedStructuredOutput(options: {
   db: SqlServerDatabase
   context: RequestContext
   output: 'csv' | 'json'
+  operation: GeneratedOutputOperation
   requestSignal?: AbortSignal
   headers?: HeadersInit
   collect: (collection: BoundedOutputCollection) => Promise<unknown>
 }): Promise<Response> {
-  return runWithExportActorQuota(
+  return runObservedGeneratedOutput(
     options.db,
     options.context,
-    options.output,
+    options.operation,
     options.requestSignal,
     async signal => {
-      const settings = await getApplicationSettings(options.db)
-      const spool = await acquireGeneratedOutputSpool({
-        concurrencyLimit: settings.csvExportConcurrencyPerNode,
-        maxFileBytes: settings.csvExportMaxFileBytes,
-        output: options.output,
-      })
+      const { settings, spool } = await observeGeneratedOutputStage(
+        'admission',
+        async () => {
+          const settings = await getApplicationSettings(options.db)
+          return {
+            settings,
+            spool: await acquireGeneratedOutputSpool({
+              concurrencyLimit: settings.csvExportConcurrencyPerNode,
+              maxFileBytes: settings.csvExportMaxFileBytes,
+              output: options.output,
+            }),
+          }
+        },
+      )
       const failedCollection = new AbortController()
       const deadline = createGenerationDeadline(
         settings.csvExportTimeoutSeconds,
@@ -58,6 +72,12 @@ export async function runBoundedStructuredOutput(options: {
           { output: options.output, limit, limitKind: 'items' },
         )
       let remaining = settings.csvExportMaxItems
+      setGeneratedOutputMetrics(() => ({
+        itemCount: settings.csvExportMaxItems - remaining,
+        itemLimit: settings.csvExportMaxItems,
+        concurrencyLimit: settings.csvExportConcurrencyPerNode,
+        timeoutMs: settings.csvExportTimeoutSeconds * 1000,
+      }))
       const boundedQuery =
         (
           executor: Pick<SqlServerDatabase, 'query'>,
@@ -101,43 +121,49 @@ export async function runBoundedStructuredOutput(options: {
           return query
         }
       try {
-        const payload = await options.collect({
-          maxItems: settings.csvExportMaxItems,
-          signal: deadline.signal,
-          itemLimitError,
-          query: boundedQuery(options.db),
-          transaction: (isolation, collect) =>
-            options.db.transaction(isolation, async manager => {
-              try {
-                const result = await collect({ query: boundedQuery(manager) })
-                throwIfGenerationAborted(deadline.signal)
-                return result
-              } finally {
-                // Finish queued reads before TypeORM commits or rolls back the connection.
-                await pendingQueries
-              }
-            }),
-        })
+        const payload = await observeGeneratedOutputStage('data', () =>
+          options.collect({
+            maxItems: settings.csvExportMaxItems,
+            signal: deadline.signal,
+            itemLimitError,
+            query: boundedQuery(options.db),
+            transaction: (isolation, collect) =>
+              options.db.transaction(isolation, async manager => {
+                try {
+                  const result = await collect({ query: boundedQuery(manager) })
+                  throwIfGenerationAborted(deadline.signal)
+                  return result
+                } finally {
+                  // Finish queued reads before TypeORM commits or rolls back the connection.
+                  await pendingQueries
+                }
+              }),
+          }),
+        )
         throwIfGenerationAborted(deadline.signal)
         const chunks =
           options.output === 'csv'
             ? ['\uFEFF', String(payload)]
             : serializeJsonChunks(payload)
-        await writeBoundedFile(
-          spool.filePath,
-          chunks,
-          settings.csvExportMaxFileBytes,
-          options.output,
-          deadline.signal,
+        await observeGeneratedOutputStage('generation', () =>
+          writeBoundedFile(
+            spool.filePath,
+            chunks,
+            settings.csvExportMaxFileBytes,
+            options.output,
+            deadline.signal,
+          ),
         )
         throwIfGenerationAborted(deadline.signal)
-        const response = await createGeneratedOutputFileResponse(spool, {
-          'Content-Type':
-            options.output === 'json'
-              ? 'application/json;charset=utf-8'
-              : 'text/csv;charset=utf-8',
-          ...Object.fromEntries(new Headers(options.headers)),
-        })
+        const response = await observeGeneratedOutputStage('generation', () =>
+          createGeneratedOutputFileResponse(spool, {
+            'Content-Type':
+              options.output === 'json'
+                ? 'application/json;charset=utf-8'
+                : 'text/csv;charset=utf-8',
+            ...Object.fromEntries(new Headers(options.headers)),
+          }),
+        )
         transferred = true
         return response
       } finally {

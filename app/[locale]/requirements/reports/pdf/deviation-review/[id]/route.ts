@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
 import { getSpecificationItemById } from '@/lib/dal/requirements-specifications'
+import { observeGeneratedOutputStage } from '@/lib/generated-output/observe'
 import {
   createPdfItemLimitError,
   runSynchronousPdfGeneration,
@@ -51,19 +52,17 @@ export async function GET(
     return await runSynchronousPdfGeneration(
       runtime.db,
       runtime.context,
+      'requirements.deviation_review_pdf_report',
       request.signal,
       async ({ capacity, itemLimit }) => {
-        await assertRequirementReportItemLimit(runtime.db, id, {
-          collection: 'versions',
-          createItemLimitError: createPdfItemLimitError,
-          maxItems: itemLimit,
+        const data = await observeGeneratedOutputStage('data', async () => {
+          await assertRequirementReportItemLimit(runtime.db, id, {
+            collection: 'versions',
+            createItemLimitError: createPdfItemLimitError,
+            maxItems: itemLimit,
+          })
+          return collectDeviationForReport(runtime.db, id, item, locale)
         })
-        const data = await collectDeviationForReport(
-          runtime.db,
-          id,
-          item,
-          locale,
-        )
         const label = getReportLabels(locale).filenames.deviationReview
         return renderReportModelPdfResponse(
           buildDeviationReviewReport(data, locale),

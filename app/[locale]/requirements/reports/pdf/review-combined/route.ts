@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
+import { observeGeneratedOutputStage } from '@/lib/generated-output/observe'
 import {
   assertPdfItemLimit,
   runSynchronousPdfGeneration,
@@ -38,20 +39,23 @@ export async function GET(
     return await runSynchronousPdfGeneration(
       runtime.db,
       runtime.context,
+      'requirements.combined_review_pdf_report',
       request.signal,
       async ({ capacity, itemLimit }) => {
-        assertPdfItemLimit(uniqueIds.length, itemLimit)
-        for (const id of uniqueIds) {
-          await authorizeRequirementReportRead(
-            runtime.authorization,
-            runtime.context,
-            id,
-            'history',
-          )
-        }
-        const requirements = await collectMultipleRequirementsForReport(
-          runtime.db,
-          uniqueIds,
+        const requirements = await observeGeneratedOutputStage(
+          'data',
+          async () => {
+            assertPdfItemLimit(uniqueIds.length, itemLimit)
+            for (const id of uniqueIds) {
+              await authorizeRequirementReportRead(
+                runtime.authorization,
+                runtime.context,
+                id,
+                'history',
+              )
+            }
+            return collectMultipleRequirementsForReport(runtime.db, uniqueIds)
+          },
         )
         const label = getReportLabels(locale).filenames.combinedReview
         return renderReportModelPdfResponse(

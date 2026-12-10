@@ -1,8 +1,20 @@
+import type { Context } from '@opentelemetry/api'
 import {
   GeneratedOutputError,
   type GeneratedOutputKind,
   isGeneratedOutputError,
 } from '@/lib/generated-output/errors'
+import {
+  type GeneratedOutputObservation,
+  type GeneratedOutputOperation,
+  type GeneratedOutputStage,
+  generatedOutputDefinition,
+  isRestrictedReportFamily,
+  type ReportOutcome,
+  type ReportReason,
+  type ServerTransfer,
+} from '@/lib/generated-output/observation-contract'
+import { isSqlLockTimeout } from '@/lib/http/safe-errors'
 import { recordCapacityEvent } from '@/lib/observability/capacity'
 import type { RequestContext } from '@/lib/requirements/auth'
 
@@ -44,47 +56,13 @@ export interface GeneratedOutputTerminalRecorder {
   failed: (error: unknown, metrics?: GeneratedOutputTerminalMetrics) => void
 }
 
-export type GeneratedOutputOperation =
-  | 'admin.action_log_csv_export'
-  | 'privacy.data_subject_json_export'
-  | 'privacy.data_subject_pdf_export'
-  | 'requirements.library_csv_export'
-  | 'requirements.list_pdf_report'
-  | 'requirements.specification_csv_export'
+export type { GeneratedOutputOperation } from './observation-contract'
 
-interface GeneratedOutputOperationDefinition {
-  output: GeneratedOutputKind
-  surface: 'export' | 'report'
-}
-
-const GENERATED_OUTPUT_OPERATIONS: Record<
-  GeneratedOutputOperation,
-  GeneratedOutputOperationDefinition
-> = {
-  'admin.action_log_csv_export': {
-    output: 'csv',
-    surface: 'export',
-  },
-  'privacy.data_subject_json_export': {
-    output: 'json',
-    surface: 'export',
-  },
-  'privacy.data_subject_pdf_export': {
-    output: 'pdf',
-    surface: 'export',
-  },
-  'requirements.library_csv_export': {
-    output: 'csv',
-    surface: 'export',
-  },
-  'requirements.list_pdf_report': {
-    output: 'pdf',
-    surface: 'report',
-  },
-  'requirements.specification_csv_export': {
-    output: 'csv',
-    surface: 'export',
-  },
+export interface GeneratedOutputState {
+  durations: Partial<Record<GeneratedOutputStage, number>>
+  generated: boolean
+  stage: GeneratedOutputStage
+  transfer: ServerTransfer
 }
 
 export function createGenerationDeadline(
@@ -126,9 +104,16 @@ export function throwIfGenerationAborted(signal: AbortSignal): void {
 export function createGeneratedOutputTerminalRecorder(
   operation: GeneratedOutputOperation,
   context: RequestContext,
+  state: GeneratedOutputState = {
+    stage: 'admission',
+    generated: false,
+    transfer: 'not_started',
+    durations: {},
+  },
+  traceContext?: Context,
 ): GeneratedOutputTerminalRecorder {
   const startedAt = Date.now()
-  const { output, surface } = GENERATED_OUTPUT_OPERATIONS[operation]
+  const [family, output, surface] = generatedOutputDefinition(operation)
   let terminalRecorded = false
 
   const record = (
@@ -146,7 +131,37 @@ export function createGeneratedOutputTerminalRecorder(
     if (terminalRecorded) return
     terminalRecorded = true
     const generatedError = isGeneratedOutputError(error) ? error : undefined
+    const outputOutcome: ReportOutcome =
+      outcome === 'success' || outcome === 'cancelled'
+        ? outcome
+        : statusCode < 500
+          ? 'rejected'
+          : 'technical_error'
+    const outputReason: ReportReason =
+      generatedError?.capacityReason ??
+      (isSqlLockTimeout(error)
+        ? 'sql_lock_timeout'
+        : outputOutcome === 'rejected'
+          ? 'request_rejected'
+          : state.transfer === 'failed'
+            ? 'transfer_failed'
+            : outputOutcome === 'success'
+              ? 'none'
+              : 'unexpected_failure')
+    const observation: GeneratedOutputObservation = {
+      report_family: family,
+      output_format: output,
+      output_stage: state.stage,
+      output_outcome: outputOutcome,
+      output_reason: outputReason,
+      generated_file: state.generated ? 'ready' : 'not_ready',
+      server_transfer: state.transfer,
+      client_receipt: 'unknown',
+    }
     recordCapacityEvent({
+      generatedOutput: observation,
+      restricted: isRestrictedReportFamily(family),
+      traceContext,
       capacityReason: generatedError?.capacityReason,
       correlationId: context.correlationId,
       durationMs: Date.now() - startedAt,
@@ -158,6 +173,11 @@ export function createGeneratedOutputTerminalRecorder(
             ? 'info'
             : 'warn',
       metrics: {
+        admission_ms: state.durations.admission,
+        data_ms: state.durations.data,
+        generation_ms: state.durations.generation,
+        pdf_worker_ms: state.durations.pdf_worker,
+        transfer_ms: state.durations.transfer,
         active_count: metrics.activeCount,
         byte_count: metrics.byteCount,
         byte_limit:
@@ -223,16 +243,26 @@ export function createGeneratedOutputTerminalRecorder(
       }
       if (isGeneratedOutputError(error)) {
         const event =
-          error.code === 'capacity_busy'
+          error.status === 429
             ? 'capacity.throttled'
             : error.code === 'output_limit_exceeded'
               ? 'capacity.threshold_exceeded'
               : 'capacity.operation.failed'
-        const outcome = error.code === 'capacity_busy' ? 'throttled' : 'failure'
+        const outcome = error.status === 429 ? 'throttled' : 'failure'
         record(event, outcome, error.status, metrics, error)
         return
       }
-      record('capacity.operation.failed', 'failure', 500, metrics, error)
+      const candidateStatus =
+        error && typeof error === 'object' && 'status' in error
+          ? error.status
+          : undefined
+      const status =
+        typeof candidateStatus === 'number' &&
+        candidateStatus >= 400 &&
+        candidateStatus < 500
+          ? candidateStatus
+          : 500
+      record('capacity.operation.failed', 'failure', status, metrics, error)
     },
   }
 }

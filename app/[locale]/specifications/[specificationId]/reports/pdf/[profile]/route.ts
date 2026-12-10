@@ -8,6 +8,7 @@ import {
   resolveReportSpecification,
 } from '@/app/[locale]/requirements/reports/pdf/route-helpers'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
+import { observeGeneratedOutputStage } from '@/lib/generated-output/observe'
 import {
   parseSearchParams,
   positiveIntegerStringSchema,
@@ -78,18 +79,21 @@ export async function GET(
     return await runSynchronousPdfGeneration(
       runtime.db,
       runtime.context,
+      `requirements.specification_${profile}_pdf`,
       request.signal,
       async ({ capacity, itemLimit, signal }) => {
-        const data = await collectCompleteSpecificationOutputData(
-          runtime.db,
-          specification.id,
-          {
-            createItemLimitError: createPdfItemLimitError,
-            agreementId: parsedQuery.data.agreementId,
-            maxItems: itemLimit,
-            signal,
-          },
-        )
+        const data = await observeGeneratedOutputStage('data', async () => {
+          return collectCompleteSpecificationOutputData(
+            runtime.db,
+            specification.id,
+            {
+              createItemLimitError: createPdfItemLimitError,
+              agreementId: parsedQuery.data.agreementId,
+              maxItems: itemLimit,
+              signal,
+            },
+          )
+        })
         const labels = getReportLabels(locale).columns
         const title =
           profile === 'procurement'

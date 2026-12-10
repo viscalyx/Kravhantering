@@ -15,6 +15,7 @@ import {
   BasicTracerProvider,
   BatchSpanProcessor,
 } from '@opentelemetry/sdk-trace-base'
+import { setGeneratedOutputTracer } from '@/lib/generated-output/observation-context'
 import { setAccessOtelRecorder } from './access-observation'
 import { createAccessOtelRecorder } from './access-signals'
 import {
@@ -67,6 +68,7 @@ export function shutdownCapacityProviders(): Promise<void> {
   clearInterval(providers.securityProbeTimer)
   setTelemetryDeliverySignals(undefined)
   setCapacityOtelRecorder(undefined)
+  setGeneratedOutputTracer(undefined)
   setWriteOtelRecorder(undefined)
   setLibraryRecorder(undefined)
   setAccessOtelRecorder(undefined)
@@ -146,6 +148,7 @@ export function registerCapacityProviders(): void {
       ? [new BatchLogRecordProcessor({ exporter: logExporter })]
       : [],
   })
+  setGeneratedOutputTracer(traces.getTracer('kravhantering.generated-output'))
   const scope = 'kravhantering.capacity'
   setCapacityOtelRecorder(
     createCapacityOtelRecorder(
