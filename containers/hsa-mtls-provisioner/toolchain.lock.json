@@ -2,27 +2,27 @@
   "schemaVersion": 2,
   "baseImage": "registry.access.redhat.com/ubi10/nodejs-26-minimal",
   "baseTag": "latest",
-  "baseDigest": "sha256:33bf1e4f0841328f86a9424433b0408101abe8e2a62ef1f7ca2dbdf462e3fdb7",
+  "baseDigest": "sha256:ed4837f7dafd8d58b3f1d01b6bf4885c03d17e63a9658e20566d8f115ba841b5",
   "nodeVersion": "26",
-  "opensslVersion": "3.5.9",
-  "opensslPackageVersion": "3.5.9-1.el10_3",
+  "opensslVersion": "3.5.10",
+  "opensslPackageVersion": "3.5.10-1.el10_3",
   "caCertificatesPackageVersion": "2026.2.92_v9.0.319-100.3.el10_2",
   "installedNodeVersion": "26.13.1",
   "packages": [
     {
       "name": "openssl",
       "epoch": "1",
-      "version": "3.5.9-1.el10_3",
+      "version": "3.5.10-1.el10_3",
       "architecture": "x86_64",
-      "sourceRpm": "openssl-3.5.9-1.el10_3.src.rpm",
+      "sourceRpm": "openssl-3.5.10-1.el10_3.src.rpm",
       "vendor": "Red Hat, Inc."
     },
     {
       "name": "openssl-libs",
       "epoch": "1",
-      "version": "3.5.9-1.el10_3",
+      "version": "3.5.10-1.el10_3",
       "architecture": "x86_64",
-      "sourceRpm": "openssl-3.5.9-1.el10_3.src.rpm",
+      "sourceRpm": "openssl-3.5.10-1.el10_3.src.rpm",
       "vendor": "Red Hat, Inc."
     },
     {
