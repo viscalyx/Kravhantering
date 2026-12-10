@@ -1311,44 +1311,68 @@ describe('AdminClient', () => {
     },
   )
 
-  it('shows a server fallback notice and removes its transient query state', async () => {
-    searchParamsMock.current = new URLSearchParams(
-      '_adminFallback=unauthorized',
+  it('shows a server fallback notice and changes tabs without a competing cleanup navigation', () => {
+    const initialUrl = window.location.href
+    window.history.replaceState(
+      null,
+      '',
+      '/sv/admin?_adminFallback=unauthorized',
     )
+    searchParamsMock.current = new URLSearchParams(window.location.search)
 
-    render(
-      <AdminClient selectedTab="columns">
-        <div>authorized columns panel</div>
-      </AdminClient>,
-    )
+    try {
+      render(
+        <AdminClient selectedTab="columns">
+          <div>authorized columns panel</div>
+        </AdminClient>,
+      )
 
-    expect(screen.getByText('admin.tabAccessFallback')).toBeVisible()
-    expect(screen.getByText('authorized columns panel')).toBeVisible()
-    await waitFor(() => {
-      expect(routerReplace).toHaveBeenCalledWith('/admin', { scroll: false })
-    })
+      expect(screen.getByText('admin.tabAccessFallback')).toBeVisible()
+      expect(screen.getByText('authorized columns panel')).toBeVisible()
+      expect(window.location.pathname + window.location.search).toBe(
+        '/sv/admin',
+      )
+      expect(routerReplace).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByRole('tab', { name: 'admin.identity.title' }))
+      expect(routerReplace).toHaveBeenCalledExactlyOnceWith(
+        { pathname: '/admin', query: { tab: 'identity' } },
+        { scroll: false },
+      )
+    } finally {
+      window.history.replaceState(null, '', initialUrl)
+    }
   })
 
-  it('preserves the PrivacyOfficer workspace while cleaning fallback state', async () => {
-    searchParamsMock.current = new URLSearchParams(
-      'tab=accessReview&_adminFallback=unauthorized',
+  it('preserves the locale, PrivacyOfficer workspace and fragment while cleaning fallback state', () => {
+    const initialUrl = window.location.href
+    window.history.replaceState(
+      null,
+      '',
+      '/sv/admin?tab=accessReview&_adminFallback=unauthorized#review',
     )
+    searchParamsMock.current = new URLSearchParams(window.location.search)
 
-    render(
-      <AdminClient
-        currentUserRoles={['PrivacyOfficer']}
-        selectedTab="accessReview"
-      >
-        <div>authorized access review panel</div>
-      </AdminClient>,
-    )
+    try {
+      render(
+        <AdminClient
+          currentUserRoles={['PrivacyOfficer']}
+          selectedTab="accessReview"
+        >
+          <div>authorized access review panel</div>
+        </AdminClient>,
+      )
 
-    expect(screen.getByText('admin.tabAccessFallback')).toBeVisible()
-    await waitFor(() => {
-      expect(routerReplace).toHaveBeenCalledWith('/admin?tab=accessReview', {
-        scroll: false,
-      })
-    })
+      expect(screen.getByText('admin.tabAccessFallback')).toBeVisible()
+      expect(
+        window.location.pathname +
+          window.location.search +
+          window.location.hash,
+      ).toBe('/sv/admin?tab=accessReview#review')
+      expect(routerReplace).not.toHaveBeenCalled()
+    } finally {
+      window.history.replaceState(null, '', initialUrl)
+    }
   })
 
   it('removes the admin tab query when returning to the default tab', () => {

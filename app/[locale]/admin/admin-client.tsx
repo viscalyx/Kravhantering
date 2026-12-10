@@ -15,7 +15,6 @@ import {
   adminTabFallbackReason,
   adminTabs,
   canAccessAdminTab,
-  getAdminTabFallbackCleanupHref,
   getAdminTabHref,
   resolveAdminTab,
   type TabFallbackReason,
@@ -284,9 +283,13 @@ export default function AdminClient({
         setFallbackReason(handedOffFallbackReason)
       }
       if (currentSearchParams.has(ADMIN_TAB_FALLBACK_QUERY_KEY)) {
-        router.replace(getAdminTabFallbackCleanupHref(currentSearchParams), {
-          scroll: false,
-        })
+        // The server already rendered the fallback workspace. Cleaning its
+        // notice marker in history leaves a newly selected tab free to navigate.
+        const url = new URL(window.location.href)
+        if (url.searchParams.has(ADMIN_TAB_FALLBACK_QUERY_KEY)) {
+          url.searchParams.delete(ADMIN_TAB_FALLBACK_QUERY_KEY)
+          window.history.replaceState(null, '', url)
+        }
       }
       return
     }

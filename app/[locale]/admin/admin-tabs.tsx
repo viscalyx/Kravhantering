@@ -93,14 +93,6 @@ export function adminTabFallbackReason(
     : undefined
 }
 
-export function getAdminTabFallbackCleanupHref(searchParams: URLSearchParams) {
-  const query = new URLSearchParams(searchParams)
-  query.delete(ADMIN_TAB_FALLBACK_QUERY_KEY)
-  const queryString = query.toString()
-
-  return queryString ? `/admin?${queryString}` : '/admin'
-}
-
 export function getAdminTabHref(
   tab: AdminTab,
   searchParams: URLSearchParams,
