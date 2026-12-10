@@ -360,7 +360,7 @@ describe('PriorityLevelsClient', () => {
     expect(body.sortOrder).toBeNull()
   })
 
-  it('clears linked requirements when a later linked fetch fails', async () => {
+  it('shows a SQL failure instead of an empty list when a later linked fetch fails', async () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url === '/api/priority-levels') {
         return okResponse({ priorityLevels: samplePriorityLevels })
@@ -381,11 +381,14 @@ describe('PriorityLevelsClient', () => {
         })
       }
       if (url === '/api/priority-levels/2') {
-        return new Response(JSON.stringify({ error: 'Bad request' }), {
-          headers: { 'content-type': 'application/json' },
-          status: 400,
-          statusText: 'Bad Request',
-        })
+        return Response.json(
+          {
+            code: 'sql_failure',
+            correlationId: 'priority-detail-reference',
+            timestamp: '2026-12-10T12:00:00.000Z',
+          },
+          { status: 500 },
+        )
       }
       return okResponse({})
     })
@@ -413,7 +416,10 @@ describe('PriorityLevelsClient', () => {
       expect(screen.queryByText('common.loading')).toBeNull()
     })
     expect(screen.queryByText('REQ-1')).toBeNull()
-    expect(screen.getByText('common.noneAvailable')).toBeInTheDocument()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('priority-detail-reference')
+    expect(alert).toHaveTextContent('2026-12-10T12:00:00.000Z')
+    expect(screen.queryByText('common.noneAvailable')).not.toBeInTheDocument()
   })
 
   it('closes edit form on cancel', async () => {

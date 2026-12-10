@@ -71,6 +71,43 @@ test.describe('Requirements Library list recovery', () => {
     })
   })
 
+  test('REQ-111: a failed deep-link read keeps its SQL reference and can be retried', async ({
+    page,
+  }) => {
+    await page.route('**/api/requirements?*', route =>
+      route.fulfill({
+        json: {
+          pagination: { hasMore: false, nextCursor: null },
+          requirements: [],
+        },
+      }),
+    )
+    let fail = true
+    await page.route('**/api/requirements/INT0001', route =>
+      fail
+        ? route.fulfill({
+            status: 500,
+            json: {
+              code: 'sql_failure',
+              correlationId: 'pinned-detail-reference',
+              timestamp: '2026-12-10T12:00:00.000Z',
+            },
+          })
+        : route.continue(),
+    )
+    await page.goto('/sv/requirements?selected=INT0001')
+    const alert = page.getByRole('alert').filter({
+      hasText: 'pinned-detail-reference',
+    })
+    await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+    fail = false
+    await alert.getByRole('button', { name: 'Försök igen' }).click()
+    await expect(
+      page.getByRole('button', { name: 'Dela', exact: true }),
+    ).toBeEnabled()
+    await expect(alert).toHaveCount(0)
+  })
+
   test('REQ-20: populated rows survive a stale refresh warning and recover', async ({
     page,
   }) => {

@@ -9,6 +9,22 @@ test.describe('Requirement selection question detail preview', () => {
   test('REQ-14c: opens a read-only requirement detail from the answer modal', async ({
     page,
   }) => {
+    let failPreview = true
+    await page.route(
+      '**/api/requirement-selection-questions/matched-requirements?*',
+      route =>
+        failPreview
+          ? route.fulfill({
+              status: 500,
+              json: {
+                code: 'sql_failure',
+                correlationId: 'matched-requirements-reference',
+                timestamp: '2026-12-10T12:00:00.000Z',
+              },
+            })
+          : route.continue(),
+    )
+
     await test.step('open a seeded requirement-selection answer for editing', async () => {
       await page.goto('/sv/requirements/stewardship?tab=questions')
 
@@ -23,9 +39,17 @@ test.describe('Requirement selection question detail preview', () => {
       await expect(answerRow).toContainText('Grundskydd för intern information')
       await answerRow.getByRole('button', { name: 'Redigera' }).click()
 
-      await expect(
-        page.getByRole('dialog', { name: 'Redigera kravurvalsvar' }),
-      ).toBeVisible()
+      const editor = page.getByRole('dialog', {
+        name: 'Redigera kravurvalsvar',
+      })
+      const alert = editor.getByRole('alert').filter({
+        hasText: 'matched-requirements-reference',
+      })
+      await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+      failPreview = false
+      await editor.getByRole('button', { name: 'Avbryt', exact: true }).click()
+      await answerRow.getByRole('button', { name: 'Redigera' }).click()
+      await expect(editor).toBeVisible()
     })
 
     const dialog = page.getByRole('dialog', {

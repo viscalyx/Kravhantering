@@ -1051,6 +1051,8 @@ export default function RequirementSelectionQuestionsClient() {
     useState<string | null>(null)
   const [matchedRequirementPreviewStatus, setMatchedRequirementPreviewStatus] =
     useState<'error' | 'idle' | 'loading' | 'ready'>('idle')
+  const [matchedRequirementSqlFailure, setMatchedRequirementSqlFailure] =
+    useState<string | null>(null)
   const [matchedRequirementPreview, setMatchedRequirementPreview] = useState<
     MatchedRequirement[]
   >([])
@@ -1456,6 +1458,7 @@ export default function RequirementSelectionQuestionsClient() {
       params.append('requirementIds', String(requirementId))
     }
 
+    setMatchedRequirementSqlFailure(null)
     setMatchedRequirementPreviewStatus('loading')
     apiFetch(
       `/api/requirement-selection-questions/matched-requirements?${params.toString()}`,
@@ -1463,11 +1466,19 @@ export default function RequirementSelectionQuestionsClient() {
     )
       .then(async response => {
         if (!response.ok) {
-          throw new Error(response.statusText || String(response.status))
+          const message = await readSqlFailureMessage(response)
+          if (!controller.signal.aborted) {
+            setMatchedRequirementPreview([])
+            setMatchedRequirementSqlFailure(message)
+            setMatchedRequirementPreviewStatus('error')
+            setSelectedPreviewRequirementId(null)
+          }
+          return
         }
         const data = (await response.json()) as {
           requirements?: MatchedRequirement[]
         }
+        if (controller.signal.aborted) return
         const requirements = data.requirements ?? []
         setMatchedRequirementPreview(requirements)
         setMatchedRequirementPreviewStatus('ready')
@@ -3245,7 +3256,8 @@ export default function RequirementSelectionQuestionsClient() {
                     className="px-3 py-4 text-sm text-red-700 dark:text-red-300"
                     role="alert"
                   >
-                    {copy.requirementsInSelectionError}
+                    {matchedRequirementSqlFailure ??
+                      copy.requirementsInSelectionError}
                   </p>
                 ) : !hasPreviewInputs ? (
                   <p className="px-3 py-4 text-sm text-secondary-500 dark:text-secondary-400">

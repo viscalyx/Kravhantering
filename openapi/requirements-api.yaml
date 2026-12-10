@@ -1045,6 +1045,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/SqlReadFailure' }
 
   /api/requirement-areas:
     get:
@@ -1059,6 +1060,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/SqlReadFailure' }
 
   /api/requirement-areas/{id}:
     parameters:
@@ -1082,6 +1084,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/SqlReadFailure' }
 
   /api/requirement-categories:
     get:
@@ -1096,6 +1099,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/SqlReadFailure' }
 
   /api/requirement-types:
     get:
@@ -1110,6 +1114,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/SqlReadFailure' }
 
   /api/requirement-statuses:
     get:
@@ -1124,6 +1129,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/SqlReadFailure' }
 
   /api/requirement-packages:
     get:
@@ -1151,6 +1157,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/SqlReadFailure' }
 
   /api/quality-characteristics:
     get:
@@ -1170,6 +1177,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/SqlReadFailure' }
 
   /api/priority-levels:
     get:
@@ -1184,6 +1192,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/SqlReadFailure' }
 
   /api/norm-references:
     get:
@@ -1222,6 +1231,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/SqlReadFailure' }
 
   /api/norm-reference-actions/{id}/archive:
     parameters:
@@ -1385,6 +1395,18 @@ components:
         enum: [ XMLHttpRequest ]
 
   responses:
+    SqlReadFailure:
+      description: Database read failed. Use the reference and UTC timestamp with authorized support.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ code, correlationId, error, timestamp ]
+            properties:
+              code: { type: string, const: sql_failure }
+              correlationId: { type: string }
+              error: { type: string }
+              timestamp: { type: string, format: date-time }
     JsonObject:
       description: JSON object response.
       content:

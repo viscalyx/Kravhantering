@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { describe, expect, it, vi } from 'vitest'
 import { GET as readActionLog } from '@/app/api/admin/audit-events/route'
+import { GET as readRequirementTypes } from '@/app/api/requirement-types/route'
 import {
   GET as readRequirement,
   PUT as saveRequirement,
@@ -160,6 +161,45 @@ describe('SQL failure diagnostic linkage', () => {
     } finally {
       log.mockRestore()
       await db.query('DROP TRIGGER [fail_requirement_save_audit]')
+    }
+  })
+
+  it('reports a failed catalog read independently of the empty catalog contract', async () => {
+    const db = database()
+    getDataSource.mockResolvedValue(db)
+    const request = new Request('https://example.test/api/requirement-types')
+    const query = db.query.bind(db)
+    const failCatalog = vi
+      .spyOn(db, 'query')
+      .mockImplementationOnce(() =>
+        query('SELECT * FROM [missing_catalog_reference_fixture]'),
+      )
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const response = await readRequirementTypes(request)
+      const body = await response.clone().json()
+      expect(response.status).toBe(500)
+      expect(body).toMatchObject({
+        code: 'sql_failure',
+        correlationId: expect.any(String),
+        timestamp: expect.any(String),
+      })
+      expect(await readResponseMessage(response, 'sv')).toContain(
+        body.timestamp,
+      )
+      expect(log).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({
+        event: 'sql.operation.failed',
+        correlation_id: body.correlationId,
+        timestamp: body.timestamp,
+        error: { sql: { number: 208 } },
+      })
+      const valid = await readRequirementTypes(request)
+      expect(valid.status).toBe(200)
+      expect(await valid.json()).toMatchObject({ types: expect.any(Array) })
+    } finally {
+      failCatalog.mockRestore()
+      log.mockRestore()
     }
   })
 

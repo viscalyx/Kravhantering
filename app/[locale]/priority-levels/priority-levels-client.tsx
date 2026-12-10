@@ -18,6 +18,7 @@ import { Link } from '@/i18n/routing'
 import { getBadgeContrastColors, isStrictHexColor } from '@/lib/color-contrast'
 
 import { apiFetch } from '@/lib/http/api-fetch'
+import { readSqlFailureMessage } from '@/lib/http/response-message'
 import { offsetPanelMotion } from '@/lib/reduced-motion'
 
 const PRIORITY_LEVELS_HELP: HelpContent = {
@@ -134,6 +135,10 @@ export default function PriorityLevelsClient() {
   >([])
   const [linkedRequirementsLoading, setLinkedRequirementsLoading] =
     useState(false)
+  const [linkedRequirementsError, setLinkedRequirementsError] = useState<
+    string | null
+  >(null)
+  const linkedRequirementsFallback = tc('error')
   const linkedReqRequestId = useRef(0)
 
   const getName = (priorityLevel: PriorityLevel) =>
@@ -195,13 +200,17 @@ export default function PriorityLevelsClient() {
     async (priorityLevelId: number) => {
       const requestId = ++linkedReqRequestId.current
       setLinkedRequirementsLoading(true)
+      setLinkedRequirementsError(null)
       try {
         const response = await apiFetch(
           `/api/priority-levels/${priorityLevelId}`,
         )
         if (requestId !== linkedReqRequestId.current) return
         if (!response.ok) {
+          const message = await readSqlFailureMessage(response)
+          if (requestId !== linkedReqRequestId.current) return
           setLinkedRequirements([])
+          setLinkedRequirementsError(message ?? linkedRequirementsFallback)
           return
         }
         const data = (await response.json()) as {
@@ -212,6 +221,7 @@ export default function PriorityLevelsClient() {
       } catch {
         if (requestId === linkedReqRequestId.current) {
           setLinkedRequirements([])
+          setLinkedRequirementsError(linkedRequirementsFallback)
         }
       } finally {
         if (requestId === linkedReqRequestId.current) {
@@ -219,7 +229,7 @@ export default function PriorityLevelsClient() {
         }
       }
     },
-    [],
+    [linkedRequirementsFallback],
   )
 
   const openEdit = (priorityLevel: PriorityLevel) => {
@@ -655,6 +665,13 @@ export default function PriorityLevelsClient() {
                     {linkedRequirementsLoading ? (
                       <p className="text-sm text-secondary-500 dark:text-secondary-400">
                         {tc('loading')}
+                      </p>
+                    ) : linkedRequirementsError ? (
+                      <p
+                        className="text-sm text-red-600 dark:text-red-400"
+                        role="alert"
+                      >
+                        {linkedRequirementsError}
                       </p>
                     ) : linkedRequirements.length === 0 ? (
                       <p className="text-sm text-secondary-500 dark:text-secondary-400">

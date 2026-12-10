@@ -13,6 +13,7 @@ import ListWorkspace from '@/components/ListWorkspace'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 
 import { apiFetch } from '@/lib/http/api-fetch'
+import { readSqlFailureMessage } from '@/lib/http/response-message'
 
 const REQUIREMENT_TYPES_HELP: HelpContent = {
   sections: [
@@ -68,7 +69,10 @@ interface FailedCatalogSource {
 }
 
 class CatalogLoadError extends Error {
-  constructor(readonly reason: CatalogFailureReason) {
+  constructor(
+    readonly reason: CatalogFailureReason,
+    readonly sqlFailure: string | null = null,
+  ) {
     super('Catalog source unavailable')
     this.name = 'CatalogLoadError'
   }
@@ -97,7 +101,7 @@ async function loadCatalogArray<T>(
     throw new CatalogLoadError('reauthentication')
   }
   if (!response.ok) {
-    throw new CatalogLoadError('server')
+    throw new CatalogLoadError('server', await readSqlFailureMessage(response))
   }
 
   let payload: unknown
@@ -123,20 +127,24 @@ async function loadCatalogArray<T>(
 }
 
 function getCatalogFailureReason(error: unknown): string {
-  return error instanceof CatalogLoadError ? error.reason : 'invalidResponse'
+  return error instanceof CatalogLoadError
+    ? (error.sqlFailure ?? error.reason)
+    : 'invalidResponse'
 }
 
-function getRetryableFailure(
+function catalogFailureMessage(
   error: string | null,
-): RetryableCatalogFailureReason | null {
+  translate: (key: `reasons.${RetryableCatalogFailureReason}`) => string,
+): string | null {
+  if (!error || error === 'reauthentication') return null
   if (
     error === 'invalidResponse' ||
     error === 'network' ||
     error === 'server'
   ) {
-    return error
+    return translate(`reasons.${error}`)
   }
-  return null
+  return error
 }
 
 function compareChapterIds(a: string, b: string): number {
@@ -194,22 +202,27 @@ export default function RequirementTypesClient() {
   const getTypeName = (type: Type) =>
     locale === 'sv' ? type.nameSv : type.nameEn
 
-  const typesFailure = getRetryableFailure(typesResource.error)
-  const qualityCharacteristicsFailure = getRetryableFailure(
-    qualityCharacteristicsResource.error,
+  const typesFailure = catalogFailureMessage(
+    typesResource.error ?? typesResource.refreshError,
+    tp,
+  )
+  const qualityCharacteristicsFailure = catalogFailureMessage(
+    qualityCharacteristicsResource.error ??
+      qualityCharacteristicsResource.refreshError,
+    tp,
   )
   const failedSources: FailedCatalogSource[] = [
     typesFailure
       ? {
           name: tp('sources.types'),
-          reason: tp(`reasons.${typesFailure}`),
+          reason: typesFailure,
           source: 'types' as const,
         }
       : null,
     qualityCharacteristicsFailure
       ? {
           name: tp('sources.qualityCharacteristics'),
-          reason: tp(`reasons.${qualityCharacteristicsFailure}`),
+          reason: qualityCharacteristicsFailure,
           source: 'quality-characteristics' as const,
         }
       : null,
@@ -234,7 +247,7 @@ export default function RequirementTypesClient() {
         ? [
             {
               name: tp('sources.types'),
-              reason: tp(`reasons.${typesFailure}`),
+              reason: typesFailure,
               source: 'types' as const,
             },
           ]
@@ -243,7 +256,7 @@ export default function RequirementTypesClient() {
         ? [
             {
               name: tp('sources.qualityCharacteristics'),
-              reason: tp(`reasons.${qualityCharacteristicsFailure}`),
+              reason: qualityCharacteristicsFailure,
               source: 'quality-characteristics' as const,
             },
           ]

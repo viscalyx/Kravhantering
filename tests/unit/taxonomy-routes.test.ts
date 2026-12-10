@@ -1427,7 +1427,11 @@ describe('specification-implementation-types routes', () => {
   })
 
   it('GET returns types', async () => {
-    const r = await getImplTypes()
+    const r = await getImplTypes(
+      new Request(
+        'https://example.test/api/specification-implementation-types',
+      ),
+    )
     const j = (await r.json()) as { types: { id: number }[] }
     expect(j.types).toHaveLength(1)
   })
@@ -1543,7 +1547,9 @@ describe('specification-lifecycle-statuses routes', () => {
   )
 
   it('GET returns statuses', async () => {
-    const r = await getLifecycleStatuses()
+    const r = await getLifecycleStatuses(
+      new Request('https://example.test/api/specification-lifecycle-statuses'),
+    )
     const j = (await r.json()) as { statuses: { id: number }[] }
     expect(j.statuses).toHaveLength(1)
   })
@@ -1653,7 +1659,11 @@ describe('specification-governance-object-types routes', () => {
   })
 
   it('GET returns governance object types', async () => {
-    const r = await getGovernanceObjectTypes()
+    const r = await getGovernanceObjectTypes(
+      new Request(
+        'https://example.test/api/specification-governance-object-types',
+      ),
+    )
     const j = (await r.json()) as { governanceObjectTypes: { id: number }[] }
     expect(j.governanceObjectTypes).toHaveLength(1)
   })
@@ -1736,7 +1746,11 @@ describe('specification-item-statuses catalog routes', () => {
   })
 
   it('GET returns catalog statuses with linked item counts', async () => {
-    const r = await getSpecItemStatuses()
+    const r = await getSpecItemStatuses(
+      new Request(
+        'https://example.test/api/catalog/specification-item-statuses',
+      ),
+    )
 
     expect(r.status).toBe(200)
     await expect(r.json()).resolves.toEqual({
@@ -1757,7 +1771,11 @@ describe('specification-item-statuses catalog routes', () => {
       { id: 6, nameEn: 'Draft', nameSv: 'Utkast' },
     ])
 
-    const response = await getSpecItemStatuses()
+    const response = await getSpecItemStatuses(
+      new Request(
+        'https://example.test/api/catalog/specification-item-statuses',
+      ),
+    )
 
     await expect(response.json()).resolves.toEqual({
       statuses: [
@@ -3996,7 +4014,9 @@ describe('read-only taxonomy routes', () => {
   })
 
   it('requirement-types GET returns types', async () => {
-    const r = await getTypes()
+    const r = await getTypes(
+      new Request('https://example.test/api/requirement-types'),
+    )
     const j = (await r.json()) as { types: { id: number }[] }
     expect(j.types).toHaveLength(1)
   })
@@ -4092,7 +4112,9 @@ describe('read-only taxonomy routes', () => {
   })
 
   it('requirement-categories GET returns categories', async () => {
-    const r = await getCats()
+    const r = await getCats(
+      new Request('https://example.test/api/requirement-categories'),
+    )
     const j = (await r.json()) as { categories: { id: number }[] }
     expect(j.categories).toHaveLength(1)
   })

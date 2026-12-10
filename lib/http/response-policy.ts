@@ -8,6 +8,8 @@ import {
   resolveRestPathPolicy,
   resolveRestPolicy,
 } from '@/lib/http/route-security-policy'
+import { reportSqlFailure } from '@/lib/http/safe-errors'
+import { resolveRequestCorrelationIds } from '@/lib/observability/request-ids'
 
 const ROUTE_HANDLER_BRAND = Symbol.for(
   'kravhantering.http.route-handler-policy',
@@ -112,4 +114,25 @@ export function withRestResponsePolicy<
     return applyRestResponsePolicy(request, response)
   }
   return brandRouteHandler(wrapped, 'response-policy')
+}
+
+export function withSqlFailureResponse<
+  TRequest extends Request,
+  TArgs extends unknown[],
+>(
+  handler: (request: TRequest, ...args: TArgs) => Promise<Response> | Response,
+): (request: TRequest, ...args: TArgs) => Promise<Response> {
+  return withRestResponsePolicy(async (request: TRequest, ...args: TArgs) => {
+    try {
+      return await handler(request, ...args)
+    } catch (error) {
+      const failure = reportSqlFailure(error, {
+        ...resolveRequestCorrelationIds(request.headers),
+        operation: resolveRestPolicy(request).template ?? undefined,
+        source: 'rest',
+      })
+      if (!failure) throw error
+      return Response.json(failure, { status: 500 })
+    }
+  })
 }

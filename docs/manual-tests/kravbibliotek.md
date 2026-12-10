@@ -1275,6 +1275,7 @@ read-only requirement detail from the answer modal”.
   },
   "reference": "Använd en redigerbar kravurvalsfråga med flera svar och ett svar som har koppling till krav och kravpaket.",
   "outcomes": [
+    "Förhandsvisningen visar SQL-felets referens och UTC-tid vid det första försöket.",
     "Kravet visas skrivskyddat med `Kravtext` och utan arkiverings- eller livscykelåtgärder. Områdesinformationen kan läsas med tangentbord; Escape återför fokus till infoikonen och lämnar svarsredigeraren öppen. Escape i paketväljaren stänger bara väljaren och återför fokus till dess öppningsknapp. När valet `Utan kravurval` döljer väljaren öppnar Escape bekräftelsen för att kassera ändringarna i svaret."
   ]
 }
@@ -1285,7 +1286,12 @@ read-only requirement detail from the answer modal”.
 **Steg:**
 
 1. Öppna en seedad kravurvalsfråga, redigera ett svar och öppna ett krav från
-   svarets kravurvalsförhandsvisning.
+   svarets kravurvalsförhandsvisning. Första gången du öppnar svaret låter
+   du testproxyn svara med HTTP 500 för anropet till
+   `/api/requirement-selection-questions/matched-requirements`. Ange
+   `sql_failure`, en felreferens och UTC-tid. Läs uppgifterna i dialogen.
+   Ta bort felsvaret, stäng redigeraren och öppna den på nytt innan du öppnar
+   kravdetaljen.
 1. Öppna paketväljaren, fokusera dess sökfält och stäng den med Escape.
 1. Öppna områdesinformationen med Enter, tabba till panelen och stäng den med
    Escape.
@@ -1294,6 +1300,7 @@ read-only requirement detail from the answer modal”.
 
 **Förväntat resultat:**
 
+- Förhandsvisningen visar felreferens och UTC-tid när läsningen misslyckas.
 - Kravet visas skrivskyddat med `Kravtext` och utan
   arkiverings- eller livscykelåtgärder. Områdesinformationen kan läsas med
   tangentbord; Escape återför fokus till infoikonen och lämnar svarsredigeraren
@@ -4910,3 +4917,51 @@ mobilvy.
 
 - Handtaget ligger utanför detaljen och täcker den inte. Du kan ändra
   kravtextkolumnens bredd nedanför detaljen och den nya bredden sparas i vyn.
+
+<a id="req-111"></a>
+
+### REQ-111: Läs felreferensen när ett länkat krav inte kan öppnas
+
+**Syfte:** Hitta feluppgifter när en delningslänk pekar på ett krav som
+tillfälligt är otillgängligt.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Använd en läsbar post som det aktuella listfiltret
+utesluter. Förbered en delningslänk till posten. Låt en lokal testproxy ge
+HTTP 500 på läsningen av den länkade posten. Ange felkoden `sql_failure`,
+en felreferens och UTC-tid i JSON-svaret.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+[list-recovery.spec.ts](../../tests/integration/requirements/list-recovery.spec.ts),
+REQ-111.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "spec": "tests/integration/requirements/list-recovery.spec.ts",
+    "caseId": "REQ-111"
+  },
+  "reference": "Kravet finns utanför listresultatet. Ett kontrollerat SQL-felsvar hindrar tillfälligt läsningen av det länkade kravet.",
+  "outcomes": [
+    "Felrutan visar referens, UTC-tid och Försök igen.",
+    "När läsningen lyckas vid det nya försöket öppnas det krav som länken gäller."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna länken och läs felreferensen och UTC-tiden.
+2. Ta bort det kontrollerade felsvaret. Välj **Försök igen**.
+
+**Förväntat resultat:**
+
+- Felrutan visar referensen och tiden för det misslyckade anropet.
+- När läsningen lyckas visas det krav som länken gäller och felrutan försvinner.

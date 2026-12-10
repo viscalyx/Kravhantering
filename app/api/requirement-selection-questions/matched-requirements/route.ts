@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { listRequirementSelectionMatchedRequirements } from '@/lib/dal/requirement-selection-questions'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import {
   optionalQueryArraySchema,
   parseSearchParams,
@@ -15,7 +16,7 @@ const matchedRequirementsQuerySchema = z
   })
   .strict()
 
-export async function GET(request: Request) {
+async function getHandler(request: Request) {
   const parsedQuery = parseSearchParams(
     new URL(request.url).searchParams,
     matchedRequirementsQuerySchema,
@@ -30,3 +31,5 @@ export async function GET(request: Request) {
 
   return NextResponse.json({ requirements })
 }
+
+export const GET = withSqlFailureResponse(getHandler)

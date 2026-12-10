@@ -16,9 +16,13 @@ test.describe('Requirement types catalog recovery', () => {
       qualityCharacteristicsRequests += 1
       if (!recoveryRequested) {
         await route.fulfill({
-          body: JSON.stringify({ error: 'simulated upstream detail' }),
-          contentType: 'application/json',
-          status: 503,
+          json: {
+            code: 'sql_failure',
+            correlationId: 'quality-catalog-reference',
+            timestamp: '2026-12-10T12:00:00.000Z',
+            error: 'simulated upstream detail',
+          },
+          status: 500,
         })
         return
       }
@@ -42,7 +46,8 @@ test.describe('Requirement types catalog recovery', () => {
       hasText: 'Vissa katalogdata kunde inte läsas in',
     })
     await expect(alert).toContainText('Kvalitetsegenskaper')
-    await expect(alert).toContainText('Tjänsten är tillfälligt otillgänglig.')
+    await expect(alert).toContainText('quality-catalog-reference')
+    await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
     await expect(alert).not.toContainText('simulated upstream detail')
     await expect(page.getByText('Inga resultat hittades')).toHaveCount(0)
     await expect(

@@ -11,6 +11,7 @@ import {
   updateRequirementPackage,
 } from '@/lib/dal/requirement-packages'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
   contextMutationPolicy,
@@ -76,7 +77,7 @@ const updateRequirementPackageSchema = z
     }
   })
 
-export async function GET(
+async function getHandler(
   _request: NextRequest,
   { params }: { params: Params },
 ) {
@@ -100,6 +101,8 @@ export async function GET(
     linkedRequirements,
   })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const PUT = secureMutationRoute({
   bodySchema: updateRequirementPackageSchema,

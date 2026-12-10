@@ -7,6 +7,7 @@ import {
   listRequirementPackages,
 } from '@/lib/dal/requirement-packages'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import {
   contextMutationPolicy,
   secureMutationRoute,
@@ -40,7 +41,7 @@ const querySchema = z
   })
   .passthrough()
 
-export async function GET(request: Request) {
+async function getHandler(request: Request) {
   const parsedQuery = parseSearchParams(
     new URL(request.url).searchParams,
     querySchema,
@@ -69,6 +70,8 @@ export async function GET(request: Request) {
     })),
   })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const POST = secureMutationRoute({
   bodySchema: requirementPackageSchema,

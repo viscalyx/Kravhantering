@@ -284,6 +284,11 @@ export default function RequirementsClient({
     INITIAL_REQUIREMENT_LIST_RESOURCE_STATE,
   )
   const [rowsSqlFailure, setRowsSqlFailure] = useState<string | null>(null)
+  const [pinnedSqlFailure, setPinnedSqlFailure] = useState<string | null>(null)
+  const [filterSqlFailure, setFilterSqlFailure] = useState<string | null>(null)
+  const [normFilterSqlFailure, setNormFilterSqlFailure] = useState<
+    string | null
+  >(null)
   const searchParams = useSearchParams()
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [pinnedRow, setPinnedRow] = useState<RequirementRow | null>(null)
@@ -382,6 +387,7 @@ export default function RequirementsClient({
       rowsAbortRef.current?.abort()
       const controller = new AbortController()
       rowsAbortRef.current = controller
+      setPinnedSqlFailure(null)
       setRowsSqlFailure(null)
       let sqlFailure: string | null = null
       dispatchResourceState({
@@ -487,11 +493,20 @@ export default function RequirementsClient({
                 newPinnedRow = row
                 resolvedNumericId = detail.id
               }
-            } else if (!singleRes.ok && hasCurrentPinnedSelection()) {
-              if (!inResults) {
-                selectedIdRef.current = null
-                setSelectedId(null)
-                scrollToIdRef.current = null
+            } else if (
+              !singleRes.ok &&
+              !inResults &&
+              hasCurrentPinnedSelection()
+            ) {
+              const details = await readSqlFailureMessage(singleRes)
+              if (hasCurrentPinnedSelection()) {
+                if (details) {
+                  setPinnedSqlFailure(details)
+                } else {
+                  selectedIdRef.current = null
+                  setSelectedId(null)
+                  scrollToIdRef.current = null
+                }
               }
             }
           } catch {
@@ -625,6 +640,7 @@ export default function RequirementsClient({
       rowsAbortRef.current?.abort()
       const controller = new AbortController()
       rowsAbortRef.current = controller
+      setPinnedSqlFailure(null)
       setRowsSqlFailure(null)
       let sqlFailure: string | null = null
       dispatchResourceState({ cursor, type: 'page-started' })
@@ -761,6 +777,7 @@ export default function RequirementsClient({
   // default Published-only status filter.
   useEffect(() => {
     const sel = searchParams.getAll('selected').find(Boolean)
+    setPinnedSqlFailure(null)
     if (!sel) return
 
     const controller = new AbortController()
@@ -801,6 +818,7 @@ export default function RequirementsClient({
         selectedIdRef.current = row.id
         setSelectedId(row.id)
         setPinnedRow(row)
+        setPinnedSqlFailure(null)
         scrollToIdRef.current = row.id
       } catch {
         return
@@ -884,6 +902,23 @@ export default function RequirementsClient({
       ])
       if (controller.signal.aborted) return
 
+      const failed = [
+        areasRes,
+        categoriesRes,
+        typesRes,
+        qualityCharacteristicsRes,
+        statusesRes,
+        requirementPackagesRes,
+        priorityLevelsRes,
+      ].flatMap(result =>
+        result.status === 'fulfilled' && !result.value.ok ? [result.value] : [],
+      )
+      const details = await Promise.all(
+        failed.map(response => readSqlFailureMessage(response)),
+      )
+      if (controller.signal.aborted) return
+      setFilterSqlFailure(details.filter(Boolean).join(' ') || null)
+
       const areasData = await readFilterResponse<{ areas?: AreaOption[] }>(
         areasRes,
       )
@@ -948,10 +983,16 @@ export default function RequirementsClient({
     for (const s of statuses) {
       params.append('statuses', String(s))
     }
+    setNormFilterSqlFailure(null)
     apiFetch(`/api/norm-references?${params}`, {
       signal: controller.signal,
     })
-      .then(res => (res.ok ? res.json() : null))
+      .then(async res => {
+        if (res.ok) return res.json()
+        const details = await readSqlFailureMessage(res)
+        if (!controller.signal.aborted) setNormFilterSqlFailure(details)
+        return null
+      })
       .then((data: unknown) => {
         if (controller.signal.aborted) return
         const typed = data as {
@@ -1138,6 +1179,30 @@ export default function RequirementsClient({
     <>
       <div className="section-padding">
         <ListWorkspace reserveActions>
+          {(filterSqlFailure || normFilterSqlFailure) && (
+            <p
+              className="mb-3 text-sm text-red-700 dark:text-red-300"
+              role="alert"
+            >
+              {[filterSqlFailure, normFilterSqlFailure]
+                .filter(Boolean)
+                .join(' ')}
+            </p>
+          )}
+          {pinnedSqlFailure && (
+            <div className="mb-3" role="alert">
+              <p className="text-sm text-red-700 dark:text-red-300">
+                {pinnedSqlFailure}
+              </p>
+              <button
+                className="btn-secondary mt-2"
+                onClick={() => void retryRows()}
+                type="button"
+              >
+                {tc('retry')}
+              </button>
+            </div>
+          )}
           <div className="relative rounded-2xl border bg-white/80 shadow-sm backdrop-blur-sm dark:border-secondary-700 dark:bg-secondary-900/60">
             {shouldShowInitialLoadingState ? (
               <div
@@ -1360,6 +1425,7 @@ export default function RequirementsClient({
                     const previousSelectedId = selectedIdRef.current
                     const nextSelectedId = previousSelectedId === id ? null : id
                     selectedIdRef.current = nextSelectedId
+                    setPinnedSqlFailure(null)
                     setSelectedId(nextSelectedId)
                     if (previousSelectedId !== id || nextSelectedId === null) {
                       setPinnedRow(null)

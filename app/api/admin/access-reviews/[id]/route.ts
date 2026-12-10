@@ -6,12 +6,13 @@ import {
 } from '@/lib/access-review/route-helpers'
 import { getAccessReviewRun } from '@/lib/access-review/service'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import { idParamSchema, parseRouteParams } from '@/lib/http/validation'
 import { createRequestContext } from '@/lib/requirements/auth'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: AccessReviewRouteParams },
 ) {
@@ -31,3 +32,5 @@ export async function GET(
     return accessReviewErrorResponse('Failed to load access review', error)
   }
 }
+
+export const GET = withSqlFailureResponse(getHandler)
