@@ -86,12 +86,13 @@ export function recordLibraryBrowserReport(
   view: LibraryView,
   outcome: LibraryBrowserOutcome,
   durationMs?: number,
+  afterOpening?: true,
 ) {
   recordLibraryObservation({
     view,
     outcome,
     duration_ms: durationMs,
-    operation: 'open',
+    operation: afterOpening ? 'render' : 'open',
     population: 'browser',
     reason: {
       success: 'completed',

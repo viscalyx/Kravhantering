@@ -14,10 +14,12 @@ export function sendLibraryObservation(
   view: LibraryView,
   outcome: LibraryBrowserOutcome,
   startedAt?: number,
+  afterOpening?: true,
 ) {
   const url = '/api/telemetry/library'
   const init = {
     body: JSON.stringify({
+      afterOpening,
       durationMs:
         startedAt === undefined
           ? undefined
@@ -120,8 +122,18 @@ export function useLibraryRenderError(
     // Next server errors carry a digest. Browser rendering remains unknown.
     if (!view || error.digest || reported.current === error) return
     reported.current = error
-    const attempt = activeViews.get(view)
+    const detail =
+      view === 'requirements_library'
+        ? activeViews.get('requirement_detail')
+        : undefined
+    const attempt = detail && !detail.outcome ? detail : activeViews.get(view)
     if (attempt && !attempt.outcome) complete(attempt, 'render_error')
-    else sendLibraryObservation(view, 'render_error')
+    else
+      sendLibraryObservation(
+        view,
+        'render_error',
+        undefined,
+        attempt?.outcome ? true : undefined,
+      )
   }, [error, pathname])
 }

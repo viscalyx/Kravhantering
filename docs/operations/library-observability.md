@@ -10,7 +10,8 @@ rate using all completed attempts for the same operation and source.
 The browser panel shows openings of the home entry and Requirements Library,
 and attempts to display a selected requirement or history. A browser fallback
 after a successful library response reports a render error. A failed read
-shown to the user reports a read error. Closing a pending detail reports an
+shown to the user reports a read error. A render failure after an already
+observed successful opening is a separate rendering observation. Closing a pending detail reports an
 aborted attempt. For browser attempts with no report, the browser outcome is
 unknown. Server reads and browser attempts have separate denominators.
 

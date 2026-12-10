@@ -12,18 +12,27 @@ import { recordLibraryBrowserReport } from '@/lib/observability/library-observat
 
 const libraryBrowserReportSchema = z
   .object({
+    afterOpening: z.literal(true).optional(),
     durationMs: z.number().int().min(0).max(600_000).optional(),
     outcome: z.enum(libraryBrowserOutcomes),
     view: z.enum(libraryViews),
   })
   .strict()
+  .refine(
+    body => body.afterOpening === undefined || body.outcome === 'render_error',
+  )
 
 export const POST = secureMutationRoute({
   policy: authenticatedMutationPolicy('telemetry.library'),
   bodySchema: libraryBrowserReportSchema,
   maxBodyBytes: 512,
   handler: async ({ body }) => {
-    recordLibraryBrowserReport(body.view, body.outcome, body.durationMs)
+    recordLibraryBrowserReport(
+      body.view,
+      body.outcome,
+      body.durationMs,
+      body.afterOpening,
+    )
     return new NextResponse(null, { status: 204 })
   },
 })

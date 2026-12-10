@@ -48,6 +48,23 @@ describe('browser attempt reports', () => {
     ])
   })
 
+  it('reports a fallback after opening as a separate rendering observation', () => {
+    const deferred = vi.fn()
+    vi.stubGlobal('fetchLater', deferred)
+    const { unmount } = renderHook(() =>
+      useLibraryViewObservation('requirements_library', 'open', 'success'),
+    )
+    const error = new Error('Transient rendering failure')
+    renderHook(() => useLibraryRenderError('/sv/requirements', error))
+    expect(deferred).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(deferred.mock.calls[1][1].body)).toEqual({
+      afterOpening: true,
+      view: 'requirements_library',
+      outcome: 'render_error',
+    })
+    unmount()
+  })
+
   it('reports a browser rendering fallback without its error details', async () => {
     const deferred = vi.fn()
     vi.stubGlobal('fetchLater', deferred)

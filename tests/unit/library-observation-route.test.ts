@@ -61,6 +61,7 @@ describe('authenticated library reports', () => {
   it.each([
     { durationMs: 600_001 },
     { view: '/requirements/PRIVATE-ID' },
+    { afterOpening: true },
     { outcome: 'custom' },
     { release: 'forged' },
     { timestamp: '2026-12-10T12:00:00Z' },
