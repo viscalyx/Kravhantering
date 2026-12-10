@@ -1,0 +1,342 @@
+{
+  "uid": "kravhantering-interactive-login",
+  "title": "Kravhantering interactive login",
+  "description": "Completed observed writes, their server responses and separate write outcomes.",
+  "tags": ["kravhantering", "opentelemetry", "authentication"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "timezone": "utc",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Terminal attempts",
+      "description": "One record per observed interactive sign-in. An absent or stale observation is unknown.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum by (outcome) (clamp_min(((last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\"}[$__range]) - last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\"}[3m] offset $__range)) or (last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_login_started_seconds{job=\"${service}\",environment=\"${environment}\"}[$__range]) >= time() - $__range_s))), 0)) and on () (time() - min(kravhantering_login_observation_seconds{job=\"${service}\",environment=\"${environment}\"}) < 180)) or on () vector(-1)",
+          "legendFormat": "{{outcome}}",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "index": 0,
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Technical failure rate",
+      "description": "Technical errors among all terminal observed attempts in the selected window.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(100 * (sum(clamp_min(((last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\",outcome=\"technical_error\"}[$__range]) - last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\",outcome=\"technical_error\"}[3m] offset $__range)) or (last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\",outcome=\"technical_error\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_login_started_seconds{job=\"${service}\",environment=\"${environment}\"}[$__range]) >= time() - $__range_s))), 0)) / sum(clamp_min(((last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\"}[$__range]) - last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\"}[3m] offset $__range)) or (last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_login_started_seconds{job=\"${service}\",environment=\"${environment}\"}[$__range]) >= time() - $__range_s))), 0))) and on () (sum(clamp_min(((last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\"}[$__range]) - last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\"}[3m] offset $__range)) or (last_over_time(kravhantering_login_attempts_total{job=\"${service}\",environment=\"${environment}\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_login_started_seconds{job=\"${service}\",environment=\"${environment}\"}[$__range]) >= time() - $__range_s))), 0)) > 0) and on () (time() - min(kravhantering_login_observation_seconds{job=\"${service}\",environment=\"${environment}\"}) < 180)) or on () vector(-1)",
+          "legendFormat": "Technical failure rate",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "index": 0,
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "p50 stage duration",
+      "description": "First access duration includes allowed and denied attempts with a decision. Other stages show the available timings.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(histogram_quantile(0.5, sum by (stage, le) (clamp_min(((last_over_time(kravhantering_login_duration_milliseconds_bucket{job=\"${service}\",environment=\"${environment}\"}[$__range]) - last_over_time(kravhantering_login_duration_milliseconds_bucket{job=\"${service}\",environment=\"${environment}\"}[3m] offset $__range)) or (last_over_time(kravhantering_login_duration_milliseconds_bucket{job=\"${service}\",environment=\"${environment}\"}[$__range]) and on (job, instance, environment, stage, outcome) (max_over_time(kravhantering_login_stage_started_seconds{job=\"${service}\",environment=\"${environment}\"}[$__range]) >= time() - $__range_s))), 0))) and on () (time() - min(kravhantering_login_observation_seconds{job=\"${service}\",environment=\"${environment}\"}) < 180)) or on () vector(-1)",
+          "legendFormat": "{{stage}}",
+          "range": false,
+          "instant": true,
+          "refId": "A",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "index": 0,
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "p95 stage duration",
+      "description": "First access duration includes allowed and denied attempts with a decision. Other stages show the available timings.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(histogram_quantile(0.95, sum by (stage, le) (clamp_min(((last_over_time(kravhantering_login_duration_milliseconds_bucket{job=\"${service}\",environment=\"${environment}\"}[$__range]) - last_over_time(kravhantering_login_duration_milliseconds_bucket{job=\"${service}\",environment=\"${environment}\"}[3m] offset $__range)) or (last_over_time(kravhantering_login_duration_milliseconds_bucket{job=\"${service}\",environment=\"${environment}\"}[$__range]) and on (job, instance, environment, stage, outcome) (max_over_time(kravhantering_login_stage_started_seconds{job=\"${service}\",environment=\"${environment}\"}[$__range]) >= time() - $__range_s))), 0))) and on () (time() - min(kravhantering_login_observation_seconds{job=\"${service}\",environment=\"${environment}\"}) < 180)) or on () vector(-1)",
+          "legendFormat": "{{stage}}",
+          "range": false,
+          "instant": true,
+          "refId": "A",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "index": 0,
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "MFA challenge coverage",
+      "description": "Counts saved sessions with a verified no-challenge assertion or unknown challenge evidence.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum by (coverage) (clamp_min(((last_over_time(kravhantering_login_mfa_attempts_total{job=\"${service}\",environment=\"${environment}\"}[$__range]) - last_over_time(kravhantering_login_mfa_attempts_total{job=\"${service}\",environment=\"${environment}\"}[3m] offset $__range)) or (last_over_time(kravhantering_login_mfa_attempts_total{job=\"${service}\",environment=\"${environment}\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_login_started_seconds{job=\"${service}\",environment=\"${environment}\"}[$__range]) >= time() - $__range_s))), 0)) and on () (time() - min(kravhantering_login_observation_seconds{job=\"${service}\",environment=\"${environment}\"}) < 180)) or on () vector(-1)",
+          "legendFormat": "{{coverage}}",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "index": 0,
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Provider-reported MFA response duration",
+      "description": "The optional approved aggregate records challenge-to-submission time at the identity provider. Missing measurements appear as Unknown.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(histogram_quantile(0.95, sum by (le) (increase(kravhantering_idp_mfa_response_duration_milliseconds_bucket{environment=\"${environment}\"}[$__range])))) or on () vector(-1)",
+          "legendFormat": "p95 MFA response duration",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "index": 0,
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "current": {
+          "text": "kravhantering",
+          "value": "kravhantering"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_login_observation_seconds, job)",
+        "refresh": 1
+      },
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "current": {
+          "text": "development",
+          "value": "development"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_login_observation_seconds{job=\"${service}\"}, environment)",
+        "refresh": 1
+      }
+    ]
+  },
+  "links": []
+}

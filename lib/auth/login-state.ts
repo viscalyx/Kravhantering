@@ -15,6 +15,7 @@ import {
 } from 'iron-session'
 import { cookies } from 'next/headers'
 import { getAuthConfig } from '@/lib/auth/config'
+import type { LoginObservationKey } from '@/lib/observability/interactive-login-store'
 import { USE_INSECURE_COOKIE } from '@/lib/runtime/build-target'
 
 export interface LoginStateData {
@@ -22,12 +23,13 @@ export interface LoginStateData {
   /** Issued-at epoch seconds, for diagnostics. */
   issuedAt: number
   nonce: string
+  observation?: LoginObservationKey
   /** Same-origin path to redirect to after successful login. */
   returnTo: string
   state: string
 }
 
-const LOGIN_STATE_TTL_SECONDS = 5 * 60
+export const LOGIN_STATE_TTL_SECONDS = 5 * 60
 
 function buildOptions(): SessionOptions {
   const cfg = getAuthConfig()

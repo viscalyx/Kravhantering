@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { observeLoginRequirementDecision } from '@/lib/auth/interactive-login-observation'
 import { getTransitionsFrom } from '@/lib/dal/requirement-statuses'
 import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
@@ -185,9 +186,12 @@ async function readRequirement(
 }
 
 async function getHandler(request: NextRequest, context: { params: Params }) {
-  return observeLibraryRead(request, 'detail', () =>
+  const receivedAt = Date.now()
+  const response = await observeLibraryRead(request, 'detail', () =>
     readRequirement(request, context),
   )
+  await observeLoginRequirementDecision(request, response, receivedAt)
+  return response
 }
 
 export const PUT = secureMutationRoute({

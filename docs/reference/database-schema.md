@@ -702,6 +702,13 @@ erDiagram
         datetime2 released_at
         datetime2 expires_at
     }
+    interactive_login_observations {
+        uniqueidentifier id PK
+        tinyint phase
+        datetime2 redirected_at "nullable"
+        datetime2 expires_at
+        nvarchar sample
+    }
     hsa_verification_quota_buckets {
         integer id PK
         text bucket_kind
@@ -2783,6 +2790,30 @@ the admission lock. Scheduled cleanup removes expired state without an archive
 requirement. See [admission operations](../operations/export-report-admission.md)
 for runtime permissions, bounded recovery, rollout and rollback constraints.
 
+### `interactive_login_observations`
+
+Short-lived coordination for interactive login monitoring across instances.
+The table contains no user identity or session data. The auth request does
+not wait for its writes.
+
+<!-- markdownlint-disable MD013 -->
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `id` | `uniqueidentifier`, primary key | Random observation key |
+| `phase` | `tinyint`, required | Redirected (0), session saved (1), or terminal (2) |
+| `redirected_at` | `datetime2(3)`, nullable | UTC time the application sent its identity-provider redirect |
+| `expires_at` | `datetime2(3)`, required | Deadline for a matching callback or access decision |
+| `sample` | `nvarchar(512)`, required | Bounded stage timestamps, timings and MFA coverage |
+
+<!-- markdownlint-enable MD013 -->
+
+The phase check allows only values between 0 and 2. The phase and expiry
+index supports expiry and removal. Finalization clears the sample. The terminal
+key remains briefly to prevent duplicate finalization by delayed requests.
+There are no seed rows or relationships to domain data. See
+[interactive login monitoring](../operations/interactive-login-observability.md).
+
 ### `hsa_verification_quota_buckets`
 
 Short-lived, application-wide counters for HSA person verification. Each row
@@ -4072,6 +4103,7 @@ its purpose and the table/column(s) it covers.
 | `idx_requirement_import_validation_rate_buckets_expires_at` | `requirement_import_validation_rate_buckets` | `expires_at` | Support bounded cleanup of expired creation counters |
 | `idx_export_actor_quota_entries_actor_fingerprint_created_at` | `export_actor_quota_entries` | `actor_fingerprint, created_at` | Actor admission and exact privacy lookup |
 | `idx_export_actor_quota_entries_expires_at` | `export_actor_quota_entries` | `expires_at` | Bounded transient cleanup |
+| `idx_interactive_login_observations_phase_expires_at` | `interactive_login_observations` | `phase, expires_at` | Time-limited login observation sweep |
 | `idx_hsa_verification_quota_buckets_expires_at` | `hsa_verification_quota_buckets` | `expires_at` | Support bounded cleanup of expired HSA verification quota rows |
 | `idx_hsa_verification_quota_buckets_actor_subject` | `hsa_verification_quota_buckets` | `actor_subject_fingerprint` where non-null | Support exact actor-side privacy lookup and erasure |
 | `idx_hsa_verification_quota_buckets_target` | `hsa_verification_quota_buckets` | `target_fingerprint` where non-null | Support exact target-side privacy lookup and erasure |
@@ -4316,6 +4348,7 @@ graph LR
         MIVS[requirement_import_validation_sessions]
         MIVR[requirement_import_validation_rate_buckets]
         EAQE[export_actor_quota_entries]
+        ILO[interactive_login_observations]
         HVQB[hsa_verification_quota_buckets]
     end
 

@@ -4,6 +4,12 @@ import { routing } from '@/i18n/routing'
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { getAuthConfig } from '@/lib/auth/config'
 import { HsaIdFormatError, isHsaId } from '@/lib/auth/hsa-id'
+import {
+  isBoundLoginCallback,
+  loginCallbackSample,
+  observeLoginCallbackFailure,
+  observeLoginSessionSaved,
+} from '@/lib/auth/interactive-login-observation'
 import { getLoginState } from '@/lib/auth/login-state'
 import { getOidcConfiguration, oidcClient } from '@/lib/auth/oidc'
 import { parseRolesClaim, resolveDisplayName } from '@/lib/auth/roles'
@@ -15,6 +21,7 @@ import {
 } from '@/lib/auth/session'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import { parseSearchParams } from '@/lib/http/validation'
+import { verifiedMfaChallenge } from '@/lib/observability/interactive-login'
 import { USE_INSECURE_COOKIE } from '@/lib/runtime/build-target'
 
 export const dynamic = 'force-dynamic'
@@ -263,6 +270,7 @@ async function resolveSessionIdToken(
 }
 
 export async function GET(request: NextRequest) {
+  const callbackAt = Date.now()
   const parsedQuery = parseSearchParams(
     new URL(request.url).searchParams,
     oidcCallbackQuerySchema,
@@ -325,7 +333,31 @@ export async function GET(request: NextRequest) {
     )
   }
 
+  const observation = isBoundLoginCallback(
+    loginState.observation,
+    loginState.state,
+    parsedQuery.data.state,
+    cfg.issuerUrl,
+    parsedQuery.data.iss,
+    callbackAt,
+  )
+    ? loginState.observation
+    : undefined
+  const callbackFailed = (exchangeMs?: number) =>
+    observeLoginCallbackFailure(
+      observation,
+      callbackAt,
+      'technical_error',
+      exchangeMs,
+    )
   if (parsedQuery.data.error !== undefined) {
+    observeLoginCallbackFailure(
+      observation,
+      callbackAt,
+      parsedQuery.data.error === 'access_denied'
+        ? 'provider_rejected'
+        : 'technical_error',
+    )
     recordLoginFailure(request, 'oidc_error', {
       error: parsedQuery.data.error,
     })
@@ -338,7 +370,10 @@ export async function GET(request: NextRequest) {
     })
   }
 
-  const config = await getOidcConfiguration()
+  const config = await getOidcConfiguration().catch(error => {
+    callbackFailed()
+    throw error
+  })
 
   // openid-client derives the `redirect_uri` it sends to the token endpoint
   // from the origin + pathname of the URL we hand it. `request.url` reflects
@@ -355,6 +390,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  const exchangeStartedAt = Date.now()
   let tokens: Awaited<ReturnType<typeof oidcClient.authorizationCodeGrant>>
   try {
     tokens = await oidcClient.authorizationCodeGrant(config, callbackUrl, {
@@ -364,6 +400,7 @@ export async function GET(request: NextRequest) {
       idTokenExpected: true,
     })
   } catch (error) {
+    callbackFailed(Date.now() - exchangeStartedAt)
     loginState.destroy()
     recordLoginFailure(request, 'token_exchange_failed', {
       errorName: error instanceof Error ? error.name : 'Error',
@@ -380,8 +417,10 @@ export async function GET(request: NextRequest) {
     })
   }
 
+  const exchangeMs = Date.now() - exchangeStartedAt
   const claims = tokens.claims()
   if (!claims || typeof claims.sub !== 'string' || claims.sub === '') {
+    callbackFailed(exchangeMs)
     loginState.destroy()
     recordLoginFailure(request, 'sub_claim_missing')
     return createAuthCallbackFailureResponse(request, {
@@ -399,6 +438,7 @@ export async function GET(request: NextRequest) {
   const familyNameMissing =
     typeof familyNameRaw !== 'string' || familyNameRaw.trim() === ''
   if (givenNameMissing || familyNameMissing) {
+    callbackFailed(exchangeMs)
     loginState.destroy()
     const missingNameReason = buildMissingNameReason(
       givenNameMissing,
@@ -418,6 +458,7 @@ export async function GET(request: NextRequest) {
 
   const hsaIdRaw = claimRecord.employeeHsaId
   if (!isHsaId(hsaIdRaw)) {
+    callbackFailed(exchangeMs)
     loginState.destroy()
     const detail =
       hsaIdRaw === undefined
@@ -485,7 +526,14 @@ export async function GET(request: NextRequest) {
     session.idToken = sessionIdToken
   }
   session.accessTokenExpiresAt = sessionData.accessTokenExpiresAt
-  await session.save()
+  const sessionSaveStartedAt = Date.now()
+  try {
+    await session.save()
+  } catch (error) {
+    callbackFailed(exchangeMs)
+    throw error
+  }
+  const sessionSaveMs = Date.now() - sessionSaveStartedAt
 
   recordSecurityEvent({
     event: 'auth.login.succeeded',
@@ -517,7 +565,15 @@ export async function GET(request: NextRequest) {
   const returnTo = sanitizeReturnTo(loginState.returnTo)
   loginState.destroy()
 
-  return NextResponse.redirect(new URL(returnTo, cfg.redirectUri), {
+  const response = NextResponse.redirect(new URL(returnTo, cfg.redirectUri), {
     status: 302,
   })
+  if (observation) {
+    await observeLoginSessionSaved(response, observation, returnTo, {
+      ...loginCallbackSample(observation, callbackAt, exchangeMs),
+      sessionSaveMs,
+      mfa: verifiedMfaChallenge(claimRecord),
+    })
+  }
+  return response
 }

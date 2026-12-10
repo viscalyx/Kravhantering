@@ -22,6 +22,9 @@ import {
   setCapacityOtelRecorder,
 } from './capacity-otel'
 import { createCapacityOtelRecorder } from './capacity-signals'
+import { setLoginRecorder } from './interactive-login'
+import { createInteractiveLoginSignals } from './interactive-login-signals'
+import { startLoginObservationSweep } from './interactive-login-store'
 import { setLibraryRecorder } from './library-observation'
 import { createLibraryOtelRecorder } from './library-signals'
 import { getOpenTelemetryServiceName } from './otel-config'
@@ -43,6 +46,7 @@ const runtime = globalThis as typeof globalThis & {
     traces: BasicTracerProvider
     meters: MeterProvider
     logs: LoggerProvider
+    loginObservationTimer?: NodeJS.Timeout
     probeTimer?: NodeJS.Timeout
     securityProbeTimer?: NodeJS.Timeout
     shutdown?: Promise<void>
@@ -54,6 +58,7 @@ export function shutdownCapacityProviders(): Promise<void> {
   if (!providers) return Promise.resolve()
   if (providers.shutdown) return providers.shutdown
 
+  clearInterval(providers.loginObservationTimer)
   clearInterval(providers.probeTimer)
   clearInterval(providers.securityProbeTimer)
   setTelemetryDeliverySignals(undefined)
@@ -61,6 +66,7 @@ export function shutdownCapacityProviders(): Promise<void> {
   setWriteOtelRecorder(undefined)
   setLibraryRecorder(undefined)
   setAccessOtelRecorder(undefined)
+  setLoginRecorder(undefined)
   const handles = [providers.traces, providers.meters, providers.logs]
   providers.shutdown = Promise.allSettled(
     handles.map(async provider => provider.shutdown()),
@@ -166,6 +172,13 @@ export function registerCapacityProviders(): void {
       logs.getLogger(libraryScope),
     ),
   )
+  const loginScope = 'kravhantering.login'
+  const login = createInteractiveLoginSignals(
+    traces.getTracer(loginScope),
+    meters.getMeter(loginScope),
+    logs.getLogger(loginScope),
+  )
+  setLoginRecorder(login.record)
   const delivery = 'kravhantering.delivery'
   setTelemetryDeliverySignals(
     createDeliverySignals(
@@ -185,6 +198,7 @@ export function registerCapacityProviders(): void {
     traces,
     meters,
     logs,
+    loginObservationTimer: startLoginObservationSweep(login.markSweep),
     probeTimer: startOtlpExportProbes(probes),
     securityProbeTimer: startSecurityDeliveryWatch(),
   }

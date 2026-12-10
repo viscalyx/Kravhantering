@@ -3,6 +3,7 @@ import createMiddleware from 'next-intl/middleware'
 import { routing } from '@/i18n/routing'
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { assertSameOriginRequest, CsrfError } from '@/lib/auth/csrf'
+import { observeLoginPageIngress } from '@/lib/auth/interactive-login-observation'
 import { isReviewedProxyBypassPath } from '@/lib/auth/proxy-public-paths'
 import {
   getSessionFromRequestWithDiagnostics,
@@ -438,10 +439,11 @@ function finalizeResponse(
   return response
 }
 
-function applyPageHeaders(
+async function applyPageHeaders(
   request: NextRequest,
   ids: RequestCorrelationIds,
-): NextResponse {
+  receivedAt: number,
+): Promise<NextResponse> {
   // The unlocalized root page (`app/page.tsx`) renders a client-side
   // <RootLocaleRedirect> that picks the locale from localStorage. Skip
   // next-intl's middleware here so it does not 307 `/` to `/<defaultLocale>`
@@ -458,6 +460,7 @@ function applyPageHeaders(
   const csp = USE_DEV_CSP ? buildDevCsp(nonce) : buildCsp(nonce)
   const requestHeaders = new Headers(request.headers)
   stripUserHeaders(requestHeaders)
+  await observeLoginPageIngress(request, requestHeaders, receivedAt)
 
   applyRequestCorrelationHeaders(requestHeaders, ids)
   requestHeaders.set('x-nonce', nonce)
@@ -628,7 +631,11 @@ export default async function proxy(request: NextRequest) {
     )
   }
 
-  return finalizeResponse(request, applyPageHeaders(request, ids), ids)
+  return finalizeResponse(
+    request,
+    await applyPageHeaders(request, ids, startedAt),
+    ids,
+  )
 }
 
 export const config = {

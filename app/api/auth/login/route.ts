@@ -2,6 +2,11 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { routing } from '@/i18n/routing'
 import { getAuthConfig } from '@/lib/auth/config'
+import {
+  beginLoginObservation,
+  observeLoginRedirect,
+  recordLoginRequestFailure,
+} from '@/lib/auth/interactive-login-observation'
 import { getLoginState } from '@/lib/auth/login-state'
 import { getOidcConfiguration, oidcClient } from '@/lib/auth/oidc'
 import { parseSearchParams } from '@/lib/http/validation'
@@ -41,6 +46,7 @@ function sanitizeReturnTo(raw: string | null): string {
 }
 
 export async function GET(request: NextRequest) {
+  const startedAt = Date.now()
   const parsedQuery = parseSearchParams(
     new URL(request.url).searchParams,
     loginQuerySchema,
@@ -48,33 +54,42 @@ export async function GET(request: NextRequest) {
   if (!parsedQuery.ok) {
     return parsedQuery.response
   }
-  const cfg = getAuthConfig()
+  try {
+    const cfg = getAuthConfig()
 
-  const returnTo = sanitizeReturnTo(parsedQuery.data.returnTo ?? null)
+    const returnTo = sanitizeReturnTo(parsedQuery.data.returnTo ?? null)
 
-  const codeVerifier = oidcClient.randomPKCECodeVerifier()
-  const codeChallenge =
-    await oidcClient.calculatePKCECodeChallenge(codeVerifier)
-  const state = oidcClient.randomState()
-  const nonce = oidcClient.randomNonce()
+    const codeVerifier = oidcClient.randomPKCECodeVerifier()
+    const codeChallenge =
+      await oidcClient.calculatePKCECodeChallenge(codeVerifier)
+    const state = oidcClient.randomState()
+    const nonce = oidcClient.randomNonce()
 
-  const loginState = await getLoginState()
-  loginState.codeVerifier = codeVerifier
-  loginState.state = state
-  loginState.nonce = nonce
-  loginState.returnTo = returnTo
-  loginState.issuedAt = Math.floor(Date.now() / 1000)
-  await loginState.save()
+    const loginState = await getLoginState()
+    loginState.codeVerifier = codeVerifier
+    loginState.state = state
+    loginState.nonce = nonce
+    loginState.returnTo = returnTo
+    loginState.issuedAt = Math.floor(Date.now() / 1000)
+    const config = await getOidcConfiguration()
+    const authorizationUrl = oidcClient.buildAuthorizationUrl(config, {
+      redirect_uri: cfg.redirectUri,
+      scope: cfg.scopes,
+      state,
+      nonce,
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
+    })
 
-  const config = await getOidcConfiguration()
-  const authorizationUrl = oidcClient.buildAuthorizationUrl(config, {
-    redirect_uri: cfg.redirectUri,
-    scope: cfg.scopes,
-    state,
-    nonce,
-    code_challenge: codeChallenge,
-    code_challenge_method: 'S256',
-  })
-
-  return NextResponse.redirect(authorizationUrl, { status: 302 })
+    const observation = beginLoginObservation(startedAt)
+    if (observation) loginState.observation = observation
+    else delete loginState.observation
+    await loginState.save()
+    const response = NextResponse.redirect(authorizationUrl, { status: 302 })
+    observeLoginRedirect(observation)
+    return response
+  } catch (error) {
+    recordLoginRequestFailure(startedAt)
+    throw error
+  }
 }

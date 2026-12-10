@@ -75,6 +75,9 @@ sequenceDiagram
     Browser->>Login: GET /api/auth/login?returnTo=...
     Login->>Login: Generate PKCE verifier/challenge, state, nonce
     Login->>LoginState: Save verifier, state, nonce,<br/>returnTo, issuedAt
+    opt Interactive login monitoring enabled
+        Login->>LoginState: Include observation key and start timestamps
+    end
     Login-->>Browser: 302 to IdP authorization endpoint
 
     Browser->>IdP: Authorization request with PKCE
@@ -93,6 +96,9 @@ sequenceDiagram
     opt Same subject with changed roles since prior session
         Callback->>Audit: auth.roles.changed
     end
+    opt Interactive login monitoring enabled
+        Callback->>Browser: Set encrypted observation cookie
+    end
     Callback->>LoginState: Destroy login-state cookie
     Callback-->>Browser: 302 returnTo
 ```
@@ -101,8 +107,13 @@ sequenceDiagram
 - The redirect into `/api/auth/login` is usually triggered by `proxy.ts`, not
   by the page itself.
 - The login-state cookie is separate from the main session cookie and has a
-  much shorter lifetime. Its only job is to carry the PKCE verifier, `state`,
-  `nonce`, `returnTo`, and `issuedAt` across the IdP round-trip.
+  much shorter lifetime. It carries the PKCE verifier, `state`, `nonce`,
+  `returnTo`, and `issuedAt` across the IdP round-trip. When interactive login
+  monitoring is enabled, it also carries a short-lived observation key and
+  start timestamps. The callback can set a separate encrypted observation
+  cookie for the requested page's first access decision. Authentication and
+  authorization use the regular session and access controls.
+  See [interactive login monitoring](../operations/interactive-login-observability.md).
 - If `/api/auth/callback` cannot read that login-state cookie, browser
   navigations are redirected to `/auth/error` instead of seeing raw JSON.
   JSON clients that explicitly ask for `application/json` still receive a

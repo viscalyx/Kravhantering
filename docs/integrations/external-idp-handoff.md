@@ -156,6 +156,12 @@ Please confirm or provide the following information.
    Which MFA methods and assurance levels are required for this application?
    Enforce those requirements at the IdP: the application does not enforce
    `acr` or `amr` assurance levels. Record any emitted assurance claims.
+   Agree whether the provider can securely aggregate the time from
+   challenge display to submission. If the provider knows a sign-in used
+   no challenge, the optional verified ID-token claim
+   `kravhantering_mfa_challenge` can convey that with the value `none`.
+   The application uses this assertion only for monitoring. See
+   [interactive login monitoring](../operations/interactive-login-observability.md).
 
 9. **Token lifetime and clock skew**
 
@@ -341,6 +347,12 @@ Bekräfta eller lämna följande information.
    Vilka MFA-metoder och tillitsnivåer ska gälla för applikationen? Kraven måste
    upprätthållas hos IdP: applikationen kontrollerar inte tillitsnivåer i
    `acr` eller `amr`. Dokumentera eventuella claims för tillitsnivå.
+   Kom överens om leverantören kan mäta tiden från visad utmaning till
+   inskickat svar och lämna ett skyddat aggregat. När leverantören vet att
+   inloggningen saknade utmaning kan det valfria verifierade anspråket
+   `kravhantering_mfa_challenge` i ID-token ange värdet `none`. Applikationen
+   använder uppgiften för driftövervakning. Se
+   [driftövervakning för interaktiv inloggning](../operations/interactive-login-observability.md).
 
 9. **Livslängd för token och klockskillnad**
 

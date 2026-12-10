@@ -20,7 +20,8 @@ const getOidcConfigurationMock = vi.fn()
 const authorizationCodeGrantMock = vi.fn()
 const estimateSerializedSessionCookieLengthMock = vi.fn()
 
-vi.mock('@/lib/auth/login-state', () => ({
+vi.mock('@/lib/auth/login-state', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/auth/login-state')>()),
   getLoginState: () => getLoginStateMock(),
 }))
 vi.mock('@/lib/auth/session', () => ({

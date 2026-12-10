@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { routing } from '@/i18n/routing'
 import type { ActionAuditLogSearchParams } from '@/lib/audit/action-audit-query'
+import { readLoginPageDecision } from '@/lib/auth/interactive-login-observation'
 import { canAccessAdminCenter } from '@/lib/auth/roles'
 import { getSession, isSignedIn } from '@/lib/auth/session'
 import AdminAccessDenied from './admin-access-denied'
@@ -37,15 +38,21 @@ export default async function AdminPage({
 }) {
   const { locale: requestedLocale } = await params
   const locale = resolveLocale(requestedLocale)
-  const [query, session] = await Promise.all([searchParams, getSession()])
+  const [query, session, decision] = await Promise.all([
+    searchParams,
+    getSession(),
+    readLoginPageDecision(),
+  ])
   const currentUserRoles = isSignedIn(session) ? session.roles : []
   if (!canAccessAdminCenter(currentUserRoles)) {
+    decision?.('denied')
     return AdminAccessDenied({ locale })
   }
 
   const tabSearchParams = new URLSearchParams()
   const requestedTab = Array.isArray(query.tab) ? query.tab[0] : query.tab
   if (requestedTab) tabSearchParams.set('tab', requestedTab)
-  const { tab } = resolveAdminTab(tabSearchParams, currentUserRoles)
+  const { tab, reason } = resolveAdminTab(tabSearchParams, currentUserRoles)
+  decision?.(reason === 'unauthorized' ? 'denied' : 'allowed')
   redirect(`/${locale}/admin?tab=${tab}`)
 }

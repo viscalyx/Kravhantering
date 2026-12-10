@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { routing } from '@/i18n/routing'
+import { readLoginPageDecision } from '@/lib/auth/interactive-login-observation'
 import { getSession, isSignedIn } from '@/lib/auth/session'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 import {
@@ -46,21 +47,42 @@ export default async function RequirementsSpecificationDetailPage({
   const { locale: requestedLocale, specificationId: specificationIdParam } =
     await params
   const locale = resolveLocale(requestedLocale)
+  const decision = await readLoginPageDecision()
   const resolvedSpecification =
-    await resolveRequirementsSpecificationRouteParam(specificationIdParam)
+    await resolveRequirementsSpecificationRouteParam(
+      specificationIdParam,
+    ).catch(error => {
+      decision?.('technical_error')
+      throw error
+    })
   if (!resolvedSpecification) {
     notFound()
   }
-  if (
+  const needsCanonicalRedirect =
     resolvedSpecification.fromCode ||
     specificationIdParam !== String(resolvedSpecification.id)
-  ) {
+  if (needsCanonicalRedirect && !decision) {
     redirect(`/${locale}/specifications/${resolvedSpecification.id}`)
   }
   const initialData = await loadRequirementsSpecificationDetailInitialData({
     locale,
     specificationId: resolvedSpecification.id,
+  }).catch(error => {
+    decision?.('technical_error')
+    throw error
   })
+  if (!initialData.notFound) {
+    decision?.(
+      initialData.forbidden
+        ? 'denied'
+        : initialData.spec
+          ? 'allowed'
+          : 'technical_error',
+    )
+  }
+  if (needsCanonicalRedirect) {
+    redirect(`/${locale}/specifications/${resolvedSpecification.id}`)
+  }
   if (initialData.notFound) {
     notFound()
   }

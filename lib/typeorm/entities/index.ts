@@ -36,6 +36,7 @@ import { specificationRfiAssessmentEntity } from '@/lib/typeorm/entities/specifi
 export type { SpecificationRfiAssessmentEntity } from '@/lib/typeorm/entities/specification-rfi-assessment'
 
 import { exportActorQuotaEntryEntity } from './export-actor-quota-entry'
+import { interactiveLoginObservationEntity } from './interactive-login-observation'
 
 export {
   type ExportActorQuotaEntryEntity,
@@ -124,6 +125,7 @@ export const sqlServerEntities = [
   specificationAgreementItemEntity,
   specificationAgreementEntity,
   exportActorQuotaEntryEntity,
+  interactiveLoginObservationEntity,
   aiModelVerificationAttemptEntity,
   actionAuditEventEntity,
   aiConnectionEntity,

@@ -13,6 +13,16 @@ changes.
 
 ## Unreleased
 
+### Interactive login monitoring
+
+Apply the database migration before verifying the dashboard. The runtime
+role needs access to the transient login observation store. Run the usual
+runtime permission reconciliation and confirm a fresh store sweep appears
+in Grafana. Provision the interactive login dashboard and confirm both an
+allowed and a denied sign-in. If the identity provider supplies approved
+MFA measurements, verify that their environment matches the application
+selection. Follow [interactive login monitoring](interactive-login-observability.md).
+
 ### Verify telemetry delivery from Admin Center
 
 Use a role-protected Grafana with approved Prometheus, Loki and Tempo data
