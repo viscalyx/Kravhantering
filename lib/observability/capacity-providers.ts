@@ -21,6 +21,8 @@ import {
 } from './capacity-otel'
 import { createCapacityOtelRecorder } from './capacity-signals'
 import { getOpenTelemetryServiceName } from './otel-config'
+import { setWriteOtelRecorder } from './write-attempt'
+import { createWriteOtelRecorder } from './write-signals'
 
 // Match the recorder's process-wide lifetime across Next.js module graphs.
 const runtime = globalThis as typeof globalThis & {
@@ -38,6 +40,7 @@ export function shutdownCapacityProviders(): Promise<void> {
   if (providers.shutdown) return providers.shutdown
 
   setCapacityOtelRecorder(undefined)
+  setWriteOtelRecorder(undefined)
   const handles = [providers.traces, providers.meters, providers.logs]
   providers.shutdown = Promise.allSettled(
     handles.map(async provider => provider.shutdown()),
@@ -57,7 +60,7 @@ export function shutdownCapacityProviders(): Promise<void> {
 export function registerCapacityProviders(): void {
   if (runtime.kravCapacityProviders || hasCapacityOtelRecorder()) return
 
-  // Private providers export only application capacity events. Framework
+  // Private providers export only approved application events. Framework
   // spans can include request URLs, query parameters or other user input.
   const resource = resourceFromAttributes({
     'service.name': getOpenTelemetryServiceName(),
@@ -95,6 +98,14 @@ export function registerCapacityProviders(): void {
       traces.getTracer(scope),
       meters.getMeter(scope),
       logs.getLogger(scope),
+    ),
+  )
+  const writeScope = 'kravhantering.write'
+  setWriteOtelRecorder(
+    createWriteOtelRecorder(
+      traces.getTracer(writeScope),
+      meters.getMeter(writeScope),
+      logs.getLogger(writeScope),
     ),
   )
   runtime.kravCapacityProviders = { traces, meters, logs }
