@@ -36,6 +36,23 @@ afterEach(async () => {
 })
 
 describe('platform log collection', () => {
+  it('requires explicit source approval for restricted report records', async () => {
+    const store = await openStore()
+    await store.ingest(
+      'app',
+      JSON.stringify({
+        channel: 'restricted-report-observability',
+        operation: 'privacy.data_subject_pdf_export',
+        output_format: 'pdf',
+      }),
+      now,
+      'restricted-report',
+    )
+
+    expect((await store.list('protected-journal', null, now)).rows).toEqual([])
+    expect(await store.cursor()).toBe('restricted-report')
+  })
+
   it('includes access diagnostics only for a dedicated Security log reader', async () => {
     const store = await openStore()
     await store.ingest(

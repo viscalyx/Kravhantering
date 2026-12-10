@@ -358,8 +358,9 @@ the report attempt counter for totals. When comparing logs, deduplicate by
 `event_id`. Admission records and threshold warnings are separate events.
 Shared Grafana uses fixed family, format, stage, outcome, and reason labels.
 Access review, data subject, and archive export records use the protected
-report channel with restricted readers. Do not forward that channel to the
-shared operations receiver.
+report channel with restricted readers. Add the channel to the source allowlist
+of a dedicated protected journal only when its operator is approved to read
+that area's data. The generic journal skips that channel by default.
 
 ### Confirm delivery
 

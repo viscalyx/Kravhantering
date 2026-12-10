@@ -148,8 +148,9 @@ CSV, JSON, or PDF operation, including different URLs. User-facing report menu
 labels use only the report name for PDF actions, without a download verb or
 `(PDF)` suffix.
 
-The large list-PDF and privacy-PDF routes write only to private spool files and
-return the completed file size in `X-Generated-Output-Bytes`. Validate this
+The large list-PDF and privacy-PDF routes write only to private spool files.
+Direct rendering, structured output, and spool-backed responses declare the
+completed file size in `X-Generated-Output-Bytes`. Validate this
 value against the downloaded bytes after decompression. Next.js removes
 `Content-Length` from route-handler responses, so that framing header cannot
 provide file-size verification through the deployed runtime. These routes

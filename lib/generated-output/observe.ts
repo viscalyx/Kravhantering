@@ -145,17 +145,26 @@ export async function runObservedGeneratedOutput<T extends OutputResult>(
             const chunk = await reader.read()
             if (finished) return
             if (chunk.done) {
-              finish(
-                generatedBytes === undefined || sentBytes === generatedBytes
-                  ? 'completed'
-                  : 'failed',
-              )
-              controller.close()
+              if (
+                generatedBytes !== undefined &&
+                sentBytes !== generatedBytes
+              ) {
+                finish('failed')
+                controller.error(
+                  new Error(
+                    'Generated output stream length differs from the completed file',
+                  ),
+                )
+              } else {
+                finish('completed')
+                controller.close()
+              }
               return
             }
             sentBytes += chunk.value.byteLength
             controller.enqueue(chunk.value)
           } catch (error) {
+            if (finished) return
             finish(requestSignal?.aborted ? 'cancelled' : 'failed')
             controller.error(error)
           }
