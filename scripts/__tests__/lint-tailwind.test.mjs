@@ -9,6 +9,7 @@ import {
   findCanonicalClassDiagnostics,
   formatDiagnostics,
   main,
+  runTailwindLint,
 } from '../lint-tailwind.mjs'
 
 const createFakeProcess = () => ({
@@ -181,6 +182,21 @@ export function View() {
     ])
   })
 
+  it('locates an asserted class after non-ASCII text in a TypeScript file', () => {
+    const source = '\uFEFF/* 🐈 */ const boxClass = <string>"!px-4"'
+    const lists = extractClassListsFromScript(source, 'box.ts')
+
+    expect(findCanonicalClassDiagnostics(source, lists, canonicalize)).toEqual([
+      {
+        filePath: 'box.ts',
+        line: 1,
+        column: 37,
+        current: '!px-4',
+        replacement: 'px-4!',
+      },
+    ])
+  })
+
   it('extracts Tailwind class lists from CSS @apply rules', () => {
     const source = '.panel { @apply rounded-[2rem] min-h-[40px]; }\n'
     const classLists = extractClassListsFromCss(source, 'app/globals.css')
@@ -194,5 +210,69 @@ export function View() {
       'rounded-[2rem]',
       'min-h-[40px]',
     ])
+  })
+
+  it('preserves leading Unicode whitespace in class strings and template spans', () => {
+    const source = [
+      String.raw`const boxClass = "\uFEFF !px-4"`,
+      `const classes = tw\`head \${value}\\uFEFF p-4\``,
+      'const view = <div className="\uFEFF m-2" />',
+    ].join('\n')
+
+    expect(
+      extractClassListsFromScript(source, 'box.tsx').map(item => item.text),
+    ).toEqual(['\uFEFF !px-4', 'head ', '\uFEFF p-4', '\uFEFF m-2'])
+  })
+
+  it('reports violations across JavaScript, JSX, and CSS in one scan', async () => {
+    const cwd = await mkdtemp(path.join(os.tmpdir(), 'lint-tailwind-'))
+    try {
+      const app = path.join(cwd, 'app')
+      await mkdir(app)
+      await writeFile(path.join(app, 'globals.css'), '.card { @apply !px-4; }')
+      await writeFile(
+        path.join(app, 'classes.js'),
+        'export const cardClass = helpers.tw`z-[90]`',
+      )
+      await writeFile(
+        path.join(app, 'view.jsx'),
+        'export const view = <div class={cn(active ? "min-h-[40px]" : "p-4")} />',
+      )
+
+      const diagnostics = await runTailwindLint({
+        cwd,
+        loadDesignSystem: async () => ({
+          canonicalizeCandidates: candidates => candidates.map(canonicalize),
+        }),
+      })
+      expect(formatDiagnostics(diagnostics)).toEqual(
+        [
+          'Tailwind canonical class lint found 3 issues:',
+          'app/classes.js:1:37 z-[90] -> z-90',
+          'app/globals.css:1:16 !px-4 -> px-4!',
+          'app/view.jsx:1:46 min-h-[40px] -> min-h-10',
+          '',
+        ].join('\n'),
+      )
+    } finally {
+      await rm(cwd, { force: true, recursive: true })
+    }
+  })
+
+  it('extracts class fields, methods, spreads, and function returns', () => {
+    const source = [
+      'class Styles {',
+      '  baseClass = "p-4"',
+      '  active = true',
+      '  getCardClasses() { return ["m-1", ...extra] }',
+      '  render() { return "ignore" }',
+      '}',
+      'const cardClass = () => ({ ...{ "m-2": active }, title: "w-8" })',
+      'const { active } = state',
+      'const props = { className: "p-2" + " m-2", [key]: "other" }',
+    ].join('\n')
+    expect(
+      extractClassListsFromScript(source, 'styles.ts').map(item => item.text),
+    ).toEqual(['p-4', 'm-1', 'm-2', 'w-8', 'p-2', ' m-2'])
   })
 })

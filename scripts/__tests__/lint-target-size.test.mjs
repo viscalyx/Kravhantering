@@ -37,6 +37,32 @@ describe('lint-target-size.mjs', () => {
     ])
   })
 
+  it('locates a compact JSX control on a line starting with a byte-order mark', () => {
+    const source = '\uFEFF<button aria-label="Remove" className="size-5" />'
+    expect(inspectSource(source, 'view.jsx')).toMatchObject([
+      {
+        line: 1,
+        column: 2,
+        tagName: 'button',
+        identity: 'aria-label="Remove"',
+      },
+    ])
+  })
+
+  it('preserves a Unicode space between concatenated class names', () => {
+    const source = String.raw`<button className={'button' + '\uFEFFsize-5'} />`
+    expect(inspectSource(source, 'view.jsx')).toMatchObject([
+      { tokens: ['size-5'] },
+    ])
+  })
+
+  it('preserves a class separator after an escaped lone surrogate', () => {
+    const source = String.raw`<button className={'\uD800\uFEFFsize-5'} />`
+    expect(inspectSource(source, 'view.jsx')).toMatchObject([
+      { tokens: ['size-5'] },
+    ])
+  })
+
   it('accepts the canonical multiline annotation with concrete evidence', () => {
     const diagnostics = inspectSource(
       `export function View() {
@@ -268,6 +294,23 @@ function Second() {
 
     expect(diagnostics).toHaveLength(1)
     expect(diagnostics[0]?.identity).toBe('aria-label="Uncovered"')
+  })
+
+  it('applies a leading JavaScript comment to its adjacent JSX control', () => {
+    const source = [
+      'const covered = (',
+      '  /* WCAG 2.5.8 target-size exception: spacing — verified by geometry test. */',
+      '  <button className="size-5" />',
+      ')',
+      'const other = ["🐈", <button className="size-5" />]',
+    ].join('\r\n')
+
+    expect(
+      formatResults({ diagnostics: inspectSource(source, 'view.jsx') }),
+    ).toBe(
+      'Target-size policy lint found 1 unapproved compact target:\n' +
+        'view.jsx:5:22 size-5 (unlabelled): missing WCAG 2.5.8 target-size exception annotation\n',
+    )
   })
 
   it('uses alternate identity attributes and a defined unlabelled fallback', () => {
