@@ -32,7 +32,7 @@ groups:
                 type: prometheus
                 uid: Prometheus
               editorMode: code
-              expr: |
+              expr: |2
                     topk by (environment, job, tool) (
                       1,
                       (
