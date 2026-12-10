@@ -185,13 +185,25 @@ describe('platform log collection', () => {
       receivedAt,
       'security-fixture',
     )
+    await store.ingest(
+      'app',
+      JSON.stringify({
+        channel: 'transient-cleanup',
+        event: 'transient_cleanup.run.completed',
+        deleted_rows: 42,
+      }),
+      receivedAt,
+      'cleanup-fixture',
+    )
     const operatorToken = 'A'.repeat(32)
     const opsToken = 'B'.repeat(32)
     const securityToken = 'C'.repeat(32)
+    const serviceToken = 'D'.repeat(32)
     const server = createPlatformLoggingServer(store, {
       PLATFORM_LOG_OPERATOR_TOKEN: operatorToken,
       PLATFORM_LOG_OPERATIONS_TOKEN: opsToken,
       PLATFORM_LOG_SECURITY_TOKEN: securityToken,
+      PLATFORM_LOG_SERVICE_JOURNAL_TOKEN: serviceToken,
     })
     try {
       server.listen(0, '127.0.0.1')
@@ -203,7 +215,28 @@ describe('platform log collection', () => {
         })
       expect((await get('/settings')).status).toBe(401)
       expect((await get('/settings', opsToken)).status).toBe(403)
-      expect((await get('/settings', operatorToken)).status).toBe(200)
+      const settings = await get('/settings', operatorToken)
+      expect(settings.status).toBe(200)
+      const cleanupRule = (await settings.json()).rules.find(
+        rule => rule.channel === 'transient-cleanup',
+      )
+      expect(cleanupRule).toMatchObject({
+        destinations: ['protected-journal', 'service-journal', 'operations'],
+        readerRoles: [
+          'Platform log operator',
+          'Service journal reader',
+          'Operations log reader',
+        ],
+      })
+      expect((await get('/records/service-journal', opsToken)).status).toBe(403)
+      const protectedCleanup = await get(
+        '/records/service-journal',
+        serviceToken,
+      )
+      expect(protectedCleanup.status).toBe(200)
+      expect((await protectedCleanup.json()).rows).toEqual([
+        expect.objectContaining({ channel: 'transient-cleanup' }),
+      ])
       expect(
         (await get('/records/protected-journal', securityToken)).status,
       ).toBe(403)

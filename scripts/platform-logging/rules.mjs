@@ -81,6 +81,7 @@ const rules = {
   'transient-cleanup': {
     receiver: 'operations',
     protectedReceiver: 'service-journal',
+    protectedReaderRole: 'Service journal reader',
     role: 'Operations log reader',
     fields: [
       ...operationFields,
@@ -153,7 +154,11 @@ export function sourceRules(sources) {
           rule.receiver,
         ].filter(Boolean),
         allowedFields: ['time', ...rule.fields],
-        readerRoles: ['Platform log operator', rule.role].filter(Boolean),
+        readerRoles: [
+          'Platform log operator',
+          rule.protectedReaderRole,
+          rule.role,
+        ].filter(Boolean),
       })
     }
     result.push({
