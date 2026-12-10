@@ -6,6 +6,7 @@ import {
 import { requestPlatformLogging } from './platform-logging-client'
 import {
   type OtlpSignal,
+  type TelemetryDeliveryRow,
   type TelemetryDeliveryStatus,
   type TelemetryHandoff,
   type TelemetryProbe,
@@ -165,7 +166,7 @@ export async function deliveryStatus(
               )
             : undefined
           const grace = securityGraceMs()
-          let status = latest
+          let status: TelemetryDeliveryRow['current'] = latest
             ? await resolveSecurityDelivery(latest, now, grace)
             : 'unknown'
           if (status === 'unknown' && local === 'found') {
