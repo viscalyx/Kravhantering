@@ -42,7 +42,9 @@ function createSignals(config, snapshot) {
   })
   const logs = new LoggerProvider({
     resource,
-    processors: [new BatchLogRecordProcessor(new OTLPLogExporter())],
+    processors: [
+      new BatchLogRecordProcessor({ exporter: new OTLPLogExporter() }),
+    ],
   })
   const meter = metrics.getMeter('kravhantering.readiness')
   const logger = logs.getLogger('kravhantering.readiness')
