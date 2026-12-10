@@ -117,7 +117,7 @@ account that owns the application service.
 
 ```sh
 journalctl --user-unit kravhantering-app-runtime.service -o cat |
-  jq -Rc 'fromjson? | select(.channel == "otlp-export")'
+  jq -Rc 'fromjson? | objects | select(.channel == "otlp-export")'
 ```
 
 The journal records one `otlp.export.completed` entry per finished SDK export
