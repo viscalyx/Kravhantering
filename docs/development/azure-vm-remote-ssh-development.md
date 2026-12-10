@@ -1179,7 +1179,7 @@ install -Dm644 -t ~/.config/containers/systemd \
 systemctl --user daemon-reload
 systemctl --user start krav-otel-collector.service
 curl -fo /dev/null --retry 45 --retry-delay 2 --retry-all-errors \
-  http://127.0.0.1:3300/api/dashboards/uid/kravhantering-capacity-observability
+  http://127.0.0.1:3300/api/health
 npm run dev:fresh
 ```
 
@@ -1193,6 +1193,9 @@ or an approved exception.
 
 With the managed SSH connection open, browse to
 [the capacity dashboard](http://localhost:3300/d/kravhantering-capacity-observability).
+Sign in with a Grafana account that has Viewer access to the development
+organization. On a new volume, complete Grafana's administrator setup and
+assign authorized readers before enabling telemetry export.
 On an existing workstation, apply the updated SSH block as described above
 and reconnect, or use the VS Code **Ports** view to forward VM port 3300.
 If that local port is busy, select a free local port in the Ports view and

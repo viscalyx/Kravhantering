@@ -246,9 +246,8 @@ docker compose -f .devcontainer/docker-compose.yml \
   --profile observability up -d otel-collector
 ```
 
-Use the elevated Compose file for the
-elevated devcontainer. Start the app with `OTEL_SDK_ENABLED=true npm run dev`.
-The devcontainer sends OTLP to `http://otel-collector:4318` on its private network.
+Use the elevated Compose file for the elevated devcontainer. The devcontainer
+sends OTLP to `http://otel-collector:4318` on its private network.
 
 Host defaults are 3300 for Grafana, 14317 for OTLP gRPC and 14318 for OTLP
 HTTP. If another stack uses those ports, set `OTEL_GRAFANA_HOST_PORT`,
@@ -257,9 +256,12 @@ starting Compose. For a host app, set `OTEL_EXPORTER_OTLP_ENDPOINT` to the
 matching loopback HTTP address. The VS Code Ports view shows addresses
 assigned to forwarded services.
 
-Open `http://localhost:3300` and select **Kravhantering Capacity Observability**
-to inspect event volume, failures, throttling, durations, status codes, item
-and image volumes, tokens, cost, logs and traces. See the
+Open `http://localhost:3300`. On a new Grafana volume, complete administrator
+setup and grant Viewer access to the authorized development readers. Start
+the app with `OTEL_SDK_ENABLED=true npm run dev`. Sign in as a reader and
+select **Kravhantering Capacity Observability** to inspect event volume,
+failures, throttling, durations, status codes, item and image volumes, tokens,
+cost, logs and traces. See the
 [operator guide](../operations/capacity-management.md#opentelemetry-export)
 for deployment settings.
 

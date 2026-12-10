@@ -873,7 +873,8 @@ insamlaren fungerar, under exportavbrottet och efter återhämtning.
 1. Kontrollera att terminalen visar en tidsatt överlämning för mått, spår
    och loggar. Logga in som Ada, öppna kravunderlaget och välj **Kravbilaga för
    upphandling** i rapportmenyn. Anteckna klockslaget.
-2. Öppna `http://localhost:3300` och välj **Kravhantering Capacity
+2. Öppna `http://localhost:3300`, logga in med läsbehörighet i Grafana
+   och välj **Kravhantering Capacity
    Observability**. Välj ett tidsintervall som omfattar rapporten och leta
    upp operationens varaktighet, loggpost och spår. Jämför med JSON-raden
    för samma händelse i terminalen.
