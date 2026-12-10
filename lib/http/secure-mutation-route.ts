@@ -17,7 +17,9 @@ import {
   type SqlFailureContext,
 } from '@/lib/http/safe-errors'
 import { parseRouteParams, readJsonWithSchema } from '@/lib/http/validation'
+import { getStewardshipRestOperation } from '@/lib/observability/stewardship-operations'
 import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { scheduleActorResponsibilityPersonRefresh } from '@/lib/requirements/actor-responsibility-refresh'
 import {
   createDefaultAuthorizationService,
@@ -449,6 +451,7 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
     try {
       const response = await options.handler(args)
       if (response.ok) {
+        if (attempt?.isStewardshipOperation()) attempt.setStage('response')
         scheduleActorResponsibilityPersonRefresh(
           () => args.db ?? getRequestSqlServerDataSource(),
           context,
@@ -468,14 +471,12 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       )
     }
   }
-  const observe = options.observe
-  return brandRouteHandler(
-    observe
-      ? (request, routeContext) =>
-          observe(request, () => route(request, routeContext))
-      : route,
-    'mutation',
-  )
+  return brandRouteHandler((request, routeContext) => {
+    const invoke = () => route(request, routeContext)
+    if (options.observe) return options.observe(request, invoke)
+    const operation = getStewardshipRestOperation(request)
+    return operation ? observeRestWrite(operation)(request, invoke) : invoke()
+  }, 'mutation')
 }
 
 export function secureLogoutMutationRoute(

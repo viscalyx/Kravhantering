@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { recordAllowedActionAuditEvent } from '@/lib/audit/action-audit'
+import { stewardshipTransaction } from '@/lib/dal/observed-stewardship-write'
 import {
   countLinkedRequirementsByPackage,
   createRequirementPackage,
@@ -20,6 +21,7 @@ import {
   positiveIntegerStringSchema,
   queryBooleanSchema,
 } from '@/lib/http/validation'
+import { getStewardshipAttempt } from '@/lib/observability/write-attempt'
 import {
   createRequestContext,
   requireHumanActorSnapshot,
@@ -83,26 +85,32 @@ export const POST = secureMutationRoute({
     const db = await getRequestSqlServerDataSource()
     const actor = requireHumanActorSnapshot(context)
     const leadPerson = requirementResponsibilityPersonFromActor(context.actor)
-    const requirementPackage = await db.transaction(async manager => {
-      const createdRequirementPackage = await createRequirementPackage(
-        manager,
-        {
-          ...body,
-          leadHsaId: actor.hsaId,
-          leadPerson,
-        },
-        { useExistingTransaction: true },
-      )
-      await recordAllowedActionAuditEvent(manager, context, {
-        action: 'requirement_package.create',
-        details: {
-          changedFields: ['leadHsaId', ...Object.keys(body)],
-        },
-        targetId: createdRequirementPackage.id,
-        targetKind: 'requirement_package',
-      })
-      return createdRequirementPackage
-    })
+    const requirementPackage = await stewardshipTransaction(
+      db,
+      async (manager, markWriteStarted) => {
+        markWriteStarted()
+        const createdRequirementPackage = await createRequirementPackage(
+          manager,
+          {
+            ...body,
+            leadHsaId: actor.hsaId,
+            leadPerson,
+          },
+          { useExistingTransaction: true },
+        )
+        getStewardshipAttempt()?.setStage('audit')
+        await recordAllowedActionAuditEvent(manager, context, {
+          action: 'requirement_package.create',
+          details: {
+            changedFields: ['leadHsaId', ...Object.keys(body)],
+          },
+          targetId: createdRequirementPackage.id,
+          targetKind: 'requirement_package',
+        })
+        return createdRequirementPackage
+      },
+    )
+    getStewardshipAttempt()?.setStage('response')
     return NextResponse.json(requirementPackage, { status: 201 })
   },
 })

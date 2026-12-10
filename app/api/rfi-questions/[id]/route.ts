@@ -7,6 +7,7 @@ import {
   updateRfiQuestion,
 } from '@/lib/dal/rfi-questions'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   type MutationPolicy,
   secureMutationRoute,
@@ -28,7 +29,7 @@ function errorResponse(error: unknown) {
   return NextResponse.json(body, { status })
 }
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: Params },
 ) {
@@ -64,6 +65,8 @@ export async function GET(
     )
   }
 }
+
+export const GET = withRestResponsePolicy(getHandler)
 
 const questionPolicy = <TBody>(operation: string) =>
   ({

@@ -15,6 +15,10 @@ import {
   agreementWriteOperations,
   specificationOperations,
 } from './specification-operations'
+import {
+  isStewardshipOperation,
+  stewardshipOperationNames,
+} from './stewardship-operations'
 
 export const writeOperations = [
   'requirement.create',
@@ -34,6 +38,7 @@ export const writeOperations = [
   ...importOperationNames,
   ...Object.values(specificationOperations),
   ...Object.values(agreementWriteOperations),
+  ...stewardshipOperationNames,
 ] as const
 
 export type WriteOperation = (typeof writeOperations)[number]
@@ -52,6 +57,7 @@ export const writeStages = [
   'validation',
   'read',
   'write',
+  'audit',
   'readback',
   'receipt',
   'refresh',
@@ -199,6 +205,10 @@ export class WriteAttempt {
     if (operation.startsWith('import.')) this.rejectionReason = 'import_invalid'
     this.method = getMethod(source, request)
     this.traceParent = request?.headers.get('traceparent')
+  }
+
+  isStewardshipOperation(): boolean {
+    return isStewardshipOperation(this.operation)
   }
 
   setOperation(operation: WriteOperation): void {
@@ -369,6 +379,11 @@ export function runWithWriteAttempt<T>(
 
 export function getWriteAttempt(): WriteAttempt | undefined {
   return runtime.kravWriteAttemptContext?.getStore()
+}
+
+export function getStewardshipAttempt(): WriteAttempt | undefined {
+  const attempt = getWriteAttempt()
+  return attempt?.isStewardshipOperation() ? attempt : undefined
 }
 
 export async function observeWriteAttempt(

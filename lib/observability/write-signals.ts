@@ -22,7 +22,7 @@ export function createWriteOtelRecorder(
 ) {
   const environment = getOpenTelemetryEnvironment()
   const attempts = meter.createCounter('kravhantering.write.attempts', {
-    description: 'Completed observed write attempts.',
+    description: 'Completed observed server attempts.',
     unit: '{attempt}',
   })
   const duration = meter.createHistogram('kravhantering.write.duration', {
@@ -31,7 +31,7 @@ export function createWriteOtelRecorder(
         0, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000, 60000,
       ],
     },
-    description: 'Server response duration for observed write attempts.',
+    description: 'Server response duration for observed attempts.',
     unit: 'ms',
   })
   const importRows = meter.createHistogram('kravhantering.import.rows', {
@@ -118,6 +118,7 @@ export function createWriteOtelRecorder(
             continue
           if (response_outcome === 'technical_error') {
             for (const stage of writeStages) {
+              if (stage === 'audit') continue
               for (const reason of [
                 'operation_failed',
                 'response_after_write',

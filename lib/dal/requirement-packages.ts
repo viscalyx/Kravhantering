@@ -1,4 +1,8 @@
 import {
+  stewardshipStatement,
+  stewardshipTransaction,
+} from '@/lib/dal/observed-stewardship-write'
+import {
   cleanupUnassignedRequirementResponsibilityPeople,
   upsertRequirementResponsibilityPerson,
 } from '@/lib/dal/requirement-responsibility-people'
@@ -7,6 +11,7 @@ import {
   type RequirementSelectionCleanupResult,
 } from '@/lib/dal/requirement-selection-questions'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getStewardshipAttempt } from '@/lib/observability/write-attempt'
 import { validationError } from '@/lib/requirements/errors'
 import {
   formatRequirementResponsibilityPersonName,
@@ -601,46 +606,56 @@ export async function updateRequirementPackage(
 ): Promise<RequirementPackageRow | undefined> {
   const leadPerson = data.leadPerson
   if (data.leadHsaId !== undefined || leadPerson) {
-    return db.transaction('SERIALIZABLE', async manager => {
-      const oldRows = (await manager.query(
-        `
+    return stewardshipTransaction(
+      db,
+      async (manager, markWriteStarted) => {
+        const oldRows = (await manager.query(
+          `
           SELECT lead_hsa_id AS leadHsaId
           FROM requirement_packages WITH (UPDLOCK, HOLDLOCK)
           WHERE id = @0
         `,
-        [id],
-      )) as Array<{ leadHsaId: string }>
-      if (oldRows.length === 0) return undefined
+          [id],
+        )) as Array<{ leadHsaId: string }>
+        if (oldRows.length === 0) return undefined
 
-      if (data.leadHsaId !== undefined) {
-        const coAuthorRows = (await manager.query(
-          `
+        if (data.leadHsaId !== undefined) {
+          const coAuthorRows = (await manager.query(
+            `
             SELECT TOP (1) requirement_package_id AS requirementPackageId
             FROM requirement_package_co_authors WITH (UPDLOCK, HOLDLOCK)
             WHERE requirement_package_id = @0
               AND hsa_id = @1
           `,
-          [id, data.leadHsaId.trim()],
-        )) as Array<{ requirementPackageId: number }>
-        if (coAuthorRows.length > 0) {
-          throw validationError(
-            'Package lead cannot also be package co-author',
-            { reason: 'package_lead_cannot_be_co_author' },
-          )
+            [id, data.leadHsaId.trim()],
+          )) as Array<{ requirementPackageId: number }>
+          if (coAuthorRows.length > 0) {
+            throw validationError(
+              'Package lead cannot also be package co-author',
+              { reason: 'package_lead_cannot_be_co_author' },
+            )
+          }
         }
-      }
 
-      if (leadPerson) {
-        await upsertRequirementResponsibilityPerson(manager, leadPerson)
-      }
-      const updated = await updateRequirementPackageFields(manager, id, data)
-      await cleanupUnassignedRequirementResponsibilityPeople(manager, [
-        ...(data.leadHsaId === undefined
-          ? []
-          : oldRows.map(row => row.leadHsaId)),
-      ])
-      return updated
-    })
+        markWriteStarted()
+        if (leadPerson) {
+          await upsertRequirementResponsibilityPerson(manager, leadPerson)
+        }
+        const updated = await updateRequirementPackageFields(
+          manager,
+          id,
+          data,
+          markWriteStarted,
+        )
+        await cleanupUnassignedRequirementResponsibilityPeople(manager, [
+          ...(data.leadHsaId === undefined
+            ? []
+            : oldRows.map(row => row.leadHsaId)),
+        ])
+        return updated
+      },
+      'SERIALIZABLE',
+    )
   }
 
   return updateRequirementPackageFields(db, id, data)
@@ -655,6 +670,7 @@ async function updateRequirementPackageFields(
     name?: string
     purposeAndScope?: string
   },
+  markWriteStarted?: () => void,
 ): Promise<RequirementPackageRow | undefined> {
   const sets: string[] = []
   const params: Array<string | number | Date | null> = []
@@ -676,14 +692,21 @@ async function updateRequirementPackageFields(
   sets.push(`updated_at = @${params.length - 1}`)
   params.push(id)
 
-  await db.query(
-    `
+  const update = () =>
+    db.query<{ id: number }[]>(
+      `
       UPDATE requirement_packages
       SET ${sets.join(', ')}
+      OUTPUT INSERTED.id AS id
       WHERE id = @${params.length - 1}
     `,
-    params,
-  )
+      params,
+    )
+  if (markWriteStarted) await update()
+  else {
+    await stewardshipStatement(update, rows => Boolean(rows?.length))
+    getStewardshipAttempt()?.setStage('readback')
+  }
   return (await getRequirementPackageRowById(db, id)) ?? undefined
 }
 
@@ -786,73 +809,89 @@ export async function replaceRequirementPackageCoAuthors(
 ): Promise<
   { coAuthorHsaIds: string[]; requirementPackageId: number } | undefined
 > {
-  return db.transaction('SERIALIZABLE', async manager => {
-    const packageRows = (await manager.query(
-      `
+  return stewardshipTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const packageRows = (await manager.query(
+        `
         SELECT lead_hsa_id AS leadHsaId
         FROM requirement_packages WITH (UPDLOCK, HOLDLOCK)
         WHERE id = @0
       `,
-      [requirementPackageId],
-    )) as Array<{ leadHsaId: string }>
-    const requirementPackage = packageRows[0]
-    if (!requirementPackage) return undefined
+        [requirementPackageId],
+      )) as Array<{ leadHsaId: string }>
+      const requirementPackage = packageRows[0]
+      if (!requirementPackage) return undefined
 
-    const coAuthorHsaIds = uniqueHsaIds(data.coAuthorHsaIds)
-    const normalizedLeadHsaId = normalizeHsaIdForComparison(
-      requirementPackage.leadHsaId,
-    )
-    const normalizedCoAuthorHsaIds = coAuthorHsaIds.map(
-      normalizeHsaIdForComparison,
-    )
-    if (normalizedCoAuthorHsaIds.includes(normalizedLeadHsaId)) {
-      throw validationError('Package lead cannot also be package co-author', {
-        reason: 'package_lead_cannot_be_co_author',
-      })
-    }
-
-    const coAuthorHsaIdSet = new Set(normalizedCoAuthorHsaIds)
-    for (const coAuthorPerson of data.coAuthorPeople ?? []) {
-      if (
-        !coAuthorHsaIdSet.has(normalizeHsaIdForComparison(coAuthorPerson.hsaId))
-      ) {
-        throw validationError(
-          'Requirement package co-author person must match a co-author HSA-id',
-          { reason: 'co_author_person_hsa_id_mismatch' },
-        )
+      const coAuthorHsaIds = uniqueHsaIds(data.coAuthorHsaIds)
+      const normalizedLeadHsaId = normalizeHsaIdForComparison(
+        requirementPackage.leadHsaId,
+      )
+      const normalizedCoAuthorHsaIds = coAuthorHsaIds.map(
+        normalizeHsaIdForComparison,
+      )
+      if (normalizedCoAuthorHsaIds.includes(normalizedLeadHsaId)) {
+        throw validationError('Package lead cannot also be package co-author', {
+          reason: 'package_lead_cannot_be_co_author',
+        })
       }
-      await upsertRequirementResponsibilityPerson(manager, coAuthorPerson)
-    }
 
-    const removedHsaIds = await syncRequirementPackageCoAuthors(
-      manager,
-      requirementPackageId,
-      coAuthorHsaIds,
-      data.changedBy,
-      data.coAuthorPeople ?? [],
-    )
-    await cleanupUnassignedRequirementResponsibilityPeople(
-      manager,
-      removedHsaIds,
-    )
+      const coAuthorHsaIdSet = new Set(normalizedCoAuthorHsaIds)
+      for (const coAuthorPerson of data.coAuthorPeople ?? []) {
+        if (
+          !coAuthorHsaIdSet.has(
+            normalizeHsaIdForComparison(coAuthorPerson.hsaId),
+          )
+        ) {
+          throw validationError(
+            'Requirement package co-author person must match a co-author HSA-id',
+            { reason: 'co_author_person_hsa_id_mismatch' },
+          )
+        }
+        markWriteStarted()
+        await upsertRequirementResponsibilityPerson(manager, coAuthorPerson)
+      }
 
-    return { coAuthorHsaIds, requirementPackageId }
-  })
+      markWriteStarted()
+      const removedHsaIds = await syncRequirementPackageCoAuthors(
+        manager,
+        requirementPackageId,
+        coAuthorHsaIds,
+        data.changedBy,
+        data.coAuthorPeople ?? [],
+      )
+      await cleanupUnassignedRequirementResponsibilityPeople(
+        manager,
+        removedHsaIds,
+      )
+
+      return { coAuthorHsaIds, requirementPackageId }
+    },
+    'SERIALIZABLE',
+  )
 }
 
 async function setRequirementPackageArchived(
   db: QueryExecutor,
   id: number,
   isArchived: boolean,
+  inTransaction = false,
 ): Promise<RequirementPackageRow | undefined> {
-  await db.query<Record<string, unknown>[]>(
-    `
+  const update = () =>
+    db.query<{ id: number }[]>(
+      `
       UPDATE requirement_packages
       SET is_archived = @0, updated_at = @1
+      OUTPUT INSERTED.id AS id
       WHERE id = @2
     `,
-    [isArchived ? 1 : 0, new Date(), id],
-  )
+      [isArchived ? 1 : 0, new Date(), id],
+    )
+  if (inTransaction) await update()
+  else {
+    await stewardshipStatement(update, rows => Boolean(rows?.length))
+    getStewardshipAttempt()?.setStage('readback')
+  }
   return (await getRequirementPackageRowById(db, id)) ?? undefined
 }
 
@@ -860,11 +899,13 @@ export async function archiveRequirementPackage(
   db: SqlServerDatabase,
   id: number,
 ): Promise<RequirementPackageMutationResult | undefined> {
-  return db.transaction(async manager => {
+  return stewardshipTransaction(db, async (manager, markWriteStarted) => {
+    markWriteStarted()
     const cleanup = await cleanupRequirementSelectionPackageLinks(manager, [id])
     const requirementPackage = await setRequirementPackageArchived(
       manager,
       id,
+      true,
       true,
     )
     return requirementPackage ? { cleanup, requirementPackage } : undefined
@@ -885,7 +926,7 @@ export async function deleteRequirementPackage(
   cleanup: RequirementSelectionCleanupResult
   deletedCount: number
 }> {
-  return db.transaction(async manager => {
+  return stewardshipTransaction(db, async (manager, markWriteStarted) => {
     const assignmentRows = (await manager.query(
       `
         SELECT lead_hsa_id AS hsaId
@@ -917,6 +958,7 @@ export async function deleteRequirementPackage(
         deletedCount: 0,
       }
     }
+    markWriteStarted()
     const cleanup = await cleanupRequirementSelectionPackageLinks(manager, [id])
     const rows = await manager.query(
       `

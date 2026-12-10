@@ -5,6 +5,7 @@ import {
   unclassifiedTransitionOperation,
 } from './requirement-write-operations'
 import { getSpecificationRestOperation } from './specification-operations'
+import { getStewardshipRestOperation } from './stewardship-operations'
 import {
   createWriteAttempt,
   getWriteAttempt,
@@ -29,7 +30,10 @@ export function getWriteIngressOperation(
     return undefined
   if (new URL(request.url).pathname.endsWith('/')) return undefined
 
-  const { template } = resolveRestPolicy(request)
+  const policy = resolveRestPolicy(request)
+  const stewardshipOperation = getStewardshipRestOperation(request, policy)
+  if (stewardshipOperation) return stewardshipOperation
+  const { template } = policy
   if (method === 'POST' && template === '/api/requirement-transitions/[id]') {
     return unclassifiedTransitionOperation
   }

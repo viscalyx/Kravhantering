@@ -1,4 +1,9 @@
+import {
+  stewardshipStatement,
+  stewardshipTransaction,
+} from '@/lib/dal/observed-stewardship-write'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getStewardshipAttempt } from '@/lib/observability/write-attempt'
 import { conflictError, validationError } from '@/lib/requirements/errors'
 import { STATUS_PUBLISHED } from '@/lib/requirements/status-constants.mjs'
 import { toBoolean, toIsoString } from '@/lib/typeorm/value-mappers'
@@ -1012,11 +1017,14 @@ export async function createRequirementSelectionQuestion(
     text: string
   },
 ): Promise<RequirementSelectionQuestionRow> {
-  const createdId = await db.transaction('SERIALIZABLE', async manager => {
-    const questionCode = await nextQuestionCode(manager, data.areaId)
-    const now = new Date()
-    const rows = (await manager.query(
-      `
+  const createdId = await stewardshipTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      markWriteStarted()
+      const questionCode = await nextQuestionCode(manager, data.areaId)
+      const now = new Date()
+      const rows = (await manager.query(
+        `
         INSERT INTO requirement_selection_questions (
           question_code,
           area_id,
@@ -1032,18 +1040,21 @@ export async function createRequirementSelectionQuestion(
         OUTPUT inserted.id AS id
         VALUES (@0, @1, @2, @3, @4, @5, 0, 0, @6, @6)
       `,
-      [
-        questionCode,
-        data.areaId,
-        data.selectionType,
-        data.text,
-        data.helpText ?? null,
-        data.sortOrder ?? 0,
-        now,
-      ],
-    )) as Array<{ id: number }>
-    return rows[0].id
-  })
+        [
+          questionCode,
+          data.areaId,
+          data.selectionType,
+          data.text,
+          data.helpText ?? null,
+          data.sortOrder ?? 0,
+          now,
+        ],
+      )) as Array<{ id: number }>
+      return rows[0].id
+    },
+    'SERIALIZABLE',
+  )
+  getStewardshipAttempt()?.setStage('readback')
   const question = await getRequirementSelectionQuestionById(db, createdId)
   if (!question)
     throw new Error('Created requirement selection question missing')
@@ -1081,16 +1092,21 @@ export async function updateRequirementSelectionQuestion(
   params.push(new Date())
   sets.push(`updated_at = @${params.length - 1}`)
   params.push(id)
-  const rows = (await db.query(
-    `
+  const rows = await stewardshipStatement(
+    () =>
+      db.query<{ id: number }[]>(
+        `
       UPDATE requirement_selection_questions
       SET ${sets.join(', ')}
       OUTPUT inserted.id AS id
       WHERE id = @${params.length - 1}
     `,
-    params,
-  )) as Array<{ id: number }>
+        params,
+      ),
+    result => result.length > 0,
+  )
   if (rows.length === 0) return null
+  getStewardshipAttempt()?.setStage('readback')
   return getRequirementSelectionQuestionById(db, id)
 }
 
@@ -1153,7 +1169,7 @@ export async function setRequirementSelectionQuestionState(
   id: number,
   operation: 'activate' | 'archive' | 'deactivate' | 'reactivate',
 ): Promise<RequirementSelectionQuestionRow | null> {
-  await db.transaction(async manager => {
+  await stewardshipTransaction(db, async (manager, markWriteStarted) => {
     const now = new Date()
     if (operation === 'activate') {
       await assertQuestionCanActivate(manager, id)
@@ -1161,6 +1177,7 @@ export async function setRequirementSelectionQuestionState(
     if (operation === 'reactivate') {
       await assertQuestionCanActivate(manager, id)
     }
+    markWriteStarted()
     if (operation === 'deactivate' || operation === 'archive') {
       await markQuestionSelectionsHistorical(manager, id)
     }
@@ -1180,6 +1197,7 @@ export async function setRequirementSelectionQuestionState(
       [activeValue, archivedValue, archivedAt, now, id],
     )
   })
+  getStewardshipAttempt()?.setStage('readback')
   return getRequirementSelectionQuestionById(db, id)
 }
 
@@ -1305,8 +1323,9 @@ export async function createRequirementSelectionAnswer(
     text: string
   },
 ): Promise<RequirementSelectionQuestionRow | null> {
-  await db.transaction(async manager => {
+  await stewardshipTransaction(db, async (manager, markWriteStarted) => {
     const now = new Date()
+    markWriteStarted()
     const rows = (await manager.query(
       `
         INSERT INTO requirement_selection_answers (
@@ -1338,6 +1357,7 @@ export async function createRequirementSelectionAnswer(
       requirementIds: data.requirementIds,
     })
   })
+  getStewardshipAttempt()?.setStage('readback')
   return getRequirementSelectionQuestionById(db, questionId)
 }
 
@@ -1354,7 +1374,7 @@ export async function updateRequirementSelectionAnswer(
     text?: string
   },
 ): Promise<RequirementSelectionQuestionRow | null> {
-  await db.transaction(async manager => {
+  await stewardshipTransaction(db, async (manager, markWriteStarted) => {
     const existingRows = (await manager.query(
       `
         SELECT is_no_requirement_selection AS isNoRequirementSelection
@@ -1385,6 +1405,7 @@ export async function updateRequirementSelectionAnswer(
     params.push(new Date())
     sets.push(`updated_at = @${params.length - 1}`)
     params.push(answerId, questionId)
+    markWriteStarted()
     await manager.query(
       `
         UPDATE requirement_selection_answers
@@ -1410,6 +1431,7 @@ export async function updateRequirementSelectionAnswer(
       await markAnswerSelectionsHistorical(manager, answerId)
     }
   })
+  getStewardshipAttempt()?.setStage('readback')
   return getRequirementSelectionQuestionById(db, questionId)
 }
 
@@ -1461,8 +1483,9 @@ export async function setRequirementSelectionAnswerState(
   answerId: number,
   operation: 'activate' | 'archive' | 'deactivate' | 'reactivate',
 ): Promise<RequirementSelectionQuestionRow | null> {
-  await db.transaction(async manager => {
+  await stewardshipTransaction(db, async (manager, markWriteStarted) => {
     const now = new Date()
+    markWriteStarted()
     if (operation === 'deactivate' || operation === 'archive') {
       await assertAnswerStateChangeKeepsActiveQuestionUsable(
         manager,
@@ -1488,6 +1511,7 @@ export async function setRequirementSelectionAnswerState(
       [activeValue, archivedValue, archivedAt, now, answerId, questionId],
     )
   })
+  getStewardshipAttempt()?.setStage('readback')
   return getRequirementSelectionQuestionById(db, questionId)
 }
 
@@ -1496,7 +1520,7 @@ export async function deleteRequirementSelectionAnswer(
   questionId: number,
   answerId: number,
 ): Promise<'deleted' | 'in_use' | 'not_found'> {
-  return db.transaction(async manager => {
+  return stewardshipTransaction(db, async (manager, markWriteStarted) => {
     const saved = (await manager.query(
       `
         SELECT TOP 1 1 AS found
@@ -1506,6 +1530,7 @@ export async function deleteRequirementSelectionAnswer(
       [answerId],
     )) as Array<{ found: number }>
     if (saved.length > 0) return 'in_use'
+    markWriteStarted()
     await manager.query(
       'DELETE FROM requirement_selection_answer_packages WHERE answer_id = @0',
       [answerId],
@@ -1531,7 +1556,7 @@ export async function deleteRequirementSelectionQuestion(
   db: SqlServerDatabase,
   id: number,
 ): Promise<'deleted' | 'in_use' | 'not_found'> {
-  return db.transaction(async manager => {
+  return stewardshipTransaction(db, async (manager, markWriteStarted) => {
     const saved = (await manager.query(
       `
         SELECT TOP 1 1 AS found
@@ -1550,6 +1575,7 @@ export async function deleteRequirementSelectionQuestion(
       [id],
     )) as Array<{ id: number }>
     const answerIds = answerRows.map(row => row.id)
+    markWriteStarted()
     if (answerIds.length > 0) {
       await manager.query(
         `DELETE FROM requirement_selection_answer_packages WHERE answer_id IN (${placeholders(answerIds)})`,
@@ -1580,13 +1606,16 @@ export async function duplicateRequirementSelectionQuestion(
   db: SqlServerDatabase,
   id: number,
 ): Promise<RequirementSelectionQuestionRow | null> {
-  return db.transaction('SERIALIZABLE', async manager => {
-    const source = await getQuestionWithExecutor(manager, id)
-    if (!source) return null
-    const questionCode = await nextQuestionCode(manager, source.areaId)
-    const now = new Date()
-    const createdRows = (await manager.query(
-      `
+  return stewardshipTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const source = await getQuestionWithExecutor(manager, id)
+      if (!source) return null
+      markWriteStarted()
+      const questionCode = await nextQuestionCode(manager, source.areaId)
+      const now = new Date()
+      const createdRows = (await manager.query(
+        `
         INSERT INTO requirement_selection_questions (
           question_code,
           area_id,
@@ -1602,22 +1631,22 @@ export async function duplicateRequirementSelectionQuestion(
         OUTPUT inserted.id AS id
         VALUES (@0, @1, @2, @3, @4, @5, 0, 0, @6, @6)
       `,
-      [
-        questionCode,
-        source.areaId,
-        source.selectionType,
-        `${source.text} (kopia)`,
-        source.helpText,
-        source.sortOrder,
-        now,
-      ],
-    )) as Array<{ id: number }>
-    const duplicateId = createdRows[0].id
-    for (const answer of source.answers.filter(
-      item => item.isActive && !item.isArchived,
-    )) {
-      const answerRows = (await manager.query(
-        `
+        [
+          questionCode,
+          source.areaId,
+          source.selectionType,
+          `${source.text} (kopia)`,
+          source.helpText,
+          source.sortOrder,
+          now,
+        ],
+      )) as Array<{ id: number }>
+      const duplicateId = createdRows[0].id
+      for (const answer of source.answers.filter(
+        item => item.isActive && !item.isArchived,
+      )) {
+        const answerRows = (await manager.query(
+          `
           INSERT INTO requirement_selection_answers (
             question_id,
             answer_text,
@@ -1632,24 +1661,26 @@ export async function duplicateRequirementSelectionQuestion(
           OUTPUT inserted.id AS id
           VALUES (@0, @1, @2, @3, @4, @5, 0, @6, @6)
         `,
-        [
-          duplicateId,
-          answer.text,
-          answer.description,
-          answer.sortOrder,
-          answer.isNoRequirementSelection ? 1 : 0,
-          answer.isActive ? 1 : 0,
-          now,
-        ],
-      )) as Array<{ id: number }>
-      await replaceAnswerLinks(manager, answerRows[0].id, {
-        isNoRequirementSelection: answer.isNoRequirementSelection,
-        packageIds: answer.packageIds,
-        requirementIds: answer.requirementIds,
-      })
-    }
-    return getQuestionWithExecutor(manager, duplicateId)
-  })
+          [
+            duplicateId,
+            answer.text,
+            answer.description,
+            answer.sortOrder,
+            answer.isNoRequirementSelection ? 1 : 0,
+            answer.isActive ? 1 : 0,
+            now,
+          ],
+        )) as Array<{ id: number }>
+        await replaceAnswerLinks(manager, answerRows[0].id, {
+          isNoRequirementSelection: answer.isNoRequirementSelection,
+          packageIds: answer.packageIds,
+          requirementIds: answer.requirementIds,
+        })
+      }
+      return getQuestionWithExecutor(manager, duplicateId)
+    },
+    'SERIALIZABLE',
+  )
 }
 
 async function getQuestionWithExecutor(
@@ -2015,7 +2046,7 @@ export async function replaceRequirementSelectionQuestionVisibilityGroups(
   questionId: number,
   groupsInput: RequirementSelectionVisibilityInputGroup[],
 ): Promise<RequirementSelectionQuestionRow | null> {
-  await db.transaction(async manager => {
+  await stewardshipTransaction(db, async (manager, markWriteStarted) => {
     const questionRows = (await manager.query(
       `
         SELECT id
@@ -2030,6 +2061,7 @@ export async function replaceRequirementSelectionQuestionVisibilityGroups(
     await assertVisibilityAnswersBelongToParents(manager, groups)
     await assertNoVisibilityCycle(manager, questionId, groups)
 
+    markWriteStarted()
     await manager.query(
       `
         DELETE FROM requirement_selection_question_visibility_groups
@@ -2080,6 +2112,7 @@ export async function replaceRequirementSelectionQuestionVisibilityGroups(
       await listVisibilityAffectedQuestionIds(manager, questionId),
     )
   })
+  getStewardshipAttempt()?.setStage('readback')
   return getRequirementSelectionQuestionById(db, questionId)
 }
 

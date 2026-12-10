@@ -1,4 +1,9 @@
+import {
+  stewardshipStatement,
+  stewardshipTransaction,
+} from '@/lib/dal/observed-stewardship-write'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getStewardshipAttempt } from '@/lib/observability/write-attempt'
 import {
   conflictError,
   internalError,
@@ -627,63 +632,66 @@ export async function createRfiQuestion(
 ): Promise<RfiQuestionRow> {
   const questionText = data.questionText.trim()
   if (!questionText) throw validationError('RFI question text is required')
-  const createdId = await db.transaction('SERIALIZABLE', async manager => {
-    const areaRows = (await manager.query(
-      `
+  const createdId = await stewardshipTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const areaRows = (await manager.query(
+        `
         SELECT TOP (1) id, prefix
         FROM requirement_areas WITH (UPDLOCK, HOLDLOCK)
         WHERE id = @0
       `,
-      [data.areaId],
-    )) as Array<{ id: number; prefix: string }>
-    const area = areaRows[0]
-    if (!area) {
-      throw validationError('Requirement area not found', {
-        areaId: data.areaId,
-        reason: 'area_not_found',
-      })
-    }
+        [data.areaId],
+      )) as Array<{ id: number; prefix: string }>
+      const area = areaRows[0]
+      if (!area) {
+        throw validationError('Requirement area not found', {
+          areaId: data.areaId,
+          reason: 'area_not_found',
+        })
+      }
 
-    await manager.query(
-      `
+      markWriteStarted()
+      await manager.query(
+        `
         IF NOT EXISTS (
           SELECT 1 FROM rfi_question_sequences WHERE area_id = @0
         )
         INSERT INTO rfi_question_sequences (area_id, next_sequence)
         VALUES (@0, 1)
       `,
-      [data.areaId],
-    )
-    const sequenceRows = (await manager.query(
-      `
+        [data.areaId],
+      )
+      const sequenceRows = (await manager.query(
+        `
         SELECT TOP (1) next_sequence AS nextSequence
         FROM rfi_question_sequences WITH (UPDLOCK, HOLDLOCK)
         WHERE area_id = @0
       `,
-      [data.areaId],
-    )) as Array<{ nextSequence: number }>
-    const sequence = sequenceRows[0]?.nextSequence ?? 1
-    await manager.query(
-      `
+        [data.areaId],
+      )) as Array<{ nextSequence: number }>
+      const sequence = sequenceRows[0]?.nextSequence ?? 1
+      await manager.query(
+        `
         UPDATE rfi_question_sequences
         SET next_sequence = @1
         WHERE area_id = @0
       `,
-      [data.areaId, sequence + 1],
-    )
-    const questionCode = `${area.prefix}-RFI${String(sequence).padStart(3, '0')}`
-    const questionRows = (await manager.query(
-      `
+        [data.areaId, sequence + 1],
+      )
+      const questionCode = `${area.prefix}-RFI${String(sequence).padStart(3, '0')}`
+      const questionRows = (await manager.query(
+        `
         INSERT INTO rfi_questions
           (question_code, area_id, sort_order, is_archived, created_at, updated_at)
         OUTPUT INSERTED.id AS id
         VALUES (@0, @1, @2, 0, SYSUTCDATETIME(), SYSUTCDATETIME())
       `,
-      [questionCode, data.areaId, data.sortOrder ?? 0],
-    )) as Array<{ id: number }>
-    const questionId = Number(questionRows[0]?.id)
-    const versionRows = (await manager.query(
-      `
+        [questionCode, data.areaId, data.sortOrder ?? 0],
+      )) as Array<{ id: number }>
+      const questionId = Number(questionRows[0]?.id)
+      const versionRows = (await manager.query(
+        `
         INSERT INTO rfi_question_versions
           (
             rfi_question_id,
@@ -700,23 +708,26 @@ export async function createRfiQuestion(
         OUTPUT INSERTED.id AS id
         VALUES (@0, 1, @1, @2, @3, 1, @4, @5, SYSUTCDATETIME(), SYSUTCDATETIME())
       `,
-      [
-        questionId,
-        questionText,
-        nullableTrimmed(data.helpText),
-        nullableTrimmed(data.expectedAnswerFormat),
-        actor?.hsaId ?? null,
-        actor?.displayName ?? null,
-      ],
-    )) as Array<{ id: number }>
-    await replaceVersionLinks(manager, Number(versionRows[0]?.id), data)
-    await options.audit?.(manager, {
-      id: questionId,
-      areaId: data.areaId,
-      questionCode,
-    })
-    return questionId
-  })
+        [
+          questionId,
+          questionText,
+          nullableTrimmed(data.helpText),
+          nullableTrimmed(data.expectedAnswerFormat),
+          actor?.hsaId ?? null,
+          actor?.displayName ?? null,
+        ],
+      )) as Array<{ id: number }>
+      await replaceVersionLinks(manager, Number(versionRows[0]?.id), data)
+      await options.audit?.(manager, {
+        id: questionId,
+        areaId: data.areaId,
+        questionCode,
+      })
+      return questionId
+    },
+    'SERIALIZABLE',
+  )
+  getStewardshipAttempt()?.setStage('readback')
   const question = await getRfiQuestion(db, createdId)
   if (!question) {
     throw validationError('Created RFI question could not be loaded')
@@ -746,32 +757,35 @@ export async function updateRfiQuestion(
     data.requirementPackageIds !== undefined ||
     data.requirementSelectionQuestionIds !== undefined
 
-  const found = await db.transaction('SERIALIZABLE', async manager => {
-    const questionRows = (await manager.query(
-      `
+  const found = await stewardshipTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const questionRows = (await manager.query(
+        `
         SELECT TOP (1) id
         FROM rfi_questions WITH (UPDLOCK, HOLDLOCK)
         WHERE id = @0
       `,
-      [questionId],
-    )) as Array<{ id: number }>
-    if (!questionRows[0]) return false
+        [questionId],
+      )) as Array<{ id: number }>
+      if (!questionRows[0]) return false
 
-    if (data.sortOrder !== undefined) {
-      await manager.query(
-        `
+      if (data.sortOrder !== undefined) {
+        markWriteStarted()
+        await manager.query(
+          `
           UPDATE rfi_questions
           SET sort_order = @1,
               updated_at = SYSUTCDATETIME()
           WHERE id = @0
         `,
-        [questionId, data.sortOrder],
-      )
-    }
+          [questionId, data.sortOrder],
+        )
+      }
 
-    if (hasVersionChange) {
-      const currentRows = (await manager.query(
-        `
+      if (hasVersionChange) {
+        const currentRows = (await manager.query(
+          `
           SELECT TOP (1)
             id,
             version_number AS versionNumber,
@@ -783,41 +797,42 @@ export async function updateRfiQuestion(
             AND is_active = 1
           ORDER BY version_number DESC
         `,
-        [questionId],
-      )) as Array<{
-        expectedAnswerFormat: string | null
-        helpText: string | null
-        id: number
-        questionText: string
-        versionNumber: number
-      }>
-      const current = currentRows[0]
-      if (!current) {
-        throw validationError('RFI question has no active version', {
-          questionId,
-          reason: 'missing_active_rfi_question_version',
-        })
-      }
-      const nextQuestionText =
-        data.questionText === undefined
-          ? current.questionText
-          : data.questionText.trim()
-      if (!nextQuestionText) {
-        throw validationError('RFI question text is required')
-      }
-      const currentLinks = await getVersionLinks(manager, current.id)
-      await manager.query(
-        `
+          [questionId],
+        )) as Array<{
+          expectedAnswerFormat: string | null
+          helpText: string | null
+          id: number
+          questionText: string
+          versionNumber: number
+        }>
+        const current = currentRows[0]
+        if (!current) {
+          throw validationError('RFI question has no active version', {
+            questionId,
+            reason: 'missing_active_rfi_question_version',
+          })
+        }
+        const nextQuestionText =
+          data.questionText === undefined
+            ? current.questionText
+            : data.questionText.trim()
+        if (!nextQuestionText) {
+          throw validationError('RFI question text is required')
+        }
+        const currentLinks = await getVersionLinks(manager, current.id)
+        markWriteStarted()
+        await manager.query(
+          `
           UPDATE rfi_question_versions
           SET is_active = 0,
               updated_at = SYSUTCDATETIME()
           WHERE rfi_question_id = @0
             AND is_active = 1
         `,
-        [questionId],
-      )
-      const versionRows = (await manager.query(
-        `
+          [questionId],
+        )
+        const versionRows = (await manager.query(
+          `
           INSERT INTO rfi_question_versions
             (
               rfi_question_id,
@@ -834,40 +849,44 @@ export async function updateRfiQuestion(
           OUTPUT INSERTED.id AS id
           VALUES (@0, @1, @2, @3, @4, 1, @5, @6, SYSUTCDATETIME(), SYSUTCDATETIME())
         `,
-        [
-          questionId,
-          current.versionNumber + 1,
-          nextQuestionText,
-          data.helpText === undefined
-            ? current.helpText
-            : nullableTrimmed(data.helpText),
-          data.expectedAnswerFormat === undefined
-            ? current.expectedAnswerFormat
-            : nullableTrimmed(data.expectedAnswerFormat),
-          actor?.hsaId ?? null,
-          actor?.displayName ?? null,
-        ],
-      )) as Array<{ id: number }>
-      await replaceVersionLinks(manager, Number(versionRows[0]?.id), {
-        requirementIds: data.requirementIds ?? currentLinks.requirementIds,
-        requirementPackageIds:
-          data.requirementPackageIds ?? currentLinks.requirementPackageIds,
-        requirementSelectionQuestionIds:
-          data.requirementSelectionQuestionIds ??
-          currentLinks.requirementSelectionQuestionIds,
-      })
-      await manager.query(
-        `
+          [
+            questionId,
+            current.versionNumber + 1,
+            nextQuestionText,
+            data.helpText === undefined
+              ? current.helpText
+              : nullableTrimmed(data.helpText),
+            data.expectedAnswerFormat === undefined
+              ? current.expectedAnswerFormat
+              : nullableTrimmed(data.expectedAnswerFormat),
+            actor?.hsaId ?? null,
+            actor?.displayName ?? null,
+          ],
+        )) as Array<{ id: number }>
+        await replaceVersionLinks(manager, Number(versionRows[0]?.id), {
+          requirementIds: data.requirementIds ?? currentLinks.requirementIds,
+          requirementPackageIds:
+            data.requirementPackageIds ?? currentLinks.requirementPackageIds,
+          requirementSelectionQuestionIds:
+            data.requirementSelectionQuestionIds ??
+            currentLinks.requirementSelectionQuestionIds,
+        })
+        await manager.query(
+          `
           UPDATE rfi_questions
           SET updated_at = SYSUTCDATETIME()
           WHERE id = @0
         `,
-        [questionId],
-      )
-    }
-    return true
-  })
-  return found ? getRfiQuestion(db, questionId) : null
+          [questionId],
+        )
+      }
+      return true
+    },
+    'SERIALIZABLE',
+  )
+  if (!found) return null
+  getStewardshipAttempt()?.setStage('readback')
+  return getRfiQuestion(db, questionId)
 }
 
 export async function setRfiQuestionArchived(
@@ -875,8 +894,10 @@ export async function setRfiQuestionArchived(
   questionId: number,
   archived: boolean,
 ): Promise<RfiQuestionRow | null> {
-  const rows = (await db.query(
-    `
+  const rows = await stewardshipStatement(
+    () =>
+      db.query<{ id: number }[]>(
+        `
       UPDATE rfi_questions
       SET is_archived = @1,
           archived_at = CASE WHEN @1 = 1 THEN SYSUTCDATETIME() ELSE NULL END,
@@ -884,9 +905,13 @@ export async function setRfiQuestionArchived(
       OUTPUT INSERTED.id AS id
       WHERE id = @0
     `,
-    [questionId, archived ? 1 : 0],
-  )) as Array<{ id: number }>
-  return rows[0] ? getRfiQuestion(db, questionId) : null
+        [questionId, archived ? 1 : 0],
+      ),
+    result => result.length > 0,
+  )
+  if (!rows[0]) return null
+  getStewardshipAttempt()?.setStage('readback')
+  return getRfiQuestion(db, questionId)
 }
 
 async function ensureSpecificationRfiList(
@@ -1110,15 +1135,25 @@ async function readSpecificationRfiList(
   return { ...header, items, assessmentHistory }
 }
 
+type RfiLockAudit = (
+  executor: SqlExecutor,
+  lockRevision: number,
+) => Promise<void>
+
 export async function lockSpecificationRfiList(
   db: SqlServerDatabase,
   specificationId: number,
   actor: ActorSnapshot,
+  audit?: RfiLockAudit,
 ): Promise<SpecificationRfiListRow> {
-  await db.transaction('SERIALIZABLE', async manager => {
-    await ensureSpecificationRfiList(manager, specificationId)
-    const activeRows = (await manager.query(
-      `
+  const attempt = getStewardshipAttempt()
+  await stewardshipTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      markWriteStarted()
+      await ensureSpecificationRfiList(manager, specificationId)
+      const activeRows = (await manager.query(
+        `
         SELECT
           question.id AS questionId,
           version_record.id AS versionId
@@ -1128,26 +1163,26 @@ export async function lockSpecificationRfiList(
          AND version_record.is_active = 1
         WHERE question.is_archived = 0
       `,
-    )) as Array<{ questionId: number; versionId: number }>
-    const activeQuestionIds = activeRows.map(row => row.questionId)
-    if (activeQuestionIds.length > 0) {
-      await manager.query(
-        `
+      )) as Array<{ questionId: number; versionId: number }>
+      const activeQuestionIds = activeRows.map(row => row.questionId)
+      if (activeQuestionIds.length > 0) {
+        await manager.query(
+          `
           DELETE FROM specification_rfi_question_items
           WHERE specification_id = @0
             AND rfi_question_id NOT IN (${placeholders(activeQuestionIds, 1)})
         `,
-        [specificationId, ...activeQuestionIds],
-      )
-    } else {
-      await manager.query(
-        `DELETE FROM specification_rfi_question_items WHERE specification_id = @0`,
-        [specificationId],
-      )
-    }
-    for (const row of activeRows) {
-      await manager.query(
-        `
+          [specificationId, ...activeQuestionIds],
+        )
+      } else {
+        await manager.query(
+          `DELETE FROM specification_rfi_question_items WHERE specification_id = @0`,
+          [specificationId],
+        )
+      }
+      for (const row of activeRows) {
+        await manager.query(
+          `
           MERGE specification_rfi_question_items AS target
           USING (
             SELECT
@@ -1191,17 +1226,17 @@ export async function lockSpecificationRfiList(
               @4
             );
         `,
-        [
-          specificationId,
-          row.questionId,
-          row.versionId,
-          actor.hsaId,
-          actor.displayName,
-        ],
-      )
-    }
-    await manager.query(
-      `
+          [
+            specificationId,
+            row.questionId,
+            row.versionId,
+            actor.hsaId,
+            actor.displayName,
+          ],
+        )
+      }
+      const [locked] = await manager.query<{ lockRevision: number }[]>(
+        `
         UPDATE specification_rfi_lists
         SET is_locked = 1,
             lock_revision = lock_revision + 1,
@@ -1209,21 +1244,32 @@ export async function lockSpecificationRfiList(
             locked_by_hsa_id = @1,
             locked_by_display_name = @2,
             updated_at = SYSUTCDATETIME()
+        OUTPUT INSERTED.lock_revision AS lockRevision
         WHERE specification_id = @0
       `,
-      [specificationId, actor.hsaId, actor.displayName],
-    )
-  })
+        [specificationId, actor.hsaId, actor.displayName],
+      )
+      if (audit) {
+        attempt?.setStage('audit')
+        await audit(manager, locked.lockRevision)
+      }
+    },
+    'SERIALIZABLE',
+  )
+  attempt?.setStage('readback')
   return getSpecificationRfiList(db, specificationId)
 }
 
 export async function unlockSpecificationRfiList(
   db: SqlServerDatabase,
   specificationId: number,
+  audit?: RfiLockAudit,
 ): Promise<SpecificationRfiListRow> {
-  await db.transaction(async manager => {
+  const attempt = getStewardshipAttempt()
+  await stewardshipTransaction(db, async (manager, markWriteStarted) => {
+    markWriteStarted()
     await ensureSpecificationRfiList(manager, specificationId)
-    await manager.query(
+    const [unlocked] = await manager.query<{ lockRevision: number }[]>(
       `
         UPDATE specification_rfi_lists
         SET is_locked = 0,
@@ -1232,11 +1278,17 @@ export async function unlockSpecificationRfiList(
             locked_by_hsa_id = NULL,
             locked_by_display_name = NULL,
             updated_at = SYSUTCDATETIME()
+        OUTPUT INSERTED.lock_revision AS lockRevision
         WHERE specification_id = @0
       `,
       [specificationId],
     )
+    if (audit) {
+      attempt?.setStage('audit')
+      await audit(manager, unlocked.lockRevision)
+    }
   })
+  attempt?.setStage('readback')
   return getSpecificationRfiList(db, specificationId)
 }
 
@@ -1247,7 +1299,8 @@ export async function updateSpecificationRfiQuestionItem(
   data: RfiListItemUpdate,
   actor: ActorSnapshot,
 ): Promise<SpecificationRfiListRow> {
-  await db.transaction(async manager => {
+  await stewardshipTransaction(db, async (manager, markWriteStarted) => {
+    markWriteStarted()
     await ensureSpecificationRfiList(manager, specificationId)
     const header = await getSpecificationRfiListHeader(manager, specificationId)
     const versionRows = (await manager.query(
@@ -1404,6 +1457,7 @@ export async function updateSpecificationRfiQuestionItem(
       ],
     )
   })
+  getStewardshipAttempt()?.setStage('readback')
   return getSpecificationRfiList(db, specificationId)
 }
 
@@ -1414,7 +1468,8 @@ export async function updateSpecificationRfiAreaScope(
   isIncluded: boolean,
   actor: ActorSnapshot,
 ): Promise<SpecificationRfiListRow> {
-  await db.transaction(async manager => {
+  await stewardshipTransaction(db, async (manager, markWriteStarted) => {
+    markWriteStarted()
     await ensureSpecificationRfiList(manager, specificationId)
     const header = await getSpecificationRfiListHeader(manager, specificationId)
     if (header.isLocked) {
@@ -1492,6 +1547,7 @@ export async function updateSpecificationRfiAreaScope(
       ],
     )
   })
+  getStewardshipAttempt()?.setStage('readback')
   return getSpecificationRfiList(db, specificationId)
 }
 

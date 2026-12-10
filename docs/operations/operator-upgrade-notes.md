@@ -45,6 +45,14 @@ access to the Action log and protected import diagnostics before advising
 support to investigate an uncertain import. Follow
 [requirement import monitoring](import-observability.md).
 
+### Stewardship monitoring
+
+After rollout, verify that Grafana shows stewardship operations in the
+server attempt dashboard. Confirm that an authorized support reader can
+compare a saved RFI list lock with its revision in the Action log before
+advising a retry. Follow the
+[stewardship monitoring guide](stewardship-observability.md).
+
 ### Specification saves and requirement publication
 
 After rollout, set the environment name for write observations. Provision

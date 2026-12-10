@@ -3,6 +3,7 @@ import type { z } from 'zod'
 import { recordAllowedActionAuditEvent } from '@/lib/audit/action-audit'
 import { createRfiQuestion } from '@/lib/dal/rfi-questions'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   type MutationPolicy,
   secureMutationRoute,
@@ -21,7 +22,7 @@ function errorResponse(error: unknown) {
   return NextResponse.json(body, { status })
 }
 
-export async function GET(request: Request) {
+async function getHandler(request: Request) {
   const parsedQuery = parseSearchParams(
     new URL(request.url).searchParams,
     rfiQuestionQuerySchema,
@@ -44,6 +45,8 @@ export async function GET(request: Request) {
     )
   }
 }
+
+export const GET = withRestResponsePolicy(getHandler)
 
 const createPolicy = {
   action: ({ body }) => ({

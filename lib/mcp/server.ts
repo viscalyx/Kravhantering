@@ -733,14 +733,17 @@ function formatError(
   }
 }
 
-function formatNormReferenceError(error: unknown) {
+function formatNormReferenceError(
+  error: unknown,
+  failure?: Parameters<typeof formatError>[1],
+) {
   const reason =
     isRequirementsServiceError(error) && error.code === 'conflict'
       ? error.details?.reason
       : undefined
   const parsedReason = NormReferenceIdConflictReasonSchema.safeParse(reason)
   if (!parsedReason.success || !isRequirementsServiceError(error)) {
-    return formatError(error)
+    return formatError(error, failure)
   }
 
   return {
@@ -2117,30 +2120,33 @@ export function createKravhanteringMcpServer(
       outputSchema: ManageNormReferenceOutputSchema,
       title: 'Manage Norm Reference',
     },
-    async input => {
-      try {
-        const payload = await service.manageNormReference(
-          await getBaseContext(request, 'requirements_manage_norm_reference'),
-          input as ManageNormReferenceInput,
-        )
-        return {
-          content: [
-            {
-              text:
-                'result' in payload
-                  ? 'Structured result returned in structuredContent.result.'
-                  : 'requirements' in payload
-                    ? 'Connected requirement IDs returned in structuredContent.requirements.'
-                    : 'Norm reference returned in structuredContent.normReference.',
-              type: 'text',
-            },
-          ],
-          structuredContent: payload,
-        }
-      } catch (error) {
-        return formatNormReferenceError(error)
-      }
-    },
+    async (input, { signal }) =>
+      respondToObservedWriteTool(
+        signal,
+        async attempt => {
+          const payload = await service.manageNormReference(
+            await getBaseContext(request, 'requirements_manage_norm_reference'),
+            input as ManageNormReferenceInput,
+          )
+          attempt?.setStage('response')
+          return {
+            content: [
+              {
+                text:
+                  'result' in payload
+                    ? 'Structured result returned in structuredContent.result.'
+                    : 'requirements' in payload
+                      ? 'Connected requirement IDs returned in structuredContent.requirements.'
+                      : 'Norm reference returned in structuredContent.normReference.',
+                type: 'text',
+              },
+            ],
+            structuredContent: payload,
+          }
+        },
+        false,
+        formatNormReferenceError,
+      ),
   )
 
   server.registerTool(
@@ -2219,6 +2225,7 @@ export function createKravhanteringMcpServer(
     signal: AbortSignal,
     invoke: (attempt?: WriteAttempt) => Promise<T>,
     protectedContent = false,
+    formatFailure = formatError,
   ) {
     const observation = getWriteToolObservation()
     const attempt = observation?.attempt
@@ -2228,7 +2235,7 @@ export function createKravhanteringMcpServer(
       if (observation) observation.resultStatus ??= 200
       return result
     } catch (error) {
-      if (!observation) return formatError(error)
+      if (!observation) return formatFailure(error)
       const sqlContext = { protectedContent, source: 'mcp' }
       const sqlFailure = reportSqlFailure(error, sqlContext)
       const status =
@@ -2238,7 +2245,7 @@ export function createKravhanteringMcpServer(
         status >= 500 || observation.attempt.isPostWriteFailure()
           ? observation.attempt.reference(error, sqlContext)
           : undefined
-      return formatError(error, failure)
+      return formatFailure(error, failure)
     } finally {
       // The protocol suppresses the response when the client cancels a running tool.
       if (signal.aborted) attempt?.finish(499)

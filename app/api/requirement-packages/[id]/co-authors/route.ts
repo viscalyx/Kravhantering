@@ -8,6 +8,7 @@ import {
   replaceRequirementPackageCoAuthors,
 } from '@/lib/dal/requirement-packages'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   contextMutationPolicy,
   secureMutationRoute,
@@ -67,7 +68,7 @@ function assignmentActor(context: RequestContext) {
   }
 }
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -105,6 +106,8 @@ export async function GET(
     return NextResponse.json(body, { status })
   }
 }
+
+export const GET = withRestResponsePolicy(getHandler)
 
 export const PUT = secureMutationRoute({
   maxBodyBytes: CO_AUTHOR_JSON_MAX_BYTES,
