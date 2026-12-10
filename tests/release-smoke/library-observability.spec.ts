@@ -20,6 +20,17 @@ function latch() {
   return { release, wait }
 }
 
+test.beforeEach(async ({ page }) => {
+  // Deferred requests are intentionally detached from the document's fetch events.
+  // Use the supported keepalive transport when asserting a browser HTTP receipt.
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'fetchLater', {
+      configurable: true,
+      value: undefined,
+    })
+  })
+})
+
 test('reports a render failure following a successful library server response', async ({
   page,
 }) => {
