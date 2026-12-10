@@ -78,9 +78,7 @@
       "skill": "resolve-dependency-drift",
       "image": "mcr.microsoft.com/devcontainers/base",
       "lockPath": "containers/devcontainer-base/image.lock.json",
-      "paths": [
-        ".devcontainer/Dockerfile"
-      ]
+      "paths": [".devcontainer/Dockerfile"]
     },
     {
       "id": "ubi-node-runtime",
