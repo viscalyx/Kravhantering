@@ -145,8 +145,10 @@ describe('Stewardship observations with SQL Server', () => {
       asActor('/api/admin/audit-events?action=specification_rfi_list.lock'),
     )
     const { events } = await audit.json()
-    expect(events).not.toEqual(expect.arrayContaining([
-      expect.objectContaining({ targetId: String(specification.id) }),
-    ]))
+    expect(events).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ targetId: String(specification.id) }),
+      ]),
+    )
   })
 })
