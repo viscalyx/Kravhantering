@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { toSpecificationMutationErrorResponse } from '@/app/api/requirements-specifications/error-response'
 import { createSpecificationSchema } from '@/app/api/requirements-specifications/schema'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   contextMutationPolicy,
   secureMutationRoute,
@@ -77,4 +78,6 @@ export const POST = secureMutationRoute({
   },
 })
 
-export const GET = observeSpecificationRead(specificationOperations.list, read)
+export const GET = withRestResponsePolicy(
+  observeSpecificationRead(specificationOperations.list, read),
+)

@@ -18,6 +18,9 @@ const rules = {
       'actor.clientId',
       'request.method',
       'request.requestId',
+      'detail.operation',
+      'detail.reason',
+      'detail.stage',
     ],
   },
   'capacity-observability': {
@@ -212,6 +215,7 @@ export function approvedRecord(record, channel) {
   const approved = {}
   for (const field of rules[channel].fields) {
     const [key, nested] = field.split('.')
+    if (key === 'detail' && record.event !== 'auth.access.observed') continue
     if (!nested) {
       if (Object.hasOwn(record, key) && approvedValue(record[key]))
         approved[key] = record[key]

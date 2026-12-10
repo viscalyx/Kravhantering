@@ -7,6 +7,7 @@ import {
   REVIEWED_PROXY_BYPASS_EXACT_PATHS,
   REVIEWED_PROXY_BYPASS_PREFIXES,
 } from '@/lib/auth/proxy-public-paths'
+import { setAccessOtelRecorder } from '@/lib/observability/access-observation'
 import { writeIngressStartedAtHeader } from '@/lib/observability/write-ingress'
 
 // cSpell:ignore PROPFIND
@@ -569,6 +570,8 @@ describe('proxy', () => {
 
   it('returns 401 JSON for expired API sessions', async () => {
     const restore = withEnv(AUTH_ON_ENV)
+    const recorder = vi.fn()
+    setAccessOtelRecorder(recorder)
     try {
       const cookie = await writeSignedInCookie(1)
       const response = await proxy(
@@ -582,7 +585,20 @@ describe('proxy', () => {
         error: 'Unauthorized',
         detail: 'Sign in required.',
       })
+      expect(recorder.mock.calls.map(([event]) => event)).toEqual([
+        expect.objectContaining({
+          operation: 'session',
+          outcome: 'rejected',
+          reason: 'expired',
+        }),
+        expect.objectContaining({
+          operation: 'rest',
+          outcome: 'rejected',
+          reason: 'session_required',
+        }),
+      ])
     } finally {
+      setAccessOtelRecorder(undefined)
       restore()
     }
   })

@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
@@ -163,7 +164,7 @@ async function readRequirement(request: NextRequest) {
   }
 }
 
-export async function GET(request: NextRequest) {
+async function getHandler(request: NextRequest) {
   return observeLibraryRead(request, 'list', () => readRequirement(request))
 }
 
@@ -200,3 +201,5 @@ export const POST = secureMutationRoute<RequirementMutationBody>({
     return NextResponse.json(result.result, { status: 201 })
   },
 })
+
+export const GET = withRestResponsePolicy(getHandler)

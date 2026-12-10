@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
@@ -43,7 +44,7 @@ const deleteNeedsReferenceSchema = z
   })
   .strict()
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: Params },
 ) {
@@ -170,3 +171,5 @@ export const DELETE = secureMutationRoute<
     return NextResponse.json({ ok: true })
   },
 })
+
+export const GET = withRestResponsePolicy(getHandler)

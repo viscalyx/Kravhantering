@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getSpecificationById } from '@/lib/dal/requirements-specifications'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import { logSanitizedError, reportSqlFailure } from '@/lib/http/safe-errors'
 import {
   requirementsMutationPolicy,
@@ -311,7 +312,6 @@ export const DELETE = secureMutationRoute({
   },
 })
 
-export const GET = observeSpecificationRead(
-  specificationOperations.readItems,
-  read,
+export const GET = withRestResponsePolicy(
+  observeSpecificationRead(specificationOperations.readItems, read),
 )

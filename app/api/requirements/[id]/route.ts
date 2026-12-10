@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getTransitionsFrom } from '@/lib/dal/requirement-statuses'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
@@ -183,7 +184,7 @@ async function readRequirement(
   }
 }
 
-export async function GET(request: NextRequest, context: { params: Params }) {
+async function getHandler(request: NextRequest, context: { params: Params }) {
   return observeLibraryRead(request, 'detail', () =>
     readRequirement(request, context),
   )
@@ -266,3 +267,5 @@ export const DELETE = secureMutationRoute({
     })
   },
 })
+
+export const GET = withRestResponsePolicy(getHandler)

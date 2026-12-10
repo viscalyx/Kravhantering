@@ -8,6 +8,7 @@ import {
   listSpecificationCoAuthorHsaIds,
 } from '@/lib/dal/requirements-specifications'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   contextMutationPolicy,
   customMutationPolicy,
@@ -172,7 +173,6 @@ export const DELETE = secureMutationRoute({
   },
 })
 
-export const GET = observeSpecificationRead(
-  specificationOperations.detail,
-  read,
+export const GET = withRestResponsePolicy(
+  observeSpecificationRead(specificationOperations.detail, read),
 )

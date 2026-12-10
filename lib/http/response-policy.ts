@@ -10,6 +10,7 @@ import {
 } from '@/lib/http/route-security-policy'
 import { reportSqlFailure } from '@/lib/http/safe-errors'
 import { resolveRequestCorrelationIds } from '@/lib/observability/request-ids'
+import { observeRestAccess } from '@/lib/observability/rest-access'
 import { getStewardshipRestOperation } from '@/lib/observability/stewardship-operations'
 import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import { observeRestWrite } from '@/lib/observability/write-ingress'
@@ -116,15 +117,19 @@ export function withRestResponsePolicy<
     }
     return applyRestResponsePolicy(request, response)
   }
-  return brandRouteHandler((request: TRequest, ...args: TArgs) => {
-    const operation =
-      request.method === 'GET' && getStewardshipRestOperation(request)
-    if (!operation) return wrapped(request, ...args)
-    return observeRestWrite(operation)(request, async () => {
-      getWriteAttempt()?.setStage('read')
-      return wrapped(request, ...args)
-    })
-  }, 'response-policy')
+  return brandRouteHandler(
+    (request: TRequest, ...args: TArgs) =>
+      observeRestAccess(request, () => {
+        const operation =
+          request.method === 'GET' && getStewardshipRestOperation(request)
+        if (!operation) return wrapped(request, ...args)
+        return observeRestWrite(operation)(request, async () => {
+          getWriteAttempt()?.setStage('read')
+          return wrapped(request, ...args)
+        })
+      }),
+    'response-policy',
+  )
 }
 
 export function withSqlFailureResponse<

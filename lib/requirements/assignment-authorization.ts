@@ -1,5 +1,6 @@
 import { getRequestSqlServerDataSource, type SqlServerDatabase } from '@/lib/db'
 import { getRequirementTransitionOperation } from '@/lib/observability/requirement-write-operations'
+import { observeRestAuthorization } from '@/lib/observability/rest-access'
 import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import type {
   AuthorizationService,
@@ -678,6 +679,15 @@ export class AssignmentBasedAuthorizationService
   }
 
   async assertAuthorized(
+    action: RequirementsAction,
+    context: RequestContext,
+  ): Promise<void> {
+    return observeRestAuthorization('permission', () =>
+      this.assertActionAuthorized(action, context),
+    )
+  }
+
+  private async assertActionAuthorized(
     action: RequirementsAction,
     context: RequestContext,
   ): Promise<void> {

@@ -1,6 +1,15 @@
 import { NextResponse } from 'next/server'
-import { getSession, isSignedIn } from '@/lib/auth/session'
+import {
+  getSessionFromRequestWithDiagnostics,
+  isSignedIn,
+} from '@/lib/auth/session'
 import { withRestResponsePolicy } from '@/lib/http/response-policy'
+import {
+  AccessAttempt,
+  finishSessionCheck,
+  recordAccessDiagnostic,
+  unavailableSession,
+} from '@/lib/observability/access-observation'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,12 +23,30 @@ export const dynamic = 'force-dynamic'
  * `email` is omitted when the IdP did not assert `email_verified === true`.
  * Never returns the raw id/access tokens.
  */
-async function getHandler() {
-  const session = await getSession()
+async function getHandler(request: Request) {
+  const attempt = new AccessAttempt('session')
+  const { session, reason, rejected } = await attempt
+    .during('session_validation', () =>
+      getSessionFromRequestWithDiagnostics(request, new Response()),
+    )
+    .catch(error => {
+      attempt.finish(unavailableSession)
+      recordAccessDiagnostic(request, 'session', unavailableSession)
+      throw error
+    })
   if (!isSignedIn(session)) {
+    finishSessionCheck(
+      attempt,
+      reason === 'access_token_expired'
+        ? 'expired'
+        : rejected
+          ? 'invalid'
+          : 'absent',
+    )
     return NextResponse.json({ authenticated: false }, { status: 200 })
   }
 
+  finishSessionCheck(attempt, 'valid')
   return NextResponse.json(
     {
       authenticated: true,

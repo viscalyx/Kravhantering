@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server'
 import { listStatuses, listTransitions } from '@/lib/dal/requirement-statuses'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { withSqlFailureResponse } from '@/lib/http/response-policy'
-
 import { libraryReadSourceHeader } from '@/lib/observability/library-contract'
 import { observeLibraryRead } from '@/lib/observability/library-observation'
 

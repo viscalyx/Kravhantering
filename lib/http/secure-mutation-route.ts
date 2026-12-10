@@ -17,6 +17,16 @@ import {
   type SqlFailureContext,
 } from '@/lib/http/safe-errors'
 import { parseRouteParams, readJsonWithSchema } from '@/lib/http/validation'
+import {
+  AccessAttempt,
+  originDenied,
+  readAccessIngressStart,
+  recordAccessDiagnostic,
+} from '@/lib/observability/access-observation'
+import {
+  observeRestAccess,
+  observeRestAuthorization,
+} from '@/lib/observability/rest-access'
 import { getReviewRestOperation } from '@/lib/observability/review-operations'
 import { getStewardshipRestOperation } from '@/lib/observability/stewardship-operations'
 import { getWriteAttempt } from '@/lib/observability/write-attempt'
@@ -395,7 +405,9 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
     ): Promise<Response | undefined> {
       attempt?.setStage('authorization')
       try {
-        await authorizeMutation(selected, args)
+        await observeRestAuthorization('permission', () =>
+          authorizeMutation(selected, args),
+        )
       } catch (error) {
         const response = await authorizationErrorResponse(
           selected,
@@ -479,23 +491,48 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       )
     }
   }
-  return brandRouteHandler((request, routeContext) => {
-    const invoke = () => route(request, routeContext)
-    if (options.observe) return options.observe(request, invoke)
-    const operation =
-      getReviewRestOperation(request) ?? getStewardshipRestOperation(request)
-    return operation ? observeRestWrite(operation)(request, invoke) : invoke()
-  }, 'mutation')
+  return brandRouteHandler(
+    (request, routeContext) =>
+      observeRestAccess(request, () => {
+        const invoke = () => route(request, routeContext)
+        if (options.observe) return options.observe(request, invoke)
+        const operation =
+          getReviewRestOperation(request) ??
+          getStewardshipRestOperation(request)
+        return operation
+          ? observeRestWrite(operation)(request, invoke)
+          : invoke()
+      }),
+    'mutation',
+  )
 }
 
 export function secureLogoutMutationRoute(
-  handler: (request: Request) => Promise<Response> | Response,
+  handler: (
+    request: Request,
+    attempt: AccessAttempt,
+  ) => Promise<Response> | Response,
 ): MutationRouteHandler {
   const route: MutationRouteHandler = async request => {
+    const attempt = new AccessAttempt('logout', readAccessIngressStart(request))
     try {
-      await createRequestContext(request, 'rest')
-      return applyRestResponsePolicy(request, await handler(request))
+      await attempt.during('local_session', () =>
+        createRequestContext(request, 'rest'),
+      )
+      return applyRestResponsePolicy(request, await handler(request, attempt))
     } catch (error) {
+      if (error instanceof CsrfError) {
+        attempt.finish(originDenied)
+      } else {
+        const result = {
+          blocking: true,
+          outcome: 'technical_error',
+          reason: 'local_logout_failed',
+          stage: 'local_session',
+        } as const
+        attempt.finish(result)
+        recordAccessDiagnostic(request, 'logout', result)
+      }
       return applyRestResponsePolicy(
         request,
         errorResponse('Failed to logout', error),

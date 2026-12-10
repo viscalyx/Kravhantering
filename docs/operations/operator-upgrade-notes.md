@@ -21,6 +21,14 @@ separate synthetic Security log lookup credential in the platform log service
 and application. Route the default Security log delivery rule to the platform
 on-call destination. See [Verify delivery](platform-logging.md#verify-delivery).
 
+### Application access monitoring
+
+Provision the application access dashboard and route the enabled access
+rule to the application on-call destination. Set the window, threshold and
+pending duration for the environment. Confirm receipt in development and
+verify that authorized readers can access the Security audit log. Follow
+[application access monitoring](access-observability.md).
+
 ### Platform logging settings
 
 To enable the new Logging panel, run the platform collector with the approved

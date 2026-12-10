@@ -5,6 +5,7 @@ import { getOidcConfiguration, oidcClient } from '@/lib/auth/oidc'
 import { getSession } from '@/lib/auth/session'
 import { redactSensitiveText } from '@/lib/http/safe-errors'
 import { secureLogoutMutationRoute } from '@/lib/http/secure-mutation-route'
+import { recordAccessDiagnostic } from '@/lib/observability/access-observation'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
   return createLocalRedirect(request, cfg.postLogoutRedirectUri)
 }
 
-export const POST = secureLogoutMutationRoute(async (request: Request) => {
+export const POST = secureLogoutMutationRoute(async (request, attempt) => {
   const cfg = getAuthConfig()
 
   const session = await getSession()
@@ -62,6 +63,7 @@ export const POST = secureLogoutMutationRoute(async (request: Request) => {
     typeof (session as { hsaId?: string }).hsaId === 'string'
       ? (session as { hsaId: string }).hsaId
       : undefined
+  session.destroy()
   recordSecurityEvent({
     event: 'auth.logout',
     outcome: 'success',
@@ -70,16 +72,28 @@ export const POST = secureLogoutMutationRoute(async (request: Request) => {
       : { source: 'anonymous' },
     request,
   })
-  session.destroy()
 
   try {
-    const config = await getOidcConfiguration()
-    const endSessionUrl = oidcClient.buildEndSessionUrl(config, {
-      post_logout_redirect_uri: cfg.postLogoutRedirectUri,
-      ...(idTokenHint ? { id_token_hint: idTokenHint } : {}),
+    const endSessionUrl = await attempt.during('provider_logout', async () =>
+      oidcClient.buildEndSessionUrl(await getOidcConfiguration(), {
+        post_logout_redirect_uri: cfg.postLogoutRedirectUri,
+        ...(idTokenHint ? { id_token_hint: idTokenHint } : {}),
+      }),
+    )
+    attempt.finish({
+      outcome: 'success',
+      reason: 'logout_redirect_issued',
+      stage: 'provider_logout',
     })
     return createPostLogoutResponse(request, endSessionUrl)
   } catch (error) {
+    const result = {
+      outcome: 'technical_error',
+      reason: 'logout_handoff_failed',
+      stage: 'provider_logout',
+    } as const
+    attempt.finish(result)
+    recordAccessDiagnostic(request, 'logout', result)
     console.warn('OIDC end_session_endpoint discovery/build failed', {
       error: redactSensitiveText(
         error instanceof Error ? error.message : String(error),

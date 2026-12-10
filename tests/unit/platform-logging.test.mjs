@@ -36,6 +36,32 @@ afterEach(async () => {
 })
 
 describe('platform log collection', () => {
+  it('includes access diagnostics only for a dedicated Security log reader', async () => {
+    const store = await openStore()
+    await store.ingest(
+      'app',
+      JSON.stringify({
+        channel: 'security-audit',
+        event: 'auth.access.observed',
+        detail: {
+          operation: 'mcp_token',
+          reason: 'signing_keys_unavailable',
+          stage: 'signing_keys',
+          extra: 'private-marker',
+        },
+      }),
+      now,
+      'access',
+    )
+    const [{ id }] = (await store.list('security-log', null, now)).rows
+    expect((await store.read('security-log', id, now)).payload.detail).toEqual({
+      operation: 'mcp_token',
+      reason: 'signing_keys_unavailable',
+      stage: 'signing_keys',
+    })
+    expect(await store.read('operations', id, now)).toBeNull()
+  })
+
   it('keeps every source record in chronological order and exposes only approved fields to each receiver', async () => {
     const store = await openStore()
     const put = (message, id) => store.ingest('app', message, now, id)

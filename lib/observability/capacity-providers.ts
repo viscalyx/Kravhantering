@@ -15,6 +15,8 @@ import {
   BasicTracerProvider,
   BatchSpanProcessor,
 } from '@opentelemetry/sdk-trace-base'
+import { setAccessOtelRecorder } from './access-observation'
+import { createAccessOtelRecorder } from './access-signals'
 import {
   hasCapacityOtelRecorder,
   setCapacityOtelRecorder,
@@ -58,6 +60,7 @@ export function shutdownCapacityProviders(): Promise<void> {
   setCapacityOtelRecorder(undefined)
   setWriteOtelRecorder(undefined)
   setLibraryRecorder(undefined)
+  setAccessOtelRecorder(undefined)
   const handles = [providers.traces, providers.meters, providers.logs]
   providers.shutdown = Promise.allSettled(
     handles.map(async provider => provider.shutdown()),
@@ -137,6 +140,14 @@ export function registerCapacityProviders(): void {
       traces.getTracer(scope),
       meters.getMeter(scope),
       logs.getLogger(scope),
+    ),
+  )
+  const accessScope = 'kravhantering.access'
+  setAccessOtelRecorder(
+    createAccessOtelRecorder(
+      traces.getTracer(accessScope),
+      meters.getMeter(accessScope),
+      logs.getLogger(accessScope),
     ),
   )
   const writeScope = 'kravhantering.write'

@@ -10,6 +10,15 @@ import {
 } from '@/lib/auth/session'
 import { applyRestResponsePolicy } from '@/lib/http/response-policy'
 import { resolveRestPolicy } from '@/lib/http/route-security-policy'
+import {
+  AccessAttempt,
+  accessIngressStartedAtHeader,
+  finishSessionCheck,
+  originDenied,
+  recordAccessDiagnostic,
+  requiredSession,
+  unavailableSession,
+} from '@/lib/observability/access-observation'
 import { libraryReadSourceHeader } from '@/lib/observability/library-contract'
 import {
   libraryServerRead,
@@ -335,7 +344,11 @@ function redirectLocaleRootToRequirements(request: NextRequest): NextResponse {
   )
 }
 
-async function enforceAuth(request: NextRequest): Promise<NextResponse | null> {
+async function enforceAuth(
+  request: NextRequest,
+  ids: RequestCorrelationIds,
+  startedAt: number,
+): Promise<NextResponse | null> {
   const { pathname, search } = request.nextUrl
 
   // /api/mcp/* owns its optional enablement and Bearer validation at the
@@ -347,11 +360,29 @@ async function enforceAuth(request: NextRequest): Promise<NextResponse | null> {
   if (isAllowedWithoutAuth(request)) return null
 
   // Cookie-based session check for everything else.
-  const probe = new Response()
-  const { session, rejected, reason } =
-    await getSessionFromRequestWithDiagnostics(request, probe)
-  if (isSignedIn(session)) return null
+  const attempt = new AccessAttempt('session', startedAt)
+  const { session, rejected, reason } = await attempt
+    .during('session_validation', () =>
+      getSessionFromRequestWithDiagnostics(request, new Response()),
+    )
+    .catch(error => {
+      attempt.finish(unavailableSession)
+      recordAccessDiagnostic(request, 'session', unavailableSession, ids)
+      throw error
+    })
+  if (isSignedIn(session)) {
+    finishSessionCheck(attempt, 'valid')
+    return null
+  }
 
+  finishSessionCheck(
+    attempt,
+    reason === 'access_token_expired'
+      ? 'expired'
+      : rejected
+        ? 'invalid'
+        : 'absent',
+  )
   if (rejected) {
     const sessionExpired = reason === 'access_token_expired'
     recordSecurityEvent({
@@ -483,8 +514,21 @@ export default async function proxy(request: NextRequest) {
     return finalizeResponse(request, swedishRequirementRouteResponse, ids)
   }
 
+  const policy =
+    isApiPath(request.nextUrl.pathname) && !isMcpPath(request.nextUrl.pathname)
+      ? resolveRestPolicy(request)
+      : undefined
+  const restAccess = policy?.auth === 'session' && policy.registered
+  const logout =
+    policy?.template === '/api/auth/logout' && request.method === 'POST'
   try {
-    const denied = (await enforceAuth(request)) ?? enforceRestCsrf(request)
+    const signInRequired = await enforceAuth(request, ids, startedAt)
+    const denied = signInRequired ?? enforceRestCsrf(request)
+    if (denied && (restAccess || logout)) {
+      new AccessAttempt(logout ? 'logout' : 'rest', startedAt).finish(
+        signInRequired ? requiredSession : originDenied,
+      )
+    }
     if (denied) {
       const response = finalizeResponse(request, denied, ids)
       if (libraryRead) {
@@ -507,6 +551,11 @@ export default async function proxy(request: NextRequest) {
       return response
     }
   } catch (error) {
+    if (restAccess)
+      new AccessAttempt('rest', startedAt).finish({
+        ...unavailableSession,
+        blocking: false,
+      })
     if (libraryRead) {
       recordLibraryServerOutcome(
         libraryServerRead(request, libraryRead),
@@ -561,6 +610,9 @@ export default async function proxy(request: NextRequest) {
 
   if (isApiPath(request.nextUrl.pathname)) {
     const cleaned = stripUserHeaders(new Headers(request.headers))
+    cleaned.delete(accessIngressStartedAtHeader)
+    if (restAccess || logout)
+      cleaned.set(accessIngressStartedAtHeader, String(startedAt))
     cleaned.delete(writeIngressStartedAtHeader)
     cleaned.delete('x-kravhantering-library-started-at')
     if (libraryRead)
