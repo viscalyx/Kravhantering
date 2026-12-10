@@ -2360,6 +2360,13 @@ test.describe('Requirements specification deterministic manual cases', () => {
       let baseline = 81
       let assignmentCalls = 0
       const deviationCalls: string[] = []
+      const deviationTraceParents = new Set<string | null>()
+      if (scenario.mode === 'mixed' || scenario.mode === 'saved') {
+        await page.addInitScript(() => {
+          // Expose the telemetry response to the browser runner via keepalive.
+          Reflect.deleteProperty(globalThis, 'fetchLater')
+        })
+      }
       const items = [1, 2, 3].map(number => ({
         id: 910000 + number,
         requirementId: 910000 + number,
@@ -2464,6 +2471,9 @@ test.describe('Requirements specification deterministic manual cases', () => {
             new URL(route.request().url()).pathname.split('/').at(-1) ?? '',
           )
           deviationCalls.push(ref)
+          deviationTraceParents.add(
+            await route.request().headerValue('traceparent'),
+          )
           refreshFails = true
           if (scenario.mode === 'mixed' && ref === 'lib:910002')
             return route.fulfill({ status: 409, json: { error: 'Rejected' } })
@@ -2558,6 +2568,11 @@ test.describe('Requirements specification deterministic manual cases', () => {
         await dialog
           .getByRole('textbox', { name: /^Motivering/u })
           .fill('A reviewed common reason')
+        const observation = page.waitForResponse(
+          response =>
+            new URL(response.url()).pathname ===
+            '/api/telemetry/specification-deviations',
+        )
         await dialog
           .getByRole('button', { name: 'Registrera avsteg', exact: true })
           .click()
@@ -2583,6 +2598,19 @@ test.describe('Requirements specification deterministic manual cases', () => {
           ).toBeChecked()
         }
         expect(deviationCalls.sort()).toEqual(items.map(item => item.itemRef))
+        const observed = await observation
+        expect(observed.status()).toBe(204)
+        expect(observed.request().postDataJSON()).toMatchObject({
+          coverage: 'complete',
+          sent: 3,
+          confirmed: scenario.mode === 'mixed' ? 1 : 3,
+          rejected: scenario.mode === 'mixed' ? 1 : 0,
+          uncertain: scenario.mode === 'mixed' ? 1 : 0,
+          refresh: 'failed',
+        })
+        const traceParent = await observed.request().headerValue('traceparent')
+        expect(traceParent).toMatch(/^00-[a-f0-9]{32}-[a-f0-9]{16}-01$/)
+        expect([...deviationTraceParents]).toEqual([traceParent])
         refreshFails = false
         await results
           .getByRole('button', { name: 'Läs in sparat tillstånd' })
