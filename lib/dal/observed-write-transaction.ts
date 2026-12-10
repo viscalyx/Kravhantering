@@ -1,12 +1,14 @@
-import type { EntityManager } from 'typeorm'
-import type { IsolationLevel } from 'typeorm/driver/types/IsolationLevel'
+import type { EntityManager, QueryRunner } from 'typeorm'
 import type { SqlServerDatabase } from '@/lib/db'
 import type { WriteAttempt } from '@/lib/observability/write-attempt'
 
 export async function observedWriteTransaction<T>(
   db: SqlServerDatabase,
   work: (manager: EntityManager, markWriteStarted: () => void) => Promise<T>,
-  options: { attempt?: WriteAttempt; isolation?: IsolationLevel } = {},
+  options: {
+    attempt?: WriteAttempt
+    isolation?: Parameters<QueryRunner['startTransaction']>[0]
+  } = {},
 ): Promise<T> {
   const { attempt, isolation } = options
   if (!attempt || attempt.isExcluded()) {
@@ -16,6 +18,7 @@ export async function observedWriteTransaction<T>(
 
   const runner = db.createQueryRunner()
   let writeStarted = false
+  let operationFailed = false
   const markWriteStarted = () => {
     if (writeStarted) return
     writeStarted = true
@@ -30,6 +33,7 @@ export async function observedWriteTransaction<T>(
     if (writeStarted) attempt.setWriteOutcome('committed')
     return result
   } catch (error) {
+    operationFailed = true
     if (runner.isTransactionActive) {
       try {
         await runner.rollbackTransaction()
@@ -40,6 +44,7 @@ export async function observedWriteTransaction<T>(
     }
     throw error
   } finally {
-    await runner.release()
+    if (operationFailed) await runner.release().catch(() => undefined)
+    else await runner.release()
   }
 }
