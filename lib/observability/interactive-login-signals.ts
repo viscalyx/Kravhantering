@@ -136,7 +136,6 @@ export function createInteractiveLoginSignals(
         startTime: end - elapsed,
       },
       ROOT_CONTEXT,
-      SpanStatusCode,
     )
     for (const { stage, durationMs } of stages) {
       span.addEvent(stage, { duration_ms: durationMs })
