@@ -59,6 +59,7 @@
     "EABORT",
     "EREQUEST",
     "ESOCKET",
+    "ETIMEOUT",
     "sysname",
     "subentity",
     "SNAME",

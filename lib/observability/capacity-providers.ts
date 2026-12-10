@@ -29,6 +29,8 @@ import { createInteractiveLoginSignals } from './interactive-login-signals'
 import { startLoginObservationSweep } from './interactive-login-store'
 import { setLibraryRecorder } from './library-observation'
 import { createLibraryOtelRecorder } from './library-signals'
+import { setMcpToolRecorder } from './mcp-tool-observation'
+import { createMcpToolRecorder } from './mcp-tool-signals'
 import { getOpenTelemetryServiceName } from './otel-config'
 import {
   observeOtlpExporter,
@@ -70,6 +72,7 @@ export function shutdownCapacityProviders(): Promise<void> {
   setAccessOtelRecorder(undefined)
   setHsaVerificationRecorder(undefined)
   setLoginRecorder(undefined)
+  setMcpToolRecorder(undefined)
   const handles = [providers.traces, providers.meters, providers.logs]
   providers.shutdown = Promise.allSettled(
     handles.map(async provider => provider.shutdown()),
@@ -190,6 +193,14 @@ export function registerCapacityProviders(): void {
     logs.getLogger(loginScope),
   )
   setLoginRecorder(login.record)
+  const mcpToolScope = 'kravhantering.mcp_tool'
+  setMcpToolRecorder(
+    createMcpToolRecorder(
+      traces.getTracer(mcpToolScope),
+      meters.getMeter(mcpToolScope),
+      logs.getLogger(mcpToolScope),
+    ),
+  )
   const delivery = 'kravhantering.delivery'
   setTelemetryDeliverySignals(
     createDeliverySignals(

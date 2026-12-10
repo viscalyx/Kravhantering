@@ -1,10 +1,17 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
+import { type McpToolName, mcpTools } from '@/lib/mcp/tool-names'
 import {
   importDestination,
   importOperations,
 } from '@/lib/observability/import-operations'
+import {
+  getMcpToolAttempt,
+  hasMcpToolRecorder,
+  McpToolAttempt,
+  runWithMcpToolAttempt,
+} from '@/lib/observability/mcp-tool-observation'
 import {
   getRequirementTransitionOperation,
   requirementWriteOperations,
@@ -73,7 +80,13 @@ function resolveToolOperation(
   return undefined
 }
 
-export function observeMcpWriteTransport(
+const registeredNames = new Set<string>(Object.values(mcpTools))
+
+function isMcpToolName(value: unknown): value is McpToolName {
+  return typeof value === 'string' && registeredNames.has(value)
+}
+
+export function observeMcpToolTransport(
   transport: Transport,
   request: Request,
   receivedAt?: number,
@@ -86,14 +99,26 @@ export function observeMcpWriteTransport(
       transport.onclose = observed.onclose
       transport.onerror = observed.onerror
       transport.onmessage = (message, extra) => {
-        const operation =
-          'method' in message &&
-          message.method === 'tools/call' &&
-          'id' in message &&
-          message.params
-            ? resolveToolOperation(message.params)
-            : undefined
-        if (operation && 'id' in message && message.id != null) {
+        if (
+          !('method' in message) ||
+          message.method !== 'tools/call' ||
+          !('id' in message) ||
+          !message.params ||
+          !isMcpToolName(message.params.name)
+        ) {
+          observed.onmessage?.(message, extra)
+          return
+        }
+        const toolAttempt = hasMcpToolRecorder()
+          ? new McpToolAttempt(message.params.name, message.id, receivedAt)
+          : undefined
+        toolAttempt?.trackCancellation(request.signal)
+        const invoke = () =>
+          runWithMcpToolAttempt(toolAttempt, () =>
+            observed.onmessage?.(message, extra),
+          )
+        const operation = resolveToolOperation(message.params)
+        if (operation) {
           const attempt = createWriteAttempt(
             'mcp',
             operation,
@@ -103,17 +128,26 @@ export function observeMcpWriteTransport(
           attempt.setStage('validation')
           const observation = { attempt, id: message.id }
           runWithWriteAttempt(attempt, () =>
-            writeToolContext.run(observation, () =>
-              observed.onmessage?.(message, extra),
-            ),
+            writeToolContext.run(observation, invoke),
           )
         } else {
-          observed.onmessage?.(message, extra)
+          invoke()
         }
       }
       return transport.start()
     },
     async send(message, options) {
+      const tool = getMcpToolAttempt()
+      if (
+        tool &&
+        ('error' in message || 'result' in message) &&
+        message.id === tool.id
+      ) {
+        tool.finishResult(
+          'result' in message && message.result.isError === true,
+          'error' in message ? message.error.code : undefined,
+        )
+      }
       const observation = getWriteToolObservation()
       if (
         !observation ||

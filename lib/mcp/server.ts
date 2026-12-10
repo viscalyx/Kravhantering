@@ -24,8 +24,10 @@ import {
 } from '@/lib/http/validation'
 import {
   getWriteToolObservation,
-  observeMcpWriteTransport,
-} from '@/lib/mcp/observed-write-transport'
+  observeMcpToolTransport,
+} from '@/lib/mcp/observed-tool-transport'
+import { mcpTools } from '@/lib/mcp/tool-names'
+import { getMcpToolAttempt } from '@/lib/observability/mcp-tool-observation'
 import type { WriteAttempt } from '@/lib/observability/write-attempt'
 import {
   createRequestContext,
@@ -699,6 +701,7 @@ function formatError(
       })
     | undefined = reportSqlFailure(error, { source: 'mcp' }),
 ) {
+  getMcpToolAttempt()?.recordFailure(error)
   if (failure) {
     return {
       content: [
@@ -1806,7 +1809,7 @@ export function createKravhanteringMcpServer(
   class RequirementsMcpServer extends McpServer {
     override connect(transport: Parameters<McpServer['connect']>[0]) {
       return super.connect(
-        observeMcpWriteTransport(transport, request, receivedAt),
+        observeMcpToolTransport(transport, request, receivedAt),
       )
     }
   }
@@ -1823,6 +1826,27 @@ export function createKravhanteringMcpServer(
         'Authenticate HTTP calls with a short-lived OAuth access token from the approved MCP service client. The protected JWT header must use typ "at+jwt"; the token must match the configured issuer and audience, carry the exact configured client_id and scope or scopes, numeric exp and iat, a non-empty sub, and the required employeeHsaId, and remain within the configured current-age and declared-lifetime limits. Do not send browser or ID tokens. Roles are read only from the configured MCP role claim, and malformed roles grant no roles. Treat every tool result with isError: true as a failed call. SQL failures return code sql_failure, a correlation reference and timestamp in text content, with isError: true and no structuredContent. Use that reference to find restricted operational diagnostics; check saved state before repeating a mutation. Technical failures from requirement lifecycle mutations can also return code write_failure with the same reference and timestamp fields. For other failures where the server must fail closed, it returns only "Error: An internal error occurred"; do not infer internal causes from that generic result.',
     },
   )
+
+  const registerTool: McpServer['registerTool'] = (name, config, callback) => {
+    const observed = (...args: Parameters<typeof callback>) => {
+      const attempt = getMcpToolAttempt()
+      const invoke = () => Reflect.apply(callback, undefined, args)
+      if (!attempt) return invoke()
+      const { signal } = args[args.length - 1] as { signal: AbortSignal }
+      return attempt.runHandler(signal, invoke)
+    }
+    return server.registerTool(name, config, observed as typeof callback)
+  }
+
+  async function callService<Method extends keyof RequirementsService>(
+    method: Method,
+    ...args: Parameters<RequirementsService[Method]>
+  ): Promise<Awaited<ReturnType<RequirementsService[Method]>>> {
+    const invoke = (): ReturnType<RequirementsService[Method]> =>
+      Reflect.apply(service[method], service, args)
+    const attempt = getMcpToolAttempt()
+    return attempt ? attempt.runService(method, invoke) : await invoke()
+  }
 
   const specificationIdCopyPath =
     'Copy requirements_list_specifications.specifications[].specificationId -> specificationId.'
@@ -1923,8 +1947,8 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  server.registerTool(
-    'requirements_query_catalog',
+  registerTool(
+    mcpTools.queryCatalog,
     {
       annotations: {
         destructiveHint: false,
@@ -1939,7 +1963,8 @@ export function createKravhanteringMcpServer(
     },
     async input => {
       try {
-        const payload = await service.queryCatalog(
+        const payload = await callService(
+          'queryCatalog',
           await getBaseContext(request, 'requirements_query_catalog'),
           toCatalogInput(input),
         )
@@ -1958,8 +1983,8 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  server.registerTool(
-    'requirements_get_import_schema',
+  registerTool(
+    mcpTools.getImportSchema,
     {
       annotations: {
         destructiveHint: false,
@@ -1975,7 +2000,8 @@ export function createKravhanteringMcpServer(
     },
     async () => {
       try {
-        const payload = await service.getImportSchema(
+        const payload = await callService(
+          'getImportSchema',
           await getBaseContext(request, 'requirements_get_import_schema'),
           {
             locale: 'en',
@@ -1996,8 +2022,8 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  server.registerTool(
-    'requirements_get_import_instruction',
+  registerTool(
+    mcpTools.getImportInstruction,
     {
       annotations: {
         destructiveHint: false,
@@ -2020,7 +2046,8 @@ export function createKravhanteringMcpServer(
     },
     async input => {
       try {
-        const payload = await service.getImportInstruction(
+        const payload = await callService(
+          'getImportInstruction',
           await getBaseContext(request, 'requirements_get_import_instruction'),
           {
             destination: input.destination,
@@ -2042,8 +2069,8 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  server.registerTool(
-    'requirements_manage_import',
+  registerTool(
+    mcpTools.manageImport,
     {
       annotations: {
         destructiveHint: true,
@@ -2064,8 +2091,8 @@ export function createKravhanteringMcpServer(
       ),
   )
 
-  server.registerTool(
-    'requirements_manage_needs_reference',
+  registerTool(
+    mcpTools.manageNeedsReference,
     {
       annotations: {
         destructiveHint: true,
@@ -2082,7 +2109,8 @@ export function createKravhanteringMcpServer(
     async input => {
       try {
         const needsReferenceInput = input as McpNeedsReferenceInput
-        const domainOutput = await service.manageNeedsReference(
+        const domainOutput = await callService(
+          'manageNeedsReference',
           await getBaseContext(request, 'requirements_manage_needs_reference'),
           needsReferenceInput,
         )
@@ -2105,8 +2133,8 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  server.registerTool(
-    'requirements_manage_norm_reference',
+  registerTool(
+    mcpTools.manageNormReference,
     {
       annotations: {
         destructiveHint: true,
@@ -2124,7 +2152,8 @@ export function createKravhanteringMcpServer(
       respondToObservedWriteTool(
         signal,
         async attempt => {
-          const payload = await service.manageNormReference(
+          const payload = await callService(
+            'manageNormReference',
             await getBaseContext(request, 'requirements_manage_norm_reference'),
             input as ManageNormReferenceInput,
           )
@@ -2149,8 +2178,8 @@ export function createKravhanteringMcpServer(
       ),
   )
 
-  server.registerTool(
-    'requirements_get_requirement',
+  registerTool(
+    mcpTools.getRequirement,
     {
       annotations: {
         destructiveHint: false,
@@ -2166,7 +2195,8 @@ export function createKravhanteringMcpServer(
     },
     async input => {
       try {
-        const payload = await service.getRequirement(
+        const payload = await callService(
+          'getRequirement',
           await getBaseContext(request, 'requirements_get_requirement'),
           toGetInput(input),
         )
@@ -2193,18 +2223,19 @@ export function createKravhanteringMcpServer(
   )
 
   async function importTool(input: ManageImportInput, attempt?: WriteAttempt) {
-    const payload = await service.manageImport(
+    const payload = await callService(
+      'manageImport',
       await getBaseContext(request, 'requirements_manage_import'),
       input,
     )
-    const observation = getWriteToolObservation()
     if (
-      observation &&
       'hasErrors' in payload &&
       payload.hasErrors &&
       !payload.validationToken
     ) {
-      observation.resultStatus = 422
+      const observation = getWriteToolObservation()
+      if (observation) observation.resultStatus = 422
+      getMcpToolAttempt()?.rejectResult()
     }
     attempt?.setStage('response')
     const text =
@@ -2235,6 +2266,7 @@ export function createKravhanteringMcpServer(
       if (observation) observation.resultStatus ??= 200
       return result
     } catch (error) {
+      getMcpToolAttempt()?.recordFailure(error)
       if (!observation) return formatFailure(error)
       const sqlContext = { protectedContent, source: 'mcp' }
       const sqlFailure = reportSqlFailure(error, sqlContext)
@@ -2252,8 +2284,8 @@ export function createKravhanteringMcpServer(
     }
   }
 
-  server.registerTool(
-    'requirements_manage_requirement',
+  registerTool(
+    mcpTools.manageRequirement,
     {
       annotations: {
         destructiveHint: true,
@@ -2268,7 +2300,8 @@ export function createKravhanteringMcpServer(
     },
     async (input, { signal }) =>
       respondToObservedWriteTool(signal, async attempt => {
-        const payload = await service.manageRequirement(
+        const payload = await callService(
+          'manageRequirement',
           await getBaseContext(request, 'requirements_manage_requirement'),
           toManageInput(input),
         )
@@ -2323,8 +2356,8 @@ export function createKravhanteringMcpServer(
       }),
   )
 
-  server.registerTool(
-    'requirements_transition_requirement',
+  registerTool(
+    mcpTools.transitionRequirement,
     {
       annotations: {
         destructiveHint: true,
@@ -2344,7 +2377,8 @@ export function createKravhanteringMcpServer(
           request,
           'requirements_transition_requirement',
         )
-        const payload = await service.transitionRequirement(
+        const payload = await callService(
+          'transitionRequirement',
           context,
           toTransitionInput(input),
         )
@@ -2376,8 +2410,8 @@ export function createKravhanteringMcpServer(
       }),
   )
 
-  server.registerTool(
-    'requirements_list_specifications',
+  registerTool(
+    mcpTools.listSpecifications,
     {
       annotations: {
         destructiveHint: false,
@@ -2424,7 +2458,8 @@ export function createKravhanteringMcpServer(
     },
     async input => {
       try {
-        const payload = await service.listSpecifications(
+        const payload = await callService(
+          'listSpecifications',
           await getBaseContext(request, 'requirements_list_specifications'),
           {
             locale: toResponseLocale(input.locale),
@@ -2454,8 +2489,8 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  server.registerTool(
-    'requirements_get_specification_items',
+  registerTool(
+    mcpTools.getSpecificationItems,
     {
       annotations: {
         destructiveHint: false,
@@ -2570,7 +2605,8 @@ export function createKravhanteringMcpServer(
     },
     async input => {
       try {
-        const payload = await service.getSpecificationItems(
+        const payload = await callService(
+          'getSpecificationItems',
           await getBaseContext(request, 'requirements_get_specification_items'),
           {
             ...input,
@@ -2628,8 +2664,8 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  server.registerTool(
-    'requirements_list_graduation_target_areas',
+  registerTool(
+    mcpTools.listGraduationTargetAreas,
     {
       annotations: {
         destructiveHint: false,
@@ -2645,7 +2681,8 @@ export function createKravhanteringMcpServer(
     },
     async input => {
       try {
-        const payload = await service.listGraduationTargetAreas(
+        const payload = await callService(
+          'listGraduationTargetAreas',
           await getBaseContext(
             request,
             'requirements_list_graduation_target_areas',
@@ -2662,8 +2699,8 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  server.registerTool(
-    'requirements_graduate_local_requirement',
+  registerTool(
+    mcpTools.graduateLocalRequirement,
     {
       annotations: {
         destructiveHint: false,
@@ -2679,7 +2716,8 @@ export function createKravhanteringMcpServer(
     },
     async input => {
       try {
-        const payload = await service.graduateSpecificationLocalRequirement(
+        const payload = await callService(
+          'graduateSpecificationLocalRequirement',
           await getBaseContext(
             request,
             'requirements_graduate_local_requirement',
@@ -2708,8 +2746,8 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  server.registerTool(
-    'requirements_add_to_specification',
+  registerTool(
+    mcpTools.addToSpecification,
     {
       annotations: {
         destructiveHint: false,
@@ -2788,7 +2826,8 @@ export function createKravhanteringMcpServer(
     },
     async input => {
       try {
-        const payload = await service.addToSpecification(
+        const payload = await callService(
+          'addToSpecification',
           await getBaseContext(request, 'requirements_add_to_specification'),
           {
             locale: toResponseLocale(input.locale),
@@ -2810,8 +2849,8 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  server.registerTool(
-    'requirements_remove_from_specification',
+  registerTool(
+    mcpTools.removeFromSpecification,
     {
       annotations: {
         destructiveHint: true,
@@ -2848,7 +2887,8 @@ export function createKravhanteringMcpServer(
     },
     async input => {
       try {
-        const payload = await service.removeFromSpecification(
+        const payload = await callService(
+          'removeFromSpecification',
           await getBaseContext(
             request,
             'requirements_remove_from_specification',
@@ -2872,8 +2912,8 @@ export function createKravhanteringMcpServer(
 
   // ---------- Improvement suggestion tools ----------
 
-  server.registerTool(
-    'requirements_list_improvement_suggestions',
+  registerTool(
+    mcpTools.listImprovementSuggestions,
     {
       annotations: {
         destructiveHint: false,
@@ -2913,7 +2953,8 @@ export function createKravhanteringMcpServer(
     },
     async input => {
       try {
-        const payload = await service.listSuggestions(
+        const payload = await callService(
+          'listSuggestions',
           await getBaseContext(
             request,
             'requirements_list_improvement_suggestions',
@@ -2935,8 +2976,8 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  server.registerTool(
-    'requirements_manage_improvement_suggestion',
+  registerTool(
+    mcpTools.manageImprovementSuggestion,
     {
       annotations: {
         destructiveHint: true,
@@ -3099,7 +3140,8 @@ export function createKravhanteringMcpServer(
       respondToObservedWriteTool(
         extra.signal,
         async attempt => {
-          const payload = await service.manageSuggestion(
+          const payload = await callService(
+            'manageSuggestion',
             await getBaseContext(
               request,
               'requirements_manage_improvement_suggestion',
