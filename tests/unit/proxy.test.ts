@@ -7,7 +7,7 @@ import {
   REVIEWED_PROXY_BYPASS_EXACT_PATHS,
   REVIEWED_PROXY_BYPASS_PREFIXES,
 } from '@/lib/auth/proxy-public-paths'
-import { specificationSaveStartedAtHeader } from '@/lib/observability/specification-save'
+import { writeIngressStartedAtHeader } from '@/lib/observability/write-ingress'
 
 // cSpell:ignore PROPFIND
 
@@ -172,34 +172,63 @@ describe('proxy', () => {
     },
   )
 
-  it('replaces the client-supplied specification save timer before forwarding', async () => {
+  it.each([
+    { path: 'requirements-specifications/8', method: 'PUT' },
+    { path: 'requirement-transitions/8', method: 'POST' },
+  ])(
+    'replaces the client-supplied timer before forwarding $method $path',
+    async ({ path, method }) => {
+      const restore = withEnv(AUTH_ON_ENV)
+      const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+      try {
+        const request = buildRequest(`http://localhost/api/${path}`, {
+          cookie: await writeSignedInCookie(),
+          method,
+          origin: 'http://localhost',
+          xRequestedWith: 'XMLHttpRequest',
+        })
+        request.headers.set(writeIngressStartedAtHeader, '1')
+        const startedAt = performance.timeOrigin + performance.now()
+        const response = await proxy(request)
+
+        expect(response.headers.get('x-middleware-next')).toBe('1')
+        const forwarded = Number(
+          response.headers.get(
+            `x-middleware-request-${writeIngressStartedAtHeader}`,
+          ),
+        )
+        expect(forwarded).toBeGreaterThanOrEqual(startedAt)
+        expect(forwarded).toBeLessThanOrEqual(
+          performance.timeOrigin + performance.now(),
+        )
+        expect(log).not.toHaveBeenCalled()
+      } finally {
+        log.mockRestore()
+        restore()
+      }
+    },
+  )
+
+  it('records an unsigned transition as unclassified before reading intent', async () => {
     const restore = withEnv(AUTH_ON_ENV)
     const log = vi.spyOn(console, 'info').mockImplementation(() => {})
     try {
-      const request = buildRequest(
-        'http://localhost/api/requirements-specifications/8',
-        {
-          cookie: await writeSignedInCookie(),
-          method: 'PUT',
-          origin: 'http://localhost',
-          xRequestedWith: 'XMLHttpRequest',
-        },
+      const response = await proxy(
+        buildRequest('http://localhost/api/requirement-transitions/8', {
+          method: 'POST',
+        }),
       )
-      request.headers.set(specificationSaveStartedAtHeader, '1')
-      const startedAt = performance.timeOrigin + performance.now()
-      const response = await proxy(request)
-
-      expect(response.headers.get('x-middleware-next')).toBe('1')
-      const forwarded = Number(
-        response.headers.get(
-          `x-middleware-request-${specificationSaveStartedAtHeader}`,
-        ),
+      expect(response.status).toBe(401)
+      expect(
+        log.mock.calls.map(([line]) => JSON.parse(String(line))),
+      ).toContainEqual(
+        expect.objectContaining({
+          event: 'write.attempt.completed',
+          operation: 'requirement.transition_unclassified',
+          response_outcome: 'rejected',
+          write_outcome: 'not_started',
+        }),
       )
-      expect(forwarded).toBeGreaterThanOrEqual(startedAt)
-      expect(forwarded).toBeLessThanOrEqual(
-        performance.timeOrigin + performance.now(),
-      )
-      expect(log).not.toHaveBeenCalled()
     } finally {
       log.mockRestore()
       restore()

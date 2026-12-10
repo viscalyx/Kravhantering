@@ -16,12 +16,11 @@ import {
   type RequestCorrelationIds,
   resolveRequestCorrelationIds,
 } from '@/lib/observability/request-ids'
-import {
-  getSpecificationSaveIngressStart,
-  specificationSaveOperation,
-  specificationSaveStartedAtHeader,
-} from '@/lib/observability/specification-save'
 import { createWriteAttempt } from '@/lib/observability/write-attempt'
+import {
+  getWriteIngressOperation,
+  writeIngressStartedAtHeader,
+} from '@/lib/observability/write-ingress'
 import { USE_DEV_CSP, USE_INSECURE_COOKIE } from '@/lib/runtime/build-target'
 
 const intlMiddleware = createMiddleware(routing)
@@ -441,7 +440,8 @@ function applyPageHeaders(
 }
 
 export default async function proxy(request: NextRequest) {
-  const saveStartedAt = getSpecificationSaveIngressStart(request)
+  const startedAt = performance.timeOrigin + performance.now()
+  const writeOperation = getWriteIngressOperation(request)
   const ids = resolveRequestCorrelationIds(request.headers)
   const deferTrailingSlashUntilAfterSecurity =
     isApiPath(request.nextUrl.pathname) && isMutatingMethod(request.method)
@@ -466,24 +466,24 @@ export default async function proxy(request: NextRequest) {
     const denied = (await enforceAuth(request)) ?? enforceRestCsrf(request)
     if (denied) {
       const response = finalizeResponse(request, denied, ids)
-      if (saveStartedAt !== undefined) {
+      if (writeOperation) {
         const attempt = createWriteAttempt(
           'rest',
-          specificationSaveOperation,
+          writeOperation,
           request,
-          saveStartedAt,
+          startedAt,
         )
         attempt.finish(response.status)
       }
       return response
     }
   } catch (error) {
-    if (saveStartedAt === undefined) throw error
+    if (!writeOperation) throw error
     const attempt = createWriteAttempt(
       'rest',
-      specificationSaveOperation,
+      writeOperation,
       request,
-      saveStartedAt,
+      startedAt,
     )
     const reference = attempt.reference(error, ids)
     const response = finalizeResponse(
@@ -512,9 +512,9 @@ export default async function proxy(request: NextRequest) {
 
   if (isApiPath(request.nextUrl.pathname)) {
     const cleaned = stripUserHeaders(new Headers(request.headers))
-    cleaned.delete(specificationSaveStartedAtHeader)
-    if (saveStartedAt !== undefined) {
-      cleaned.set(specificationSaveStartedAtHeader, String(saveStartedAt))
+    cleaned.delete(writeIngressStartedAtHeader)
+    if (writeOperation) {
+      cleaned.set(writeIngressStartedAtHeader, String(startedAt))
     }
     applyRequestCorrelationHeaders(cleaned, ids)
     return finalizeResponse(

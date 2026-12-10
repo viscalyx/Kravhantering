@@ -12,6 +12,10 @@ import {
   getWriteAttempt,
   observeWriteAttempt,
 } from '@/lib/observability/write-attempt'
+import {
+  readWriteIngressStart,
+  unclassifiedTransitionOperation,
+} from '@/lib/observability/write-ingress'
 import { isRequirementPublishedStatus } from '@/lib/requirements/lifecycle'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
 import { parseRequirementRef } from '../../requirements/parse-requirement-ref'
@@ -34,7 +38,12 @@ export const POST = secureMutationRoute({
   bodySchema: transitionBodySchema,
   errorMessage: 'An internal error occurred',
   observe: (request, invoke) =>
-    observeWriteAttempt(request, 'requirement.transition_unclassified', invoke),
+    observeWriteAttempt(
+      request,
+      unclassifiedTransitionOperation,
+      invoke,
+      readWriteIngressStart(request),
+    ),
   paramsSchema: requirementRefParamsSchema,
   policy: requirementsMutationPolicy<
     z.infer<typeof transitionBodySchema>,

@@ -15,13 +15,13 @@ import {
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema, parseRouteParams } from '@/lib/http/validation'
 import {
-  readSpecificationSaveIngressStart,
-  specificationSaveOperation,
-} from '@/lib/observability/specification-save'
-import {
   getWriteAttempt,
   observeWriteAttempt,
 } from '@/lib/observability/write-attempt'
+import {
+  readWriteIngressStart,
+  specificationSaveOperation,
+} from '@/lib/observability/write-ingress'
 import {
   createDefaultAuthorizationService,
   createRequestContext,
@@ -91,7 +91,7 @@ export const PUT = secureMutationRoute({
       request,
       specificationSaveOperation,
       invoke,
-      readSpecificationSaveIngressStart(request),
+      readWriteIngressStart(request),
     ),
   policy: contextMutationPolicy(
     'specification.update',
