@@ -1,4 +1,6 @@
+import { observedWriteTransaction } from '@/lib/dal/observed-write-transaction'
 import type { SqlServerDatabase } from '@/lib/db'
+import type { WriteAttempt } from '@/lib/observability/write-attempt'
 
 export {
   inspectExpiredRequirementImportValidationSessions,
@@ -255,42 +257,47 @@ export async function createRequirementImportValidationSessionAtomically(
   db: SqlServerDatabase,
   data: RequirementImportValidationSessionCreateData,
   beforeCreate?: (executor: QueryExecutor) => Promise<void>,
+  attempt?: WriteAttempt,
 ): Promise<RequirementImportValidationSessionCreateResult> {
-  return db.transaction('SERIALIZABLE', async manager => {
-    const lockRows = await manager.query<
-      Array<{ lockResult: number | string }>
-    >(
-      `DECLARE @lock_result int;
+  return observedWriteTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const lockRows = await manager.query<
+        Array<{ lockResult: number | string }>
+      >(
+        `DECLARE @lock_result int;
        EXEC @lock_result = sys.sp_getapplock
          @Resource = N'kravhantering:mcp-import-validation-quota:v1',
          @LockMode = N'Exclusive',
          @LockOwner = N'Transaction',
          @LockTimeout = 10000;
        SELECT @lock_result AS lockResult;`,
-    )
-    if (Number(lockRows[0]?.lockResult ?? -999) < 0) {
-      throw new Error('Failed to acquire MCP import-validation quota lock')
-    }
+      )
+      const lockResult = Number(lockRows[0]?.lockResult ?? -999)
+      if (lockResult < 0) {
+        if (lockResult === -1) attempt?.markImportLockTimeout()
+        throw new Error('Failed to acquire MCP import-validation quota lock')
+      }
 
-    // Resolve application settings before acquiring the AI settings update lock.
-    await beforeCreate?.(manager)
+      // Resolve application settings before acquiring the AI settings update lock.
+      await beforeCreate?.(manager)
 
-    const settingsRows = await manager.query<QuotaSettingsRow[]>(
-      `SELECT TOP (1)
+      const settingsRows = await manager.query<QuotaSettingsRow[]>(
+        `SELECT TOP (1)
          mcp_import_max_active_sessions_per_destination AS maxActiveSessionsPerDestination,
          mcp_import_max_active_sessions_per_principal AS maxActiveSessionsPerPrincipal,
          mcp_import_max_creations_per_window AS maxCreationsPerWindow,
          mcp_import_max_reserved_bytes AS maxReservedBytes
        FROM ai_settings WITH (UPDLOCK, HOLDLOCK)
        WHERE id = 1`,
-    )
-    const settings = settingsRows[0]
-    if (!settings) {
-      throw new Error('MCP import-validation quota settings are missing')
-    }
+      )
+      const settings = settingsRows[0]
+      if (!settings) {
+        throw new Error('MCP import-validation quota settings are missing')
+      }
 
-    const clockRows = await manager.query<QuotaClockRow[]>(
-      `DECLARE @now datetime2(3) = SYSUTCDATETIME();
+      const clockRows = await manager.query<QuotaClockRow[]>(
+        `DECLARE @now datetime2(3) = SYSUTCDATETIME();
        DECLARE @window_start datetime2(3) = DATEADD(
          minute,
          (DATEDIFF_BIG(minute, CONVERT(datetime2(3), '1970-01-01'), @now) / 10) * 10,
@@ -300,19 +307,19 @@ export async function createRequirementImportValidationSessionAtomically(
          @now AS now,
          @window_start AS windowStart,
          DATEADD(minute, 10, @window_start) AS windowEnd;`,
-    )
-    const clockRow = clockRows[0]
-    if (!clockRow) {
-      throw new Error('MCP import-validation quota clock is unavailable')
-    }
-    const clock = {
-      now: new Date(clockRow.now),
-      windowEnd: new Date(clockRow.windowEnd),
-      windowStart: new Date(clockRow.windowStart),
-    }
+      )
+      const clockRow = clockRows[0]
+      if (!clockRow) {
+        throw new Error('MCP import-validation quota clock is unavailable')
+      }
+      const clock = {
+        now: new Date(clockRow.now),
+        windowEnd: new Date(clockRow.windowEnd),
+        windowStart: new Date(clockRow.windowStart),
+      }
 
-    const usageRows = await manager.query<QuotaUsageRow[]>(
-      `SELECT
+      const usageRows = await manager.query<QuotaUsageRow[]>(
+        `SELECT
          (SELECT COUNT_BIG(*)
           FROM requirement_import_validation_sessions WITH (UPDLOCK, HOLDLOCK)
           WHERE creator_principal_fingerprint = @0
@@ -325,37 +332,40 @@ export async function createRequirementImportValidationSessionAtomically(
          (SELECT COALESCE(SUM(reserved_bytes), CONVERT(bigint, 0))
           FROM requirement_import_validation_sessions WITH (UPDLOCK, HOLDLOCK)
           WHERE expires_at > @3) AS reservedBytes`,
-      [
-        data.creatorPrincipalFingerprint,
-        data.destinationKind,
-        data.destinationId,
-        clock.now,
-      ],
-    )
-    const usage = usageRows[0]
-    if (!usage) {
-      throw new Error('MCP import-validation quota usage is unavailable')
-    }
+        [
+          data.creatorPrincipalFingerprint,
+          data.destinationKind,
+          data.destinationId,
+          clock.now,
+        ],
+      )
+      const usage = usageRows[0]
+      if (!usage) {
+        throw new Error('MCP import-validation quota usage is unavailable')
+      }
 
-    const rateRows = await manager.query<RateBucketRow[]>(
-      `SELECT successful_creations AS successfulCreations
+      const rateRows = await manager.query<RateBucketRow[]>(
+        `SELECT successful_creations AS successfulCreations
        FROM requirement_import_validation_rate_buckets WITH (UPDLOCK, HOLDLOCK)
        WHERE principal_fingerprint = @0
          AND window_started_at = @1`,
-      [data.creatorPrincipalFingerprint, clock.windowStart],
-    )
-    const successfulCreations = Number(rateRows[0]?.successfulCreations ?? 0)
-    const rejection = quotaRejection(
-      settings,
-      usage,
-      successfulCreations,
-      data.reservedBytes,
-      clock,
-    )
-    if (rejection) return { rejection }
+        [data.creatorPrincipalFingerprint, clock.windowStart],
+      )
+      const successfulCreations = Number(rateRows[0]?.successfulCreations ?? 0)
+      const rejection = quotaRejection(
+        settings,
+        usage,
+        successfulCreations,
+        data.reservedBytes,
+        clock,
+      )
+      if (rejection) return { rejection }
 
-    const rows = await manager.query<RequirementImportValidationSessionDbRow[]>(
-      `INSERT INTO requirement_import_validation_sessions (
+      markWriteStarted()
+      const rows = await manager.query<
+        RequirementImportValidationSessionDbRow[]
+      >(
+        `INSERT INTO requirement_import_validation_sessions (
          token_hash,
          creator_principal_fingerprint,
          payload_hash,
@@ -388,29 +398,31 @@ export async function createRequirementImportValidationSessionAtomically(
          inserted.created_at AS createdAt,
          inserted.updated_at AS updatedAt
        VALUES (@0, @1, @2, @3, @4, @5, @6, @7, @8, @9, @10, @11, @12, @12)`,
-      [
-        data.tokenHash,
-        data.creatorPrincipalFingerprint,
-        data.payloadHash,
-        data.destinationKind,
-        data.destinationId,
-        data.referenceDataFingerprint,
-        data.reservedBytes,
-        data.destinationSnapshotJson,
-        data.submittedPayloadJson,
-        data.validationResultJson,
-        data.executionResultJson ?? null,
-        data.expiresAt,
-        clock.now,
-      ],
-    )
-    const row = rows[0]
-    if (!row) {
-      throw new Error('Failed to create requirement import validation session')
-    }
+        [
+          data.tokenHash,
+          data.creatorPrincipalFingerprint,
+          data.payloadHash,
+          data.destinationKind,
+          data.destinationId,
+          data.referenceDataFingerprint,
+          data.reservedBytes,
+          data.destinationSnapshotJson,
+          data.submittedPayloadJson,
+          data.validationResultJson,
+          data.executionResultJson ?? null,
+          data.expiresAt,
+          clock.now,
+        ],
+      )
+      const row = rows[0]
+      if (!row) {
+        throw new Error(
+          'Failed to create requirement import validation session',
+        )
+      }
 
-    await manager.query(
-      `UPDATE requirement_import_validation_rate_buckets
+      await manager.query(
+        `UPDATE requirement_import_validation_rate_buckets
        SET successful_creations = successful_creations + 1,
            expires_at = @2,
            updated_at = @3
@@ -425,15 +437,17 @@ export async function createRequirementImportValidationSessionAtomically(
            created_at,
            updated_at
          ) VALUES (@0, @1, 1, @2, @3, @3);`,
-      [
-        data.creatorPrincipalFingerprint,
-        clock.windowStart,
-        new Date(clock.windowEnd.getTime() + 10 * 60 * 1000),
-        clock.now,
-      ],
-    )
-    return { session: mapSession(row) }
-  })
+        [
+          data.creatorPrincipalFingerprint,
+          clock.windowStart,
+          new Date(clock.windowEnd.getTime() + 10 * 60 * 1000),
+          clock.now,
+        ],
+      )
+      return { session: mapSession(row) }
+    },
+    { attempt, isolation: 'SERIALIZABLE' },
+  )
 }
 
 export async function getOwnedRequirementImportValidationSession(

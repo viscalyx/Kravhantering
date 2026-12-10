@@ -65,6 +65,9 @@ Keep the diagnostic channel and journal access restricted. Route only
 approved `write-observability` entries to the shared operations view.
 The Action log and Security audit log keep their own access controls.
 
+For import attempts, use the separate
+[requirement import dashboard and recovery procedure](import-observability.md).
+
 ## Route publication alerts
 
 Use the **Requirement publication impact** rule and route the

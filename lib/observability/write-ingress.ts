@@ -1,4 +1,5 @@
 import { resolveRestPolicy } from '@/lib/http/route-security-policy'
+import { importOperations } from './import-operations'
 import {
   requirementWriteOperations,
   unclassifiedTransitionOperation,
@@ -27,6 +28,16 @@ export function getWriteIngressOperation(
   }
   if (method === 'POST') {
     switch (template) {
+      case '/api/requirements/import/preview':
+        return importOperations.library.preview
+      case '/api/requirements/import/execute':
+        return importOperations.library.execute
+      case '/api/specification-local-requirements/import/preview':
+      case '/api/requirements-specifications/[id]/local-requirements/import/preview':
+        return importOperations.specification.preview
+      case '/api/specification-local-requirements/import/execute':
+      case '/api/requirements-specifications/[id]/local-requirements/import/execute':
+        return importOperations.specification.execute
       case '/api/requirements':
         return requirementWriteOperations.create
       case '/api/requirements/[id]/delete-draft':

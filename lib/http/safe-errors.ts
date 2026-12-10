@@ -185,6 +185,13 @@ function findSqlError(
   return findSqlError(record.cause, seen)
 }
 
+export function isSqlLockTimeout(error: unknown): boolean {
+  const sqlError = findSqlError(error)
+  const driverError = sqlError?.driverError as { number?: unknown } | undefined
+  const number = driverError?.number ?? sqlError?.number
+  return number === 1222 || number === '1222'
+}
+
 /** One occurrence survives service and transport catches without depending on DB_LOGGING. */
 export function reportSqlFailure(
   error: unknown,

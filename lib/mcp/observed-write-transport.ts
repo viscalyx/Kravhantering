@@ -2,6 +2,10 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
 import {
+  importDestination,
+  importOperations,
+} from '@/lib/observability/import-operations'
+import {
   getRequirementTransitionOperation,
   requirementWriteOperations,
   unclassifiedTransitionOperation,
@@ -13,16 +17,16 @@ import {
   type WriteOperation,
 } from '@/lib/observability/write-attempt'
 
-interface LifecycleToolObservation {
+interface WriteToolObservation {
   attempt: WriteAttempt
   id: string | number
   resultStatus?: number
 }
 
-const lifecycleToolContext = new AsyncLocalStorage<LifecycleToolObservation>()
+const writeToolContext = new AsyncLocalStorage<WriteToolObservation>()
 
-export function getLifecycleToolObservation() {
-  return lifecycleToolContext.getStore()
+export function getWriteToolObservation() {
+  return writeToolContext.getStore()
 }
 
 function resolveToolOperation(
@@ -31,8 +35,19 @@ function resolveToolOperation(
   const args = params.arguments
   const input =
     args != null && typeof args === 'object'
-      ? (args as { operation?: unknown; toStatusId?: unknown })
+      ? (args as {
+          operation?: unknown
+          toStatusId?: unknown
+          destination?: { kind?: unknown }
+        })
       : undefined
+  if (params.name === 'requirements_manage_import') {
+    if (input?.operation === 'execute') return importOperations.unknown.execute
+    if (input?.operation === 'validate') {
+      return importOperations[importDestination(input.destination?.kind)]
+        .preview
+    }
+  }
   if (params.name === 'requirements_transition_requirement') {
     return typeof input?.toStatusId === 'number'
       ? getRequirementTransitionOperation(input.toStatusId)
@@ -50,7 +65,7 @@ function resolveToolOperation(
   return undefined
 }
 
-export function observeLifecycleTransport(
+export function observeMcpWriteTransport(
   transport: Transport,
   request: Request,
   receivedAt?: number,
@@ -80,7 +95,7 @@ export function observeLifecycleTransport(
           attempt.setStage('validation')
           const observation = { attempt, id: message.id }
           runWithWriteAttempt(attempt, () =>
-            lifecycleToolContext.run(observation, () =>
+            writeToolContext.run(observation, () =>
               observed.onmessage?.(message, extra),
             ),
           )
@@ -91,7 +106,7 @@ export function observeLifecycleTransport(
       return transport.start()
     },
     async send(message, options) {
-      const observation = getLifecycleToolObservation()
+      const observation = getWriteToolObservation()
       if (
         !observation ||
         !('id' in message) ||
@@ -116,7 +131,7 @@ export function observeLifecycleTransport(
 
 function resolveResultStatus(
   message: JSONRPCMessage,
-  { resultStatus }: LifecycleToolObservation,
+  { resultStatus }: WriteToolObservation,
 ): number {
   if ('error' in message) return 500
   if ('result' in message && message.result.isError === true) {

@@ -23,9 +23,9 @@ import {
   uniquePositiveIntegerArraySchema,
 } from '@/lib/http/validation'
 import {
-  getLifecycleToolObservation,
-  observeLifecycleTransport,
-} from '@/lib/mcp/lifecycle-transport'
+  getWriteToolObservation,
+  observeMcpWriteTransport,
+} from '@/lib/mcp/observed-write-transport'
 import type { WriteAttempt } from '@/lib/observability/write-attempt'
 import {
   createRequestContext,
@@ -1803,7 +1803,7 @@ export function createKravhanteringMcpServer(
   class RequirementsMcpServer extends McpServer {
     override connect(transport: Parameters<McpServer['connect']>[0]) {
       return super.connect(
-        observeLifecycleTransport(transport, request, receivedAt),
+        observeMcpWriteTransport(transport, request, receivedAt),
       )
     }
   }
@@ -2053,28 +2053,12 @@ export function createKravhanteringMcpServer(
       outputSchema: ManageImportOutputSchema,
       title: 'Manage Requirement Import',
     },
-    async input => {
-      try {
-        const payload = await service.manageImport(
-          await getBaseContext(request, 'requirements_manage_import'),
-          input as ManageImportInput,
-        )
-        const text =
-          'result' in payload
-            ? 'Structured result returned in structuredContent.result.'
-            : 'validationToken' in payload || 'hasErrors' in payload
-              ? 'Requirement import validation result returned in structuredContent.'
-              : 'submittedPayload' in payload
-                ? 'Requirement import validation inspection returned in structuredContent.'
-                : 'Requirement import execution receipt returned in structuredContent.'
-        return {
-          content: [{ text, type: 'text' }],
-          structuredContent: payload,
-        }
-      } catch (error) {
-        return formatError(error)
-      }
-    },
+    async (input, { signal }) =>
+      respondToObservedWriteTool(
+        signal,
+        attempt => importTool(input as ManageImportInput, attempt),
+        true,
+      ),
   )
 
   server.registerTool(
@@ -2202,26 +2186,57 @@ export function createKravhanteringMcpServer(
     },
   )
 
-  async function respondToLifecycleTool<T>(
+  async function importTool(input: ManageImportInput, attempt?: WriteAttempt) {
+    const payload = await service.manageImport(
+      await getBaseContext(request, 'requirements_manage_import'),
+      input,
+    )
+    const observation = getWriteToolObservation()
+    if (
+      observation &&
+      'hasErrors' in payload &&
+      payload.hasErrors &&
+      !payload.validationToken
+    ) {
+      observation.resultStatus = 422
+    }
+    attempt?.setStage('response')
+    const text =
+      'result' in payload
+        ? 'Structured result returned in structuredContent.result.'
+        : 'validationToken' in payload || 'hasErrors' in payload
+          ? 'Requirement import validation result returned in structuredContent.'
+          : 'submittedPayload' in payload
+            ? 'Requirement import validation inspection returned in structuredContent.'
+            : 'Requirement import execution receipt returned in structuredContent.'
+    return {
+      content: [{ text, type: 'text' as const }],
+      structuredContent: payload,
+    }
+  }
+
+  async function respondToObservedWriteTool<T>(
     signal: AbortSignal,
     invoke: (attempt?: WriteAttempt) => Promise<T>,
+    protectedContent = false,
   ) {
-    const observation = getLifecycleToolObservation()
+    const observation = getWriteToolObservation()
     const attempt = observation?.attempt
     try {
       attempt?.setStage('authorization')
       const result = await invoke(attempt)
-      if (observation) observation.resultStatus = 200
+      if (observation) observation.resultStatus ??= 200
       return result
     } catch (error) {
       if (!observation) return formatError(error)
-      const sqlFailure = reportSqlFailure(error, { source: 'mcp' })
+      const sqlContext = { protectedContent, source: 'mcp' }
+      const sqlFailure = reportSqlFailure(error, sqlContext)
       const status =
         isRequirementsServiceError(error) && !sqlFailure ? error.status : 500
       observation.resultStatus = status
       const failure =
         status >= 500 || observation.attempt.isPostWriteFailure()
-          ? observation.attempt.reference(error)
+          ? observation.attempt.reference(error, sqlContext)
           : undefined
       return formatError(error, failure)
     } finally {
@@ -2245,7 +2260,7 @@ export function createKravhanteringMcpServer(
       title: 'Manage Requirement',
     },
     async (input, { signal }) =>
-      respondToLifecycleTool(signal, async attempt => {
+      respondToObservedWriteTool(signal, async attempt => {
         const payload = await service.manageRequirement(
           await getBaseContext(request, 'requirements_manage_requirement'),
           toManageInput(input),
@@ -2317,7 +2332,7 @@ export function createKravhanteringMcpServer(
       title: 'Transition Requirement',
     },
     async (input, { signal }) =>
-      respondToLifecycleTool(signal, async attempt => {
+      respondToObservedWriteTool(signal, async attempt => {
         const context = await getBaseContext(
           request,
           'requirements_transition_requirement',

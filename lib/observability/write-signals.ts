@@ -12,6 +12,7 @@ import {
   type TerminalWriteObservation,
   type WriteStageInterval,
   writeOperations,
+  writeStages,
 } from './write-attempt'
 
 export function createWriteOtelRecorder(
@@ -33,6 +34,36 @@ export function createWriteOtelRecorder(
     description: 'Server response duration for observed write attempts.',
     unit: 'ms',
   })
+  const importRows = meter.createHistogram('kravhantering.import.rows', {
+    advice: {
+      explicitBucketBoundaries: [
+        0, 1, 2, 5, 10, 25, 50, 100, 200, 500, 1000, 2000, 5000,
+      ],
+    },
+    description: 'Known import row counts for completed attempts.',
+    unit: '{row}',
+  })
+  type RowAttributes = Pick<
+    TerminalWriteObservation,
+    'environment' | 'operation' | 'source'
+  > & {
+    row_population: string
+  }
+  const rowStartTimes = new Map<
+    string,
+    { at: number; attributes: RowAttributes }
+  >()
+  meter
+    .createObservableGauge('kravhantering.import.rows_started', {
+      description:
+        'Start time of each known import row population in Unix seconds.',
+      unit: 's',
+    })
+    .addCallback(result => {
+      for (const { at, attributes } of rowStartTimes.values()) {
+        result.observe(at, attributes)
+      }
+    })
   const available = meter.createObservableGauge(
     'kravhantering.write.observation',
     {
@@ -80,7 +111,40 @@ export function createWriteOtelRecorder(
   // An empty population then remains distinguishable from a stale receiver.
   for (const operation of writeOperations) {
     for (const response_outcome of ['success', 'rejected', 'technical_error']) {
-      attempts.add(0, { environment, operation, response_outcome })
+      const attributes = { environment, operation, response_outcome }
+      if (operation.startsWith('import.')) {
+        for (const source of ['rest', 'mcp']) {
+          if (operation.startsWith('import.unknown.') && source === 'rest')
+            continue
+          if (response_outcome === 'technical_error') {
+            for (const stage of writeStages) {
+              for (const reason of [
+                'operation_failed',
+                'response_after_write',
+                'import_lock_timeout',
+              ]) {
+                attempts.add(0, { ...attributes, reason, source, stage })
+              }
+            }
+          } else {
+            const reasons =
+              response_outcome === 'success'
+                ? ['completed']
+                : [
+                    'access_denied',
+                    'import_invalid',
+                    'import_review_stale',
+                    'import_quota_rejected',
+                    'import_capacity_busy',
+                  ]
+            for (const reason of reasons) {
+              attempts.add(0, { ...attributes, reason, source })
+            }
+          }
+        }
+      } else {
+        attempts.add(0, attributes)
+      }
     }
   }
 
@@ -89,9 +153,48 @@ export function createWriteOtelRecorder(
     intervals: readonly WriteStageInterval[],
     traceParent?: string | null,
   ): void => {
-    const { environment, operation, response_outcome } = event
+    const {
+      environment,
+      operation,
+      response_outcome,
+      import_rows,
+      ...terminal
+    } = event
     const metrics = { environment, operation, response_outcome }
-    attempts.add(1, metrics)
+    const isImport = operation.startsWith('import.')
+    attempts.add(
+      1,
+      isImport
+        ? {
+            ...metrics,
+            reason: terminal.reason,
+            source: terminal.source,
+            ...(response_outcome === 'technical_error'
+              ? { stage: terminal.stage }
+              : {}),
+          }
+        : metrics,
+    )
+    if (isImport && import_rows) {
+      for (const [row_population, count] of Object.entries(import_rows)) {
+        const attributes = {
+          environment,
+          operation,
+          row_population,
+          source: terminal.source,
+        }
+        const population = [operation, terminal.source, row_population].join(
+          '/',
+        )
+        if (!rowStartTimes.has(population)) {
+          rowStartTimes.set(population, {
+            at: Date.parse(terminal.timestamp) / 1000,
+            attributes,
+          })
+        }
+        importRows.record(count, attributes)
+      }
+    }
     const durationAttributes = {
       ...metrics,
       method: event.method,
@@ -111,7 +214,7 @@ export function createWriteOtelRecorder(
     }
     duration.record(event.duration_ms, durationAttributes)
 
-    const attributes = { ...event }
+    const attributes = { ...terminal, ...metrics }
     const active = context.active()
     const remote = traceParent ? parseTraceParent(traceParent) : null
     const parent = remote

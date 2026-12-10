@@ -28,6 +28,15 @@ Check retention and access to the local service journal independently of the
 collector. When export is enabled, verify the configured environment and
 receiver aliases and check the latest handoff for each signal in the journal.
 
+### Requirement import monitoring
+
+Provision the import dashboard and active import rule in Grafana. Route the
+rule to the application on-call destination, set the window and threshold
+for the environment, and verify receipt with a controlled failure. Check
+access to the Action log and protected import diagnostics before advising
+support to investigate an uncertain import. Follow
+[requirement import monitoring](import-observability.md).
+
 ### Specification saves and requirement publication
 
 After rollout, set the environment name for write observations. Provision

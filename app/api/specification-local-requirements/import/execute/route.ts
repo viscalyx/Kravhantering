@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
-import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
+import { importOperations } from '@/lib/observability/import-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import {
   createRequirementImportBodyReader,
   requirementImportHttpErrorResponse,
@@ -24,7 +26,10 @@ export const POST = secureMutationRoute<Body>({
     operation: 'create',
     specificationId: body.specificationId,
   })),
+  observe: observeRestWrite(importOperations.specification.execute),
   handler: async ({ body, context, request }) => {
+    const attempt = getWriteAttempt()
+    attempt?.setStage('validation')
     try {
       const { service } = await createRequirementsRestRuntime(request, {
         context,
@@ -38,15 +43,12 @@ export const POST = secureMutationRoute<Body>({
           ? {}
           : { agreementId: body.agreementId }),
       })
+      attempt?.setStage('response')
       return NextResponse.json(result, {
         status: 201,
       })
     } catch (error) {
-      logSanitizedError(
-        '[API] Failed to execute specification-local requirements import',
-        error,
-      )
-      return requirementImportHttpErrorResponse(error)
+      return requirementImportHttpErrorResponse(error, context)
     }
   },
 })

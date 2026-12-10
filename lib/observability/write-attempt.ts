@@ -1,9 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import {
+  isSqlLockTimeout,
   reportSqlFailure,
   type SqlFailureContext,
   type SqlFailureReference,
 } from '@/lib/http/safe-errors'
+import { importOperationNames } from './import-operations'
 import {
   getOpenTelemetryEnvironment,
   isOpenTelemetryEnabled,
@@ -24,21 +26,34 @@ export const writeOperations = [
   'requirement.manage_unclassified',
   'requirement.transition_unclassified',
   'specification.save_metadata',
+  ...importOperationNames,
 ] as const
 
 export type WriteOperation = (typeof writeOperations)[number]
 
 type WriteSource = 'rest' | 'mcp'
 type WriteMethod = 'post' | 'put' | 'patch' | 'delete' | 'tool'
-type WriteStage =
-  | 'authorization'
-  | 'validation'
-  | 'read'
-  | 'write'
-  | 'readback'
-  | 'response'
+export const writeStages = [
+  'authorization',
+  'validation',
+  'read',
+  'write',
+  'readback',
+  'receipt',
+  'response',
+] as const
+type WriteStage = (typeof writeStages)[number]
 type ResponseOutcome = 'success' | 'rejected' | 'technical_error'
-type RejectionReason = 'specification_code_taken' | 'version_conflict'
+type RejectionReason =
+  | 'specification_code_taken'
+  | 'version_conflict'
+  | 'import_capacity_busy'
+  | 'import_quota_rejected'
+  | 'import_review_stale'
+  | 'import_invalid'
+
+type ImportRowPopulation = 'submitted' | 'reviewed' | 'committed'
+type ImportRowCounts = Partial<Record<ImportRowPopulation, number>>
 
 export type WriteOutcome =
   | 'not_started'
@@ -53,6 +68,7 @@ type WriteReason =
   | 'lifecycle_rejected'
   | 'response_after_write'
   | 'operation_failed'
+  | 'import_lock_timeout'
   | RejectionReason
 
 export interface TerminalWriteObservation {
@@ -60,6 +76,7 @@ export interface TerminalWriteObservation {
   duration_ms: number
   environment: string
   event: 'write.attempt.completed'
+  import_rows?: ImportRowCounts
   method: WriteMethod
   operation: WriteOperation
   reason: WriteReason
@@ -123,8 +140,10 @@ export class WriteAttempt {
   private readonly intervals: WriteStageInterval[] = []
   private writeOutcome: WriteOutcome = 'not_started'
   private rejectionReason?: RejectionReason
+  private importLockTimedOut = false
   private supportReference?: WriteFailureReference
   private target?: WriteTarget
+  private readonly importRows: ImportRowCounts = {}
   private finished = false
 
   constructor(
@@ -137,12 +156,19 @@ export class WriteAttempt {
     this.stageStartedAt = startedAt
     this.source = source
     this.operation = operation
+    if (operation.startsWith('import.')) this.rejectionReason = 'import_invalid'
     this.method = getMethod(source, request)
     this.traceParent = request?.headers.get('traceparent')
   }
 
   setOperation(operation: WriteOperation): void {
     this.operation = operation
+  }
+
+  setImportRowCount(population: ImportRowPopulation, count: number): void {
+    if (Number.isSafeInteger(count) && count >= 0) {
+      this.importRows[population] = count
+    }
   }
 
   setStage(stage: WriteStage): void {
@@ -161,6 +187,10 @@ export class WriteAttempt {
     this.rejectionReason = reason
   }
 
+  markImportLockTimeout(): void {
+    this.importLockTimedOut = true
+  }
+
   setWriteOutcome(outcome: WriteOutcome): void {
     this.writeOutcome = outcome
   }
@@ -174,6 +204,9 @@ export class WriteAttempt {
     context?: SqlFailureContext,
   ): WriteFailureReference {
     if (this.supportReference) return this.supportReference
+    if (this.operation.startsWith('import.') && isSqlLockTimeout(error)) {
+      this.markImportLockTimeout()
+    }
     const failure = reportSqlFailure(error, {
       ...context,
       operation: this.operation,
@@ -229,7 +262,23 @@ export class WriteAttempt {
       }
       console.info(JSON.stringify(event))
       if (isOpenTelemetryEnabled()) {
-        runtime.recordKravWriteOtel?.(event, this.intervals, this.traceParent)
+        const importRows = { ...this.importRows }
+        if (
+          this.writeOutcome === 'rolled_back' &&
+          this.operation.startsWith('import.') &&
+          this.operation.endsWith('.execute')
+        ) {
+          importRows.committed = 0
+        } else if (this.writeOutcome === 'unknown') {
+          delete importRows.committed
+        }
+        runtime.recordKravWriteOtel?.(
+          Object.keys(importRows).length
+            ? { ...event, import_rows: importRows }
+            : event,
+          this.intervals,
+          this.traceParent,
+        )
       }
     } catch {
       // Telemetry is independent of the operation's response.
@@ -257,7 +306,9 @@ export class WriteAttempt {
     if (outcome === 'technical_error') {
       return this.isPostWriteFailure()
         ? 'response_after_write'
-        : 'operation_failed'
+        : this.importLockTimedOut
+          ? 'import_lock_timeout'
+          : 'operation_failed'
     }
     if (status === 401 || status === 403) return 'access_denied'
     if (this.rejectionReason) return this.rejectionReason
