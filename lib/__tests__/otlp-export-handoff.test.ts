@@ -8,7 +8,7 @@ import { shutdownCapacityProviders } from '@/lib/observability/capacity-provider
 
 const signals = ['logs', 'metrics', 'traces']
 const responses: { path: string; bodySize: number }[] = []
-let respondSuccessfully: boolean
+let respondSuccessfully: boolean | null
 const receiver = createServer((request, response) => {
   let bodySize = 0
   request.on('data', (chunk: Buffer) => {
@@ -16,6 +16,10 @@ const receiver = createServer((request, response) => {
   })
   request.on('end', () => {
     responses.push({ path: request.url ?? '', bodySize })
+    if (respondSuccessfully === null) {
+      request.socket.destroy()
+      return
+    }
     response.writeHead(respondSuccessfully ? 200 : 400, {
       'Content-Type': 'application/x-protobuf',
     })
@@ -106,6 +110,7 @@ it('journals actual startup failures, recurring failures and recovery for each c
       level: 'warn',
       notice: 'first_failure',
       outcome: 'failed',
+      reason: 'receiver_rejected',
       receiver: signal === 'logs' ? 'approved-dev-logs' : 'otlp-collector',
       service: 'kravhantering',
       signal,
@@ -156,6 +161,7 @@ it('journals actual startup failures, recurring failures and recovery for each c
           signal,
           level: 'info',
           outcome: 'acknowledged',
+          reason: 'receiver_acknowledged',
         }),
       ),
     ),
@@ -163,6 +169,24 @@ it('journals actual startup failures, recurring failures and recovery for each c
   expect(JSON.stringify(journal())).not.toMatch(
     /private receiver detail|127\.0\.0\.1/,
   )
+})
+
+it('records a failed handoff when the receiver disconnects without a response', async () => {
+  const journal = captureJournal()
+  respondSuccessfully = null
+  vi.stubEnv('OTEL_EXPORTER_OTLP_TIMEOUT', '300')
+
+  await register()
+
+  await vi.waitFor(() => {
+    const failures = journal().filter(row => row.reason === 'export_failed')
+    expect(failures.map(row => row.signal).sort()).toEqual(signals)
+    expect(failures).toEqual(
+      signals.map(() =>
+        expect.objectContaining({ notice: 'first_failure', outcome: 'failed' }),
+      ),
+    )
+  })
 })
 
 it('keeps regular capacity JSON available with configured export disabled', async () => {

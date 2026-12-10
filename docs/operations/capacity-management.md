@@ -129,6 +129,10 @@ An acknowledgement is the SDK's result for the configured endpoint. Verify
 delivery and access at the intended final receiver separately. Treat an
 absent or stale handoff entry as unknown.
 
+The `reason` field identifies an acknowledgement, a rejected response from
+the configured endpoint, or an export failure without a known reply. Check the
+configured endpoint and its local service logs when investigating a failure.
+
 ## Identifiers
 
 - `request_id` identifies one HTTP or MCP request.

@@ -42,7 +42,7 @@ export function observeOtlpExporter<Batch>(
     const started = performance.now()
     let finished = false
 
-    const complete: ExportCallback = ({ code }) => {
+    const complete: ExportCallback = ({ code, error }) => {
       if (finished) return
       finished = true
 
@@ -61,6 +61,11 @@ export function observeOtlpExporter<Batch>(
       }
 
       const warn = notice === 'first_failure' || notice === 'outage_reminder'
+      const responseCode = error && 'code' in error ? error.code : undefined
+      const receiverRejected =
+        typeof responseCode === 'number' &&
+        responseCode >= 300 &&
+        responseCode <= 599
       const entry = JSON.stringify({
         ...identity,
         duration_ms: Math.round(performance.now() - started),
@@ -68,6 +73,11 @@ export function observeOtlpExporter<Batch>(
         level: warn ? 'warn' : 'info',
         notice,
         outcome: acknowledged ? 'acknowledged' : 'failed',
+        reason: acknowledged
+          ? 'receiver_acknowledged'
+          : receiverRejected
+            ? 'receiver_rejected'
+            : 'export_failed',
         ts: new Date(now).toISOString(),
       })
       try {
