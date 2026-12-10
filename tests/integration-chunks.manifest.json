@@ -83,7 +83,9 @@
         },
         {
           "id": "dev-specifications-requirement-detail",
-          "paths": ["tests/integration/specifications/requirement-detail.spec.ts"],
+          "paths": [
+            "tests/integration/specifications/requirement-detail.spec.ts"
+          ],
           "specCount": 1
         },
         {

@@ -469,7 +469,7 @@ kontot i varje session före rollbytet.
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
 Utveckling · användarflöde. Dataskyddsflikarna visas för handläggaren. Flikar
-som kräver Admin är dolda.
+som kräver Admin, inklusive Loggning, är dolda.
 [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
 ”chromium > Admin Center tab permissions for PrivacyOfficer users > AUTH-07:
 shows privacy tabs while Admin-only tabs stay hidden”.
