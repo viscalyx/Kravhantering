@@ -179,7 +179,7 @@ adapter that reads its current membership. Keep this endpoint on the protected
 management network. Readiness alone cannot provide traffic membership. An
 unreachable or unrecognized membership response shows **Unknown**.
 
-Save the following example as a starting point for the monitor configuration.
+Use this example as a starting point for the monitor configuration.
 
 ```json
 {
