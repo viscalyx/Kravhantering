@@ -1046,7 +1046,11 @@ describe('requirement selection question routes', () => {
     )
     expect(response.status).toBe(500)
     await expect(response.json()).resolves.toEqual({
-      error: 'Failed to process mutation',
+      code: 'write_failure',
+      correlationId: expect.any(String),
+      error:
+        'The operation could not be confirmed. Check saved state before repeating the operation.',
+      timestamp: expect.any(String),
     })
   })
 })
