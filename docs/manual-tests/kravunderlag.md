@@ -6,6 +6,7 @@
 # Manuella testfall för kravunderlag
 
 Hantera krav, urval, avtal, RFI, rapporter och arbetsytans paneler.
+Kontrollera sparat tillstånd efter ett fel vid redigering.
 
 Anteckna commit, webbläsare och resultat för varje provad variant.
 
@@ -5277,3 +5278,63 @@ local import review”.
 
 - Importdialogen för samma underlag öppnas och får fokus. Kandidatens text är
   redan inläst och behöver inte klistras in som JSON.
+
+<a id="spec-116"></a>
+
+### SPEC-116: Läs felreferensen och kontrollera vad som sparades
+
+**Syfte:** Kontrollera det sparade namnet när redigeringen visar ett fel.
+
+**Användare:** `ada.admin` med ett tillfälligt kravunderlag.
+
+**Förutsättningar:** Använd en utvecklingsmiljö. Förbered en regel i
+testverktyget som först låter ändringen sparas och sedan ersätter svaret till
+webbläsaren med HTTP 500 och följande JSON. Låt läsanrop gå fram.
+
+```json
+{
+  "code": "write_failure",
+  "correlationId": "save-manual-reference",
+  "timestamp": "2026-12-10T12:00:00.000Z"
+}
+```
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+[list.spec.ts](../../tests/integration/specifications/list.spec.ts), SPEC-116.
+Appen sparar ändringen, varefter webbläsartestet ersätter svaret med ett
+kontrollerat fel. Det skyddade diagnostikflödet provas separat mot SQL Server.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/specifications/list.spec.ts",
+    "caseId": "SPEC-116"
+  },
+  "reference": "Tillfälligt kravunderlag. Servern sparar ändringen. Testverktyget ersätter det lyckade svaret med ett fel med känd referens och UTC-tid.",
+  "outcomes": [
+    "Redigeringen visar råd, referens och UTC-tid. Efter att redigeringen stängts och sidan laddats om visar listan det sparade namnet."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Hitta det tillfälliga kravunderlaget i listan och välj **Redigera**.
+2. Ändra namnet och välj **Spara**.
+3. Läs felmeddelandet och anteckna referensen och tidpunkten.
+4. Stäng dialogen, bekräfta att det öppna formuläret kan stängas och ladda om
+   listan. Sök efter det ändrade namnet.
+5. Ta bort felregeln och det tillfälliga kravunderlaget.
+
+**Förväntat resultat:**
+
+- Formuläret visar felreferensen, UTC-tiden och råd om att kontrollera sparat
+  tillstånd före ett nytt försök.
+- Listan visar det nya namnet efter omladdningen.

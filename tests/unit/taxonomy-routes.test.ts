@@ -2712,7 +2712,15 @@ describe('requirement-specifications routes', () => {
       const payload = await r.json()
 
       expect(r.status).toBe(500)
-      expect(payload).toEqual({ error: 'Failed to process mutation' })
+      if (operation === 'update') {
+        expect(payload).toMatchObject({
+          code: 'write_failure',
+          correlationId: expect.any(String),
+          timestamp: expect.stringMatching(/^\d{4}-.+Z$/),
+        })
+      } else {
+        expect(payload).toEqual({ error: 'Failed to process mutation' })
+      }
       expect(JSON.stringify(payload)).not.toContain('action_audit_events')
       expect(JSON.stringify(payload)).not.toContain('secret')
     },

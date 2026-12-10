@@ -25,6 +25,7 @@ efter det i mappen `docs/manual-tests/`.
   ändringar.
 - [Kravunderlag](./kravunderlag.md)
   Hantera krav, urval, avtal, RFI, rapporter och arbetsytans paneler.
+  Kontrollera sparat tillstånd efter ett fel vid redigering.
 - [Avsteg](./avsteg.md)
   Begär, granska, besluta och följ upp avsteg för bibliotekskrav och lokala
   krav.

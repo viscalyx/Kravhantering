@@ -7,6 +7,7 @@ import {
   REVIEWED_PROXY_BYPASS_EXACT_PATHS,
   REVIEWED_PROXY_BYPASS_PREFIXES,
 } from '@/lib/auth/proxy-public-paths'
+import { specificationSaveStartedAtHeader } from '@/lib/observability/specification-save'
 
 // cSpell:ignore PROPFIND
 
@@ -132,6 +133,79 @@ function parseSecurityEvents(
 }
 
 describe('proxy', () => {
+  it.each([
+    { method: 'PUT', signedIn: false, status: 401 },
+    { method: 'PATCH', signedIn: true, status: 403 },
+  ])(
+    'counts a specification save rejected at proxy with status $status',
+    async ({ method, signedIn, status }) => {
+      const restore = withEnv(AUTH_ON_ENV)
+      const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+      try {
+        const cookie = signedIn ? await writeSignedInCookie() : undefined
+        const response = await proxy(
+          buildRequest('http://localhost/api/requirements-specifications/8', {
+            cookie,
+            method,
+            origin: 'http://cross-origin.example.test',
+            xRequestedWith: 'XMLHttpRequest',
+          }),
+        )
+        expect(response.status).toBe(status)
+        const attempts = log.mock.calls
+          .map(([line]) => JSON.parse(String(line)))
+          .filter(entry => entry.event === 'write.attempt.completed')
+        expect(attempts).toMatchObject([
+          {
+            method: method.toLowerCase(),
+            operation: 'specification.save_metadata',
+            reason: 'access_denied',
+            response_outcome: 'rejected',
+            status_code: status,
+            write_outcome: 'not_started',
+          },
+        ])
+      } finally {
+        log.mockRestore()
+        restore()
+      }
+    },
+  )
+
+  it('replaces the client-supplied specification save timer before forwarding', async () => {
+    const restore = withEnv(AUTH_ON_ENV)
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    try {
+      const request = buildRequest(
+        'http://localhost/api/requirements-specifications/8',
+        {
+          cookie: await writeSignedInCookie(),
+          method: 'PUT',
+          origin: 'http://localhost',
+          xRequestedWith: 'XMLHttpRequest',
+        },
+      )
+      request.headers.set(specificationSaveStartedAtHeader, '1')
+      const startedAt = performance.timeOrigin + performance.now()
+      const response = await proxy(request)
+
+      expect(response.headers.get('x-middleware-next')).toBe('1')
+      const forwarded = Number(
+        response.headers.get(
+          `x-middleware-request-${specificationSaveStartedAtHeader}`,
+        ),
+      )
+      expect(forwarded).toBeGreaterThanOrEqual(startedAt)
+      expect(forwarded).toBeLessThanOrEqual(
+        performance.timeOrigin + performance.now(),
+      )
+      expect(log).not.toHaveBeenCalled()
+    } finally {
+      log.mockRestore()
+      restore()
+    }
+  })
+
   it('passes the API docs trailing-slash root through to its route handler', async () => {
     const restore = withEnv(AUTH_ON_ENV)
     try {

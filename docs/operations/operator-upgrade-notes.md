@@ -20,6 +20,14 @@ OpenTelemetry, keep JSON collection active until you verify traces, metrics,
 logs and retention in the target environment. Restore JSON collection if the
 collector becomes unavailable.
 
+### Specification save monitoring
+
+During rollout, verify one completed attempt for each REST save to a
+specification's own details. Confirm that operators can read the response and
+write outcomes in the dashboard. Keep the save error reference and UTC time
+searchable in the restricted diagnostic stream. Check that the shared
+dashboard hides the details of individual saves.
+
 ### Runtime diagnostic tools
 
 After you deploy the new release images, you can use curl and RPM again in

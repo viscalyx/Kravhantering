@@ -1,7 +1,7 @@
-# SQL failure references
+# SQL failure and save references
 
-This guide is for operators who investigate an application SQL failure.
-Use the existing restricted application log stream. The reference is not a
+Use this guide to investigate an application SQL error or an unconfirmed
+save. Use the existing restricted application log stream. The reference is not a
 credential and does not grant access to diagnostics.
 
 ## Find the occurrence
@@ -30,6 +30,28 @@ This record is emitted even with database query logging disabled. Enabled
 driver logging can also emit `sql.driver.failed`; start with the occurrence
 record when linking a user report. Raw query parameters are not diagnostic
 fields because they can contain credentials or protected content.
+
+## Verify a requirements specification save
+
+For a specification's own details, search restricted diagnostics for
+`write.attempt.failed` with the user's reference and UTC time. The same
+reference can point to `sql.operation.failed` when the database reported
+an error. Other technical errors use `write_failure`. Both records are
+available without a sampled trace. The `write_outcome` records what the
+server confirmed before it sent the response.
+
+| Write outcome | What the application confirmed |
+| --- | --- |
+| `not_started` | The request did not start a write. |
+| `rolled_back` | The transaction acknowledged rollback. |
+| `committed` | The change and its Action log entry were committed. |
+| `unknown` | The application received no definitive write acknowledgement. |
+
+Use the affected specification and the time of the attempt to check current
+state and its Action log if the result is unknown. Access to the specification,
+Action log and diagnostics follows the permissions of each source. Keep these
+diagnostic events in restricted application logs. Use aggregate monitoring for
+counts and response times.
 
 ## Interpret and recover
 

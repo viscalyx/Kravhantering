@@ -15,6 +15,14 @@ import {
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema, parseRouteParams } from '@/lib/http/validation'
 import {
+  readSpecificationSaveIngressStart,
+  specificationSaveOperation,
+} from '@/lib/observability/specification-save'
+import {
+  getWriteAttempt,
+  observeWriteAttempt,
+} from '@/lib/observability/write-attempt'
+import {
   createDefaultAuthorizationService,
   createRequestContext,
 } from '@/lib/requirements/auth'
@@ -78,6 +86,13 @@ export async function GET(
 export const PUT = secureMutationRoute({
   bodySchema: updateSpecificationSchema,
   paramsSchema: specificationParamSchema,
+  observe: (request, invoke) =>
+    observeWriteAttempt(
+      request,
+      specificationSaveOperation,
+      invoke,
+      readSpecificationSaveIngressStart(request),
+    ),
   policy: contextMutationPolicy(
     'specification.update',
     async ({ context, params }) => {
@@ -85,6 +100,7 @@ export const PUT = secureMutationRoute({
       const { id } = params as z.infer<typeof specificationParamSchema>
       const spec = await getSpecificationById(db, id)
       if (!spec) return
+      getWriteAttempt()?.setTarget({ id: spec.id })
 
       const allowed = await canAuthorSpecification(
         db,
@@ -103,16 +119,20 @@ export const PUT = secureMutationRoute({
     const { id } = params
     const db = await getRequestSqlServerDataSource()
 
+    const attempt = getWriteAttempt()
     try {
       const result = await updateSpecificationWithAudit(db, id, body, context)
       if (result.status === 'not_found') {
         return NextResponse.json({ error: 'Not found' }, { status: 404 })
       }
+      attempt?.setStage('response')
       return NextResponse.json(result.specification)
     } catch (error) {
       const response = toSpecificationMutationErrorResponse(error)
-      if (response) return response
-      throw error
+      if (!response) throw error
+
+      attempt?.setExpectedRejectionReason('specification_code_taken')
+      return response
     }
   },
 })
