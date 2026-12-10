@@ -132,7 +132,11 @@ async function checkOtlpProbe(probe: TelemetryProbe) {
   )
     return []
   const profile = await read('/api/user')
-  if (!z.object({ id: z.number().positive() }).safeParse(profile).success)
+  if (
+    !z
+      .object({ login: z.string().min(1), orgId: z.number().positive() })
+      .safeParse(profile).success
+  )
     return []
 
   const start = Date.parse(sentAt)
