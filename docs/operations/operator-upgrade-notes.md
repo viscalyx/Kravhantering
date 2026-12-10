@@ -59,6 +59,12 @@ searchable in the restricted diagnostic stream. Check that the shared
 dashboard hides the details of individual saves. Give support access to the restricted write diagnostics
 through the approved role. Follow [write monitoring](write-observability.md).
 
+After rollout, check that the write dashboard receives separate list,
+detail, specification mutation, and bulk deviation observations. Verify
+that operations can follow a bulk deviation observation to the applicable
+server attempts and that support can inspect saved changes with the approved
+role. Confirm that shared views contain counts and fixed outcomes.
+
 ### Runtime diagnostic tools
 
 After you deploy the new release images, you can use curl and RPM again in

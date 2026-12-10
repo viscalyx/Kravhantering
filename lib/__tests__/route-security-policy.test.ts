@@ -19,7 +19,7 @@ const validDeclaration = [
 
 describe('REST route security policy registry', () => {
   it('contains the complete explicit REST operation baseline', () => {
-    expect(REST_OPERATIONS).toHaveLength(230)
+    expect(REST_OPERATIONS).toHaveLength(231)
     expect(
       REST_OPERATIONS.filter(operation => operation.contract === 'openapi'),
     ).toHaveLength(33)

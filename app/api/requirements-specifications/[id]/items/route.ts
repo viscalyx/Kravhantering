@@ -17,6 +17,11 @@ import {
   routeSegmentSchema,
   uniquePositiveIntegerArraySchema,
 } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import {
+  observeRestWrite,
+  observeSpecificationRead,
+} from '@/lib/observability/write-ingress'
 import { isRequirementsServiceError } from '@/lib/requirements/errors'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
@@ -127,10 +132,7 @@ const deleteItemsSchema = z.union([
     .strict(),
 ])
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Params },
-) {
+async function read(request: NextRequest, { params }: { params: Params }) {
   const parsedParams = await parseRouteParams(params, specificationParamSchema)
   if (!parsedParams.ok) {
     return parsedParams.response
@@ -166,6 +168,7 @@ export async function GET(
 }
 
 export const POST = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.addItems),
   bodySchema: postItemsSchema,
   paramsSchema: specificationParamSchema,
   policy: requirementsMutationPolicy<
@@ -228,6 +231,7 @@ export const POST = secureMutationRoute({
 })
 
 export const PATCH = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.assignNeedsReference),
   bodySchema: patchItemsSchema,
   errorMessage: 'Failed to update requirement applications',
   paramsSchema: specificationParamSchema,
@@ -264,6 +268,7 @@ export const PATCH = secureMutationRoute({
 })
 
 export const DELETE = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.removeItems),
   bodySchema: deleteItemsSchema,
   errorMessage: 'Failed to remove requirement applications',
   paramsSchema: specificationParamSchema,
@@ -305,3 +310,8 @@ export const DELETE = secureMutationRoute({
     )
   },
 })
+
+export const GET = observeSpecificationRead(
+  specificationOperations.readItems,
+  read,
+)

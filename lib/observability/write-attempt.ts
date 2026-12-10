@@ -10,6 +10,11 @@ import {
   getOpenTelemetryEnvironment,
   isOpenTelemetryEnabled,
 } from './otel-config'
+import type { BulkRefreshOutcome } from './specification-bulk-contract'
+import {
+  agreementWriteOperations,
+  specificationOperations,
+} from './specification-operations'
 
 export const writeOperations = [
   'requirement.create',
@@ -27,12 +32,21 @@ export const writeOperations = [
   'requirement.transition_unclassified',
   'specification.save_metadata',
   ...importOperationNames,
+  ...Object.values(specificationOperations),
+  ...Object.values(agreementWriteOperations),
 ] as const
 
 export type WriteOperation = (typeof writeOperations)[number]
 
-type WriteSource = 'rest' | 'mcp'
-type WriteMethod = 'post' | 'put' | 'patch' | 'delete' | 'tool'
+type WriteSource = 'rest' | 'mcp' | 'server_page' | 'browser'
+type WriteMethod =
+  | 'get'
+  | 'browser'
+  | 'post'
+  | 'put'
+  | 'patch'
+  | 'delete'
+  | 'tool'
 export const writeStages = [
   'authorization',
   'validation',
@@ -40,10 +54,11 @@ export const writeStages = [
   'write',
   'readback',
   'receipt',
+  'refresh',
   'response',
 ] as const
 type WriteStage = (typeof writeStages)[number]
-type ResponseOutcome = 'success' | 'rejected' | 'technical_error'
+type ResponseOutcome = 'success' | 'rejected' | 'technical_error' | 'unknown'
 type RejectionReason =
   | 'specification_code_taken'
   | 'version_conflict'
@@ -69,9 +84,11 @@ type WriteReason =
   | 'response_after_write'
   | 'operation_failed'
   | 'import_lock_timeout'
+  | 'observation_incomplete'
   | RejectionReason
 
 export interface TerminalWriteObservation {
+  bulk_outcome?: 'confirmed' | 'rejected' | 'mixed' | 'unknown' | 'no_requests'
   channel: 'write-observability'
   duration_ms: number
   environment: string
@@ -80,10 +97,15 @@ export interface TerminalWriteObservation {
   method: WriteMethod
   operation: WriteOperation
   reason: WriteReason
+  refresh_outcome?: BulkRefreshOutcome
+  requests_confirmed?: number
+  requests_rejected?: number
+  requests_sent?: number
+  requests_uncertain?: number
   response_outcome: ResponseOutcome
   source: WriteSource
   stage: WriteStage
-  status_code: number
+  status_code?: number
   timestamp: string
   write_outcome: WriteOutcome
 }
@@ -115,6 +137,22 @@ const runtime = globalThis as typeof globalThis & {
   recordKravWriteOtel?: WriteOtelRecorder
 }
 
+export function emitWriteObservation(
+  event: TerminalWriteObservation,
+  intervals: readonly WriteStageInterval[],
+  traceParent?: string | null,
+): void {
+  try {
+    const { import_rows: _rows, ...journalEvent } = event
+    console.info(JSON.stringify(journalEvent))
+    if (isOpenTelemetryEnabled()) {
+      runtime.recordKravWriteOtel?.(event, intervals, traceParent)
+    }
+  } catch {
+    // Telemetry is independent of the operation's response.
+  }
+}
+
 export function setWriteOtelRecorder(
   record: WriteOtelRecorder | undefined,
 ): void {
@@ -123,6 +161,8 @@ export function setWriteOtelRecorder(
 
 function getMethod(source: WriteSource, request?: Request): WriteMethod {
   if (source === 'mcp') return 'tool'
+  if (source === 'browser') return 'browser'
+  if (source === 'server_page' || request?.method === 'GET') return 'get'
   if (request?.method === 'PUT') return 'put'
   if (request?.method === 'PATCH') return 'patch'
   if (request?.method === 'DELETE') return 'delete'
@@ -260,26 +300,18 @@ export class WriteAttempt {
           }),
         )
       }
-      console.info(JSON.stringify(event))
-      if (isOpenTelemetryEnabled()) {
-        const importRows = { ...this.importRows }
-        if (
-          this.writeOutcome === 'rolled_back' &&
-          this.operation.startsWith('import.') &&
-          this.operation.endsWith('.execute')
-        ) {
-          importRows.committed = 0
-        } else if (this.writeOutcome === 'unknown') {
-          delete importRows.committed
-        }
-        runtime.recordKravWriteOtel?.(
-          Object.keys(importRows).length
-            ? { ...event, import_rows: importRows }
-            : event,
-          this.intervals,
-          this.traceParent,
-        )
+      const rows = { ...this.importRows }
+      if (
+        this.writeOutcome === 'rolled_back' &&
+        this.operation.startsWith('import.') &&
+        this.operation.endsWith('.execute')
+      ) {
+        rows.committed = 0
+      } else if (this.writeOutcome === 'unknown') {
+        delete rows.committed
       }
+      if (Object.keys(rows).length) event.import_rows = rows
+      emitWriteObservation(event, this.intervals, this.traceParent)
     } catch {
       // Telemetry is independent of the operation's response.
     }

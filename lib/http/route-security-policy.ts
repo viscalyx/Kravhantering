@@ -57,6 +57,15 @@ export const REST_OPERATION_DECLARATIONS = [
   ],
   [
     'POST',
+    '/api/telemetry/specification-deviations',
+    'session',
+    'same-origin',
+    'authenticated',
+    'framework-default',
+    'focused',
+  ],
+  [
+    'POST',
     '/api/security/csp-reports',
     'public',
     'native-csp-report',

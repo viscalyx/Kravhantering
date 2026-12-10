@@ -5,10 +5,7 @@ import {
   libraryView,
 } from './library-contract'
 
-type DeferredRequest = (
-  url: string,
-  init: RequestInit & { activateAfter: number },
-) => unknown
+import { sendBrowserObservation } from './send-browser-observation'
 
 export function sendLibraryObservation(
   view: LibraryView,
@@ -36,19 +33,7 @@ export function sendLibraryObservation(
     },
     method: 'POST',
   }
-  // Queue a small report without waiting for a response, including on navigation.
-  try {
-    const deferred = (globalThis as { fetchLater?: DeferredRequest }).fetchLater
-    if (typeof deferred === 'function') {
-      deferred.call(globalThis, url, { ...init, activateAfter: 0 })
-      return
-    }
-  } catch {
-    // The deferred request quota is shared with other features.
-  }
-  void Promise.resolve()
-    .then(() => fetch(url, { ...init, keepalive: true }))
-    .catch(() => undefined)
+  sendBrowserObservation(url, init)
 }
 
 interface ViewAttempt {

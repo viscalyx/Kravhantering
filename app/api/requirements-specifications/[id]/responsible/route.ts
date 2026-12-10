@@ -12,6 +12,8 @@ import {
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { forbiddenError } from '@/lib/requirements/errors'
 import {
   REQUIREMENT_RESPONSIBILITY_PERSON_VERIFICATION_EVIDENCE_MAX_LENGTH,
@@ -42,6 +44,7 @@ function isAdmin(roles: readonly string[]): boolean {
 }
 
 export const PUT = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.responsible),
   bodySchema: updateSpecificationResponsibleSchema,
   paramsSchema: specificationParamSchema,
   policy: contextMutationPolicy(

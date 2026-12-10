@@ -108,6 +108,12 @@ const rules = {
       'response_outcome',
       'write_outcome',
       'status_code',
+      'bulk_outcome',
+      'refresh_outcome',
+      'requests_sent',
+      'requests_confirmed',
+      'requests_rejected',
+      'requests_uncertain',
     ],
   },
   'otlp-export': {

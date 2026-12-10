@@ -9,6 +9,8 @@ import {
   positiveIntegerSchema,
   positiveIntegerStringSchema,
 } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { requireHumanActorSnapshot } from '@/lib/requirements/auth'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
 
@@ -28,6 +30,7 @@ const graduateBodySchema = z
   .strict()
 
 export const POST = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.graduateLocal),
   bodySchema: graduateBodySchema,
   paramsSchema: graduateParamSchema,
   policy: contextMutationPolicy(

@@ -6,6 +6,7 @@ import {
   type SqlExecutor,
 } from '@/lib/dal/requirements-specifications'
 import type { SqlServerDatabase } from '@/lib/db'
+import { specificationTransaction } from '@/lib/observability/specification-write-transaction'
 import type { RequestContext } from '@/lib/requirements/auth'
 import {
   conflictError,
@@ -698,7 +699,8 @@ export function createSpecificationAgreementWorkflow(
       input: AgreementMutationInput,
     ) {
       input = agreementMutationSchema.parse(input)
-      return db.transaction(async manager => {
+      const transaction = specificationTransaction(db)
+      return transaction(async (manager, markWriteStarted) => {
         const perform = async () => {
           const record = await agreementRecord(manager, specificationId)
           const target = await permissionTarget(
@@ -723,6 +725,7 @@ export function createSpecificationAgreementWorkflow(
           ) {
             throw forbiddenError('Specification responsibility is required')
           }
+          markWriteStarted()
           await activateDueAgreements(manager, specificationId, clock.now())
           if (input.operation === 'close_deviation')
             return closeApprovedDeviation(
@@ -811,7 +814,7 @@ export function createSpecificationAgreementWorkflow(
               Array<{ id: number; effectiveDate: string }>
             >(
               `SELECT id, CONVERT(varchar(10), effective_date, 23) AS effectiveDate FROM specification_agreements
-               WHERE id = @0 AND specification_id = @1 AND is_pending = 1 AND confirmed_at IS NULL`,
+             WHERE id = @0 AND specification_id = @1 AND is_pending = 1 AND confirmed_at IS NULL`,
               [input.agreementId, specificationId],
             )
             const agreement = records[0]
@@ -832,7 +835,7 @@ export function createSpecificationAgreementWorkflow(
             )
             await manager.query(
               `UPDATE specification_agreements SET confirmed_at = @1,
-              confirmed_by_hsa_id = @2, effective_at = @3, confirmed_by_display_name = @4 WHERE id = @0`,
+            confirmed_by_hsa_id = @2, effective_at = @3, confirmed_by_display_name = @4 WHERE id = @0`,
               [
                 agreement.id,
                 clock.now(),
@@ -861,8 +864,8 @@ export function createSpecificationAgreementWorkflow(
               }>
             >(
               `SELECT id, CONVERT(varchar(10), effective_date, 23) AS effectiveDate,
-                is_pending AS isPending, is_current AS isCurrent, ended_at AS endedAt
-               FROM specification_agreements WHERE specification_id = @0 ORDER BY id`,
+              is_pending AS isPending, is_current AS isCurrent, ended_at AS endedAt
+             FROM specification_agreements WHERE specification_id = @0 ORDER BY id`,
               [specificationId],
             )
             if (agreements.some(agreement => agreement.isPending))
@@ -886,7 +889,7 @@ export function createSpecificationAgreementWorkflow(
               )
             const duplicates = await manager.query<Array<{ id: number }>>(
               `SELECT id FROM specification_agreements WHERE specification_id = @0 AND
-                (agreement_reference = @1 OR (effective_date = @2 AND cancelled_at IS NULL))`,
+              (agreement_reference = @1 OR (effective_date = @2 AND cancelled_at IS NULL))`,
               [specificationId, reference, input.effectiveDate],
             )
             if (duplicates.length)
@@ -896,8 +899,8 @@ export function createSpecificationAgreementWorkflow(
               )
             const inserted = await manager.query<Array<{ id: number }>>(
               `INSERT INTO specification_agreements (specification_id, agreement_reference, effective_date,
-                description, created_at, created_by_hsa_id, is_pending, is_current, previous_agreement_id, created_by_display_name)
-               OUTPUT INSERTED.id AS id VALUES (@0, @1, @2, @3, @4, @5, 1, 0, @6, @7)`,
+              description, created_at, created_by_hsa_id, is_pending, is_current, previous_agreement_id, created_by_display_name)
+             OUTPUT INSERTED.id AS id VALUES (@0, @1, @2, @3, @4, @5, 1, 0, @6, @7)`,
               [
                 specificationId,
                 reference,
@@ -911,10 +914,10 @@ export function createSpecificationAgreementWorkflow(
             )
             await manager.query(
               `INSERT INTO specification_agreement_items
-              (specification_agreement_id, specification_item_id, specification_local_requirement_id,
-               previous_item_id, changed_in_agreement_id, change_kind)
-              SELECT @0, specification_item_id, specification_local_requirement_id, id, changed_in_agreement_id, change_kind
-              FROM specification_agreement_items WHERE specification_agreement_id = @1 AND is_removed = 0`,
+            (specification_agreement_id, specification_item_id, specification_local_requirement_id,
+             previous_item_id, changed_in_agreement_id, change_kind)
+            SELECT @0, specification_item_id, specification_local_requirement_id, id, changed_in_agreement_id, change_kind
+            FROM specification_agreement_items WHERE specification_agreement_id = @1 AND is_removed = 0`,
               [inserted[0].id, previous.id],
             )
             if (previous.endedAt)
@@ -939,9 +942,9 @@ export function createSpecificationAgreementWorkflow(
             if (input.agreementId !== undefined) {
               const matching = await manager.query<Array<{ id: number }>>(
                 `SELECT membership.id FROM specification_agreement_items membership
-                 INNER JOIN specification_agreements agreement ON agreement.id = membership.specification_agreement_id
-                 WHERE agreement.id = @0 AND agreement.specification_id = @1 AND (agreement.is_current = 1 OR agreement.is_pending = 1)
-                   AND membership.${ref.kind === 'library' ? 'specification_item_id' : 'specification_local_requirement_id'} = @2`,
+               INNER JOIN specification_agreements agreement ON agreement.id = membership.specification_agreement_id
+               WHERE agreement.id = @0 AND agreement.specification_id = @1 AND (agreement.is_current = 1 OR agreement.is_pending = 1)
+                 AND membership.${ref.kind === 'library' ? 'specification_item_id' : 'specification_local_requirement_id'} = @2`,
                 [input.agreementId, specificationId, ref.id],
               )
               if (!matching.length)
@@ -962,8 +965,8 @@ export function createSpecificationAgreementWorkflow(
                 : 'specification_local_requirement_id'
             const rows = await manager.query<Array<{ id: number }>>(
               `UPDATE ${table} SET decision = 3, is_review_requested = 0, decision_motivation = @2,
-              decided_at = @3, updated_at = @3, decided_by_hsa_id = @4, decided_by = @5
-             OUTPUT INSERTED.id AS id WHERE id = @0 AND ${parentColumn} = @1 AND decision IS NULL`,
+            decided_at = @3, updated_at = @3, decided_by_hsa_id = @4, decided_by = @5
+           OUTPUT INSERTED.id AS id WHERE id = @0 AND ${parentColumn} = @1 AND decision IS NULL`,
               [
                 input.deviationId,
                 ref.id,
@@ -995,7 +998,7 @@ export function createSpecificationAgreementWorkflow(
           const isFuture = input.effectiveDate > stockholmDate(now)
           const duplicates = await manager.query<Array<{ id: number }>>(
             `SELECT id FROM specification_agreements WHERE specification_id = @0
-            AND (agreement_reference = @1 OR (effective_date = @2 AND cancelled_at IS NULL))`,
+          AND (agreement_reference = @1 OR (effective_date = @2 AND cancelled_at IS NULL))`,
             [specificationId, input.agreementReference, input.effectiveDate],
           )
           if (duplicates.length)
@@ -1005,9 +1008,9 @@ export function createSpecificationAgreementWorkflow(
             )
           const inserted = await manager.query<Array<{ id: number }>>(
             `INSERT INTO specification_agreements
-             (specification_id, agreement_reference, effective_date, description, created_at, created_by_hsa_id,
-              confirmed_at, confirmed_by_hsa_id, effective_at, activated_at, is_pending, is_current, created_by_display_name, confirmed_by_display_name)
-             OUTPUT INSERTED.id AS id VALUES (@0, @1, @2, @3, @4, @5, @4, @5, @6, @7, @8, @9, @10, @10)`,
+           (specification_id, agreement_reference, effective_date, description, created_at, created_by_hsa_id,
+            confirmed_at, confirmed_by_hsa_id, effective_at, activated_at, is_pending, is_current, created_by_display_name, confirmed_by_display_name)
+           OUTPUT INSERTED.id AS id VALUES (@0, @1, @2, @3, @4, @5, @4, @5, @6, @7, @8, @9, @10, @10)`,
             [
               specificationId,
               input.agreementReference.trim(),
@@ -1027,8 +1030,8 @@ export function createSpecificationAgreementWorkflow(
             if (!ref) throw new Error('Invalid stored requirement binding')
             await manager.query(
               `INSERT INTO specification_agreement_items
-              (specification_agreement_id, specification_item_id, specification_local_requirement_id)
-              VALUES (@0, @1, @2)`,
+            (specification_agreement_id, specification_item_id, specification_local_requirement_id)
+            VALUES (@0, @1, @2)`,
               [
                 inserted[0].id,
                 ref.kind === 'library' ? ref.id : null,

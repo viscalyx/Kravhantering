@@ -45,6 +45,7 @@ export async function restoreOrRemoveAgreementRequirement(
   input: RestoreAgreementRequirementInput,
   context: RequestContext,
   now: Date,
+  markWriteStarted?: () => void,
 ): Promise<void> {
   const ref = parseSpecificationItemRef(input.itemRef)
   if (!ref) throw notFoundError('Requirement not found')
@@ -90,6 +91,7 @@ export async function restoreOrRemoveAgreementRequirement(
       context,
       input,
       now,
+      markWriteStarted,
     )
   }
   if (input.operation === 'remove_requirement') {
@@ -108,12 +110,15 @@ export async function restoreOrRemoveAgreementRequirement(
       context,
       input,
       now,
+      markWriteStarted,
     )
+    markWriteStarted?.()
     await db.query(
       "UPDATE specification_agreement_items SET is_removed = 1, change_kind = 'removed', changed_in_agreement_id = @1 WHERE id = @0",
       [item.id, input.agreementId],
     )
   } else if (item.previousItemId) {
+    markWriteStarted?.()
     await cancelPlannedDeviationEndings(
       db,
       input.agreementId,
@@ -145,6 +150,7 @@ export async function restoreOrRemoveAgreementRequirement(
       )
     }
   } else {
+    markWriteStarted?.()
     await cancelPlannedDeviationEndings(
       db,
       input.agreementId,

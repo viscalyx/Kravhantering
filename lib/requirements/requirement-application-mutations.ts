@@ -13,6 +13,7 @@ import {
   updateSpecificationLocalRequirementFieldsWithExecutor,
 } from '@/lib/dal/requirements-specifications'
 import type { SqlServerDatabase } from '@/lib/db'
+import { specificationTransaction } from '@/lib/observability/specification-write-transaction'
 import type {
   AuthorizationService,
   RequestContext,
@@ -226,7 +227,8 @@ export function createRequirementApplicationMutationWorkflow({
                 : input.requirementIds.length,
           },
           async () => {
-            const result = await db.transaction(async manager => {
+            const transact = specificationTransaction(db)
+            const result = await transact(async (manager, markWrite) => {
               await resolveRequirementApplicationMutationTarget(manager, action)
 
               if (input.operation === 'update') {
@@ -268,8 +270,11 @@ export function createRequirementApplicationMutationWorkflow({
                   })
                   const options = {
                     agreementId: input.agreementId,
+                    markWriteStarted: markWrite,
                     ...(baseline
-                      ? { reviewedNeedsReferenceId: baseline.needsReferenceId }
+                      ? {
+                          reviewedNeedsReferenceId: baseline.needsReferenceId,
+                        }
                       : {}),
                   }
                   updatedCount +=
@@ -299,6 +304,7 @@ export function createRequirementApplicationMutationWorkflow({
                 }
 
                 const auditDetail = mutationAuditDetail(input, updatedCount)
+                markWrite()
                 await recordSensitiveMutationActionAuditEvent(
                   manager,
                   context,
@@ -325,9 +331,9 @@ export function createRequirementApplicationMutationWorkflow({
                     : (
                         await manager.query<Array<{ itemRef: string }>>(
                           `SELECT CONCAT('lib:', item.id) AS itemRef FROM specification_agreement_items membership
-                   INNER JOIN requirements_specification_items item ON item.id = membership.specification_item_id
-                   WHERE membership.specification_agreement_id = @0 AND membership.is_removed = 0
-                     AND item.requirement_id IN (SELECT value FROM OPENJSON(@1))`,
+               INNER JOIN requirements_specification_items item ON item.id = membership.specification_item_id
+               WHERE membership.specification_agreement_id = @0 AND membership.is_removed = 0
+                 AND item.requirement_id IN (SELECT value FROM OPENJSON(@1))`,
                           [
                             input.agreementId,
                             JSON.stringify(input.requirementIds),
@@ -348,6 +354,7 @@ export function createRequirementApplicationMutationWorkflow({
                     },
                     context,
                     now,
+                    markWrite,
                   )
                 }
                 const removedLibraryCount = itemRefs.filter(itemRef =>
@@ -355,6 +362,7 @@ export function createRequirementApplicationMutationWorkflow({
                 ).length
                 const removedCount = itemRefs.length
                 const auditDetail = mutationAuditDetail(input, removedCount)
+                markWrite()
                 await recordSensitiveMutationActionAuditEvent(
                   manager,
                   context,
@@ -379,10 +387,12 @@ export function createRequirementApplicationMutationWorkflow({
                   input.requirementIds,
                   {
                     actorHsaId: context.actor.hsaId,
+                    markWriteStarted: markWrite,
                     authorizeDeviationEndings: input.authorizeDeviationEndings,
                   },
                 )
                 const auditDetail = mutationAuditDetail(input, removedCount)
+                markWrite()
                 await recordSensitiveMutationActionAuditEvent(
                   manager,
                   context,
@@ -413,6 +423,7 @@ export function createRequirementApplicationMutationWorkflow({
                   libraryIds,
                   {
                     actorHsaId: context.actor.hsaId,
+                    markWriteStarted: markWrite,
                     authorizeDeviationEndings: input.authorizeDeviationEndings,
                   },
                 )
@@ -423,6 +434,7 @@ export function createRequirementApplicationMutationWorkflow({
                   specificationLocalIds,
                   {
                     actorHsaId: context.actor.hsaId,
+                    markWriteStarted: markWrite,
                     authorizeDeviationEndings: input.authorizeDeviationEndings,
                   },
                 )
@@ -435,6 +447,7 @@ export function createRequirementApplicationMutationWorkflow({
                 )
               }
               const auditDetail = mutationAuditDetail(input, removedCount)
+              markWrite()
               await recordSensitiveMutationActionAuditEvent(
                 manager,
                 context,

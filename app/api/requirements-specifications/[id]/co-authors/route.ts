@@ -18,6 +18,8 @@ import {
   parseRouteParams,
 } from '@/lib/http/validation'
 import { CO_AUTHOR_JSON_MAX_BYTES } from '@/lib/http/validation-constants'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import {
   createRequestContext,
   type RequestContext,
@@ -106,6 +108,7 @@ export async function GET(
 }
 
 export const PUT = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.coAuthors),
   maxBodyBytes: CO_AUTHOR_JSON_MAX_BYTES,
   bodySchema: updateSpecificationCoAuthorsSchema,
   paramsSchema: specificationParamSchema,

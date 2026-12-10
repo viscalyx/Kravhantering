@@ -274,12 +274,14 @@ describe('specification agreement REST contract', () => {
             ? [{ hsaId: context.actor.hsaId }]
             : [],
       )
-      const transaction = vi.fn(
-        async (work: (manager: { query: typeof query }) => Promise<unknown>) =>
-          work({ query }),
-      )
       const workflow = createSpecificationAgreementWorkflow({
-        transaction,
+        createQueryRunner: () => ({
+          manager: { query },
+          isTransactionActive: true,
+          startTransaction: vi.fn(),
+          rollbackTransaction: vi.fn(async () => undefined),
+          release: vi.fn(async () => undefined),
+        }),
       } as unknown as Parameters<
         typeof createSpecificationAgreementWorkflow
       >[0])

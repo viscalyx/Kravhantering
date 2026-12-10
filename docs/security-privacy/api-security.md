@@ -64,6 +64,8 @@ exercise their main risks:
   logging platform has its own retained records and receives no generated scan traffic.
 - Library browser observations use a bounded, same-origin authenticated report.
   Focused tests cover the allowed views, outcomes and durations.
+- Bulk deviation observations use a bounded, same-origin authenticated report.
+  Focused tests check that each count and refresh result agree with coverage.
 - Native CSP reports: anonymous browser telemetry uses a distinct transport
   policy, described below.
 - `/api/mcp`: Bearer-token JSON-RPC authentication, payload bounds and MCP

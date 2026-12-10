@@ -205,6 +205,39 @@
         "showTime": true,
         "sortOrder": "Descending"
       }
+    },
+    {
+      "id": 6,
+      "title": "Bulk deviation requests and view refresh",
+      "description": "One log per ending browser action. Compare the requests sent with the confirmed, rejected and uncertain responses. Open a selected trace to see the server attempts. Missing or incomplete browser coverage means the whole action outcome is unknown.",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "Loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "Loki"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"${service}\"} |= \"write.attempt.completed\" | environment=\"${environment}\" | operation=\"specification.create_deviations\" | line_format \"Outcome: {{.bulk_outcome}} | Sent: {{.requests_sent}} | Confirmed: {{.requests_confirmed}} | Rejected: {{.requests_rejected}} | Uncertain: {{.requests_uncertain}} | Refresh: {{.refresh_outcome}}\"",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "enableLogDetails": true,
+        "showTime": true,
+        "sortOrder": "Descending"
+      }
     }
   ],
   "templating": {

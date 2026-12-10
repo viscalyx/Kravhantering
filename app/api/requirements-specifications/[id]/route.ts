@@ -14,11 +14,13 @@ import {
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema, parseRouteParams } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
 import {
   getWriteAttempt,
   observeWriteAttempt,
 } from '@/lib/observability/write-attempt'
 import {
+  observeSpecificationRead,
   readWriteIngressStart,
   specificationSaveOperation,
 } from '@/lib/observability/write-ingress'
@@ -47,10 +49,7 @@ function isAdmin(roles: readonly string[]): boolean {
   return roles.includes('Admin')
 }
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Params },
-) {
+async function read(request: NextRequest, { params }: { params: Params }) {
   const parsedParams = await parseRouteParams(params, specificationParamSchema)
   if (!parsedParams.ok) {
     return parsedParams.response
@@ -172,3 +171,8 @@ export const DELETE = secureMutationRoute({
     return NextResponse.json({ ok: true })
   },
 })
+
+export const GET = observeSpecificationRead(
+  specificationOperations.detail,
+  read,
+)

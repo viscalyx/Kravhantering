@@ -14,6 +14,8 @@ import {
   positiveIntegerStringSchema,
   routeSegmentSchema,
 } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { validationError } from '@/lib/requirements/errors'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
@@ -124,6 +126,7 @@ function decodeItemRef(itemId: string): string {
 }
 
 export const PATCH = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.editItem),
   bodySchema: patchSpecificationItemSchema,
   paramsSchema: specificationItemRefParamSchema,
   policy: requirementsMutationPolicy<

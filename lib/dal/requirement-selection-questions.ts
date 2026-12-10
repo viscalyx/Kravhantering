@@ -2142,7 +2142,10 @@ export async function replaceSpecificationRequirementSelectionAnswersWithExecuto
   questionId: number,
   answerIdsInput: number[],
   actor: { displayName: string; hsaId: string | null },
-  options: { confirmHiddenAnswerClear?: boolean } = {},
+  options: {
+    confirmHiddenAnswerClear?: boolean
+    markWriteStarted?: () => void
+  } = {},
 ): Promise<void> {
   const answerIds = uniquePositiveIntegers(answerIdsInput)
   const questionRows = (await db.query(
@@ -2216,6 +2219,7 @@ export async function replaceSpecificationRequirementSelectionAnswersWithExecuto
   if (!options.confirmHiddenAnswerClear) {
     assertNoHiddenSelectionImpact(impact)
   }
+  options.markWriteStarted?.()
   await db.query(
     `
         DELETE FROM specification_requirement_selection_answers

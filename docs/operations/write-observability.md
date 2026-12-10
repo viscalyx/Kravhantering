@@ -1,8 +1,8 @@
 # Write attempts in Grafana
 
 This procedure is for operations staff who monitor requirement lifecycle
-actions and specification saves, and for support staff who investigate a
-failed response.
+actions and work on requirements specifications, and for support staff who
+investigate a failed response.
 
 ## Read the Grafana dashboard
 
@@ -21,9 +21,17 @@ and time window. Set `deployment.environment.name` in the application's
 | `requirement.delete_draft` | Attempts to delete the latest draft. |
 | `requirement.manage_unclassified`, `requirement.transition_unclassified` | A lifecycle call that ended before its intent could be resolved. |
 | `specification.save_metadata` | Saves of the specification's own fields through PUT or PATCH. |
+| `specification.list`, `specification.detail` | Specification list and detail reads. Inspect the server-page and REST durations by source. |
+| `specification.items_list`, `specification.agreement_read` | Separate REST reads for requirements in a specification and for agreement data. |
+| `specification.replace_responsible`, `specification.replace_co_authors` | Changes to the assigned responsible person and co-authors. |
+| `specification.add_items`, `specification.assign_needs_reference`, `specification.remove_items`, `specification.edit_item` | Mutations of requirement applications. Each bulk call contributes one server attempt. |
+| `specification.create_local_requirement`, `specification.edit_local_requirement`, `specification.delete_local_requirement`, `specification.graduate_local_requirement` | Mutations and copy-only graduation of specification-local requirements. |
+| `specification.replace_selection_answers`, `specification.create_needs_reference`, `specification.edit_needs_reference`, `specification.delete_needs_reference` | Changes to selection answers and needs references. |
+| `specification.agreement.*`, `specification.mutate_agreement` | Validated agreement mutations by command. Early rejections before the command is known use `mutate_agreement`. |
+| `specification.create_deviation`, `specification.create_deviations` | Separate server requests and their parent browser actions. Do not combine their denominators. |
 <!-- markdownlint-enable MD013 -->
 
-The panels use completed server attempts, including denials. The technical
+The panels use completed attempts, including denials. The technical
 failure rate divides technical failures by all completed observed attempts
 in the same population and window. View the response-time distribution by
 entry point. Open an approved log entry for the response outcome, write
@@ -67,6 +75,34 @@ The Action log and Security audit log keep their own access controls.
 
 For import attempts, use the separate
 [requirement import dashboard and recovery procedure](import-observability.md).
+
+## Investigate a bulk deviation action
+
+Open **Bulk deviation requests and view refresh** for the environment and time
+of the click. The browser report gives the counts of sent, confirmed,
+rejected, and uncertain requests and the refresh outcome. A complete report
+can prove a mixed outcome when at least one save was confirmed and another
+was rejected. An interrupted observation gives an unknown overall outcome.
+An absent report also gives an unknown outcome for that click. Timing starts
+when the confirmed action begins to resolve its selection and stops when the
+requests and any view refresh have settled. This observation describes what
+the browser could confirm. Use the sampled trace to compare it with each
+server's response outcome and write outcome.
+
+When every save is confirmed and the refresh fails, tell the user to reload.
+When a receipt was lost, an authorized reader checks the saved deviation
+entries before advising a retry. For an atomic item update or removal, read
+the affected items and applicable entries in the Action log. The entire
+atomic change contributes one server observation.
+
+For a development verification, create a disposable specification and use
+the normal bulk deviation action. Verify one successful save, one rejected
+request and one saved change with an interrupted response. Interrupt the
+subsequent view refresh. Compare the authorized saved records with the
+reported counts, check the linked server attempts in Tempo, and record the
+environment and time window. Also run an atomic assignment with a stale
+reviewed value and verify the other items retain their saved values. Use
+only approved operations logs and trace access for the correlations.
 
 ## Route publication alerts
 

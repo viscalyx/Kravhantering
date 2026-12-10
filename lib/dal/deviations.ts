@@ -5,6 +5,7 @@ import {
   type SqlExecutor,
 } from '@/lib/dal/requirements-specifications'
 import type { SqlServerDatabase } from '@/lib/db'
+import { specificationTransaction } from '@/lib/observability/specification-write-transaction'
 import {
   conflictError,
   notFoundError,
@@ -485,7 +486,8 @@ export async function createDeviation(
   if (!data.motivation.trim()) {
     throw validationError('Motivation is required')
   }
-  return db.transaction(async manager => {
+  const transaction = specificationTransaction(db)
+  return transaction(async (manager, markWriteStarted) => {
     await assertNewDeviationAllowed(
       manager,
       'library',
@@ -495,10 +497,10 @@ export async function createDeviation(
 
     const itemRows = (await manager.query(
       `
-      SELECT TOP (1) specification_item.id AS id
-      FROM requirements_specification_items specification_item
-      WHERE specification_item.id = @0
-    `,
+    SELECT TOP (1) specification_item.id AS id
+    FROM requirements_specification_items specification_item
+    WHERE specification_item.id = @0
+  `,
       [data.specificationItemId],
     )) as Array<Record<string, unknown>>
 
@@ -515,19 +517,20 @@ export async function createDeviation(
       data.renewsDeviationId,
     )
     const now = new Date()
+    markWriteStarted()
     const insertedRows = (await manager.query(
       `
-      INSERT INTO deviations (
-        specification_item_id,
-        motivation,
-        created_by,
-        created_by_hsa_id,
-        created_at,
-        renews_deviation_id
-      )
-      OUTPUT INSERTED.id AS id
-      VALUES (@0, @1, @2, @3, @4, @5)
-    `,
+    INSERT INTO deviations (
+      specification_item_id,
+      motivation,
+      created_by,
+      created_by_hsa_id,
+      created_at,
+      renews_deviation_id
+    )
+    OUTPUT INSERTED.id AS id
+    VALUES (@0, @1, @2, @3, @4, @5)
+  `,
       [
         data.specificationItemId,
         data.motivation.trim(),
@@ -601,7 +604,8 @@ export async function createSpecificationLocalDeviation(
   if (!data.motivation.trim()) {
     throw validationError('Motivation is required')
   }
-  return db.transaction(async manager => {
+  const transaction = specificationTransaction(db)
+  return transaction(async (manager, markWriteStarted) => {
     await assertNewDeviationAllowed(
       manager,
       'specificationLocal',
@@ -611,10 +615,10 @@ export async function createSpecificationLocalDeviation(
 
     const requirementRows = (await manager.query(
       `
-      SELECT TOP (1) requirement.id AS id
-      FROM specification_local_requirements requirement
-      WHERE requirement.id = @0
-    `,
+    SELECT TOP (1) requirement.id AS id
+    FROM specification_local_requirements requirement
+    WHERE requirement.id = @0
+  `,
       [data.specificationLocalRequirementId],
     )) as Array<Record<string, unknown>>
 
@@ -631,19 +635,20 @@ export async function createSpecificationLocalDeviation(
       data.renewsDeviationId,
     )
     const now = new Date()
+    markWriteStarted()
     const insertedRows = (await manager.query(
       `
-      INSERT INTO specification_local_requirement_deviations (
-        specification_local_requirement_id,
-        motivation,
-        created_by,
-        created_by_hsa_id,
-        created_at,
-        renews_deviation_id
-      )
-      OUTPUT INSERTED.id AS id
-      VALUES (@0, @1, @2, @3, @4, @5)
-    `,
+    INSERT INTO specification_local_requirement_deviations (
+      specification_local_requirement_id,
+      motivation,
+      created_by,
+      created_by_hsa_id,
+      created_at,
+      renews_deviation_id
+    )
+    OUTPUT INSERTED.id AS id
+    VALUES (@0, @1, @2, @3, @4, @5)
+  `,
       [
         data.specificationLocalRequirementId,
         data.motivation.trim(),

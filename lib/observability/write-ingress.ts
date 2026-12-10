@@ -4,7 +4,13 @@ import {
   requirementWriteOperations,
   unclassifiedTransitionOperation,
 } from './requirement-write-operations'
-import { observeWriteAttempt, type WriteOperation } from './write-attempt'
+import { getSpecificationRestOperation } from './specification-operations'
+import {
+  createWriteAttempt,
+  getWriteAttempt,
+  observeWriteAttempt,
+  type WriteOperation,
+} from './write-attempt'
 
 export const specificationSaveOperation = 'specification.save_metadata'
 export const writeIngressStartedAtHeader = 'x-kravhantering-write-started-at'
@@ -14,6 +20,7 @@ export function getWriteIngressOperation(
 ): WriteOperation | undefined {
   const { method } = request
   if (
+    method !== 'GET' &&
     method !== 'POST' &&
     method !== 'PUT' &&
     method !== 'PATCH' &&
@@ -58,7 +65,7 @@ export function getWriteIngressOperation(
   ) {
     return specificationSaveOperation
   }
-  return undefined
+  return getSpecificationRestOperation(method, template)
 }
 
 export function observeRestWrite(operation: WriteOperation) {
@@ -79,4 +86,35 @@ export function readWriteIngressStart(
   return Number.isFinite(startedAt) && startedAt > 0 && startedAt <= now
     ? startedAt
     : undefined
+}
+
+export function observeSpecificationRead<
+  TRequest extends Request,
+  TContext extends unknown[],
+>(
+  operation: WriteOperation,
+  read: (request: TRequest, ...context: TContext) => Promise<Response>,
+) {
+  return (request: TRequest, ...context: TContext) =>
+    observeRestWrite(operation)(request, () => {
+      getWriteAttempt()?.setStage('read')
+      return read(request, ...context)
+    })
+}
+
+export async function observeSpecificationPageRead<T>(
+  operation: WriteOperation,
+  read: () => Promise<T>,
+  getStatus: (result: T) => number,
+): Promise<T> {
+  const attempt = createWriteAttempt('server_page', operation)
+  attempt.setStage('read')
+  try {
+    const result = await read()
+    attempt.finish(getStatus(result))
+    return result
+  } catch (error) {
+    attempt.finish(500)
+    throw error
+  }
 }

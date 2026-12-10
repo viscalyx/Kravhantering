@@ -24,6 +24,8 @@ import type { SqlServerDatabase } from '@/lib/db'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import { positiveIntegerStringSchema } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeSpecificationPageRead } from '@/lib/observability/write-ingress'
 import { isRequirementsServiceError } from '@/lib/requirements/errors'
 import {
   type AreaOption,
@@ -202,7 +204,7 @@ function emptyDetailInitialData(
   }
 }
 
-export async function loadRequirementsSpecificationDetailInitialData({
+async function readRequirementsSpecificationDetailInitialData({
   locale,
   specificationId,
 }: {
@@ -482,7 +484,7 @@ export async function resolveRequirementsSpecificationRouteParam(
   return specification ? { fromCode: true, id: specification.id } : null
 }
 
-export async function loadRequirementsSpecificationsInitialData(
+async function readRequirementsSpecificationsInitialData(
   locale: 'en' | 'sv',
 ): Promise<RequirementsSpecificationsInitialData> {
   const capture = createCapture(await specificationPreloadErrorMessage(locale))
@@ -543,4 +545,29 @@ export async function loadRequirementsSpecificationsInitialData(
     governanceObjectTypes: governanceObjectTypes.value,
     specifications: specifications.value,
   }
+}
+
+export function loadRequirementsSpecificationsInitialData(locale: 'en' | 'sv') {
+  return observeSpecificationPageRead(
+    specificationOperations.list,
+    () => readRequirementsSpecificationsInitialData(locale),
+    data => (data.errors.length > 0 ? 500 : 200),
+  )
+}
+
+export function loadRequirementsSpecificationDetailInitialData(
+  options: Parameters<typeof readRequirementsSpecificationDetailInitialData>[0],
+) {
+  return observeSpecificationPageRead(
+    specificationOperations.detail,
+    () => readRequirementsSpecificationDetailInitialData(options),
+    data =>
+      data.errors.length > 0
+        ? 500
+        : data.notFound
+          ? 404
+          : !data.spec
+            ? 403
+            : 200,
+  )
 }

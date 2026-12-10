@@ -162,19 +162,20 @@ export function createWriteOtelRecorder(
     } = event
     const metrics = { environment, operation, response_outcome }
     const isImport = operation.startsWith('import.')
-    attempts.add(
-      1,
-      isImport
-        ? {
-            ...metrics,
-            reason: terminal.reason,
-            source: terminal.source,
-            ...(response_outcome === 'technical_error'
-              ? { stage: terminal.stage }
-              : {}),
-          }
-        : metrics,
-    )
+    if (response_outcome !== 'unknown')
+      attempts.add(
+        1,
+        isImport
+          ? {
+              ...metrics,
+              reason: terminal.reason,
+              source: terminal.source,
+              ...(response_outcome === 'technical_error'
+                ? { stage: terminal.stage }
+                : {}),
+            }
+          : metrics,
+      )
     if (isImport && import_rows) {
       for (const [row_population, count] of Object.entries(import_rows)) {
         const attributes = {
@@ -212,7 +213,8 @@ export function createWriteOtelRecorder(
         attributes: durationAttributes,
       })
     }
-    duration.record(event.duration_ms, durationAttributes)
+    if (response_outcome !== 'unknown')
+      duration.record(event.duration_ms, durationAttributes)
 
     const attributes = { ...terminal, ...metrics }
     const active = context.active()
