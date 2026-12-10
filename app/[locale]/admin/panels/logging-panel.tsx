@@ -212,7 +212,7 @@ function Journal() {
       {page && !page.rows.length && <p>{t('journalEmpty')}</p>}
       {!!page?.rows.length && (
         <section aria-labelledby={captionId} className="overflow-x-auto">
-          <table className="w-full table-fixed break-words text-left text-sm">
+          <table className="w-full table-fixed wrap-break-word text-left text-sm">
             <thead>
               <tr>
                 <th className="p-2" scope="col">
@@ -296,7 +296,7 @@ function Journal() {
           >
             {t('record')}
           </h4>
-          <pre className="whitespace-pre-wrap break-words text-sm">
+          <pre className="whitespace-pre-wrap wrap-break-word text-sm">
             {typeof detail.payload === 'string'
               ? detail.payload
               : JSON.stringify(detail.payload, null, 2)}
@@ -373,7 +373,7 @@ export default function LoggingPanel() {
             ).map(([label, value]) => (
               <div className="min-w-0" key={label}>
                 <dt className="font-medium">{t(label)}</dt>
-                <dd className="break-words">{value}</dd>
+                <dd className="wrap-break-word">{value}</dd>
               </div>
             ))}
           </dl>
