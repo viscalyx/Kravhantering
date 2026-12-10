@@ -39,7 +39,7 @@ function asActor(path: string, role: string, body?: object) {
   })
   attachVerifiedActor(request, {
     displayName: 'Decision integration actor',
-    hsaId: 'SE5560000001-sqlreviewer',
+    hsaId: 'SE5560000001-reviewer',
     id: 'sql-reviewer',
     isAuthenticated: true,
     roles: [role],
