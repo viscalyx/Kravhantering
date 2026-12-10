@@ -23,6 +23,7 @@ import {
   readAccessIngressStart,
   recordAccessDiagnostic,
 } from '@/lib/observability/access-observation'
+import { getAdministrationRestOperation } from '@/lib/observability/administration-operations'
 import {
   observeRestAccess,
   observeRestAuthorization,
@@ -466,10 +467,15 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       if (denial) return denial
     }
 
+    if (attempt?.isAdministrationOperation()) attempt.setStage('read')
     try {
       const response = await options.handler(args)
       if (response.ok) {
-        if (attempt?.isStewardshipOperation() || attempt?.isReviewOperation()) {
+        if (
+          attempt?.isStewardshipOperation() ||
+          attempt?.isReviewOperation() ||
+          attempt?.isAdministrationOperation()
+        ) {
           attempt.setStage('response')
         }
         scheduleActorResponsibilityPersonRefresh(
@@ -498,7 +504,8 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
         if (options.observe) return options.observe(request, invoke)
         const operation =
           getReviewRestOperation(request) ??
-          getStewardshipRestOperation(request)
+          getStewardshipRestOperation(request) ??
+          getAdministrationRestOperation(request)
         return operation
           ? observeRestWrite(operation)(request, invoke)
           : invoke()

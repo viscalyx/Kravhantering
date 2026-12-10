@@ -21,6 +21,14 @@ active-profile notifications. Use the approved Security log and AI-forensic
 evidence access for individual safety checks. See
 [AI control monitoring](ai-control-monitoring.md).
 
+### Administration write monitoring
+
+Provision the administration dashboard and its enabled alert. Route the
+rule to application on-call, adjust its threshold and window for the
+environment, and replace overlapping rules for the same operations.
+Keep the SQL reference lookup and Action log under their approved roles.
+Follow [administration monitoring](write-observability.md#monitor-administration-writes).
+
 ### MCP tool monitoring
 
 Provision the MCP tool dashboard and active alert in Grafana. Set the

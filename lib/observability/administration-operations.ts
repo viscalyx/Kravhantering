@@ -1,0 +1,86 @@
+import { resolveRestPolicy } from '@/lib/http/route-security-policy'
+
+const settings = {
+  '/api/admin/ai-settings': {
+    PATCH: 'administration.ai_settings.save',
+    PUT: 'administration.ai_settings.save',
+  },
+  '/api/admin/application-settings': {
+    PATCH: 'administration.application_settings.update',
+  },
+  '/api/admin/hsa-id-prefixes': { PUT: 'administration.hsa_id_prefix.save' },
+  '/api/admin/logging': { PATCH: 'administration.log_retention.update' },
+  '/api/admin/requirement-columns': {
+    PUT: 'administration.requirement_columns.save',
+  },
+} as const
+
+const catalogs = {
+  '/api/catalog/specification-item-statuses/[id]': {
+    PUT: 'administration.specification_item_status.update',
+  },
+  '/api/priority-levels/[id]': { PUT: 'administration.priority_level.update' },
+  '/api/quality-characteristics': {
+    POST: 'administration.quality_characteristic.create',
+  },
+  '/api/quality-characteristics/[id]': {
+    DELETE: 'administration.quality_characteristic.delete',
+    PUT: 'administration.quality_characteristic.update',
+  },
+  '/api/requirement-areas': { POST: 'administration.requirement_area.create' },
+  '/api/requirement-areas/[id]': {
+    DELETE: 'administration.requirement_area.delete',
+    PUT: 'administration.requirement_area.update',
+  },
+  '/api/requirement-statuses/[id]': {
+    PUT: 'administration.requirement_status.update',
+  },
+  '/api/specification-governance-object-types': {
+    POST: 'administration.specification_governance_object_type.create',
+  },
+  '/api/specification-governance-object-types/[id]': {
+    DELETE: 'administration.specification_governance_object_type.delete',
+    PUT: 'administration.specification_governance_object_type.update',
+  },
+  '/api/specification-implementation-types': {
+    POST: 'administration.specification_implementation_type.create',
+  },
+  '/api/specification-implementation-types/[id]': {
+    DELETE: 'administration.specification_implementation_type.delete',
+    PUT: 'administration.specification_implementation_type.update',
+  },
+  '/api/specification-lifecycle-statuses': {
+    POST: 'administration.specification_lifecycle_status.create',
+  },
+  '/api/specification-lifecycle-statuses/[id]': {
+    DELETE: 'administration.specification_lifecycle_status.delete',
+    PUT: 'administration.specification_lifecycle_status.update',
+  },
+} as const
+
+const operations = { ...settings, ...catalogs }
+type OperationFor<T> =
+  T extends Readonly<Record<string, infer TOperation>> ? TOperation : never
+type AdministrationOperation = OperationFor<
+  (typeof operations)[keyof typeof operations]
+>
+
+const routeOperations: Record<
+  string,
+  Partial<Record<string, AdministrationOperation>>
+> = operations
+
+export const administrationOperationNames = [
+  ...new Set(
+    Object.values(operations).flatMap(methods => Object.values(methods)),
+  ),
+]
+
+export function getAdministrationRestOperation(
+  request: Pick<Request, 'method' | 'url'>,
+  policy = resolveRestPolicy(request),
+): AdministrationOperation | undefined {
+  return policy.template
+    ? routeOperations[policy.template]?.[request.method]
+    : undefined
+}

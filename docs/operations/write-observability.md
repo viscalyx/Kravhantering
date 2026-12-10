@@ -167,3 +167,49 @@ and use thresholds that the controlled publication attempts can cross.
 Confirm the alert includes the environment and operation and points to the
 dashboard. Restore normal thresholds after the test. Keep the receipt and
 time with the environment's verification evidence.
+
+## Monitor administration writes
+
+Open **Kravhantering administration writes** and select the service,
+environment, operation and time range. The population covers REST writes
+from the Admin Center and its reference-data pages. It includes changes
+to application and AI settings, columns, HSA-id prefixes, log retention,
+requirement areas, quality characteristics, priorities, and the requirement
+and specification status and classification catalogs. Review casework in
+its authorized source.
+
+Use completed attempts as the denominator for the technical failure rate.
+Denials and rejected catalog changes have their own outcomes and reasons.
+The duration measures the server interval from ingress to response decision.
+Check observation age before interpreting any totals. Missing or stale
+evidence gives an unknown result.
+
+Expand a terminal log entry to see the response decision and the write
+outcome independently. Follow a sampled Tempo trace to see which of the
+authorization, write, transactional audit and readback steps ran. A
+delivered server response and a recovered saved change answer different
+questions. When a user cannot confirm the outcome, ask for the UTC time
+and any returned reference. A reader with access to the restricted
+journal can look up a reference without a trace. A reader with access
+to the saved catalog and the [Action log](../security-privacy/audit-log.md)
+checks both before advising another attempt. The log retention setting
+uses its platform record and Security log instead of a database Action
+log entry.
+
+Route **Repeated critical administration failures** to the application
+on-call destination. The default rule evaluates each minute and pages
+when at least three technical failures in 15 minutes stay above the
+threshold for five minutes. Administrators and Grafana operators with
+alert edit access can pause or adjust the rule for their environment.
+Replace overlapping rules for the same operation. Begin with the named
+operation and the stage with failures. Check SQL connectivity, permissions
+and the restricted diagnostic for SQL-backed operations. Check the
+platform log service for log retention.
+
+Verify in development with a disposable catalog entry. Save a change,
+exercise a normal denial, and cause a controlled database failure before
+retrying. Then interrupt one response after the application saves another
+change and read the saved entry and Action log with an authorized account.
+Confirm the aggregate counts and trace during the recorded time window,
+and repeat the controlled fault until the development on-call destination
+receives the alert. Restore the environment's alert thresholds afterward.

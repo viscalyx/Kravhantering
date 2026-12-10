@@ -8,6 +8,7 @@ import {
 } from '@/lib/http/secure-mutation-route'
 import { requestPlatformLogging } from '@/lib/observability/platform-logging-client'
 import { MAX_LOG_RETENTION_DAYS } from '@/lib/observability/platform-logging-contract'
+import { getAdministrationAttempt } from '@/lib/observability/write-attempt'
 import { createRequestContext } from '@/lib/requirements/auth'
 
 const ruleId = z
@@ -74,7 +75,12 @@ export const PATCH = secureMutationRoute({
   maxBodyBytes: 2048,
   policy: adminMutationPolicy(),
   handler: async ({ body, context, request }) => {
+    const attempt = getAdministrationAttempt()
+    attempt?.setStage('write')
+    attempt?.setWriteOutcome('unknown')
     const response = await platformResponse('/retention', 'PATCH', body)
+    if (response.ok) attempt?.setWriteOutcome('committed')
+    else if (response.status < 500) attempt?.setWriteOutcome('not_started')
     if (response.ok) {
       recordSecurityEvent({
         actor: {

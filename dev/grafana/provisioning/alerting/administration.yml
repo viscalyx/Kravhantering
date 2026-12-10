@@ -1,0 +1,78 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Administration
+    folder: Kravhantering
+    interval: 1m
+    rules:
+      - uid: administration-write-impact
+        title: Repeated critical administration failures
+        condition: B
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        labels:
+          area: administration
+          receiver: application_on_call
+          severity: page
+        annotations:
+          summary: 'Repeated technical failures in {{ $labels.operation }}'
+          description: 'Check the failing stage in the application administration dashboard. For log retention, check the platform log service. For other operations, start with SQL connectivity, permissions and the protected Action log.'
+          __dashboardUid__: kravhantering-administration
+          __panelId__: '1'
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                sum by (environment, operation, job) (
+                  (
+                    last_over_time(kravhantering_write_attempts_total{operation=~"administration[.](application_settings|ai_settings|hsa_id_prefix|log_retention|requirement_status|specification_item_status|specification_lifecycle_status)[.].+",response_outcome="technical_error"}[15m])
+                    - last_over_time(kravhantering_write_attempts_total{operation=~"administration[.](application_settings|ai_settings|hsa_id_prefix|log_retention|requirement_status|specification_item_status|specification_lifecycle_status)[.].+",response_outcome="technical_error"}[3m] offset 15m)
+                  )
+                  or (
+                    last_over_time(kravhantering_write_attempts_total{operation=~"administration[.](application_settings|ai_settings|hsa_id_prefix|log_retention|requirement_status|specification_item_status|specification_lifecycle_status)[.].+",response_outcome="technical_error"}[15m])
+                    and on (job, instance, environment) (
+                      max_over_time(kravhantering_write_started_seconds[15m]) >= time() - 900
+                    )
+                  )
+                )
+                and on (environment, job) (
+                  time() - max by (environment, job) (kravhantering_write_observation_seconds) < 180
+                )
+              instant: true
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params: [2]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: B
+              type: threshold

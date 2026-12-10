@@ -6,6 +6,11 @@ import {
   type RequirementListColumnDefault,
 } from '@/lib/requirements/list-view'
 import { toBoolean } from '@/lib/typeorm/value-mappers'
+import {
+  markAdministrationWrite,
+  observeAdministrationReadback,
+  observedAdministrationTransaction,
+} from './observed-administration-write'
 
 export interface UiSettingsLoader {
   getColumnDefaults: () => Promise<RequirementListColumnDefault[]>
@@ -329,7 +334,8 @@ export async function updateRequirementListColumnDefaults(
   const normalized = normalizeRequirementListColumnDefaults(values)
   const updatedAt = new Date().toISOString()
 
-  await db.transaction(async manager => {
+  await observedAdministrationTransaction(db, async manager => {
+    markAdministrationWrite()
     await manager.query(`DELETE FROM requirement_list_column_defaults`)
 
     for (const entry of normalized) {
@@ -392,7 +398,8 @@ export async function updateHsaIdPrefixes(
   }
 
   const now = new Date().toISOString()
-  return db.transaction(async manager => {
+  return observedAdministrationTransaction(db, async manager => {
+    markAdministrationWrite()
     for (const current of existing) {
       if (nextIds.has(current.id)) continue
       await manager.query(`DELETE FROM hsa_id_prefixes WHERE id = @0`, [
@@ -448,6 +455,7 @@ export async function updateHsaIdPrefixes(
       }
     }
     await options.audit?.(manager)
+    observeAdministrationReadback()
     return listHsaIdPrefixesForAdmin(manager)
   })
 }

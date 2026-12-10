@@ -1,4 +1,5 @@
 import { resolveRestPolicy } from '@/lib/http/route-security-policy'
+import { getAdministrationRestOperation } from './administration-operations'
 import { importOperations } from './import-operations'
 import {
   requirementWriteOperations,
@@ -36,6 +37,11 @@ export function getWriteIngressOperation(
   if (reviewOperation) return reviewOperation
   const stewardshipOperation = getStewardshipRestOperation(request, policy)
   if (stewardshipOperation) return stewardshipOperation
+  const administrationOperation = getAdministrationRestOperation(
+    request,
+    policy,
+  )
+  if (administrationOperation) return administrationOperation
   const { template } = policy
   if (method === 'POST' && template === '/api/requirement-transitions/[id]') {
     return unclassifiedTransitionOperation

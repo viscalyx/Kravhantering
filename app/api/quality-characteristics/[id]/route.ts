@@ -11,7 +11,6 @@ import {
   INTERNAL_SERVER_ERROR_MESSAGE,
   isForeignKeyOrConstraintError,
   logSanitizedError,
-  reportSqlFailure,
 } from '@/lib/http/safe-errors'
 import {
   adminMutationPolicy,
@@ -22,6 +21,7 @@ import {
   idParamSchema,
   positiveIntegerSchema,
 } from '@/lib/http/validation'
+import { reportAdministrationSqlFailure } from '@/lib/observability/write-attempt'
 
 export const dynamic = 'force-dynamic'
 
@@ -108,7 +108,7 @@ export const DELETE = secureMutationRoute({
       }
       logSanitizedError('Failed to delete quality characteristic', error)
       return NextResponse.json(
-        reportSqlFailure(error, {
+        reportAdministrationSqlFailure(error, {
           source: 'rest',
           operation: 'quality-characteristics/[id]',
         }) ?? { error: INTERNAL_SERVER_ERROR_MESSAGE },

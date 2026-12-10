@@ -26,6 +26,10 @@ import {
   validationError,
 } from '@/lib/requirements/errors'
 import { toBoolean } from '@/lib/typeorm/value-mappers'
+import {
+  markAdministrationWrite,
+  observedAdministrationTransaction,
+} from './observed-administration-write'
 
 export interface AiGenerationSettings {
   aiSafetyRuleCacheTtlSeconds: number
@@ -718,8 +722,9 @@ export async function updateAiGenerationSettings(
   assertAiSafetyRuleCacheTtlSeconds(values.aiSafetyRuleCacheTtlSeconds)
   const now = new Date().toISOString()
 
-  await db.transaction(async manager => {
+  await observedAdministrationTransaction(db, async manager => {
     await assertMcpRowsWithinLockedGlobalLimit(manager, values.mcpImportMaxRows)
+    markAdministrationWrite()
     const updatedRows = (await manager.query(
       `
         UPDATE ai_settings

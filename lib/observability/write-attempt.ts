@@ -5,6 +5,7 @@ import {
   type SqlFailureContext,
   type SqlFailureReference,
 } from '@/lib/http/safe-errors'
+import { administrationOperationNames } from './administration-operations'
 import { importOperationNames } from './import-operations'
 import {
   getOpenTelemetryEnvironment,
@@ -41,6 +42,7 @@ export const writeOperations = [
   ...Object.values(agreementWriteOperations),
   ...stewardshipOperationNames,
   ...reviewOperationNames,
+  ...administrationOperationNames,
 ] as const
 
 export type WriteOperation = (typeof writeOperations)[number]
@@ -211,6 +213,10 @@ export class WriteAttempt {
 
   isStewardshipOperation(): boolean {
     return isStewardshipOperation(this.operation)
+  }
+
+  isAdministrationOperation(): boolean {
+    return this.operation.startsWith('administration.')
   }
 
   isReviewOperation(): boolean {
@@ -390,6 +396,20 @@ export function getWriteAttempt(): WriteAttempt | undefined {
 export function getStewardshipAttempt(): WriteAttempt | undefined {
   const attempt = getWriteAttempt()
   return attempt?.isStewardshipOperation() ? attempt : undefined
+}
+
+export function getAdministrationAttempt(): WriteAttempt | undefined {
+  const attempt = getWriteAttempt()
+  return attempt?.isAdministrationOperation() ? attempt : undefined
+}
+
+export function reportAdministrationSqlFailure(
+  error: unknown,
+  context: SqlFailureContext,
+): SqlFailureReference | undefined {
+  const reference = reportSqlFailure(error, context)
+  if (reference) getAdministrationAttempt()?.reference(error, context)
+  return reference
 }
 
 export function getReviewAttempt(): WriteAttempt | undefined {

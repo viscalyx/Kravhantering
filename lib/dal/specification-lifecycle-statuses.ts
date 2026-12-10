@@ -7,6 +7,10 @@ import {
   type SpecificationLifecycleStatusEntity,
   specificationLifecycleStatusEntity,
 } from '@/lib/typeorm/entities'
+import {
+  markAdministrationWrite,
+  observeAdministrationReadback,
+} from './observed-administration-write'
 
 export interface SpecificationLifecycleStatusRow {
   id: number
@@ -39,6 +43,7 @@ export async function createSpecificationLifecycleStatus(
     throw new Error('nameSv and nameEn are required')
   }
   const repository = db.getRepository(specificationLifecycleStatusEntity)
+  markAdministrationWrite()
   const row = await repository.save(repository.create({ nameSv, nameEn }))
   return map(row)
 }
@@ -62,8 +67,10 @@ export async function updateSpecificationLifecycleStatus(
 
   const repository = db.getRepository(specificationLifecycleStatusEntity)
   if (Object.keys(patch).length > 0) {
+    markAdministrationWrite()
     await repository.update(id, patch)
   }
+  observeAdministrationReadback()
   const row = await repository.findOne({ where: { id } })
   return row ? map(row) : undefined
 }
@@ -75,6 +82,7 @@ export async function deleteSpecificationLifecycleStatus(
   if (isBuiltInSpecificationLifecycleStatus(id)) {
     throw new ProtectedSpecificationLifecycleStatusError()
   }
+  markAdministrationWrite()
   const result = await db
     .getRepository(specificationLifecycleStatusEntity)
     .delete(id)

@@ -18,6 +18,7 @@ import {
   DB_STRING_MAX_LENGTH,
   positiveIntegerSchema,
 } from '@/lib/http/validation'
+import { reportAdministrationSqlFailure } from '@/lib/observability/write-attempt'
 import { createRequestContext } from '@/lib/requirements/auth'
 import {
   forbiddenError,
@@ -113,7 +114,7 @@ export const PUT = secureMutationRoute({
       }
       logSanitizedError('Failed to save HSA-id prefixes', error)
       return NextResponse.json(
-        reportSqlFailure(error, {
+        reportAdministrationSqlFailure(error, {
           source: 'rest',
           operation: 'admin/hsa-id-prefixes',
         }) ?? { error: 'Failed to save HSA-id prefixes.' },

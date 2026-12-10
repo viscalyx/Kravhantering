@@ -93,6 +93,9 @@ export function createWriteOtelRecorder(
       >
     }
   >()
+  const sampledAdministrationOperations = new Set<
+    TerminalWriteObservation['operation']
+  >()
   const durationStarted = meter.createObservableGauge(
     'kravhantering.write.duration_started',
     {
@@ -218,6 +221,20 @@ export function createWriteOtelRecorder(
       duration.record(event.duration_ms, durationAttributes)
 
     const attributes = { ...terminal, ...metrics }
+    const isAdministration = operation.startsWith('administration.')
+    if (isAdministration) {
+      const first = !sampledAdministrationOperations.has(operation)
+      sampledAdministrationOperations.add(operation)
+      if (
+        !first &&
+        response_outcome !== 'technical_error' &&
+        event.duration_ms < 1000 &&
+        Math.random() >= 0.1
+      ) {
+        logger.emit({ attributes, body: event.event })
+        return
+      }
+    }
     const active = context.active()
     const remote = traceParent ? parseTraceParent(traceParent) : null
     const parent = remote

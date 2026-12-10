@@ -12,6 +12,7 @@ import {
   adminMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
+import { reportAdministrationSqlFailure } from '@/lib/observability/write-attempt'
 import { createRequestContext } from '@/lib/requirements/auth'
 import {
   forbiddenError,
@@ -123,7 +124,7 @@ export const PUT = secureMutationRoute({
     } catch (error) {
       logSanitizedError('Failed to save requirement column defaults', error)
       return NextResponse.json(
-        reportSqlFailure(error, {
+        reportAdministrationSqlFailure(error, {
           source: 'rest',
           operation: 'admin/requirement-columns',
         }) ?? { error: 'Failed to save requirement column defaults.' },

@@ -3,6 +3,7 @@ import {
   type RequirementTypeEntity,
   requirementTypeEntity,
 } from '@/lib/typeorm/entities'
+import { markAdministrationWrite } from './observed-administration-write'
 
 export interface QualityCharacteristicRow {
   chapterId: string
@@ -137,6 +138,7 @@ export async function createQualityCharacteristic(
     parentId?: number | null
   },
 ): Promise<QualityCharacteristicRow> {
+  markAdministrationWrite()
   const rows = await db.query(
     `
       INSERT INTO quality_characteristics (
@@ -220,6 +222,7 @@ export async function updateQualityCharacteristic(
   }
 
   params.push(id)
+  markAdministrationWrite()
   const rows = await db.query(
     `
       UPDATE quality_characteristics
@@ -242,6 +245,7 @@ export async function deleteQualityCharacteristic(
   db: SqlServerExecutor,
   id: number,
 ) {
+  markAdministrationWrite()
   const rows = await db.query(
     `
       DELETE FROM quality_characteristics
