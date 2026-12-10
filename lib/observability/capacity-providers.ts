@@ -27,6 +27,11 @@ import {
   observeOtlpExporter,
   startOtlpExportProbes,
 } from './otlp-export-handoff'
+import { startSecurityDeliveryWatch } from './telemetry-delivery'
+import {
+  createDeliverySignals,
+  setTelemetryDeliverySignals,
+} from './telemetry-delivery-signals'
 import { setWriteOtelRecorder } from './write-attempt'
 import { createWriteOtelRecorder } from './write-signals'
 
@@ -37,6 +42,7 @@ const runtime = globalThis as typeof globalThis & {
     meters: MeterProvider
     logs: LoggerProvider
     probeTimer?: NodeJS.Timeout
+    securityProbeTimer?: NodeJS.Timeout
     shutdown?: Promise<void>
   }
 }
@@ -47,6 +53,8 @@ export function shutdownCapacityProviders(): Promise<void> {
   if (providers.shutdown) return providers.shutdown
 
   clearInterval(providers.probeTimer)
+  clearInterval(providers.securityProbeTimer)
+  setTelemetryDeliverySignals(undefined)
   setCapacityOtelRecorder(undefined)
   setWriteOtelRecorder(undefined)
   setLibraryRecorder(undefined)
@@ -71,9 +79,10 @@ export function registerCapacityProviders(): void {
 
   // Private providers export only approved application events. Framework
   // spans can include request URLs, query parameters or other user input.
+  const instance = randomUUID()
   const resource = resourceFromAttributes({
     'service.name': getOpenTelemetryServiceName(),
-    'service.instance.id': randomUUID(),
+    'service.instance.id': instance,
   })
   const endpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT?.trim()
   const traceExporter =
@@ -146,10 +155,26 @@ export function registerCapacityProviders(): void {
       logs.getLogger(libraryScope),
     ),
   )
+  const delivery = 'kravhantering.delivery'
+  setTelemetryDeliverySignals(
+    createDeliverySignals(
+      meters.getMeter(delivery),
+      traces.getTracer(delivery),
+      logs.getLogger(delivery),
+      instance,
+      () =>
+        Promise.allSettled([
+          meters.forceFlush(),
+          traces.forceFlush(),
+          logs.forceFlush(),
+        ]),
+    ),
+  )
   runtime.kravCapacityProviders = {
     traces,
     meters,
     logs,
     probeTimer: startOtlpExportProbes(probes),
+    securityProbeTimer: startSecurityDeliveryWatch(),
   }
 }

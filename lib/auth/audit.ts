@@ -15,6 +15,7 @@ import { getClientIp, isValidClientIp } from './client-ip'
 
 export type SecurityEventName =
   | 'security.csp.violation_reported'
+  | 'security.delivery.probe'
   | 'access_review.cancelled'
   | 'access_review.completed'
   | 'access_review.created'

@@ -1634,6 +1634,7 @@
     "switchTo": "Byt språk"
   },
   "adminLogging": {
+    "tests": "Test",
     "settings": "Inställningar",
     "stream": "Loggström",
     "environment": "Miljö",
@@ -1662,6 +1663,33 @@
     "older": "Äldre poster",
     "unclassified": "Oklassificerade källposter",
     "loadFailed": "Plattformens loggtjänst är inte tillgänglig."
+  },
+  "adminLoggingTests": {
+    "title": "Test",
+    "description": "Skicka en syntetisk observation genom varje konfigurerad väg. Sök på referensen igen när mottagarna har bearbetat observationerna.",
+    "send": "Skicka testobservationer",
+    "reference": "Testreferens",
+    "check": "Kontrollera mottagning",
+    "loading": "Kontrollerar leverans…",
+    "checked": "Leveransen har kontrollerats.",
+    "unavailable": "Leveransen kunde inte kontrolleras. Kontrollera referensen och försök igen.",
+    "environment": "Miljö",
+    "sent": "Testet skickades",
+    "results": "Telemetrileverans",
+    "signal": "Signal",
+    "receiver": "Slutmottagare",
+    "handoff": "Senaste överlämning",
+    "receipt": "Senaste hittade prov",
+    "current": "Aktuell mottagning",
+    "selectedReceipt": "Det valda provets mottagning",
+    "unknown": "Okänd",
+    "confirmed": "Bekräftad",
+    "failed": "Misslyckad",
+    "acknowledged": "Kvitterad",
+    "metrics": "Mått",
+    "logs": "Loggar",
+    "traces": "Spår",
+    "security-log": "Säkerhetslogg"
   },
   "admin": {
     "logging": "Loggning",

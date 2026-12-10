@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { useConfirmModal } from '@/components/ConfirmModal'
@@ -13,6 +14,8 @@ import {
   type PlatformLogRule,
   type PlatformLogSettings,
 } from '@/lib/observability/platform-logging-contract'
+
+const LoggingTests = dynamic(() => import('./logging-tests'))
 
 const controlClass =
   'rounded border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-800'
@@ -307,7 +310,7 @@ function Journal() {
   )
 }
 
-export default function LoggingPanel() {
+function LoggingSettings() {
   const t = useTranslations('adminLogging')
   const streamId = useId()
   const [settings, setSettings] = useState<PlatformLogSettings | null>(null)
@@ -332,12 +335,7 @@ export default function LoggingPanel() {
   }, [])
 
   return (
-    <section
-      aria-labelledby="logging-tab"
-      className="space-y-5"
-      id="logging-panel"
-      role="tabpanel"
-    >
+    <div className="space-y-5">
       <h2 className="text-lg font-semibold">{t('settings')}</h2>
       {loadError && <p role="alert">{t('loadFailed')}</p>}
       {!settings && !loadError && <p role="status">{t('loading')}</p>}
@@ -388,6 +386,35 @@ export default function LoggingPanel() {
           <Journal key={revision} />
         </>
       )}
+    </div>
+  )
+}
+
+export default function LoggingPanel() {
+  const t = useTranslations('adminLogging')
+  const [view, setView] = useState<'settings' | 'tests'>('settings')
+
+  return (
+    <section
+      aria-labelledby="logging-tab"
+      className="space-y-5"
+      id="logging-panel"
+      role="tabpanel"
+    >
+      <div className="flex flex-wrap gap-2">
+        {(['settings', 'tests'] as const).map(option => (
+          <button
+            aria-pressed={view === option}
+            className={`${buttonClass} min-h-11 aria-pressed:bg-secondary-100 dark:aria-pressed:bg-secondary-900`}
+            key={option}
+            onClick={() => setView(option)}
+            type="button"
+          >
+            {t(option)}
+          </button>
+        ))}
+      </div>
+      {view === 'settings' ? <LoggingSettings /> : <LoggingTests />}
     </section>
   )
 }

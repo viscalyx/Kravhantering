@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
+import { probeReference, probeService } from './delivery.mjs'
 import { parseSourceRecord } from './rules.mjs'
 import { createPlatformLogStore } from './store.mjs'
 
@@ -12,6 +13,7 @@ const logReaders = new Map([
   ['security-log', 'PLATFORM_LOG_SECURITY_TOKEN'],
   ['service-journal', 'PLATFORM_LOG_SERVICE_JOURNAL_TOKEN'],
 ])
+const securityProbeTokenKey = 'PLATFORM_LOG_SECURITY_PROBE_TOKEN'
 const operatorTokenKey = 'PLATFORM_LOG_OPERATOR_TOKEN'
 const cutoffCursor = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z~[a-f0-9]{64}$/u
 
@@ -25,7 +27,11 @@ function digest(secret) {
 
 function readTokens(env) {
   const tokens = new Map()
-  for (const key of [operatorTokenKey, ...logReaders.values()]) {
+  for (const key of [
+    operatorTokenKey,
+    securityProbeTokenKey,
+    ...logReaders.values(),
+  ]) {
     if (!env[key] && key !== operatorTokenKey) continue
     if (!/^[A-Za-z0-9_-]{32,256}$/u.test(env[key] ?? '')) {
       throw new Error(
@@ -77,7 +83,9 @@ export function createPlatformLoggingServer(store, env) {
         /^\/records\/(protected-journal|operations|security-log|service-journal)(?:\/([a-f0-9]{64}))?$/u.exec(
           path,
         )
-      const receiver = match?.[1]
+      const proof =
+        /^\/delivery\/(security-log|protected-journal)\/([^/]+)$/u.exec(path)
+      const receiver = match?.[1] ?? proof?.[1]
       const given = request.headers.authorization?.match(
         /^Bearer ([A-Za-z0-9_-]{32,256})$/u,
       )?.[1]
@@ -85,10 +93,53 @@ export function createPlatformLoggingServer(store, env) {
       const provided = digest(given)
       const operator = timingSafeEqual(tokens.get(operatorTokenKey), provided)
       const reader = receiver && tokens.get(logReaders.get(receiver))
-      if (!operator && !(reader && timingSafeEqual(reader, provided))) {
+      const probeToken = tokens.get(securityProbeTokenKey)
+      const mayCheckProbe =
+        proof?.[1] === 'security-log' &&
+        probeToken &&
+        timingSafeEqual(probeToken, provided)
+      if (
+        !operator &&
+        !mayCheckProbe &&
+        !(reader && timingSafeEqual(reader, provided))
+      ) {
         throw fail(403, 'Access denied')
       }
 
+      if (request.method === 'GET' && proof) {
+        if (!probeReference.test(proof[2]))
+          throw fail(400, 'Invalid probe reference')
+        const result = await store.lookupSecurityProbe(receiver, proof[2])
+        if (!result) throw fail(404, 'Probe unavailable')
+        respond(response, 200, result)
+        return
+      }
+      if (!match && !operator) throw fail(403, 'Access denied')
+      if (request.method === 'GET' && path === '/delivery/probes') {
+        respond(
+          response,
+          200,
+          store.delivery.list(url.searchParams.get('service')),
+        )
+        return
+      }
+      if (request.method === 'GET' && path === '/delivery/handoffs') {
+        const service = url.searchParams.get('service')
+        if (!probeService.test(service ?? ''))
+          throw fail(400, 'Invalid service')
+        respond(response, 200, await store.deliveryHandoffs(service))
+        return
+      }
+      if (request.method === 'POST' && path === '/delivery/probes') {
+        await store.delivery.add(await readJson(request))
+        respond(response, 200, {})
+        return
+      }
+      if (request.method === 'POST' && path === '/delivery/receipts') {
+        await store.delivery.receive(await readJson(request))
+        respond(response, 200, {})
+        return
+      }
       if (request.method === 'GET' && match) {
         const id = match[2]
         const before = url.searchParams.get('before')

@@ -4,9 +4,9 @@ export async function requestPlatformLogging(
   path: string,
   method = 'GET',
   body?: unknown,
+  token = process.env.PLATFORM_LOG_OPERATOR_TOKEN,
 ): Promise<{ data: unknown; status: number }> {
   try {
-    const token = process.env.PLATFORM_LOG_OPERATOR_TOKEN
     const configured = process.env.PLATFORM_LOG_URL
     if (!token || !configured)
       return { data: { error: 'logging_unavailable' }, status: 503 }

@@ -269,3 +269,60 @@ describe('platform log collection', () => {
     }
   })
 })
+
+it('allows a restricted Security log probe lookup and keeps local evidence during a routing interruption', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'platform-delivery-test-'))
+  directories.push(directory)
+  const probe = '66992a02-ad3a-4bdd-9eac-f51bdb8bfddb'
+  const sourceMessage = JSON.stringify({
+    channel: 'security-audit',
+    event: 'security.delivery.probe',
+    request: { requestId: probe },
+  })
+  const isolated = { ...config, sources: { app: ['otlp-export'] } }
+  const store = await createPlatformLogStore(directory, isolated)
+  await store.ingest(
+    'app',
+    sourceMessage,
+    new Date(),
+    'local-during-interruption',
+  )
+  expect(
+    await store.lookupSecurityProbe('protected-journal', probe),
+  ).toHaveProperty('id')
+  expect(await store.lookupSecurityProbe('security-log', probe)).toBeNull()
+
+  const recovered = await createPlatformLogStore(directory, config)
+  await recovered.ingest(
+    'app',
+    sourceMessage,
+    new Date(),
+    'routed-after-recovery',
+  )
+  const operator = 'o'.repeat(40)
+  const synthetic = 's'.repeat(40)
+  const ops = 'p'.repeat(40)
+  const server = createPlatformLoggingServer(recovered, {
+    PLATFORM_LOG_OPERATOR_TOKEN: operator,
+    PLATFORM_LOG_SECURITY_PROBE_TOKEN: synthetic,
+    PLATFORM_LOG_OPERATIONS_TOKEN: ops,
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const base = `http://127.0.0.1:${server.address().port}`
+  const request = (path, token) =>
+    fetch(base + path, { headers: { Authorization: `Bearer ${token}` } })
+  try {
+    expect((await request(`/delivery/security-log/${probe}`, ops)).status).toBe(
+      403,
+    )
+    expect((await request('/records/security-log', synthetic)).status).toBe(403)
+    const proof = await request(`/delivery/security-log/${probe}`, synthetic)
+    expect(proof.status).toBe(200)
+    expect(Object.keys(await proof.json()).sort()).toEqual(['at', 'id'])
+  } finally {
+    await new Promise((resolve, reject) =>
+      server.close(error => (error ? reject(error) : resolve())),
+    )
+  }
+})

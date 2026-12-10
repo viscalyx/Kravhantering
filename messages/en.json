@@ -1634,6 +1634,7 @@
     "switchTo": "Switch language"
   },
   "adminLogging": {
+    "tests": "Tests",
     "settings": "Settings",
     "stream": "Log stream",
     "environment": "Environment",
@@ -1662,6 +1663,33 @@
     "older": "Older records",
     "unclassified": "Unclassified source records",
     "loadFailed": "The platform logging service is unavailable."
+  },
+  "adminLoggingTests": {
+    "title": "Tests",
+    "description": "Send a synthetic observation through each configured path. Check the reference again after the receivers process the observations.",
+    "send": "Send test observations",
+    "reference": "Test reference",
+    "check": "Check reception",
+    "loading": "Checking delivery…",
+    "checked": "Delivery check complete.",
+    "unavailable": "The delivery check could not be completed. Check the reference and try again.",
+    "environment": "Environment",
+    "sent": "Test sent at",
+    "results": "Telemetry delivery",
+    "signal": "Signal",
+    "receiver": "Final receiver",
+    "handoff": "Latest handoff",
+    "receipt": "Latest receipt found",
+    "current": "Current reception",
+    "selectedReceipt": "Selected test receipt",
+    "unknown": "Unknown",
+    "confirmed": "Confirmed",
+    "failed": "Failed",
+    "acknowledged": "Acknowledged",
+    "metrics": "Metrics",
+    "logs": "Logs",
+    "traces": "Traces",
+    "security-log": "Security audit log"
   },
   "admin": {
     "logging": "Logging",

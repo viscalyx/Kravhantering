@@ -2979,3 +2979,51 @@ Provet använder kontrollerade svar från loggtjänsten.
    att gränssnittet bekräftar sparandet.
 4. Hitta posten utan kanal i **Skyddad plattformsjournal**. Kontrollera
    märkningen **mottagningstid**, välj **Öppna post** och läs testposten.
+
+<a id="admin-58"></a>
+
+### ADMIN-58: Hitta testobservationer hos mottagaren
+
+**Syfte:** Se överlämningens kvittens och slutmottagningens besked för samma
+miljö och följ ett syntetiskt prov med sin testreferens.
+
+**Användare:** Ada Admin och operatör med läsrätt hos mottagarna.
+
+**Förutsättningar:** Använd en separat utvecklingsmiljö enligt
+[Verifiera leverans](../operations/platform-logging.md#verify-delivery).
+Ordna ett kort avbrott mellan överlämning och mottagare.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+[logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-58.
+Provet använder kontrollerade mottagarsvar.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "spec": "tests/integration/admin/logging.spec.ts",
+    "caseId": "ADMIN-58"
+  },
+  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning.",
+  "outcomes": [
+    "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse."
+  ]
+}
+```
+-->
+
+<!-- markdownlint-enable MD013 -->
+
+1. Öppna **Administrationscenter → Loggning → Test**. Välj
+   **Skicka testobservationer** och spara testreferensen. Kontrollera att en
+   kvitterad överlämning fortfarande kan ha okänd slutmottagning.
+2. Återställ leveransen. Skicka ett färskt prov efter ett avbrott och välj
+   **Kontrollera mottagning**. När mottagarna hittat provet visas en egen
+   UTC-tid för varje signal.
+3. **Kräver mänsklig observation.** Sök med testreferensen och dess
+   signaluppgifter med läsrätt hos slutmottagarna. Prova också ett konto utan
+   motsvarande läsrätt. Vid ett bekräftat avbrott för Säkerhetsloggen,
+   kontrollera att plattformsjouren fick larmet i sin jourkanal.

@@ -13,6 +13,14 @@ changes.
 
 ## Unreleased
 
+### Verify telemetry delivery from Admin Center
+
+Use a role-protected Grafana with approved Prometheus, Loki and Tempo data
+sources and supply its read credential to the application. Provision the
+separate synthetic Security log lookup credential in the platform log service
+and application. Route the default Security log delivery rule to the platform
+on-call destination. See [Verify delivery](platform-logging.md#verify-delivery).
+
 ### Platform logging settings
 
 To enable the new Logging panel, run the platform collector with the approved

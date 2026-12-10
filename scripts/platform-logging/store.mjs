@@ -17,6 +17,11 @@ import {
   MAX_LOG_RETENTION_DAYS,
 } from '../../lib/observability/platform-logging-contract.ts'
 import {
+  createDeliveryBook,
+  maximumProbeAge,
+  probeReference,
+} from './delivery.mjs'
+import {
   approvedRecord,
   parseSourceRecord,
   recordChannel,
@@ -94,6 +99,12 @@ export async function createPlatformLogStore(directory, config) {
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
   }
+
+  const delivery = await createDeliveryBook(
+    directory,
+    config.environment,
+    atomicFile,
+  )
 
   const retainDays = id => policies.get(id) ?? DEFAULT_LOG_RETENTION_DAYS
 
@@ -291,6 +302,96 @@ export async function createPlatformLogStore(directory, config) {
     })
   }
 
+  async function* recentChannelRows(receiver, channel, from, now) {
+    const oldest = new Date(
+      Math.max(from, now.getTime() - maximumProbeAge),
+    ).toISOString()
+    for (const rule of definitions) {
+      if (
+        (rule.channel !== channel && rule.channel !== null) ||
+        !rule.destinations.includes(receiver)
+      )
+        continue
+      const cutoff = cutoffTime(retainDays(rule.id), now)
+      for await (const file of files(rule)) {
+        if (file.slice(-16, -6) < oldest.slice(0, 10)) continue
+        for await (const row of readRecords(file)) {
+          if (
+            row.channel === channel &&
+            row.time >= oldest &&
+            row.time >= cutoff
+          )
+            yield row
+        }
+      }
+    }
+  }
+
+  function lookupSecurityProbe(receiver, reference, now = new Date()) {
+    if (!probeReference.test(reference)) return Promise.resolve(null)
+    return serialized(async () => {
+      for await (const row of recentChannelRows(
+        receiver,
+        'security-audit',
+        0,
+        now,
+      )) {
+        const message =
+          typeof row.payload === 'string'
+            ? parseSourceRecord(row.payload)
+            : row.payload
+        if (
+          message?.event === 'security.delivery.probe' &&
+          message.request?.requestId === reference
+        )
+          return { at: row.time, id: row.id }
+      }
+      return null
+    })
+  }
+
+  function deliveryHandoffs(service, now = new Date()) {
+    return serialized(async () => {
+      const results = {}
+      for await (const row of recentChannelRows(
+        'protected-journal',
+        'otlp-export',
+        now.getTime() - 300_000,
+        now,
+      )) {
+        const message =
+          typeof row.payload === 'string'
+            ? parseSourceRecord(row.payload)
+            : row.payload
+        if (
+          message?.event !== 'otlp.export.completed' ||
+          message.service !== service
+        )
+          continue
+        const { signal, outcome, receiver } = message
+        if (
+          !['metrics', 'logs', 'traces'].includes(signal) ||
+          !['acknowledged', 'failed'].includes(outcome) ||
+          !/^[A-Za-z0-9_-]{1,40}$/u.test(receiver ?? '')
+        )
+          continue
+        const previous = results[signal]
+        const failedAt = [
+          previous?.failedAt,
+          outcome === 'failed' ? row.time : undefined,
+        ]
+          .filter(Boolean)
+          .sort()
+          .at(-1)
+        results[signal] =
+          previous?.at > row.time
+            ? { ...previous, failedAt }
+            : { at: row.time, receiver, outcome, failedAt }
+      }
+      return results
+    })
+  }
+
   async function cursor() {
     try {
       return await readFile(cursorPath, 'utf8')
@@ -303,12 +404,16 @@ export async function createPlatformLogStore(directory, config) {
   function prune(now = new Date()) {
     return serialized(async () => {
       for (const rule of definitions) await removeExpired(rule, now)
+      await delivery.prune()
     })
   }
 
   return {
     changeRetention,
     cursor,
+    delivery,
+    deliveryHandoffs,
+    lookupSecurityProbe,
     ingest,
     list,
     previewRetention,

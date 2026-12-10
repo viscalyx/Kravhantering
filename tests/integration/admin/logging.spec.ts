@@ -91,3 +91,67 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
     )
   })
 })
+
+test('ADMIN-58: checks a test reference and separates export acknowledgement from reception', async ({
+  page,
+}) => {
+  const reference = '66992a02-ad3a-4bdd-9eac-f51bdb8bfddb'
+  const sentAt = '2026-12-10T18:00:00.000Z'
+  const receivedAt = '2026-12-10T18:01:00.000Z'
+  const probe = {
+    reference,
+    environment: 'development',
+    service: 'test-application',
+    sentAt,
+  }
+  let posted = false
+  let checks = 0
+  await page.route('**/api/admin/logging/tests**', async route => {
+    if (route.request().method() === 'POST') {
+      posted = true
+      await route.fulfill({ status: 202, json: probe })
+      return
+    }
+    const view = new URL(route.request().url())
+    const selected = view.searchParams.get('reference') === reference
+    if (selected) checks++
+    const receipt = checks > 1 ? receivedAt : undefined
+    await route.fulfill({
+      json: {
+        environment: 'development',
+        probe: selected ? probe : undefined,
+        rows: [
+          {
+            signal: 'metrics',
+            receiver: 'Prometheus',
+            handoff: {
+              outcome: 'acknowledged',
+              at: sentAt,
+              receiver: 'otlp-collector',
+            },
+            current: receipt ? 'confirmed' : 'unknown',
+            probeReceipt: receipt,
+            lastReceipt: receipt
+              ? { reference, sentAt, receivedAt }
+              : undefined,
+          },
+        ],
+      },
+    })
+  })
+  await page.goto('/sv/admin')
+  await page.getByRole('tab', { name: 'Loggning' }).click()
+  await page.getByRole('button', { name: 'Test', exact: true }).click()
+  await page.getByRole('button', { name: 'Skicka testobservationer' }).click()
+  await expect(page.getByRole('textbox', { name: 'Testreferens' })).toHaveValue(
+    reference,
+  )
+  const metric = page.getByRole('row').filter({ hasText: 'Prometheus' })
+  await expect(metric.getByText(/Kvitterad/)).toHaveCount(1)
+  await expect(metric.getByRole('cell', { name: 'Okänd' })).toHaveCount(3)
+  await page.getByRole('button', { name: 'Kontrollera mottagning' }).click()
+  await expect(metric.getByText('Bekräftad')).toHaveCount(1)
+  await expect(metric.getByText(/18:01:00 UTC/)).toHaveCount(2)
+  expect(posted).toBe(true)
+  expect(checks).toBe(2)
+})

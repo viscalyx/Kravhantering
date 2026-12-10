@@ -104,3 +104,77 @@ printf '%s\n' 'SYSLOG_IDENTIFIER=kravhantering-logging-fixture' \
 Kontrollera att testposten har rätt källa och märkt mottagningstid i
 **Loggning → Inställningar**. Stoppa den separata loggtjänsten när provet
 är klart.
+
+## Verify delivery
+
+Open **Admin Center → Logging → Tests** to send one synthetic probe through
+the application's configured OTLP metrics, traces and logs and the standard
+Security audit log. Export acknowledgements come from the protected journal.
+Final reception comes from an authenticated search at the configured receiver.
+Search the reference again after the exporters and receivers have run.
+
+Configure these private settings for the application and the platform.
+
+<!-- markdownlint-disable MD013 -->
+
+| Setting | Purpose |
+| --- | --- |
+| `OTEL_DELIVERY_GRAFANA_URL` | Authenticated Grafana origin for the approved receivers |
+| `OTEL_DELIVERY_GRAFANA_TOKEN` | Read credential for the `Prometheus`, `Tempo` and `Loki` data sources |
+| `PLATFORM_LOG_SECURITY_PROBE_TOKEN` | Distinct credential for synthetic Security log receipt lookup, configured in the application and platform log service |
+| `PLATFORM_LOG_PROBE_GRACE_SECONDS` | Wait for the Security log receiver before counting an absence. Defaults to 90 seconds |
+| `PLATFORM_LOG_PROBE_INTERVAL_SECONDS` | Synthetic Security log interval. Defaults to 60 seconds |
+
+<!-- markdownlint-enable MD013 -->
+
+Use a private, role-protected Grafana installation. Test datasource access
+with both an authorized reader and a signed-out or unauthorized reader.
+The application uses the receiver-specific credentials to return only
+synthetic receipt status and timestamps. Access to individual records
+continues to require sign-in and the receiver's own reader role. Use the
+dedicated Security log reader for the actual record. The restricted probe
+credential returns only a synthetic timestamp and record identifier.
+
+- In Prometheus, filter `kravhantering_delivery_probe` by the approved service,
+  environment and probe time. The metric sample contains the displayed number
+  and uses fixed attribute names. The reference is kept out of metric labels.
+- In Tempo, look up the displayed trace ID and compare the
+  `probe.reference` attribute with the test reference.
+- In Loki, filter the application stream for `telemetry.delivery.probe` and
+  filter structured metadata by `probe_reference`.
+- At the Security log receiver, use
+  `GET /delivery/security-log/<test-reference>` with the Security log reader.
+  Use the returned ID to read `/records/security-log/<id>` at that receiver.
+
+After an exporter failure, send a fresh probe to verify final reception.
+An old confirmed receipt remains historical evidence. The current OTLP
+status becomes unknown when handoff or receipt evidence is stale. The
+platform keeps recent test references for up to 24 hours and bounds the
+retained book to 600 probes.
+
+### Route the Security log delivery alert
+
+The **Security log delivery interruption** rule starts enabled. Route
+`operation=telemetry.security_log_delivery` to the platform on-call
+destination. Use one notification policy for confirmed Security log delivery
+interruptions per environment. Select the evaluation window and pending
+period based on expected delivery delay and the configured probe cadence.
+The default evaluates once a minute and waits two minutes before notifying.
+An administrator or operator can pause the rule with `isPaused` and reload
+provisioning.
+
+The rule relies on a scheduled synthetic source entry found in the protected
+journal and a successful authenticated lookup that found no corresponding
+entry in the Security log after the grace period. A missing local source or
+a failed lookup gives unknown evidence. The alert's first actions are to
+check the protected journal, the collector routing, and the Security log
+receiver. Verify receipt of the actual notification after exercising a
+controlled interruption in the development environment.
+
+### Record the environment handover
+
+Record the environment and application release, approved receiver and
+reader role for each signal, platform and final receiver retention, and
+the policy owner. Include the probe reference, handoff and receipt times,
+access decisions, outage and recovery findings, alert delivery time and
+reviewer. Record a separate confirmation for each environment tested.

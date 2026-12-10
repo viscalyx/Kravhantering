@@ -31,7 +31,7 @@ efter det i mappen `docs/manual-tests/`.
   krav.
 - [Admincenter](./admincenter.md)
   Prova administrativa inställningar, referensdata, plattformsloggar,
-  åtgärdslogg, åtkomstöversyn och gallring.
+  telemetrileverans, åtgärdslogg, åtkomstöversyn och gallring.
 - [Dataskydd och personuppgifter](./dataskydd.md)
   Förhandsgranska, exportera och radera personuppgifter och följ upp åtgärden i
   loggen.
