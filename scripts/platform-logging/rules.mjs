@@ -120,6 +120,7 @@ const rules = {
     fields: [
       ...operationFields,
       'kind',
+      'environment',
       'signal',
       'receiver',
       'notice',

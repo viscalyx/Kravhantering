@@ -365,7 +365,8 @@ export async function createPlatformLogStore(directory, config) {
             : row.payload
         if (
           message?.event !== 'otlp.export.completed' ||
-          message.service !== service
+          message.service !== service ||
+          message.environment !== config.environment
         )
           continue
         const { signal, outcome, receiver } = message

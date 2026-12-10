@@ -115,6 +115,12 @@ export function createPlatformLoggingServer(store, env) {
         return
       }
       if (!match && !operator) throw fail(403, 'Access denied')
+      if (
+        request.method === 'GET' &&
+        ['/delivery/probes', '/delivery/handoffs'].includes(path) &&
+        url.searchParams.get('environment') !== store.settings().environment
+      )
+        throw fail(400, 'Invalid delivery environment')
       if (request.method === 'GET' && path === '/delivery/probes') {
         respond(
           response,

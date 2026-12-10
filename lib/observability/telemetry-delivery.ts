@@ -56,9 +56,16 @@ async function platformData<T>(
   return data as T
 }
 
+function deliveryScope(service: string) {
+  return new URLSearchParams({
+    service,
+    environment: getOpenTelemetryEnvironment(),
+  })
+}
+
 function listProbes(service: string) {
   return platformData<ProbeEntry[]>(
-    `/delivery/probes?service=${encodeURIComponent(service)}`,
+    `/delivery/probes?${deliveryScope(service)}`,
   )
 }
 
@@ -128,7 +135,7 @@ export async function deliveryStatus(
   const [entries, handoffs] = await Promise.all([
     listProbes(service),
     platformData<Partial<Record<OtlpSignal, TelemetryHandoff>>>(
-      `/delivery/handoffs?service=${encodeURIComponent(service)}`,
+      `/delivery/handoffs?${deliveryScope(service)}`,
     ),
   ])
   entries.sort((left, right) =>
@@ -150,17 +157,28 @@ export async function deliveryStatus(
         const lastReceipt = latestReceipt(entries, signal)
         const probeReceipt = selected?.receipts[signal]
         if (signal === 'security-log') {
-          const latest =
-            entries.find(entry => entry.kind === 'automatic') ?? selected
+          const latest = entries[0]
           const local = latest
             ? await checkSecurityProbe(
                 latest.probe.reference,
                 'protected-journal',
               )
             : undefined
-          const status = latest
-            ? await resolveSecurityDelivery(latest, now, securityGraceMs())
+          const grace = securityGraceMs()
+          let status = latest
+            ? await resolveSecurityDelivery(latest, now, grace)
             : 'unknown'
+          if (status === 'unknown' && local === 'found') {
+            const settled = entries.find(
+              entry => now - Date.parse(entry.probe.sentAt) >= grace,
+            )
+            if (
+              settled &&
+              settled !== latest &&
+              (await resolveSecurityDelivery(settled, now, grace)) === 'failed'
+            )
+              status = 'failed'
+          }
           return {
             signal,
             receiver: receivers[signal],
