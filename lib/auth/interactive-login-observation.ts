@@ -72,11 +72,11 @@ function enqueue(work: () => Promise<void>): void {
       } catch {
         markLoginObservationLoss()
       } finally {
-        runtime.kravLoginTasks -= 1
+        runtime.kravLoginTasks = (runtime.kravLoginTasks ?? 1) - 1
       }
     })
   } catch {
-    runtime.kravLoginTasks -= 1
+    runtime.kravLoginTasks = (runtime.kravLoginTasks ?? 1) - 1
     markLoginObservationLoss()
   }
 }
