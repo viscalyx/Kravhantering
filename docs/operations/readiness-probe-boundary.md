@@ -179,7 +179,7 @@ adapter that reads its current membership. Keep this endpoint on the protected
 management network. Readiness alone cannot provide traffic membership. An
 unreachable or unrecognized membership response shows **Unknown**.
 
-For example, save a monitor configuration like this:
+Save the following example as a starting point for the monitor configuration.
 
 ```json
 {
@@ -203,7 +203,7 @@ responses out of metric labels or log records.
 
 Start the monitor from the release's source tree with the repository runtime
 and dependencies installed. Set the approved OpenTelemetry receiver endpoint
-and run the monitor under the host's normal service supervisor:
+and run the monitor under the host's normal service supervisor.
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.manage.example.com \
