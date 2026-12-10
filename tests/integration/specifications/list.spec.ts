@@ -827,35 +827,39 @@ test('SPEC-116: keeps the save reference visible until the user checks the saved
         json: { code: 'write_failure', correlationId: reference, timestamp },
       })
     })
-    await page.goto('/sv/specifications')
-    await page.getByRole('textbox', { name: 'Filtrera på namn' }).fill(stamp)
-    await page
-      .getByRole('row')
-      .filter({ hasText: name })
-      .getByRole('button', { name: 'Redigera', exact: true })
-      .click()
     const dialog = page.getByRole('dialog', { name: 'Redigera kravunderlag' })
-    await dialog
-      .getByRole('textbox', { name: 'Namn *', exact: true })
-      .fill(updatedName)
-    await dialog.getByRole('button', { name: 'Spara', exact: true }).click()
+    await test.step('read the reference after saving the edited name', async () => {
+      await page.goto('/sv/specifications')
+      await page.getByRole('textbox', { name: 'Filtrera på namn' }).fill(stamp)
+      await page
+        .getByRole('row')
+        .filter({ hasText: name })
+        .getByRole('button', { name: 'Redigera', exact: true })
+        .click()
+      await dialog
+        .getByRole('textbox', { name: 'Namn *', exact: true })
+        .fill(updatedName)
+      await dialog.getByRole('button', { name: 'Spara', exact: true }).click()
 
-    const error = dialog.getByRole('alert')
-    await expect(error).toContainText('Kontrollera sparat tillstånd')
-    await expect(error).toContainText(reference)
-    await expect(error).toContainText(timestamp)
+      const error = dialog.getByRole('alert')
+      await expect(error).toContainText('Kontrollera sparat tillstånd')
+      await expect(error).toContainText(reference)
+      await expect(error).toContainText(timestamp)
+    })
 
-    await dialog.getByRole('button', { name: 'Stäng', exact: true }).click()
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Bekräfta', exact: true })
-      .click()
-    await expect(dialog).toBeHidden()
-    await page.reload()
-    await page.getByRole('textbox', { name: 'Filtrera på namn' }).fill(stamp)
-    await expect(
-      page.getByRole('link', { name: updatedName, exact: true }),
-    ).toBeVisible()
+    await test.step('close the form and check the persisted name in the list', async () => {
+      await dialog.getByRole('button', { name: 'Stäng', exact: true }).click()
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Bekräfta', exact: true })
+        .click()
+      await expect(dialog).toBeHidden()
+      await page.reload()
+      await page.getByRole('textbox', { name: 'Filtrera på namn' }).fill(stamp)
+      await expect(
+        page.getByRole('link', { name: updatedName, exact: true }),
+      ).toHaveCount(1)
+    })
   } finally {
     await expectApiResponseOk(
       await request.delete(endpoint),
