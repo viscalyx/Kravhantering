@@ -70,6 +70,7 @@ const adminWorkspaceRewrites = [
   ['columns', 'columns'],
   ['identity', 'identity'],
   ['settings', 'settings'],
+  ['logging', 'logging'],
   ['taxonomy', 'taxonomy'],
   ['statusesAndWorkflows', 'statuses-and-workflows'],
   ['accessReview', 'access-review'],

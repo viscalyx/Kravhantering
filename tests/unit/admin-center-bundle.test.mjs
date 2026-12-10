@@ -98,7 +98,7 @@ afterEach(() => {
 
 describe('Admin Center bundle contract', () => {
   it('selects only the requested workspace route and client chunks', () => {
-    const workspace = ADMIN_WORKSPACES[7]
+    const workspace = ADMIN_WORKSPACES.find(item => item.id === 'privacy')
 
     expect(
       workspaceChunksFromManifest(clientManifest(workspace), workspace),
@@ -183,7 +183,9 @@ describe('Admin Center bundle contract', () => {
     expect(adminBudgetFailures(report, { ...exactLimits, privacy: 0 })).toEqual(
       [
         expect.objectContaining({
-          excessBytes: report.workspaces[7].total.gzipBytes,
+          excessBytes: report.workspaces.find(
+            workspace => workspace.id === 'privacy',
+          ).total.gzipBytes,
           name: 'admin-privacy',
         }),
       ],
@@ -195,7 +197,11 @@ describe('Admin Center bundle contract', () => {
     const report = readAdminBundleReport(root)
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined)
 
-    expect(report.workspaces[7].total.chunks.map(file => file.chunk)).toEqual([
+    expect(
+      report.workspaces
+        .find(workspace => workspace.id === 'privacy')
+        .total.chunks.map(file => file.chunk),
+    ).toEqual([
       'static/chunks/privacy-route.js',
       'static/chunks/privacy.js',
       'static/chunks/shared.js',

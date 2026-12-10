@@ -1,0 +1,215 @@
+const operationFields = [
+  'event',
+  'level',
+  'operation',
+  'outcome',
+  'duration_ms',
+]
+const rules = {
+  'security-audit': {
+    receiver: 'security-log',
+    role: 'Security log reader',
+    fields: [
+      'event',
+      'outcome',
+      'actor.source',
+      'actor.sub',
+      'actor.hsaId',
+      'actor.clientId',
+      'request.method',
+      'request.requestId',
+    ],
+  },
+  'capacity-observability': {
+    receiver: 'operations',
+    role: 'Operations log reader',
+    fields: [
+      ...operationFields,
+      'event_id',
+      'source',
+      'status_code',
+      'capacity_reason',
+      'cursor_failure_category',
+      'surface',
+      'tool_name',
+      'retry_after_seconds',
+      'active_count',
+      'byte_count',
+      'byte_limit',
+      'concurrency_limit',
+      'item_count',
+      'item_limit',
+      'returned_count',
+      'image_bytes',
+      'image_count',
+      'timeout_ms',
+      'token_count',
+      'cost',
+      'throttled',
+    ],
+  },
+  'ai-run-observability': {
+    receiver: 'operations',
+    role: 'Operations log reader',
+    fields: [
+      ...operationFields,
+      'event_id',
+      'run_type',
+      'adapter_type',
+      'adapter_version',
+      'failure_category',
+      'cancellation_reason',
+      'probe_kind',
+      'breaker_status',
+      'health_status',
+      'attempt',
+      'retry_count',
+      'queue_depth',
+      'queue_wait_ms',
+      'active_concurrency',
+      'input_tokens',
+      'output_tokens',
+      'analysis_tokens',
+      'total_tokens',
+      'cost_amount',
+      'cost_currency',
+      'time_to_first_delta_ms',
+      'time_to_first_analysis_delta_ms',
+      'time_to_first_output_delta_ms',
+    ],
+  },
+  'transient-cleanup': {
+    receiver: 'operations',
+    protectedReceiver: 'service-journal',
+    role: 'Operations log reader',
+    fields: [
+      ...operationFields,
+      'kind',
+      'failure_code',
+      'deleted_rows',
+      'deletion_count_status',
+      'expired_row_count',
+      'expired_stored_bytes',
+      'oldest_expired_age_ms',
+      'remaining_expired_row_count',
+      'reporting_outcome',
+    ],
+  },
+  'write-observability': {
+    receiver: 'operations',
+    role: 'Operations log reader',
+    fields: [
+      ...operationFields,
+      'source',
+      'stage',
+      'reason',
+      'method',
+      'response_outcome',
+      'write_outcome',
+      'status_code',
+    ],
+  },
+  'otlp-export': {
+    fields: [
+      ...operationFields,
+      'kind',
+      'signal',
+      'receiver',
+      'notice',
+      'service',
+      'reason',
+    ],
+  },
+}
+
+const category = /^[A-Za-z][A-Za-z0-9_.:-]{0,127}$/u
+const boundedValue = /^[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,159}$/u
+const eventTimestamp =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/u
+
+export function timestamp(value) {
+  if (typeof value !== 'string' || !eventTimestamp.test(value)) return
+  const valueMs = Date.parse(value)
+  if (Number.isFinite(valueMs)) return new Date(valueMs).toISOString()
+}
+
+export function sourceRules(sources) {
+  const result = []
+  for (const [source, channels] of Object.entries(sources)) {
+    if (!category.test(source) || !Array.isArray(channels)) {
+      throw new Error('Invalid platform log source configuration')
+    }
+    for (const channel of new Set(channels)) {
+      if (!Object.hasOwn(rules, channel))
+        throw new Error('Invalid platform log channel')
+      const rule = rules[channel]
+      result.push({
+        id: `${source}~${channel}`,
+        source,
+        channel,
+        destinations: [
+          'protected-journal',
+          rule.protectedReceiver,
+          rule.receiver,
+        ].filter(Boolean),
+        allowedFields: ['time', ...rule.fields],
+        readerRoles: ['Platform log operator', rule.role].filter(Boolean),
+      })
+    }
+    result.push({
+      id: `${source}~unclassified`,
+      source,
+      channel: null,
+      destinations: ['protected-journal'],
+      allowedFields: ['time', 'protected source record'],
+      readerRoles: ['Platform log operator'],
+    })
+  }
+  return result
+}
+
+export function parseSourceRecord(message) {
+  try {
+    const value = JSON.parse(message)
+    if (value !== null && typeof value === 'object' && !Array.isArray(value))
+      return value
+  } catch {
+    // Journals also contain plain text records.
+  }
+  return null
+}
+
+export function recordChannel(record) {
+  const value = record?.channel
+  if (typeof value !== 'string') return null
+  return (
+    value
+      .replace(/\p{Cc}/gu, ' ')
+      .trim()
+      .slice(0, 128) || null
+  )
+}
+
+function approvedValue(value) {
+  if (value === null || typeof value === 'boolean') return true
+  if (typeof value === 'number') return Number.isFinite(value)
+  return typeof value === 'string' && boundedValue.test(value)
+}
+
+export function approvedRecord(record, channel) {
+  const approved = {}
+  for (const field of rules[channel].fields) {
+    const [key, nested] = field.split('.')
+    if (!nested) {
+      if (Object.hasOwn(record, key) && approvedValue(record[key]))
+        approved[key] = record[key]
+      continue
+    }
+    const group = record[key]
+    if (group && Object.hasOwn(group, nested) && approvedValue(group[nested])) {
+      approved[key] ??= {}
+      approved[key][nested] = group[nested]
+    }
+  }
+  return approved
+}

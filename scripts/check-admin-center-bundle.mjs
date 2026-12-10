@@ -29,6 +29,11 @@ export const ADMIN_WORKSPACES = [
     routeSegment: 'settings',
   },
   {
+    clientModule: '[project]/app/[locale]/admin/panels/logging-panel.tsx',
+    id: 'logging',
+    routeSegment: 'logging',
+  },
+  {
     clientModule: '[project]/app/[locale]/admin/panels/taxonomy-panel.tsx',
     id: 'taxonomy',
     routeSegment: 'taxonomy',
@@ -73,6 +78,7 @@ export const ADMIN_WORKSPACE_GZIP_MAX_BYTES = {
   columns: 10_914,
   // 2026-09-07 compact quota-message baseline: 10,239 gzip bytes plus 5% headroom.
   identity: 10_751,
+  logging: 12_000,
   // 2026-09-07 compact quota-message baseline: 13,546 gzip bytes plus 5% headroom.
   privacy: 14_224,
   // 2026-09-07 actor settings and quota-message baseline: 18,269 gzip bytes plus 5% headroom.

@@ -189,6 +189,7 @@ test.describe('Admin Center tab permissions for PrivacyOfficer users', () => {
     await expect(page.getByRole('tab', { name: 'Kolumner' })).toHaveCount(0)
     await expect(page.getByRole('tab', { name: 'Identitet' })).toHaveCount(0)
     await expect(page.getByRole('tab', { name: 'Åtgärdslogg' })).toHaveCount(0)
+    await expect(page.getByRole('tab', { name: 'Loggning' })).toHaveCount(0)
     await expect(
       page.getByText(
         'Du saknar behörighet till den begärda fliken. Behörighetsöversyn visas i stället.',

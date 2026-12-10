@@ -485,12 +485,12 @@ shows privacy tabs while Admin-only tabs stay hidden”.
     "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Dataskyddsflikarna visas för handläggaren. Flikar som kräver Admin är dolda.",
+    "purpose": "Dataskyddsflikarna visas för handläggaren. Flikar som kräver Admin, inklusive Loggning, är dolda.",
     "caseId": "AUTH-07"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
-    "En direktlänk till Åtgärdslogg öppnar **Behörighetsöversyn** och sidan förklarar att behörighet till den begärda fliken saknas. Arkivering och Dataskydd visas. Flikar som kräver Admin är dolda."
+    "En direktlänk till Åtgärdslogg öppnar **Behörighetsöversyn** och sidan förklarar att behörighet till den begärda fliken saknas. Arkivering och Dataskydd visas. Flikar som kräver Admin, inklusive Loggning, är dolda."
   ],
   "evidence": [
     {
@@ -528,7 +528,7 @@ shows privacy tabs while Admin-only tabs stay hidden”.
 
 - En direktlänk till Åtgärdslogg öppnar **Behörighetsöversyn** och sidan
   förklarar att behörighet till den begärda fliken saknas. Arkivering och
-  Dataskydd visas. Flikar som kräver Admin är dolda.
+  Dataskydd visas. Flikar som kräver Admin, inklusive Loggning, är dolda.
 
 För själva förhandsgranskningen och exporten av personuppgifter, följ
 [AUTHZ-14](#authz-14).

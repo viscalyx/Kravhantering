@@ -2924,3 +2924,58 @@ retain safe references without automatic retry”.
 
 - Dialogen visar felreferensen och tidpunkten. Intern SQL-information visas
   inte, och ett nytt försök startar först efter en ny åtgärd.
+
+## Loggning
+
+<a id="admin-57"></a>
+
+### ADMIN-57: Förhandsgranska logglagring och öppna en skyddad post
+
+**Syfte:** Bekräfta den nya lagringstiden innan en förkortning kan börja gälla
+och hitta en plattformspost utan giltig händelsetid.
+
+**Användare:** Ada Admin med läsbehörighet i plattformsjournalen.
+
+**Förutsättningar:** Använd en isolerad utvecklingsmiljö med en ansluten
+loggtjänst. Lagringstiden för säkerhetsloggen ska vara 30 dagar. Lägg en
+ofarlig oläsbar post i en källa som den skyddade journalen läser.
+
+**Separat förberedelse:** Använd konfigurationen och testposten under
+[Prova i utvecklingsmiljön](../operations/platform-logging.md#prova-i-utvecklingsmiljön).
+Återställ testströmmen till 30 dagar när kontrollen är färdig.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+[logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-57.
+Provet använder kontrollerade svar från loggtjänsten.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "spec": "tests/integration/admin/logging.spec.ts",
+    "caseId": "ADMIN-57"
+  },
+  "reference": "Administratör vid 1440 × 1200 med en skyddad källa och kontrollerade plattformssvar.",
+  "outcomes": [
+    "Brytdatum i UTC måste visas före en kortare lagringstid och Avbryt lämnar den sparade tiden oförändrad.",
+    "En post utan händelsetid är märkt med mottagningstid och går att öppna."
+  ]
+}
+```
+-->
+
+<!-- markdownlint-enable MD013 -->
+
+1. Öppna **Administrationscenter → Loggning → Inställningar**. Välj
+   säkerhetsloggen och kontrollera miljö, källa, destinationsuppgifter,
+   tillåtna fält, läsroller och att lagringstiden är 30 dagar.
+2. Ange 5 dagar och välj **Spara lagringstid**. Kontrollera brytdatumet i UTC
+   och välj **Avbryt**. Kontrollera att den sparade tiden fortfarande är
+   30 dagar.
+3. Begär samma ändring igen, kontrollera brytdatumet och bekräfta. Kontrollera
+   att gränssnittet bekräftar sparandet.
+4. Hitta posten utan kanal i **Skyddad plattformsjournal**. Kontrollera
+   märkningen **mottagningstid**, välj **Öppna post** och läs testposten.

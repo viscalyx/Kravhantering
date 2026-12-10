@@ -1,0 +1,319 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import {
+  appendFile,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
+import { join } from 'node:path'
+import { createInterface } from 'node:readline'
+import {
+  DEFAULT_LOG_RETENTION_DAYS,
+  MAX_LOG_RETENTION_DAYS,
+} from '../../lib/observability/platform-logging-contract.ts'
+import {
+  approvedRecord,
+  parseSourceRecord,
+  recordChannel,
+  sourceRules,
+  timestamp,
+} from './rules.mjs'
+
+const dayMs = 86_400_000
+const pageSize = 50
+const previewLifetimeMs = 300_000
+const previewLimit = 1000
+const recordId = /^[0-9a-f]{64}$/u
+
+function failure(status, message) {
+  return Object.assign(new Error(message), { status })
+}
+
+function key(row) {
+  return `${row.time}~${row.id}`
+}
+
+function cutoffTime(days, now) {
+  return new Date(now.getTime() - days * dayMs).toISOString()
+}
+
+async function atomicFile(file, contents) {
+  const temporary = `${file}.${randomUUID()}.tmp`
+  try {
+    await writeFile(temporary, contents, { mode: 0o600 })
+    await rename(temporary, file)
+  } finally {
+    await rm(temporary, { force: true })
+  }
+}
+
+async function* readRecords(file) {
+  const input = createReadStream(file)
+  const lines = createInterface({ input, crlfDelay: Infinity })
+  try {
+    for await (const line of lines) {
+      const row = parseSourceRecord(line)
+      if (row) yield row
+    }
+  } finally {
+    lines.close()
+    input.destroy()
+  }
+}
+
+export async function createPlatformLogStore(directory, config) {
+  const definitions = sourceRules(config.sources)
+  const byId = new Map(definitions.map(rule => [rule.id, rule]))
+  const policies = new Map()
+  const previews = new Map()
+  const policyPath = join(directory, 'retention.json')
+  const cursorPath = join(directory, 'cursor')
+  let queue = Promise.resolve()
+
+  await mkdir(directory, { mode: 0o700, recursive: true })
+  for (const rule of definitions)
+    await mkdir(join(directory, rule.id), { mode: 0o700, recursive: true })
+  try {
+    for (const [id, days] of Object.entries(
+      JSON.parse(await readFile(policyPath, 'utf8')),
+    )) {
+      if (
+        byId.has(id) &&
+        Number.isSafeInteger(days) &&
+        days >= 1 &&
+        days <= MAX_LOG_RETENTION_DAYS
+      ) {
+        policies.set(id, days)
+      }
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+
+  const retainDays = id => policies.get(id) ?? DEFAULT_LOG_RETENTION_DAYS
+
+  function serialized(action) {
+    const next = queue.then(action)
+    queue = next.catch(() => {})
+    return next
+  }
+
+  function settings() {
+    return {
+      environment: config.environment,
+      rules: definitions.map(rule => ({
+        ...rule,
+        retentionDays: retainDays(rule.id),
+      })),
+    }
+  }
+
+  function validateRule(id, days) {
+    if (!byId.has(id)) throw failure(404, 'Log stream unavailable')
+    if (
+      !Number.isSafeInteger(days) ||
+      days < 1 ||
+      days > MAX_LOG_RETENTION_DAYS
+    ) {
+      throw failure(400, 'Invalid retention period')
+    }
+  }
+
+  function previewRetention(id, days, now = new Date()) {
+    validateRule(id, days)
+    for (const [token, preview] of previews) {
+      if (preview.expiresAt < now.getTime()) previews.delete(token)
+    }
+    if (previews.size >= previewLimit)
+      throw failure(503, 'Retention previews temporarily unavailable')
+    const confirmation = randomUUID()
+    const cutoff = cutoffTime(days, now)
+    previews.set(confirmation, {
+      id,
+      days,
+      prior: retainDays(id),
+      expiresAt: now.getTime() + previewLifetimeMs,
+    })
+    return { cutoff, confirmation }
+  }
+
+  async function* files(rule) {
+    const folder = join(directory, rule.id)
+    for (const filename of await readdir(folder)) {
+      if (/^\d{4}-\d{2}-\d{2}\.jsonl$/u.test(filename))
+        yield join(folder, filename)
+    }
+  }
+
+  async function removeExpired(rule, now) {
+    const cutoff = cutoffTime(retainDays(rule.id), now)
+    const cutoffDay = cutoff.slice(0, 10)
+    for await (const file of files(rule)) {
+      const day = file.slice(-16, -6)
+      if (day < cutoffDay) {
+        await rm(file)
+        continue
+      }
+      if (day > cutoffDay) continue
+      const temporary = `${file}.${randomUUID()}.tmp`
+      const output = await open(temporary, 'wx', 0o600)
+      let retained = false
+      let expired = false
+      try {
+        try {
+          for await (const row of readRecords(file)) {
+            if (row.time < cutoff) {
+              expired = true
+            } else {
+              retained = true
+              await output.write(`${JSON.stringify(row)}\n`)
+            }
+          }
+        } finally {
+          await output.close()
+        }
+        if (expired && retained) await rename(temporary, file)
+        if (expired && !retained) await rm(file)
+      } finally {
+        await rm(temporary, { force: true })
+      }
+    }
+  }
+
+  function changeRetention(id, days, token, now = new Date()) {
+    return serialized(async () => {
+      validateRule(id, days)
+      const prior = retainDays(id)
+      if (days < prior) {
+        const preview = previews.get(token)
+        if (
+          !preview ||
+          preview.id !== id ||
+          preview.days !== days ||
+          preview.prior !== prior ||
+          preview.expiresAt < now.getTime()
+        ) {
+          throw failure(409, 'Refresh the retention preview')
+        }
+        previews.delete(token)
+      }
+      const next = new Map(policies)
+      next.set(id, days)
+      await atomicFile(policyPath, JSON.stringify(Object.fromEntries(next)))
+      policies.set(id, days)
+      return settings()
+    })
+  }
+
+  function ingest(source, message, receivedAt, journalCursor) {
+    return serialized(async () => {
+      const fallback = byId.get(`${source}~unclassified`)
+      if (!fallback) throw failure(400, 'Unknown log source')
+      const received = receivedAt.toISOString()
+      const parsed = parseSourceRecord(message)
+      const channel = recordChannel(parsed)
+      const candidate =
+        typeof parsed?.channel === 'string'
+          ? byId.get(`${source}~${parsed.channel}`)
+          : undefined
+      const approved = candidate?.channel ? candidate : undefined
+      const rule = approved ?? fallback
+      const eventTime = timestamp(parsed?.ts) ?? timestamp(parsed?.timestamp)
+      const time = eventTime ?? received
+      const id = createHash('sha256')
+        .update(`${source}\0${journalCursor}`)
+        .digest('hex')
+      const record = {
+        id,
+        source,
+        channel,
+        time,
+        timeSource: eventTime ? 'event' : 'received',
+        payload: approved ? approvedRecord(parsed, channel) : message,
+      }
+      if (time >= cutoffTime(retainDays(rule.id), receivedAt)) {
+        const file = join(directory, rule.id, `${time.slice(0, 10)}.jsonl`)
+        await appendFile(file, `${JSON.stringify(record)}\n`, { mode: 0o600 })
+      }
+      await atomicFile(cursorPath, journalCursor)
+    })
+  }
+
+  async function* visibleRows(receiver, now) {
+    for (const rule of definitions) {
+      if (!rule.destinations.includes(receiver)) continue
+      const cutoff = cutoffTime(retainDays(rule.id), now)
+      for await (const file of files(rule)) {
+        if (file.slice(-16, -6) < cutoff.slice(0, 10)) continue
+        for await (const row of readRecords(file)) {
+          if (row.time >= cutoff) yield row
+        }
+      }
+    }
+  }
+
+  function list(receiver, before, now = new Date()) {
+    return serialized(async () => {
+      const rows = []
+      for await (const row of visibleRows(receiver, now)) {
+        if (before && key(row) >= before) continue
+        if (rows.some(existing => existing.id === row.id)) continue
+        const summary = {
+          id: row.id,
+          source: row.source,
+          channel: row.channel,
+          time: row.time,
+          timeSource: row.timeSource,
+        }
+        const index = rows.findIndex(existing => key(existing) < key(summary))
+        if (index < 0) rows.push(summary)
+        else rows.splice(index, 0, summary)
+        if (rows.length > pageSize + 1) rows.pop()
+      }
+      const hasNext = rows.length > pageSize
+      if (hasNext) rows.pop()
+      return { rows, next: hasNext ? key(rows.at(-1)) : null }
+    })
+  }
+
+  function read(receiver, id, now = new Date()) {
+    if (!recordId.test(id)) return Promise.resolve(null)
+    return serialized(async () => {
+      for await (const row of visibleRows(receiver, now)) {
+        if (row.id === id) return row
+      }
+      return null
+    })
+  }
+
+  async function cursor() {
+    try {
+      return await readFile(cursorPath, 'utf8')
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+      return null
+    }
+  }
+
+  function prune(now = new Date()) {
+    return serialized(async () => {
+      for (const rule of definitions) await removeExpired(rule, now)
+    })
+  }
+
+  return {
+    changeRetention,
+    cursor,
+    ingest,
+    list,
+    previewRetention,
+    prune,
+    read,
+    settings,
+  }
+}

@@ -59,6 +59,9 @@ exercise their main risks:
 - HSA person verification: upstream lookup, shared quotas and evidence bound to
   caller, target, purpose, scope and expiry. The capability read is covered;
   verification and final assignment need focused tests.
+- Platform logging retention and protected journal reads use focused tests for
+  platform credentials, cutoff confirmation and recipient access. The optional
+  logging platform has its own retained records and receives no generated scan traffic.
 - Native CSP reports: anonymous browser telemetry uses a distinct transport
   policy, described below.
 - `/api/mcp`: Bearer-token JSON-RPC authentication, payload bounds and MCP

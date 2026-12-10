@@ -1,0 +1,398 @@
+'use client'
+
+import { useLocale, useTranslations } from 'next-intl'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { useConfirmModal } from '@/components/ConfirmModal'
+import { apiFetch } from '@/lib/http/api-fetch'
+import {
+  MAX_LOG_RETENTION_DAYS,
+  PLATFORM_LOGGING_API,
+  type PlatformLogPage,
+  type PlatformLogRetentionPreview,
+  type PlatformLogRow,
+  type PlatformLogRule,
+  type PlatformLogSettings,
+} from '@/lib/observability/platform-logging-contract'
+
+const controlClass =
+  'rounded border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-800'
+const buttonClass =
+  'rounded border border-gray-300 px-3 py-2 font-medium disabled:opacity-50 dark:border-gray-600'
+
+function platformLoggingRequest<T>(
+  query = '',
+  options?: RequestInit,
+): Promise<T> {
+  return apiFetch(`${PLATFORM_LOGGING_API}${query}`, options).then(response => {
+    if (!response.ok) throw new Error('Platform logging request failed')
+    return response.json() as Promise<T>
+  })
+}
+
+function useUtcFormatter() {
+  const locale = useLocale()
+  return (time: string) =>
+    new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeStyle: 'medium',
+      timeZone: 'UTC',
+    }).format(new Date(time))
+}
+
+function RetentionForm({
+  onChanged,
+  rule,
+}: {
+  onChanged: (settings: PlatformLogSettings) => void
+  rule: PlatformLogRule
+}) {
+  const t = useTranslations('adminLogging')
+  const date = useUtcFormatter()
+  const { confirm } = useConfirmModal()
+  const fieldId = useId()
+  const [saving, setSaving] = useState(false)
+  const [status, setStatus] = useState<'saved' | 'failed' | null>(null)
+  const [days, setDays] = useState(String(rule.retentionDays))
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const anchorEl =
+      event.currentTarget.querySelector<HTMLButtonElement>(
+        'button[type=submit]',
+      ) ?? undefined
+    setSaving(true)
+    setStatus(null)
+    try {
+      const retention = { id: rule.id, days: Number(days) }
+      const headers = { 'Content-Type': 'application/json' }
+      let confirmation: string | undefined
+      if (retention.days < rule.retentionDays) {
+        const preview =
+          await platformLoggingRequest<PlatformLogRetentionPreview>('', {
+            method: 'POST',
+            body: JSON.stringify(retention),
+            headers,
+          })
+        const approved = await confirm({
+          title: t('confirmTitle'),
+          message: t('confirmCutoff', { cutoff: date(preview.cutoff) }),
+          confirmText: t('save'),
+          cancelText: t('cancel'),
+          variant: 'danger',
+          icon: 'caution',
+          anchorEl,
+        })
+        if (!approved) return
+        confirmation = preview.confirmation
+      }
+      const settings = await platformLoggingRequest<PlatformLogSettings>('', {
+        method: 'PATCH',
+        body: JSON.stringify({ ...retention, confirmation }),
+        headers,
+      })
+      onChanged(settings)
+      setStatus('saved')
+    } catch {
+      setStatus('failed')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form
+      action={PLATFORM_LOGGING_API}
+      aria-labelledby={fieldId}
+      className="space-y-2"
+      method="post"
+      onSubmit={submit}
+    >
+      <label
+        className="block font-medium"
+        htmlFor={`${fieldId}-days`}
+        id={fieldId}
+      >
+        {t('retentionDays')}
+      </label>
+      <div className="flex flex-wrap items-baseline gap-2">
+        <input
+          className={`${controlClass} w-32`}
+          id={`${fieldId}-days`}
+          max={MAX_LOG_RETENTION_DAYS}
+          min={1}
+          name="days"
+          onChange={event => {
+            setDays(event.target.value)
+            setStatus(null)
+          }}
+          required
+          type="number"
+          value={days}
+        />
+        <button
+          className={buttonClass}
+          disabled={saving || Number(days) === rule.retentionDays}
+          type="submit"
+        >
+          {t('save')}
+        </button>
+      </div>
+      {status === 'failed' && <p role="alert">{t('saveFailed')}</p>}
+      <p role="status">{status === 'saved' ? t('saved') : ''}</p>
+    </form>
+  )
+}
+
+function Journal() {
+  const t = useTranslations('adminLogging')
+  const format = useUtcFormatter()
+  const captionId = useId()
+  const detailsId = useId()
+  const detailRef = useRef<HTMLHeadingElement>(null)
+  const [page, setPage] = useState<PlatformLogPage | null>(null)
+  const [detail, setDetail] = useState<
+    (PlatformLogRow & { payload: unknown }) | null
+  >(null)
+  const [error, setError] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [cursor, setCursor] = useState<string | null>(null)
+
+  // Discard visibility and record state on each platform policy change.
+  useEffect(() => {
+    const controller = new AbortController()
+    const query = new URLSearchParams({ view: 'journal' })
+    if (cursor) query.set('before', cursor)
+    platformLoggingRequest<PlatformLogPage>(`?${query}`, {
+      signal: controller.signal,
+    })
+      .then(result => {
+        if (!controller.signal.aborted) setPage(result)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true)
+      })
+    return () => controller.abort()
+  }, [cursor])
+
+  useEffect(() => {
+    if (detail) detailRef.current?.focus()
+  }, [detail])
+
+  async function openRecord(row: PlatformLogRow) {
+    setBusy(true)
+    setDetail(null)
+    setError(false)
+    try {
+      setDetail(
+        await platformLoggingRequest<PlatformLogRow & { payload: unknown }>(
+          `?${new URLSearchParams({ record: row.id })}`,
+        ),
+      )
+    } catch {
+      setError(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function goTo(next: string | null) {
+    setDetail(null)
+    setError(false)
+    setPage(null)
+    setCursor(next)
+  }
+
+  return (
+    <section className="space-y-3">
+      <h3 className="font-semibold" id={captionId}>
+        {t('journal')}
+      </h3>
+      {error && <p role="alert">{t('journalFailed')}</p>}
+      {!page && !error && <p role="status">{t('loading')}</p>}
+      {page && !page.rows.length && <p>{t('journalEmpty')}</p>}
+      {!!page?.rows.length && (
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users can scroll the protected journal.
+        <section
+          aria-labelledby={captionId}
+          className="overflow-x-auto"
+          tabIndex={0}
+        >
+          <table className="w-full min-w-max text-left text-sm">
+            <thead>
+              <tr>
+                <th className="p-2" scope="col">
+                  {t('timeUtc')}
+                </th>
+                <th className="p-2" scope="col">
+                  {t('source')}
+                </th>
+                <th className="p-2" scope="col">
+                  {t('channel')}
+                </th>
+                <th className="p-2" scope="col">
+                  {t('record')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.rows.map(row => (
+                <tr
+                  className="border-t border-gray-200 dark:border-gray-700"
+                  key={row.id}
+                >
+                  <th className="p-2 font-normal" scope="row">
+                    <time dateTime={row.time}>{format(row.time)}</time>
+                    {row.timeSource === 'received' && (
+                      <span className="ms-2">{t('receivedTime')}</span>
+                    )}
+                  </th>
+                  <td className="p-2">{row.source}</td>
+                  <td className="p-2">{row.channel ?? t('missingChannel')}</td>
+                  <td className="p-2">
+                    <button
+                      aria-controls={
+                        detail?.id === row.id ? detailsId : undefined
+                      }
+                      className={buttonClass}
+                      disabled={busy}
+                      onClick={() => void openRecord(row)}
+                      type="button"
+                    >
+                      {t('openRecord')}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {cursor && (
+          <button
+            className={buttonClass}
+            onClick={() => goTo(null)}
+            type="button"
+          >
+            {t('newest')}
+          </button>
+        )}
+        {page?.next && (
+          <button
+            className={buttonClass}
+            onClick={() => goTo(page.next)}
+            type="button"
+          >
+            {t('older')}
+          </button>
+        )}
+      </div>
+      {detail && (
+        <section
+          aria-labelledby={`${detailsId}-title`}
+          className="max-w-full overflow-auto rounded border border-gray-300 p-3 dark:border-gray-600"
+          id={detailsId}
+        >
+          <h4
+            className="font-semibold"
+            id={`${detailsId}-title`}
+            ref={detailRef}
+            tabIndex={-1}
+          >
+            {t('record')}
+          </h4>
+          <pre className="whitespace-pre-wrap break-words text-sm">
+            {typeof detail.payload === 'string'
+              ? detail.payload
+              : JSON.stringify(detail.payload, null, 2)}
+          </pre>
+        </section>
+      )}
+    </section>
+  )
+}
+
+export default function LoggingPanel() {
+  const t = useTranslations('adminLogging')
+  const streamId = useId()
+  const [settings, setSettings] = useState<PlatformLogSettings | null>(null)
+  const [selectedId, setSelectedId] = useState('')
+  const [loadError, setLoadError] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const selected =
+    settings?.rules.find(rule => rule.id === selectedId) ?? settings?.rules[0]
+
+  useEffect(() => {
+    const controller = new AbortController()
+    platformLoggingRequest<PlatformLogSettings>('', {
+      signal: controller.signal,
+    })
+      .then(result => {
+        if (!controller.signal.aborted) setSettings(result)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadError(true)
+      })
+    return () => controller.abort()
+  }, [])
+
+  return (
+    <section
+      aria-labelledby="logging-tab"
+      className="space-y-5"
+      id="logging-panel"
+      role="tabpanel"
+    >
+      <h2 className="text-lg font-semibold">{t('settings')}</h2>
+      {loadError && <p role="alert">{t('loadFailed')}</p>}
+      {!settings && !loadError && <p role="status">{t('loading')}</p>}
+      {settings && selected && (
+        <>
+          <div className="space-y-2">
+            <label className="block font-medium" htmlFor={streamId}>
+              {t('stream')}
+            </label>
+            <select
+              className={`${controlClass} max-w-full`}
+              id={streamId}
+              onChange={event => setSelectedId(event.target.value)}
+              value={selected.id}
+            >
+              {settings.rules.map(rule => (
+                <option key={rule.id} value={rule.id}>
+                  {rule.source} / {rule.channel ?? t('unclassified')}
+                </option>
+              ))}
+            </select>
+          </div>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                ['environment', settings.environment],
+                ['source', selected.source],
+                ['channel', selected.channel ?? t('unclassified')],
+                ['receivers', selected.destinations.join(', ')],
+                ['allowedFields', selected.allowedFields.join(', ')],
+                ['readerRoles', selected.readerRoles.join(', ')],
+              ] as const
+            ).map(([label, value]) => (
+              <div className="min-w-0" key={label}>
+                <dt className="font-medium">{t(label)}</dt>
+                <dd className="break-words">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <RetentionForm
+            key={selected.id}
+            onChanged={next => {
+              setSettings(next)
+              setRevision(previous => previous + 1)
+            }}
+            rule={selected}
+          />
+          <Journal key={revision} />
+        </>
+      )}
+    </section>
+  )
+}
