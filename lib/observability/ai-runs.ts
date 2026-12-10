@@ -4,6 +4,18 @@ import type {
 } from '@/lib/ai/run-coordinator'
 
 type AiRunLogValue = boolean | number | string | null
+type AiRunOtelRecorder = (
+  event: Readonly<AiRunTelemetryEvent>,
+  eventId: string,
+) => string | undefined
+
+const runtime = globalThis as typeof globalThis & {
+  recordKravAiRunOtel?: AiRunOtelRecorder
+}
+
+export function setAiRunOtelRecorder(record: AiRunOtelRecorder | undefined) {
+  runtime.recordKravAiRunOtel = record
+}
 
 const SAFE_IDENTIFIER = /^[A-Za-z0-9._:-]{1,160}$/u
 const ALARM_NAMES = new Set([
@@ -55,6 +67,13 @@ export function recordAiRunTelemetryEvent(
 ): void {
   try {
     const level = ALARM_NAMES.has(event.name) ? 'error' : 'info'
+    const eventId = crypto.randomUUID()
+    let traceId: string | undefined
+    try {
+      traceId = runtime.recordKravAiRunOtel?.(event, eventId)
+    } catch {
+      // Telemetry receiver failure cannot erase the original process event.
+    }
     const payload: Record<string, AiRunLogValue> = {
       adapter_type: safeIdentifier(event.adapterType, 'adapter type'),
       adapter_version: safeIdentifier(event.adapterVersion, 'adapter version'),
@@ -82,12 +101,13 @@ export function recordAiRunTelemetryEvent(
         'correlation identifier',
       ),
       event: event.name,
-      event_id: crypto.randomUUID(),
+      event_id: eventId,
       level,
       request_id: safeIdentifier(event.requestId, 'request identifier'),
       run_type: event.runType,
       ts: new Date().toISOString(),
     }
+    if (traceId) payload.trace_id = traceId
     const optionalIdentifiers = {
       actor_id: event.actorId,
       cancellation_reason: event.cancellationReason,

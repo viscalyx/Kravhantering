@@ -18,6 +18,8 @@ import {
 import { setGeneratedOutputTracer } from '@/lib/generated-output/observation-context'
 import { setAccessOtelRecorder } from './access-observation'
 import { createAccessOtelRecorder } from './access-signals'
+import { createAiRunOtelRecorder } from './ai-run-signals'
+import { setAiRunOtelRecorder } from './ai-runs'
 import {
   hasCapacityOtelRecorder,
   setCapacityOtelRecorder,
@@ -72,6 +74,7 @@ export function shutdownCapacityProviders(): Promise<void> {
   setWriteOtelRecorder(undefined)
   setLibraryRecorder(undefined)
   setAccessOtelRecorder(undefined)
+  setAiRunOtelRecorder(undefined)
   setHsaVerificationRecorder(undefined)
   setLoginRecorder(undefined)
   setMcpToolRecorder(undefined)
@@ -166,6 +169,14 @@ export function registerCapacityProviders(): void {
     ),
   )
   const writeScope = 'kravhantering.write'
+  const aiRunScope = 'kravhantering.ai.run'
+  setAiRunOtelRecorder(
+    createAiRunOtelRecorder(
+      traces.getTracer(aiRunScope),
+      meters.getMeter(aiRunScope),
+      logs.getLogger(aiRunScope),
+    ),
+  )
   setWriteOtelRecorder(
     createWriteOtelRecorder(
       traces.getTracer(writeScope),

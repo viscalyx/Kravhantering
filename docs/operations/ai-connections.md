@@ -622,6 +622,44 @@ bodies. Alert rules must bind the emitted
 authentication-failure, breaker-opened, and active-profile-blocked alarm events
 to the on-call channel before AI is enabled.
 
+### AI run dashboard
+
+Provision the **AI runs** dashboard and the enabled **AI runtime** rules.
+Select one environment and service. The provider population starts when the
+trusted transport calls the provider and ends on response, failure or observed
+cancellation. Run timing starts at the coordinator. The first queue interval
+is measured through admission, rejection or abandonment. A provider retry
+yields a separate provider terminal and one overall run terminal. Use the
+terminal counts as the denominators for their respective technical failure
+rates. Expected request, capability and rate-limit rejections and observed
+cancellations are visible separately from technical failures.
+
+The run and provider measures cover every observed terminal. Tempo keeps
+failed, cancelled and two-second-or-longer runs plus a sample of faster
+successful runs. Use the authorized Loki or operations record's trace ID and
+UTC time to locate the sampled run in Tempo. In a selected window compare run
+starts and terminals to see gaps, allowing for runs that cross the window
+boundary. Missing or stale evidence is unknown.
+
+Reported tokens and cost appear once per run, including a reported zero.
+Coverage is measured separately for input, output, analysis, total tokens and
+cost. Use reported plus unknown as each field's denominator. Costs use a
+separate distribution per currency. A failed provider call can still incur
+cost, and missing cost evidence is unknown. The restricted JSON and OTLP
+projections share the same event ID. Count either projection once when
+reconciling delivery records. Shared dashboard panels contain aggregate
+durations, counts, bounded categories and usage distributions.
+
+Route `area=ai_runtime` and
+`recipient=ai_service_owner_and_credential_owner` to both named owners and
+`recipient=ai_service_owner` to the AI service owner. Keep the existing
+profile-blocked route. Migrate overlapping authentication and breaker rules
+to these routes to avoid duplicate pages. Pause a rule in provisioning and
+reload it to suspend delivery. Choose the evaluation interval and query
+window for the environment and keep the immediate rules at zero pending time.
+
+### Protected operational records
+
 Application nodes emit one JSON line on the `ai-run-observability` channel.
 The three binding alarm events use error severity:
 
@@ -635,22 +673,16 @@ The three binding alarm events use error severity:
 
 <!-- markdownlint-enable MD013 -->
 
-Deduplicate only by event name plus opaque connection, model-revision, and
-stable-profile IDs and the captured profile configuration version. Do not add
-an endpoint, public connection name, model name, prompt excerpt, response
-excerpt, or secret reference to a notification.
+Use the event name, opaque connection, model-revision and stable-profile IDs,
+and captured profile configuration version to reconcile related incidents in
+the protected source. Notifications identify the environment, service, adapter
+and documented response action.
 
-Build the operator-configurable dashboard from the same channel with these
-minimum panels: outcomes and failure category by run type, adapter type, and
-adapter version;
-p50/p95 duration and time to first delta; queue depth, wait, saturation, and
-active concurrency; attempts and retry count; cancellation reason; circuit and
-health transitions; token totals; and reported cost by currency. Filters may
-use time range, environment, run type, adapter type, adapter version, outcome,
-failure category, and opaque connection, stable-profile,
-profile-configuration, and model-revision identities. Alert routing, thresholds
-beyond the three binding alarms, panel layout, refresh rate, and retention
-remain environment-specific operator configuration.
+Use the protected channel for time to first delta, queue depth, saturation,
+active concurrency, retry count, cancellation reason, circuit and health
+transitions, and approved opaque connection, profile and revision identities.
+Alert routing, thresholds beyond the three binding alarms, panel layout,
+refresh rate and retention remain environment-specific operator configuration.
 
 For an incident, activate the global AI guard or suspend the affected AI
 connection or run profile. This stops new requests and attempts to cancel

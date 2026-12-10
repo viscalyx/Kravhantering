@@ -164,8 +164,19 @@ export type AiRunTelemetryName =
   | 'ai_health_probe_started'
   | 'ai_health_probe_terminal'
   | 'ai_health_state_changed'
+  | 'ai_provider_attempt_terminal'
   | 'ai_run_started'
   | 'ai_run_terminal'
+
+type AiRunOutcome = 'cancelled' | 'completed' | 'failed'
+
+export interface AiProviderAttemptObservation {
+  durationMs: number
+  endedAt: number
+  failureCategory?: AiRunFailure['category']
+  outcome: AiRunOutcome
+  usage?: AiRunUsage
+}
 
 export interface AiRunTelemetryEvent {
   activeConcurrency?: number
@@ -182,11 +193,13 @@ export interface AiRunTelemetryEvent {
   cancellationReason?: string
   correlationId: string
   durationMs?: number
+  endedAt?: number
   failureCategory?: AiRunFailure['category']
   healthStatus?: AiOperationalStateTransition['healthStatus']
   name: AiRunTelemetryName
-  outcome?: 'cancelled' | 'completed' | 'failed'
+  outcome?: AiRunOutcome
   probeKind?: 'automatic' | 'manual'
+  providerAttempts?: readonly AiProviderAttemptObservation[]
   queueDepth?: number
   queueWaitMs?: number
   requestId: string
@@ -214,6 +227,7 @@ export interface AiRunCoordinator {
       attempt: number,
       abortSignal: AbortSignal,
       totalDeadlineAt: string,
+      observeProviderAttempt?: (event: AiProviderAttemptObservation) => void,
     ) => AsyncIterable<AiRunEvent>,
     forceCloseAttempt: (applicationRunId: string) => void,
     decideCompleted?: (
@@ -698,6 +712,8 @@ export function createAiRunCoordinator(
         | { activeConcurrency?: number; queueDepth?: number }
         | undefined
       let queueWaitMs: number | undefined
+      const providerAttempts: AiProviderAttemptObservation[] = []
+      let observedUsage: AiRunUsage | undefined
       let attemptsRun = 0
       try {
         const admission = await options.coordination.enqueue({
@@ -804,6 +820,17 @@ export function createAiRunCoordinator(
             attempt,
             attemptController.signal,
             totalDeadlineAt.toISOString(),
+            event => {
+              const { usage, ...interval } = event
+              providerAttempts.push(interval)
+              if (usage) observedUsage = usage
+              void emit({
+                ...telemetryBase,
+                ...event,
+                attempt,
+                name: 'ai_provider_attempt_terminal',
+              })
+            },
           )[Symbol.asyncIterator]()
           const leaseHeartbeat = setInterval(() => {
             void Promise.all([
@@ -1165,6 +1192,7 @@ export function createAiRunCoordinator(
         }
       } finally {
         request.abortSignal.removeEventListener('abort', onAbort)
+        queueWaitMs ??= Math.max(0, now() - startedAt)
         if (!finalEvent) {
           controller.abort()
           finalEvent = cancellation(request.identity)
@@ -1218,6 +1246,7 @@ export function createAiRunCoordinator(
             name: 'ai_health_state_changed',
           })
         }
+        const endedAt = now()
         await emit({
           ...telemetryBase,
           activeConcurrency: observedCapacity?.activeConcurrency,
@@ -1225,17 +1254,21 @@ export function createAiRunCoordinator(
             finalEvent.type === 'cancelled'
               ? (administrativeCancellationReason ?? finalEvent.reason)
               : undefined,
-          durationMs: Math.max(0, now() - startedAt),
+          durationMs: Math.max(0, endedAt - startedAt),
+          endedAt,
           failureCategory:
             finalEvent.type === 'failed'
               ? finalEvent.failure.category
               : undefined,
           name: 'ai_run_terminal',
           outcome,
+          providerAttempts,
           queueDepth: observedCapacity?.queueDepth,
           queueWaitMs,
           retryCount: Math.max(0, attemptsRun - 1),
-          usage: finalEvent.type === 'completed' ? finalEvent.usage : undefined,
+          usage:
+            observedUsage ??
+            (finalEvent.type === 'completed' ? finalEvent.usage : undefined),
         })
       }
     },

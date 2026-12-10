@@ -1,5 +1,22 @@
+import {
+  InMemoryLogRecordExporter,
+  LoggerProvider,
+  SimpleLogRecordProcessor,
+} from '@opentelemetry/sdk-logs'
+import {
+  AggregationTemporality,
+  InMemoryMetricExporter,
+  MeterProvider,
+  PeriodicExportingMetricReader,
+} from '@opentelemetry/sdk-metrics'
+import {
+  BasicTracerProvider,
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+} from '@opentelemetry/sdk-trace-base'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AiRunTelemetryEvent } from '@/lib/ai/run-coordinator'
+import { createAiRunOtelRecorder } from '@/lib/observability/ai-run-signals'
 import {
   aiRunTelemetry,
   recordAiRunTelemetryEvent,
@@ -163,5 +180,153 @@ describe('AI run observability', () => {
       ),
     ).not.toThrow()
     expect(error).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts every terminal and records a provider-reported zero once per run', async () => {
+    const metricExporter = new InMemoryMetricExporter(
+      AggregationTemporality.CUMULATIVE,
+    )
+    const meters = new MeterProvider({
+      readers: [
+        new PeriodicExportingMetricReader({ exporter: metricExporter }),
+      ],
+    })
+    const spanExporter = new InMemorySpanExporter()
+    const spans = new BasicTracerProvider({
+      spanProcessors: [new SimpleSpanProcessor(spanExporter)],
+    })
+    const logExporter = new InMemoryLogRecordExporter()
+    const logs = new LoggerProvider({
+      processors: [new SimpleLogRecordProcessor({ exporter: logExporter })],
+    })
+    const record = createAiRunOtelRecorder(
+      spans.getTracer('test'),
+      meters.getMeter('test'),
+      logs.getLogger('test'),
+    )
+    try {
+      const endedAt = Date.now()
+      const usage = {
+        analysisTokens: { status: 'unavailable', reason: 'not_reported' },
+        cost: { status: 'reported', value: { amount: '0', currency: 'USD' } },
+        inputTokens: { status: 'reported', value: 1 },
+        outputTokens: { status: 'reported', value: 0 },
+        totalTokens: { status: 'reported', value: 1 },
+      } as const
+      const failed = {
+        durationMs: 45,
+        endedAt: endedAt - 60,
+        failureCategory: 'connection_unavailable',
+        outcome: 'failed',
+      } as const
+      const completed = {
+        durationMs: 10,
+        endedAt: endedAt - 20,
+        outcome: 'completed',
+      } as const
+      record(
+        event({ ...failed, name: 'ai_provider_attempt_terminal' }),
+        'attempt-1',
+      )
+      record(
+        event({ ...completed, usage, name: 'ai_provider_attempt_terminal' }),
+        'attempt-2',
+      )
+      record(
+        event({
+          ...completed,
+          durationMs: 2_000,
+          endedAt,
+          queueWaitMs: 40,
+          providerAttempts: [failed, completed],
+          usage,
+        }),
+        'run-1',
+      )
+      record(event({ outcome: 'failed' }), 'run-2')
+      await Promise.all([
+        meters.forceFlush(),
+        spans.forceFlush(),
+        logs.forceFlush(),
+      ])
+      const metrics = metricExporter
+        .getMetrics()[0]
+        .scopeMetrics.flatMap(scope => scope.metrics)
+      const histogram = metrics.find(
+        metric => metric.descriptor.name === 'kravhantering.ai.cost',
+      )
+      expect(histogram?.dataPoints).toMatchObject([
+        { attributes: { currency: 'USD' }, value: { count: 1, sum: 0 } },
+      ])
+      const coverage = metrics.find(
+        metric => metric.descriptor.name === 'kravhantering.ai.usage.coverage',
+      )
+      expect(
+        coverage?.dataPoints.filter(
+          point => point.attributes.metric === 'cost',
+        ),
+      ).toMatchObject([
+        { attributes: { coverage: 'reported' }, value: 1 },
+        { attributes: { coverage: 'unknown' }, value: 1 },
+      ])
+      const attempts = metrics.find(
+        metric => metric.descriptor.name === 'kravhantering.ai.attempts',
+      )
+      expect(attempts?.dataPoints).toMatchObject([
+        {
+          attributes: {
+            operation: 'provider_attempt',
+            outcome: 'failed',
+            technical: true,
+          },
+          value: 1,
+        },
+        {
+          attributes: {
+            operation: 'provider_attempt',
+            outcome: 'completed',
+            technical: false,
+          },
+          value: 1,
+        },
+        {
+          attributes: {
+            operation: 'run',
+            outcome: 'completed',
+            technical: false,
+          },
+          value: 1,
+        },
+        {
+          attributes: { operation: 'run', outcome: 'failed', technical: true },
+          value: 1,
+        },
+      ])
+      const run = spanExporter
+        .getFinishedSpans()
+        .find(span => span.name === 'ai.run')
+      const children = spanExporter
+        .getFinishedSpans()
+        .filter(
+          span => span.parentSpanContext?.spanId === run?.spanContext().spanId,
+        )
+      expect(children.map(span => span.name)).toEqual([
+        'ai.queue',
+        'ai.provider_attempt',
+        'ai.provider_attempt',
+      ])
+      expect(
+        logExporter
+          .getFinishedLogRecords()
+          .filter(entry => entry.attributes.event_id === 'run-1'),
+      ).toHaveLength(1)
+      expect(
+        JSON.stringify(
+          logExporter.getFinishedLogRecords().map(entry => entry.attributes),
+        ),
+      ).not.toContain('40000000-0000')
+    } finally {
+      await Promise.all([meters.shutdown(), spans.shutdown(), logs.shutdown()])
+    }
   })
 })

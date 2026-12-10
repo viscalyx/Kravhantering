@@ -21,6 +21,14 @@ on-call destination and confirm actual receipt. Check the dashboard's
 observation age and give authorized support access to the approved log and
 trace receivers. Follow [MCP tool monitoring](mcp-tool-observability.md).
 
+### AI run monitoring
+
+Provision the AI runs dashboard and its two enabled runtime rules. Route
+authentication failures to the AI service owner and credential owner and
+breaker openings to the AI service owner. Replace overlapping rules and
+verify receipt in the deployment's configured channels. Follow
+[AI run monitoring](ai-connections.md#ai-run-dashboard).
+
 ### Interactive login monitoring
 
 Apply the database migration before verifying the dashboard. The runtime

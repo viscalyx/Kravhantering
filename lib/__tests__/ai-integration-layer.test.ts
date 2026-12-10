@@ -1263,7 +1263,11 @@ describe('AI integration layer', () => {
     expect(received?.task.instructions).toContain('"required":["requirements"]')
   })
 
-  it('accounts for schema-invalid output as one failed coordinated terminal', async () => {
+  it('records a successful provider response separately from failed output validation', async () => {
+    const usage: AiRunUsage = {
+      ...USAGE,
+      cost: { status: 'reported', value: { amount: '0', currency: 'USD' } },
+    }
     const trustBoundary: AiRunTrustBoundary = {
       approveCompleted: vi.fn(async () => ({
         issues: [
@@ -1276,11 +1280,25 @@ describe('AI integration layer', () => {
         valid: false as const,
       })),
       preflightSafetyRules: async () => undefined,
-      prepareRun: async input => ({ egress: TEST_EGRESS, task: input.task }),
+      prepareRun: async input => ({
+        egress: {
+          async fetch(_input, _init, onCallStarted) {
+            onCallStarted?.()
+            return Response.json({})
+          },
+        },
+        task: input.task,
+      }),
     }
     const adapter: AIConnectionAdapter = {
       forceClose: () => undefined,
       async *run(adapterRequest) {
+        await adapterRequest.context.egress.fetch(
+          'https://capture.invalid/v1',
+          {
+            redirect: 'error',
+          },
+        )
         yield {
           delta: '{"partial":"must remain quarantined"}',
           type: 'output_delta',
@@ -1296,7 +1314,7 @@ describe('AI integration layer', () => {
           },
           rawOutput: '{"schemaVersion":"wrong"}',
           type: 'completed',
-          usage: USAGE,
+          usage,
         }
       },
     }
@@ -1344,6 +1362,12 @@ describe('AI integration layer', () => {
     expect(telemetry).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
+          durationMs: expect.any(Number),
+          name: 'ai_provider_attempt_terminal',
+          outcome: 'completed',
+          usage,
+        }),
+        expect.objectContaining({
           failureCategory: 'invalid_response',
           name: 'ai_attempt_terminal',
           outcome: 'failed',
@@ -1352,14 +1376,13 @@ describe('AI integration layer', () => {
           failureCategory: 'invalid_response',
           name: 'ai_run_terminal',
           outcome: 'failed',
+          usage,
         }),
       ]),
     )
-    expect(telemetry).not.toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ outcome: 'completed' }),
-      ]),
-    )
+    expect(
+      telemetry.filter(event => event.outcome === 'completed'),
+    ).toHaveLength(1)
   })
 
   it('retains screened invalid output only for its failed terminal projection', async () => {

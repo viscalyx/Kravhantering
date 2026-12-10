@@ -77,6 +77,7 @@ const rules = {
     fields: [
       ...operationFields,
       'event_id',
+      'trace_id',
       'run_type',
       'adapter_type',
       'adapter_version',
