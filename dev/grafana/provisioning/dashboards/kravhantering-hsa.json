@@ -1,0 +1,521 @@
+{
+  "uid": "kravhantering-hsa",
+  "title": "Kravhantering HSA verification",
+  "tags": ["kravhantering", "opentelemetry"],
+  "schemaVersion": 39,
+  "timezone": "utc",
+  "version": 1,
+  "editable": true,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "query": "label_values(kravhantering_hsa_observation_seconds, environment)",
+        "refresh": 1,
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        }
+      },
+      {
+        "name": "service",
+        "label": "Service",
+        "query": "label_values(kravhantering_hsa_observation_seconds{environment=\"$environment\"}, job)",
+        "refresh": 1,
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        }
+      },
+      {
+        "name": "outcome",
+        "label": "Lookup outcome",
+        "query": "label_values(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\"}, outcome)",
+        "refresh": 1,
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "current": {
+          "text": "hit",
+          "value": "hit"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Observation availability",
+      "description": "Fresh receiver evidence at the end of each period. An absent or stale receiver gives Unknown.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(time() - (max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) or vector(0)) < bool 180)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Selected"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "last_over_time(((time() - (max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) or vector(0)) < bool 180))[1s:1s] offset $__range)",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Previous"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Fresh"
+                },
+                "0": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Local verification outcomes",
+      "description": "Local reuse, quota rejection and quota coordination failure have their own outcomes.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum by (outcome) (((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"local_verification\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"local_verification\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"local_verification\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Selected · {{outcome}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "last_over_time(((sum by (outcome) (((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"local_verification\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"local_verification\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"local_verification\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180))[1s:1s] offset $__range)",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Previous · {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "External lookup outcomes",
+      "description": "Completed client attempts, including technical failures and timeouts. The external population covers only client lookup attempts.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum by (outcome) (((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Selected · {{outcome}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "last_over_time(((sum by (outcome) (((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180))[1s:1s] offset $__range)",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Previous · {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "External lookup observations",
+      "description": "Number of lookups contributing to the selected outcome and comparison period.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum(((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Selected"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "last_over_time(((sum(((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180))[1s:1s] offset $__range)",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Previous"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Median external lookup duration",
+      "description": "Client time from start to result, error or timeout for the selected lookup outcome. The two periods have equal lengths.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(histogram_quantile(0.5, sum by (le) (((last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) - last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) and on (job,instance,environment,operation,outcome) (max_over_time(kravhantering_hsa_duration_started_seconds{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) >= time() - $__range_s)))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Selected"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "last_over_time(((histogram_quantile(0.5, sum by (le) (((last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) - last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) and on (job,instance,environment,operation,outcome) (max_over_time(kravhantering_hsa_duration_started_seconds{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) >= time() - $__range_s)))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180))[1s:1s] offset $__range)",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Previous"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "p95 external lookup duration",
+      "description": "Client time from start to result, error or timeout for the selected lookup outcome. The two periods have equal lengths.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(histogram_quantile(0.95, sum by (le) (((last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) - last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) and on (job,instance,environment,operation,outcome) (max_over_time(kravhantering_hsa_duration_started_seconds{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) >= time() - $__range_s)))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Selected"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "last_over_time(((histogram_quantile(0.95, sum by (le) (((last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) - last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_duration_milliseconds_bucket{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) and on (job,instance,environment,operation,outcome) (max_over_time(kravhantering_hsa_duration_started_seconds{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=~\"${outcome:regex}\"}[$__range]) >= time() - $__range_s)))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180))[1s:1s] offset $__range)",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Previous"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "External lookup timeouts",
+      "description": "Observed timeouts across the full external lookup population, shown even when the duration panel shows successful calls.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum(((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=\"timeout\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=\"timeout\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=\"timeout\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Selected"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "last_over_time(((sum(((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=\"timeout\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=\"timeout\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=\"external_lookup\",outcome=\"timeout\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s))))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180))[1s:1s] offset $__range)",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Previous"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Technical failure rate",
+      "description": "Technical failures divided by all completed observed attempts for the same population and period.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((sum by (operation) (((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\",outcome=~\"authentication_error|timeout|technical_error|unknown_failure|quota_coordination_error|configuration_error|local_read_error\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\",outcome=~\"authentication_error|timeout|technical_error|unknown_failure|quota_coordination_error|configuration_error|local_read_error\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\",outcome=~\"authentication_error|timeout|technical_error|unknown_failure|quota_coordination_error|configuration_error|local_read_error\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s)))) / (sum by (operation) (((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s)))) > 0))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Selected · {{operation}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "last_over_time((((sum by (operation) (((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\",outcome=~\"authentication_error|timeout|technical_error|unknown_failure|quota_coordination_error|configuration_error|local_read_error\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\",outcome=~\"authentication_error|timeout|technical_error|unknown_failure|quota_coordination_error|configuration_error|local_read_error\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\",outcome=~\"authentication_error|timeout|technical_error|unknown_failure|quota_coordination_error|configuration_error|local_read_error\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s)))) / (sum by (operation) (((last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\"}[$__range]) - last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\"}[3m] offset $__range)) or (last_over_time(kravhantering_hsa_attempts_total{environment=\"$environment\",job=\"$service\",operation=~\"external_lookup|local_verification\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_hsa_started_seconds{environment=\"$environment\",job=\"$service\"}[$__range]) >= time() - $__range_s)))) > 0))) and on () (time() - max(kravhantering_hsa_observation_seconds{environment=\"$environment\",job=\"$service\"}) < 180))[1s:1s] offset $__range)",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Previous · {{operation}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        }
+      }
+    }
+  ]
+}

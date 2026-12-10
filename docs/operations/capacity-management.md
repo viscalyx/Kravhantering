@@ -325,9 +325,8 @@ and recovery boundary are documented in the
   and lock pressure.
 - Repeated `temporary_storage_unavailable` failures; check free space,
   configured spool-directory access, and `/api/ready`.
-- Any `capacity.operation.failed` event for
-  `requirements.hsa_verification`; correlate it with SQL Server availability,
-  migration readiness, runtime permissions, and lock pressure.
+- Follow the [HSA verification alerts](./hsa-verification-observability.md#route-alerts)
+  for quota coordination failures and sustained HSA verification impact.
 - p95 `duration_ms` above 30 seconds for AI-assisted authoring.
 - p95 `duration_ms` above 10 seconds for report data.
 - Rising daily `cost` or `token_count` for AI-assisted authoring.

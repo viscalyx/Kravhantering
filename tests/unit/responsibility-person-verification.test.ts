@@ -90,6 +90,7 @@ describe('responsibility person verification', () => {
 
     expect(mocks.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-sara1',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
     expect(mocks.upsertRequirementResponsibilityPerson).not.toHaveBeenCalled()
   })
@@ -108,6 +109,7 @@ describe('responsibility person verification', () => {
     expect(mocks.getRequirementResponsibilityPerson).not.toHaveBeenCalled()
     expect(mocks.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-sara1',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
     expect(mocks.upsertRequirementResponsibilityPerson).not.toHaveBeenCalled()
   })

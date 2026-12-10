@@ -5,6 +5,7 @@ import type {
   HsaVerificationQuotaDecision,
   HsaVerificationQuotaInput,
 } from '@/lib/dal/hsa-verification-quota'
+import { setHsaVerificationRecorder } from '@/lib/observability/hsa-verification'
 import type { ActorContext } from '@/lib/requirements/auth'
 import {
   conflictError,
@@ -828,6 +829,7 @@ describe('requirement responsibility person verify route', () => {
     })
     expect(hsaLookupState.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-owner1',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
     expect(
       responsibilityPersonState.upsertRequirementResponsibilityPerson,
@@ -918,6 +920,53 @@ describe('requirement responsibility person verify route', () => {
       statusCode: 429,
     })
   })
+
+  it.each([
+    ['quota_rejected', 429],
+    ['quota_coordination_error', 503],
+  ] as const)(
+    'observes one local %s and no external lookup',
+    async (outcome, status) => {
+      authState.context.actor.roles = ['Admin']
+      if (status === 429) {
+        hsaVerificationQuotaState.consumeHsaVerificationQuota.mockResolvedValueOnce(
+          {
+            allowed: false,
+            bucket: 'target',
+            retryAfterSeconds: 17,
+          },
+        )
+      } else {
+        hsaVerificationQuotaState.consumeHsaVerificationQuota.mockRejectedValueOnce(
+          new Error('SQL coordination unavailable'),
+        )
+      }
+      const record = vi.fn()
+      setHsaVerificationRecorder(record)
+      try {
+        const reply = await postRequirementResponsibilityPersonVerify(
+          jsonReq('POST', {
+            hsaId: 'SE5560000001-owner1',
+            mode: 'refresh',
+            purpose: 'requirement_area_owner',
+          }),
+        )
+        expect(reply.status).toBe(status)
+        expect(record).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            operation: 'local_verification',
+            outcome,
+            stage: 'quota',
+          }),
+          [expect.objectContaining({ stage: 'quota' })],
+        )
+        expect(JSON.stringify(record.mock.calls)).not.toContain('SE5560000001')
+        expect(hsaLookupState.lookupHsaPersonStrict).not.toHaveBeenCalled()
+      } finally {
+        setHsaVerificationRecorder(undefined)
+      }
+    },
+  )
 
   it('uses one target bucket across HSA-id case variants', async () => {
     authState.context.actor.roles = ['Admin']
@@ -1268,6 +1317,7 @@ describe('requirement responsibility person verify route', () => {
     ).toHaveBeenCalledWith(expect.anything(), 7, 'SE5560000001-route', false)
     expect(hsaLookupState.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-owner2',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
   })
 
@@ -1307,6 +1357,7 @@ describe('requirement responsibility person verify route', () => {
     ).toHaveBeenCalledWith(expect.anything(), 7, 'SE5560000001-route', false)
     expect(hsaLookupState.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-coa1',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
   })
 
@@ -1362,6 +1413,7 @@ describe('requirement responsibility person verify route', () => {
     expect(allowed.status).toBe(200)
     expect(hsaLookupState.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-route',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
   })
 
@@ -1401,6 +1453,7 @@ describe('requirement responsibility person verify route', () => {
     ).not.toHaveBeenCalled()
     expect(hsaLookupState.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-route',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
   })
 

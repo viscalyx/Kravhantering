@@ -23,6 +23,15 @@ allowed and a denied sign-in. If the identity provider supplies approved
 MFA measurements, verify that their environment matches the application
 selection. Follow [interactive login monitoring](interactive-login-observability.md).
 
+### HSA verification monitoring
+
+Provision the HSA verification dashboard and rules. Route the first quota
+coordination failure to operations and sustained impact to the application
+on-call destination. Replace overlapping quota and lookup alert routes.
+Set the response time, failure count and evaluation windows for the
+environment. Verify both routes and access to the protected correlation
+record. Follow [HSA verification monitoring](hsa-verification-observability.md).
+
 ### Verify telemetry delivery from Admin Center
 
 Use a role-protected Grafana with approved Prometheus, Loki and Tempo data

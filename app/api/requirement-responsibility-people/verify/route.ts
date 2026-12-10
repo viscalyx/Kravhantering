@@ -17,6 +17,7 @@ import {
   positiveIntegerSchema,
 } from '@/lib/http/validation'
 import { recordCapacityEvent } from '@/lib/observability/capacity'
+import { HsaVerificationAttempt } from '@/lib/observability/hsa-verification'
 import {
   forbiddenError,
   isRequirementsServiceError,
@@ -197,6 +198,7 @@ export const POST = secureMutationRoute({
     },
   ),
   handler: async ({ body, context, request }) => {
+    const attempt = new HsaVerificationAttempt()
     const targetFingerprint = requirementResponsibilityPersonTargetFingerprint(
       body.hsaId,
     )
@@ -248,20 +250,27 @@ export const POST = secureMutationRoute({
 
     let db: Awaited<ReturnType<typeof getRequestSqlServerDataSource>>
     try {
-      db = await getRequestSqlServerDataSource()
-      const quota = await consumeHsaVerificationQuota(db, {
-        actorFingerprint,
-        actorSubjectFingerprint: context.actor.hsaId
-          ? requirementResponsibilityPersonTargetFingerprint(
-              context.actor.hsaId,
-            )
-          : null,
-        targetFingerprint,
+      const admission = await attempt.during('quota', async () => {
+        const connection = await getRequestSqlServerDataSource()
+        const quota = await consumeHsaVerificationQuota(connection, {
+          actorFingerprint,
+          actorSubjectFingerprint: context.actor.hsaId
+            ? requirementResponsibilityPersonTargetFingerprint(
+                context.actor.hsaId,
+              )
+            : null,
+          targetFingerprint,
+        })
+        return { connection, quota }
       })
+      db = admission.connection
+      const { quota } = admission
       if (!quota.allowed) {
+        attempt.finishLocal('quota_rejected', 'quota')
         return throttledResponse(quota.retryAfterSeconds)
       }
     } catch (error) {
+      attempt.finishLocal('quota_coordination_error', 'quota')
       const sqlFailure = reportSqlFailure(error, {
         ...context,
         operation: 'requirements.hsa_verification',
@@ -328,6 +337,7 @@ export const POST = secureMutationRoute({
         db,
         body.hsaId,
         body.mode,
+        attempt,
       )
     } catch (error) {
       await recordOutcome(verificationOutcome(error))

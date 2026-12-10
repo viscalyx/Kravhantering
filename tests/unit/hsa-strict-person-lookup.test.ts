@@ -28,6 +28,7 @@ import {
   StrictTlsMaterialError,
   strictCertificateAuthorityRawValues,
 } from '@/lib/hsa/strict-tls'
+import { setHsaVerificationRecorder } from '@/lib/observability/hsa-verification'
 import { isRequirementsServiceError } from '@/lib/requirements/errors'
 
 interface RuntimeFixture {
@@ -347,6 +348,34 @@ describe('strict HSA person lookup startup snapshot', () => {
       expect(JSON.stringify(error)).not.toContain('SSL routines')
       return true
     })
+  })
+
+  it('reports an observed provider authentication rejection once', async () => {
+    const snapshot = await loadStrictHsaPersonLookupSnapshot(completeEnv())
+    const record = vi.fn()
+    setHsaVerificationRecorder(record)
+    try {
+      await expect(
+        lookupHsaPersonStrict('SE5560000001-kalle1', {
+          request: async () => ({
+            body: 'Authentication unavailable',
+            contentType: 'text/plain',
+            status: 401,
+          }),
+          snapshot,
+        }),
+      ).rejects.toMatchObject({ code: 'service_unavailable' })
+      expect(record).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          operation: 'external_lookup',
+          outcome: 'authentication_error',
+          stage: 'lookup',
+        }),
+        expect.arrayContaining([expect.objectContaining({ stage: 'lookup' })]),
+      )
+    } finally {
+      setHsaVerificationRecorder(undefined)
+    }
   })
 
   it('rejects invalid strict endpoint, identity, timeout, and OAuth settings', async () => {

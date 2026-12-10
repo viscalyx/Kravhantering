@@ -1,0 +1,164 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: HSA verification
+    folder: Kravhantering
+    interval: 1m
+    rules:
+      - uid: hsa-quota-coordination
+        title: HSA quota coordination failure
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        labels:
+          area: hsa_verification
+          team: operations
+          severity: warning
+        annotations:
+          summary: 'HSA verification quota coordination failed'
+          description: 'Check SQL Server availability, the application role permissions, lock pressure, and migration status.'
+          __dashboardUid__: kravhantering-hsa
+          __panelId__: '2'
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                (sum by (environment, job, operation) ((
+                      (last_over_time(kravhantering_hsa_attempts_total{operation="local_verification",outcome="quota_coordination_error"}[5m]) - last_over_time(kravhantering_hsa_attempts_total{operation="local_verification",outcome="quota_coordination_error"}[3m] offset 5m))
+                      or
+                      (last_over_time(kravhantering_hsa_attempts_total{operation="local_verification",outcome="quota_coordination_error"}[5m])
+                        and on (job,instance,environment)
+                        (max_over_time(kravhantering_hsa_started_seconds[5m]) >= time() - 300))
+                    )) >= bool 1)
+                    and on (environment, job) (
+                      time() - max by (environment, job) (kravhantering_hsa_observation_seconds) < 180
+                    )
+              instant: true
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator: and
+                  query:
+                    params: [C]
+                  reducer:
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: C
+              type: threshold
+
+      - uid: hsa-verification-user-impact
+        title: Sustained HSA verification impact
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        labels:
+          area: hsa_verification
+          team: application_on_call
+          severity: page
+        annotations:
+          summary: 'Repeated HSA failures or slow lookups for {{ $labels.operation }}'
+          description: 'For local_verification first check quota coordination in SQL Server. For external_lookup check sampled authentication and lookup stages, then contact the HSA integration owner.'
+          __dashboardUid__: kravhantering-hsa
+          __panelId__: '8'
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                (
+                      (sum by (environment, job, operation) ((
+                      (last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[15m]) - last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[3m] offset 15m))
+                      or
+                      (last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[15m])
+                        and on (job,instance,environment)
+                        (max_over_time(kravhantering_hsa_started_seconds[15m]) >= time() - 900))
+                    )) >= bool 3)
+                      + on (environment, job, operation)
+                      (((
+                      histogram_quantile(0.95, sum by (le, environment, job, operation) (
+                        (
+                      (last_over_time(kravhantering_hsa_duration_milliseconds_bucket{operation="external_lookup",outcome="hit"}[15m]) - last_over_time(kravhantering_hsa_duration_milliseconds_bucket{operation="external_lookup",outcome="hit"}[3m] offset 15m))
+                      or
+                      (last_over_time(kravhantering_hsa_duration_milliseconds_bucket{operation="external_lookup",outcome="hit"}[15m])
+                        and on (job,instance,environment,operation,outcome)
+                        (max_over_time(kravhantering_hsa_duration_started_seconds[15m]) >= time() - 900))
+                    )
+                      )) > 1000
+                      and on (environment, job, operation) (
+                        sum by (environment, job, operation) ((
+                      (last_over_time(kravhantering_hsa_attempts_total{operation="external_lookup",outcome="hit"}[15m]) - last_over_time(kravhantering_hsa_attempts_total{operation="external_lookup",outcome="hit"}[3m] offset 15m))
+                      or
+                      (last_over_time(kravhantering_hsa_attempts_total{operation="external_lookup",outcome="hit"}[15m])
+                        and on (job,instance,environment)
+                        (max_over_time(kravhantering_hsa_started_seconds[15m]) >= time() - 900))
+                    )) >= 3
+                      )
+                    ) > bool 0) or (sum by (environment, job, operation) ((
+                      (last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[15m]) - last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[3m] offset 15m))
+                      or
+                      (last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[15m])
+                        and on (job,instance,environment)
+                        (max_over_time(kravhantering_hsa_started_seconds[15m]) >= time() - 900))
+                    )) * 0))
+                    )
+                    and on (environment, job) (
+                      time() - max by (environment, job) (kravhantering_hsa_observation_seconds) < 180
+                    )
+              instant: true
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator: and
+                  query:
+                    params: [C]
+                  reducer:
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: C
+              type: threshold

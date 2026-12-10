@@ -22,6 +22,8 @@ import {
   setCapacityOtelRecorder,
 } from './capacity-otel'
 import { createCapacityOtelRecorder } from './capacity-signals'
+import { setHsaVerificationRecorder } from './hsa-verification'
+import { createHsaVerificationRecorder } from './hsa-verification-signals'
 import { setLoginRecorder } from './interactive-login'
 import { createInteractiveLoginSignals } from './interactive-login-signals'
 import { startLoginObservationSweep } from './interactive-login-store'
@@ -66,6 +68,7 @@ export function shutdownCapacityProviders(): Promise<void> {
   setWriteOtelRecorder(undefined)
   setLibraryRecorder(undefined)
   setAccessOtelRecorder(undefined)
+  setHsaVerificationRecorder(undefined)
   setLoginRecorder(undefined)
   const handles = [providers.traces, providers.meters, providers.logs]
   providers.shutdown = Promise.allSettled(
@@ -162,6 +165,14 @@ export function registerCapacityProviders(): void {
       traces.getTracer(writeScope),
       meters.getMeter(writeScope),
       logs.getLogger(writeScope),
+    ),
+  )
+  const hsaScope = 'kravhantering.hsa'
+  setHsaVerificationRecorder(
+    createHsaVerificationRecorder(
+      traces.getTracer(hsaScope),
+      meters.getMeter(hsaScope),
+      logs.getLogger(hsaScope),
     ),
   )
   const libraryScope = 'kravhantering.library'
