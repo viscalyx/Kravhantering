@@ -29,37 +29,50 @@ export function prepareCleanupSource(args, dependencies = {}) {
   delete commandEnv.GITHUB_TOKEN
   const run =
     dependencies.run ??
-    ((command, argv) =>
+    ((command, argv, options = {}) =>
       execFileSync(command, argv, {
         encoding: 'utf8',
         timeout: 300_000,
         maxBuffer: 32 * 1024 * 1024,
         env: commandEnv,
+        ...options,
       }))
   const verify =
     dependencies.verify ??
     (options => verifyDeploymentProvenance(options, { execFileSyncImpl: run }))
-  const download = (url, file) =>
-    run('curl', [
-      '--disable',
-      '--fail',
-      '--silent',
-      '--show-error',
-      '--location',
-      '--retry',
-      '3',
-      '--connect-timeout',
-      '10',
-      '--max-time',
-      '120',
-      ...(file ? ['--output', file] : []),
-      url,
-    ])
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
+  if (token && /[\r\n]/.test(token)) throw new Error('Invalid GitHub token.')
+  const escapedToken = token?.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
+  const download = (url, file, api = false) =>
+    run(
+      'curl',
+      [
+        '--disable',
+        '--fail',
+        '--silent',
+        '--show-error',
+        ...(api ? [] : ['--location']),
+        '--retry',
+        '3',
+        '--connect-timeout',
+        '10',
+        '--max-time',
+        '120',
+        ...(api && token ? ['--config', '-'] : []),
+        ...(file ? ['--output', file] : []),
+        url,
+      ],
+      api && token
+        ? { input: `header = "Authorization: Bearer ${escapedToken}"\n` }
+        : {},
+    )
   const releases = []
   for (let page = 1; ; page++) {
     const batch = JSON.parse(
       download(
         `https://api.github.com/repos/${repository}/releases?per_page=100&page=${page}`,
+        undefined,
+        true,
       ),
     )
     releases.push(...batch)
@@ -80,6 +93,8 @@ export function prepareCleanupSource(args, dependencies = {}) {
   const commitSha = JSON.parse(
     download(
       `https://api.github.com/repos/${repository}/commits/${selected.tagName}`,
+      undefined,
+      true,
     ),
   ).sha
   const archive = path.join(prepared, deploymentArchiveName(version))

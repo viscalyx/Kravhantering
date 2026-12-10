@@ -359,6 +359,7 @@ jobs:
 
       - name: Install production archive with rootless Quadlet
         env:
+          GH_TOKEN: ${{ github.token }}
           CLEANUP_SOURCE_RELEASE: ${{ inputs.cleanup_source_release }}
           APP_RUNTIME_IMAGE_REF: ${{ env.APP_RUNTIME_CANDIDATE_REF }}
           APP_RUNTIME_OCI_ARCHIVE: ${{ env.APP_RUNTIME_CANDIDATE_ARTIFACT }}

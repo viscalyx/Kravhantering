@@ -226,6 +226,7 @@ describe('generated cleanup source lock', () => {
 
 const roots = []
 afterEach(() => {
+  vi.unstubAllEnvs()
   for (const root of roots.splice(0))
     fs.rmSync(root, { recursive: true, force: true })
 })
@@ -247,23 +248,22 @@ describe('cleanup source preparation', () => {
       const verify = vi.fn(() => {
         if (rejected) throw new Error('untrusted archive')
       })
-      const run = (command, args) => {
+      vi.stubEnv('GH_TOKEN', 'test-token')
+      const run = (command, args, options) => {
         commands.push({ command, args })
         if (command === 'curl') {
           const url = args.at(-1)
-          expect(args.slice(0, 11)).toEqual([
-            '--disable',
-            '--fail',
-            '--silent',
-            '--show-error',
-            '--location',
-            '--retry',
-            '3',
-            '--connect-timeout',
-            '10',
-            '--max-time',
-            '120',
-          ])
+          if (url.startsWith('https://api.github.com/')) {
+            expect(args).toContain('--config')
+            expect(args).not.toContain('--location')
+            expect(options.input).toBe(
+              'header = "Authorization: Bearer test-token"\n',
+            )
+            expect(args.join(' ')).not.toContain('test-token')
+          } else {
+            expect(options).toEqual({})
+            expect(args).not.toContain('--config')
+          }
           if (url.includes('/releases?'))
             return JSON.stringify(
               releases.map(release => ({
