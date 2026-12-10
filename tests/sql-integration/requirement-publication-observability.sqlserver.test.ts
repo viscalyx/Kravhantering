@@ -1,3 +1,5 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { POST } from '@/app/api/requirement-transitions/[id]/route'
 import {
@@ -6,7 +8,9 @@ import {
   transitionStatus,
 } from '@/lib/dal/requirements'
 import { readResponseMessage } from '@/lib/http/response-message'
+import { createKravhanteringMcpServer } from '@/lib/mcp/server'
 import { attachVerifiedActor } from '@/lib/requirements/auth'
+import { createRequirementsRuntime } from '@/lib/requirements/server'
 import {
   STATUS_PUBLISHED,
   STATUS_REVIEW,
@@ -210,6 +214,74 @@ describe('Requirement publication observations with SQL Server', () => {
       )
     },
   )
+
+  it('reports a committed publication with a failed MCP response', async () => {
+    const { db, requirement, readSavedVersion } = await prepare()
+    const request = new Request('https://example.test/api/mcp')
+    attachVerifiedActor(request, {
+      displayName: 'SQL Integration Reviewer',
+      hsaId: 'SE5560000001-sqltest1',
+      id: 'sql-integration-actor',
+      isAuthenticated: true,
+      roles: ['Reviewer'],
+      source: 'mcp',
+    })
+    const { service } = createRequirementsRuntime(db)
+    const server = createKravhanteringMcpServer(service, request)
+    const client = new Client({
+      name: 'publication-integration',
+      version: '1.0.0',
+    })
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair()
+    const displayed = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const diagnostics = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const query = db.query.bind(db)
+    let detailReads = 0
+    vi.spyOn(db, 'query').mockImplementation(async (sql, ...parameters) => {
+      if (sql.includes('AS sequenceNumber') && ++detailReads === 2) return []
+      return query(sql, ...parameters)
+    })
+
+    try {
+      await server.connect(serverTransport)
+      await client.connect(clientTransport)
+      const result = await client.callTool({
+        name: 'requirements_transition_requirement',
+        arguments: { id: requirement.id, toStatusId: STATUS_PUBLISHED },
+      })
+      const [diagnostic] = eventEntries(
+        diagnostics.mock.calls,
+        'write.attempt.failed',
+      )
+      expect(result).toEqual({
+        isError: true,
+        content: [
+          {
+            type: 'text',
+            text: expect.stringContaining(
+              `Reference: ${diagnostic.correlation_id}. Timestamp: ${diagnostic.timestamp}.`,
+            ),
+          },
+        ],
+      })
+      expect(
+        eventEntries(displayed.mock.calls, 'write.attempt.completed'),
+      ).toEqual([
+        expect.objectContaining({
+          operation: 'requirement.publish',
+          response_outcome: 'technical_error',
+          source: 'mcp',
+          write_outcome: 'committed',
+        }),
+      ])
+      await expect(readSavedVersion()).resolves.toEqual([
+        { statusId: STATUS_PUBLISHED },
+      ])
+    } finally {
+      await Promise.allSettled([client.close(), server.close()])
+    }
+  })
 
   it('counts archive cancellation only in its own population', async () => {
     const { db, requirement, readSavedVersion } = await prepare()

@@ -9,12 +9,14 @@ Open **Kravhantering write attempts**. Select the service, environment, operatio
 and time window. Set `deployment.environment.name` in the application's
 `OTEL_RESOURCE_ATTRIBUTES` to the environment name used by operations.
 
+<!-- markdownlint-disable MD013 -->
 | Operation | Population |
 | --- | --- |
 | `requirement.publish` | Identified attempts to publish a requirement version through REST (including the UI) or MCP. |
 | `requirement.cancel_archiving` | A transition that cancels archiving of a published version. |
 | `requirement.transition_unclassified` | A transition request that ended before its intent could be resolved. |
 | `specification.save_metadata` | Saves of the specification's own fields through PUT or PATCH. |
+<!-- markdownlint-enable MD013 -->
 
 The panels use completed server attempts, including denials. The technical
 failure rate divides technical failures by all completed observed attempts
@@ -38,12 +40,14 @@ Match its `correlation_id` to the reference. For a database error, the same
 reference also locates [SQL failure diagnostics](sql-error-references.md).
 The restricted journal is the support lookup even when no trace exists.
 
+<!-- markdownlint-disable MD013 -->
 | Write outcome | Support action |
 | --- | --- |
 | `not_started` | Explain the denial or investigate the step before the write. |
 | `rolled_back` | The transaction was restored. Use the reference to investigate the failure. |
 | `committed` | Verify the saved state and tell the user that the write completed. For publication, check the published version and its Action log. |
 | `unknown` | Ask a reader with access to inspect the saved state and applicable Action log before advising a repeat. |
+<!-- markdownlint-enable MD013 -->
 
 Keep the diagnostic channel and journal access restricted. Route only
 approved `write-observability` entries to the shared operations view.

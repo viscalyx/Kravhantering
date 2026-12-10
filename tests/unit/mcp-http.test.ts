@@ -775,6 +775,9 @@ describe('handleRequirementsMcpRequest', () => {
 
       expect(transitionTool).toBeDefined()
       expect(transitionTool?.description).toContain('rotates the version')
+      expect(transitionTool?.description).toContain(
+        'support reference and UTC timestamp',
+      )
       expect(JSON.stringify(transitionTool?.outputSchema)).toContain(
         'revisionToken',
       )
