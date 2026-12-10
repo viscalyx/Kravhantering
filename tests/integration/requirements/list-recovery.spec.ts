@@ -13,8 +13,13 @@ test.describe('Requirements Library list recovery', () => {
       if (listRequests <= 2) {
         await route.fulfill({
           contentType: 'application/json',
-          json: { error: 'Temporary failure' },
-          status: 503,
+          json: {
+            code: 'sql_failure',
+            correlationId: `list-test-${listRequests}`,
+            timestamp: '2026-12-10T12:00:00.000Z',
+            error: 'Private database fixture detail',
+          },
+          status: 500,
         })
         return
       }
@@ -37,7 +42,9 @@ test.describe('Requirements Library list recovery', () => {
     await test.step('verify the initial list failure', async () => {
       await page.goto('/sv/requirements')
 
-      await expect(alert).toHaveCount(1)
+      await expect(alert).toContainText('list-test-1')
+      await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+      await expect(alert).not.toContainText('Private database fixture detail')
       await expect(
         page.getByRole('table', { name: 'Lista över krav' }),
       ).toHaveCount(0)
@@ -48,6 +55,7 @@ test.describe('Requirements Library list recovery', () => {
       await retryButton.click()
 
       await expect(retryButton).toBeFocused()
+      await expect(alert).toContainText('list-test-2')
       expect(listRequests).toBe(2)
     })
 

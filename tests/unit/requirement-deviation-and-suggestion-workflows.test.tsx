@@ -258,9 +258,25 @@ describe('useDeviationWorkflow', () => {
     await act(() => result.current.handleRevertToDraft())
     expect(result.current.deviationError).toBe('deviation.revertFailed')
 
-    apiFetchMock.mockResolvedValueOnce(response({}, false))
+    apiFetchMock.mockResolvedValueOnce(
+      response(
+        {
+          code: 'sql_failure',
+          correlationId: 'deviation-decision-reference',
+          timestamp: '2026-12-10T12:00:00.000Z',
+          error: 'Private database fixture detail',
+        },
+        false,
+      ),
+    )
     await act(() => result.current.handleRecordDecision(1, 'Approved'))
-    expect(result.current.deviationError).toBe('deviation.decisionFailed')
+    expect(result.current.deviationError).toContain(
+      'deviation-decision-reference',
+    )
+    expect(result.current.deviationError).toContain('2026-12-10T12:00:00.000Z')
+    expect(result.current.deviationError).not.toContain(
+      'Private database fixture detail',
+    )
 
     confirmMock.mockResolvedValue(false)
     apiFetchMock.mockClear()

@@ -34,6 +34,7 @@ import {
 } from '@/lib/ai/generation-availability'
 
 import { apiFetch } from '@/lib/http/api-fetch'
+import { readSqlFailureMessage } from '@/lib/http/response-message'
 import { registerLocaleChangeQuery } from '@/lib/locale-change-href'
 import { getScrollBehavior } from '@/lib/reduced-motion'
 import {
@@ -282,6 +283,7 @@ export default function RequirementsClient({
     requirementListResourceReducer,
     INITIAL_REQUIREMENT_LIST_RESOURCE_STATE,
   )
+  const [rowsSqlFailure, setRowsSqlFailure] = useState<string | null>(null)
   const searchParams = useSearchParams()
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [pinnedRow, setPinnedRow] = useState<RequirementRow | null>(null)
@@ -380,6 +382,8 @@ export default function RequirementsClient({
       rowsAbortRef.current?.abort()
       const controller = new AbortController()
       rowsAbortRef.current = controller
+      setRowsSqlFailure(null)
+      let sqlFailure: string | null = null
       dispatchResourceState({
         type: recoveringInvalidCursor
           ? 'cursor-recovery-started'
@@ -409,6 +413,7 @@ export default function RequirementsClient({
           return false
         }
         if (!res.ok) {
+          sqlFailure = await readSqlFailureMessage(res)
           throw new Error('Requirements request failed')
         }
         const data = (await res.json()) as {
@@ -533,6 +538,7 @@ export default function RequirementsClient({
         ) {
           return false
         }
+        setRowsSqlFailure(sqlFailure)
         if (recoveringInvalidCursor) {
           dispatchResourceState({ type: 'cursor-recovery-failed' })
         } else {
@@ -619,6 +625,8 @@ export default function RequirementsClient({
       rowsAbortRef.current?.abort()
       const controller = new AbortController()
       rowsAbortRef.current = controller
+      setRowsSqlFailure(null)
+      let sqlFailure: string | null = null
       dispatchResourceState({ cursor, type: 'page-started' })
       setPaginationNotice(null)
       try {
@@ -658,6 +666,7 @@ export default function RequirementsClient({
           }
         }
         if (!res.ok) {
+          sqlFailure = await readSqlFailureMessage(res)
           throw new Error('Requirements continuation request failed')
         }
         const data = (await res.json()) as {
@@ -690,6 +699,7 @@ export default function RequirementsClient({
         ) {
           return false
         }
+        setRowsSqlFailure(sqlFailure)
         dispatchResourceState({ cursor, type: 'page-failed' })
         if (restoreRetryFocusOnFailure) {
           requestAnimationFrame(() => rowsRetryRef.current?.focus())
@@ -1150,7 +1160,9 @@ export default function RequirementsClient({
                   className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400"
                 />
                 <p className="max-w-xl text-secondary-700 dark:text-secondary-300">
-                  {t('loadRequirementsFailed')}
+                  {[t('loadRequirementsFailed'), rowsSqlFailure]
+                    .filter(Boolean)
+                    .join(' ')}
                 </p>
                 <button
                   className="min-h-6 min-w-6 rounded-md px-3 py-2 font-medium text-primary-700 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-primary-300"
@@ -1187,11 +1199,16 @@ export default function RequirementsClient({
                         className="mt-0.5 h-4 w-4 shrink-0"
                       />
                       <span>
-                        {resourceState.status === 'refresh-failure'
-                          ? t('refreshRequirementsFailed')
-                          : resourceState.status === 'cursor-recovery-failure'
-                            ? t('paginationRecoveryFailed')
-                            : t('paginationContinuationFailed')}
+                        {[
+                          resourceState.status === 'refresh-failure'
+                            ? t('refreshRequirementsFailed')
+                            : resourceState.status === 'cursor-recovery-failure'
+                              ? t('paginationRecoveryFailed')
+                              : t('paginationContinuationFailed'),
+                          rowsSqlFailure,
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
                       </span>
                     </p>
                     <button

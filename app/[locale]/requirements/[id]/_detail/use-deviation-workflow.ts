@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { useConfirmModal } from '@/components/ConfirmModal'
 import { apiFetch } from '@/lib/http/api-fetch'
+import { readSqlFailureMessage } from '@/lib/http/response-message'
 import type { DeviationData, DeviationStep } from './types'
 
 type DeviationDialogMode = 'create' | 'decision' | 'edit' | 'none'
@@ -130,7 +131,9 @@ export function useDeviationWorkflow({
         if (!isLatestRequest()) return
         setDeviations(data.deviations)
       } else {
-        setDeviationError(deviationFetchFailed)
+        const details = await readSqlFailureMessage(res)
+        if (!isLatestRequest()) return
+        setDeviationError(details ?? deviationFetchFailed)
       }
     } catch {
       if (!isLatestRequest()) return
@@ -151,6 +154,7 @@ export function useDeviationWorkflow({
   const handleCreateDeviation = useCallback(
     async (motivation: string) => {
       if (!specificationItemId || !motivation) return
+      setDeviationError(null)
       setDeviationSaving(true)
       try {
         const res = await apiFetch(
@@ -167,7 +171,8 @@ export function useDeviationWorkflow({
           closeDialog()
           await fetchDeviations()
         } else {
-          setDeviationError(deviationSaveFailed)
+          const details = await readSqlFailureMessage(res)
+          setDeviationError(details ?? deviationSaveFailed)
         }
       } catch {
         setDeviationError(deviationSaveFailed)
@@ -181,6 +186,7 @@ export function useDeviationWorkflow({
   const handleEditDeviation = useCallback(
     async (motivation: string) => {
       if (!latestDeviation || !motivation) return
+      setDeviationError(null)
       setDeviationSaving(true)
       try {
         const res = await apiFetch(`/api/deviations/${latestDeviation.id}`, {
@@ -192,7 +198,8 @@ export function useDeviationWorkflow({
           closeDialog()
           await fetchDeviations()
         } else {
-          setDeviationError(deviationSaveFailed)
+          const details = await readSqlFailureMessage(res)
+          setDeviationError(details ?? deviationSaveFailed)
         }
       } catch {
         setDeviationError(deviationSaveFailed)
@@ -215,6 +222,7 @@ export function useDeviationWorkflow({
         anchorEl,
       })
       if (!confirmed) return
+      setDeviationError(null)
       setDeviationSaving(true)
       try {
         const res = await apiFetch(`/api/deviations/${latestDeviation.id}`, {
@@ -223,7 +231,8 @@ export function useDeviationWorkflow({
         if (res.ok) {
           await fetchDeviations()
         } else {
-          setDeviationError(deviationDeleteFailed)
+          const details = await readSqlFailureMessage(res)
+          setDeviationError(details ?? deviationDeleteFailed)
         }
       } catch {
         setDeviationError(deviationDeleteFailed)
@@ -236,6 +245,7 @@ export function useDeviationWorkflow({
 
   const handleRequestReview = useCallback(async () => {
     if (!latestDeviation) return
+    setDeviationError(null)
     setDeviationSaving(true)
     try {
       const res = await apiFetch(
@@ -245,7 +255,8 @@ export function useDeviationWorkflow({
       if (res.ok) {
         await fetchDeviations()
       } else {
-        setDeviationError(deviationReviewFailed)
+        const details = await readSqlFailureMessage(res)
+        setDeviationError(details ?? deviationReviewFailed)
       }
     } catch {
       setDeviationError(deviationReviewFailed)
@@ -266,6 +277,7 @@ export function useDeviationWorkflow({
         anchorEl,
       })
       if (!confirmed) return
+      setDeviationError(null)
       setDeviationSaving(true)
       try {
         const res = await apiFetch(
@@ -275,7 +287,8 @@ export function useDeviationWorkflow({
         if (res.ok) {
           await fetchDeviations()
         } else {
-          setDeviationError(deviationRevertFailed)
+          const details = await readSqlFailureMessage(res)
+          setDeviationError(details ?? deviationRevertFailed)
         }
       } catch {
         setDeviationError(deviationRevertFailed)
@@ -293,6 +306,7 @@ export function useDeviationWorkflow({
       terms?: { conditions: string | null; validThrough: string | null },
     ) => {
       if (!latestDeviation) return
+      setDeviationError(null)
       setDeviationSaving(true)
       try {
         const res = await apiFetch(
@@ -311,7 +325,8 @@ export function useDeviationWorkflow({
           closeDialog()
           await Promise.all([fetchDeviations(), onChange?.()])
         } else {
-          setDeviationError(deviationDecisionFailed)
+          const details = await readSqlFailureMessage(res)
+          setDeviationError(details ?? deviationDecisionFailed)
         }
       } catch {
         setDeviationError(deviationDecisionFailed)

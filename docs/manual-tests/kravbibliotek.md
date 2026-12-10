@@ -2804,7 +2804,8 @@ the request without a download”.
 **Användare:** `ada.admin` (Admin).
 
 **Förutsättningar:** Ha webbläsarens nätverkspanel öppen. Prova på ett krav
-vars detalj går att läsa innan du ändrar nätverksvillkoren.
+vars detalj går att läsa innan du ändrar nätverksvillkoren. Förbered två
+HTTP 500-svar med `sql_failure`, olika felreferenser och UTC-tid.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -2830,6 +2831,7 @@ suppresses the empty state and Retry confirms an empty result”.
   },
   "reference": "Ha webbläsarens nätverkspanel öppen. Prova på ett krav vars detalj går att läsa innan du ändrar nätverksvillkoren.",
   "outcomes": [
+    "Felrutan visar den aktuella SQL-referensen och UTC-tiden för båda misslyckade försöken.",
     "Under den första förfrågan visas laddningsytan. Efter felet visas ett översatt fel med `Försök igen`; tabellen och `Inga resultat hittades` visas inte. Ett andra försök kan inte startas medan förfrågan pågår, och fokus återgår till `Försök igen` om förfrågan misslyckas. Efter den lyckade tomma förfrågan visas tabellen och `Inga resultat hittades`."
   ]
 }
@@ -2839,15 +2841,16 @@ suppresses the empty state and Retry confirms an empty result”.
 
 **Steg:**
 
-1. Simulera ett tillfälligt fel för den första listförfrågan och öppna
+1. Svara med det första SQL-felet vid inläsning av kravlistan och öppna
    `/sv/requirements`.
-1. Kontrollera felinformationen och välj `Försök igen`.
-1. Låt även försöket misslyckas och kontrollera fokus.
+1. Kontrollera felreferensen och UTC-tiden och välj `Försök igen`.
+1. Svara med det andra SQL-felet och kontrollera fokus och den nya referensen.
 1. Välj sedan `Försök igen` och låt den nya förfrågan lyckas med ett tomt
    resultat.
 
 **Förväntat resultat:**
 
+- Felrutan visar respektive felreferens och UTC-tid.
 - Under den första förfrågan visas laddningsytan. Efter
   felet visas ett översatt fel med `Försök igen`; tabellen och
   `Inga resultat hittades` visas inte. Ett andra försök kan inte startas medan
@@ -3024,7 +3027,8 @@ med Tab. Öppna kravet och jämför det du ser med anropen i nätverkspanelen.
 
 **Förutsättningar:** Kravet `INT0001` finns. Använd webbläsarens
 nätverksverktyg för att blockera detaljförfrågan `/api/requirements/<id>` och
-därefter ersätta dess svar med HTTP 500. Lämna listförfrågan och övriga
+därefter ersätta dess svar med HTTP 500 och `sql_failure`, felreferens
+och UTC-tid. Lämna listförfrågan och övriga
 resurser tillgängliga.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
@@ -3051,6 +3055,7 @@ på kravets egen sida.
   },
   "reference": "Kravet `INT0001` finns. Använd webbläsarens nätverksverktyg för att blockera detaljförfrågan `/api/requirements/<id>` och därefter ersätta dess svar med HTTP 500. Lämna listförfrågan och övriga resurser tillgängliga.",
   "outcomes": [
+    "Det andra försöket visar SQL-felets referens och UTC-tid med samma kontroll för nytt försök.",
     "Ett översatt läsfel visas med en återförsöksknapp. Felet beskrivs inte som ett saknat krav. Efter upprepat fel kan samma knapp aktiveras med tangentbordet. Efter lyckat försök visas kravets detalj och åtgärder. Detaljytan och listans valda krav ligger kvar."
   ]
 }
@@ -3061,9 +3066,10 @@ på kravets egen sida.
 **Steg:**
 
 1. Öppna `/sv/requirements?selected=INT0001` med blockeringen aktiv.
-2. Kontrollera felinformationen. Byt blockeringen till HTTP 500 och aktivera
+2. Kontrollera felinformationen. Byt blockeringen till SQL-felsvaret och aktivera
    `Försök igen` med tangentbordet.
-3. Kontrollera att fokus ligger kvar på `Försök igen`. Ta bort felsimuleringen
+3. Läs felreferensen och UTC-tiden och kontrollera att fokus ligger kvar på
+   `Försök igen`. Ta bort felsimuleringen
    och aktivera knappen igen.
 4. Upprepa på `/sv/requirements/INT0001` och med språkprefixet `/en/`.
 

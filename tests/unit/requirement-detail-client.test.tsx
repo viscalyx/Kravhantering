@@ -2497,6 +2497,65 @@ describe('RequirementDetailClient', () => {
     )
   })
 
+  it.each(['preflight', 'write'] as const)(
+    'shows the SQL failure reference and retains the draft after a failed deletion %s',
+    async stage => {
+      const initialRequirement = makeRequirement([
+        makeVersion(1, {
+          description: 'Only draft',
+          status: 1,
+          statusNameEn: 'Draft',
+          statusNameSv: 'Utkast',
+        }),
+      ])
+      const baseFetch = setupFetch({ initialRequirement })
+      const fail = () =>
+        response(
+          {
+            code: 'sql_failure',
+            correlationId: 'draft-delete-reference',
+            timestamp: '2026-12-10T12:00:00.000Z',
+            error: 'Private database fixture detail',
+          },
+          false,
+        )
+      let writes = 0
+      vi.stubGlobal(
+        'fetch',
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          if (String(input) === '/api/requirements/123/delete-draft') {
+            writes++
+            return fail()
+          }
+          if (
+            stage === 'preflight' &&
+            String(input) === '/api/requirement-suggestions/123'
+          )
+            return fail()
+          return baseFetch(input, init)
+        },
+      )
+
+      renderSubject({ defaultVersion: 1 })
+
+      expect(await screen.findByText('Only draft')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+      if (stage === 'write') {
+        expect(
+          await screen.findByText('Delete this draft?'),
+        ).toBeInTheDocument()
+        await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+      }
+
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveTextContent('draft-delete-reference')
+      expect(dialog).toHaveTextContent('2026-12-10T12:00:00.000Z')
+      expect(dialog).not.toHaveTextContent('Private database fixture detail')
+      expect(screen.getByText('Only draft')).toBeInTheDocument()
+      expect(writes).toBe(stage === 'write' ? 1 : 0)
+    },
+  )
+
   it('requires confirmation for review transitions back to draft and forward to published', async () => {
     const onChange = vi.fn()
     const requirement = makeRequirement([

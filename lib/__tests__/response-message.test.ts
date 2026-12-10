@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   getResponseMessage,
   readResponseMessage,
+  readSqlFailureMessage,
 } from '@/lib/http/response-message'
 
 describe('readResponseMessage', () => {
@@ -166,5 +167,37 @@ describe('readResponseMessage', () => {
 
     await expect(readResponseMessage(rejectingResponse)).resolves.toBeNull()
     await expect(readResponseMessage(unavailableResponse)).resolves.toBeNull()
+  })
+})
+
+describe('readSqlFailureMessage', () => {
+  it('prefers the nested SQL reference and preserves the caller fallback for other errors', async () => {
+    const timestamp = '2026-12-10T12:00:00.000Z'
+    const message = await readSqlFailureMessage(
+      Response.json(
+        {
+          code: 'service_unavailable',
+          sqlFailure: {
+            code: 'sql_failure',
+            timestamp,
+            error: 'private SQL diagnostic',
+          },
+        },
+        {
+          status: 503,
+          headers: { 'x-correlation-id': 'nested-sql-reference' },
+        },
+      ),
+      'en',
+    )
+    expect(message).toContain(timestamp)
+    expect(message).toContain('nested-sql-reference')
+    expect(message).not.toContain('private SQL diagnostic')
+    await expect(
+      readSqlFailureMessage(Response.json({ error: 'Fallback detail' })),
+    ).resolves.toBeNull()
+    await expect(
+      readSqlFailureMessage(new Response('Non-JSON error')),
+    ).resolves.toBeNull()
   })
 })

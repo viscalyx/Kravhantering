@@ -19,6 +19,7 @@ const textareaClassName = `w-full rounded-lg border border-secondary-300 bg-whit
 
 interface SuggestionResolutionModalProps {
   currentActorName?: string | null
+  error?: string | null
   implementationOnly?: boolean
   loading?: boolean
   onClose: () => void
@@ -38,6 +39,7 @@ interface SuggestionResolutionModalProps {
 
 export default function SuggestionResolutionModal({
   currentActorName,
+  error,
   implementationOnly = false,
   versions = [],
   loading,
@@ -286,6 +288,15 @@ export default function SuggestionResolutionModal({
                   implementationOnly ? 'implementationActor' : 'resolvedBy',
                 )}
               />
+
+              {error && (
+                <p
+                  className="text-sm text-red-600 dark:text-red-400"
+                  role="alert"
+                >
+                  {error}
+                </p>
+              )}
 
               <div className="flex gap-2 justify-end">
                 <button

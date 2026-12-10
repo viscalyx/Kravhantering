@@ -21,7 +21,10 @@ import { useModalFocus } from '@/hooks/useModalFocus'
 import { useRouter } from '@/i18n/routing'
 
 import { apiFetch } from '@/lib/http/api-fetch'
-import { getResponseMessage } from '@/lib/http/response-message'
+import {
+  getResponseMessage,
+  readSqlFailureMessage,
+} from '@/lib/http/response-message'
 import { dialogPanelMotion, fadeMotion } from '@/lib/reduced-motion'
 import type {
   RequirementDetailPrefetchContext,
@@ -551,6 +554,9 @@ export default function SpecificationLocalRequirementDetailClient({
         if (signal?.aborted) return
 
         if (!response.ok) {
+          const details = await readSqlFailureMessage(response)
+          if (signal?.aborted) return
+          setGraduationError(details)
           setGraduationTargetAreas([])
           setSelectedGraduationAreaId('')
           return
@@ -1113,34 +1119,31 @@ export default function SpecificationLocalRequirementDetailClient({
                   {graduationTargetAreasLoaded ? (
                     <div className="flex flex-col gap-2">
                       {canChangeContent && graduationTargetAreas.length > 0 ? (
-                        <>
-                          <span className="inline-flex w-full">
-                            <button
-                              className={railSecondaryButtonClass}
-                              disabled={isGraduating}
-                              onClick={() => {
-                                setGraduationError(null)
-                                setShowGraduationModal(true)
-                              }}
-                              type="button"
-                            >
-                              <LibraryBig
-                                aria-hidden="true"
-                                className="mr-1.5 inline-block h-4 w-4 align-middle"
-                              />
-                              {tp('graduateLocalRequirement')}
-                            </button>
-                          </span>
-
-                          {graduationError ? (
-                            <p
-                              className="text-sm text-red-600 dark:text-red-400"
-                              role="alert"
-                            >
-                              {graduationError}
-                            </p>
-                          ) : null}
-                        </>
+                        <span className="inline-flex w-full">
+                          <button
+                            className={railSecondaryButtonClass}
+                            disabled={isGraduating}
+                            onClick={() => {
+                              setGraduationError(null)
+                              setShowGraduationModal(true)
+                            }}
+                            type="button"
+                          >
+                            <LibraryBig
+                              aria-hidden="true"
+                              className="mr-1.5 inline-block h-4 w-4 align-middle"
+                            />
+                            {tp('graduateLocalRequirement')}
+                          </button>
+                        </span>
+                      ) : null}
+                      {graduationError ? (
+                        <p
+                          className="text-sm text-red-600 dark:text-red-400"
+                          role="alert"
+                        >
+                          {graduationError}
+                        </p>
                       ) : null}
                     </div>
                   ) : null}

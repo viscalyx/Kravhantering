@@ -1329,7 +1329,12 @@ describe('SpecificationLocalRequirementDetailClient', () => {
     vi.mocked(fetch).mockImplementation((input, init) => {
       const url = String(input)
       if (url.includes('graduation-target-areas')) {
-        return errorJson({ error: 'Catalog unavailable' })
+        return errorJson({
+          code: 'sql_failure',
+          correlationId: 'graduation-catalog-reference',
+          timestamp: '2026-12-10T12:00:00.000Z',
+          error: 'Private database fixture detail',
+        })
       }
       if (url.includes('specification-item-deviations')) {
         return okJson({ deviations: [] })
@@ -1346,6 +1351,10 @@ describe('SpecificationLocalRequirementDetailClient', () => {
       />,
     )
     expect(await screen.findByRole('button', { name: 'Edit' })).toBeEnabled()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('graduation-catalog-reference')
+    expect(alert).toHaveTextContent('2026-12-10T12:00:00.000Z')
+    expect(alert).not.toHaveTextContent('Private database fixture detail')
     expect(
       screen.queryByRole('button', { name: 'Graduate to library' }),
     ).toBeNull()

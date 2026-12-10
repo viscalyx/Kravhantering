@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/http/api-fetch'
+import { readSqlFailureMessage } from '@/lib/http/response-message'
 import type { RequirementDetailResponse } from '@/lib/requirements/types'
 import type {
   SpecificationLocalRequirementDetail,
@@ -47,8 +48,12 @@ export type RequirementDetailPrefetchOutcome =
 export class DetailFetchError extends Error {
   readonly status: number
 
-  constructor(status: number, message: string) {
-    super(message)
+  constructor(
+    status: number,
+    message: string,
+    readonly sqlFailure: string | null = null,
+  ) {
+    super(sqlFailure ?? message)
     this.name = 'DetailFetchError'
     this.status = status
   }
@@ -478,6 +483,16 @@ export class DetailResourceCache<Key, Value> {
   }
 }
 
+export async function detailFetchError(
+  response: Response,
+): Promise<DetailFetchError> {
+  return new DetailFetchError(
+    response.status,
+    response.statusText || `Detail request failed (${response.status})`,
+    await readSqlFailureMessage(response),
+  )
+}
+
 function isRetryableSpeculativeFailure(error: unknown): boolean {
   return !(
     error instanceof DetailFetchError &&
@@ -490,12 +505,7 @@ async function readDetailResponse<Value>(
   signal: AbortSignal,
 ): Promise<Value> {
   const response = await apiFetch(path, { signal })
-  if (!response.ok) {
-    throw new DetailFetchError(
-      response.status,
-      response.statusText || `Detail request failed (${response.status})`,
-    )
-  }
+  if (!response.ok) throw await detailFetchError(response)
   return (await response.json()) as Value
 }
 

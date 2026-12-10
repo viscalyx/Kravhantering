@@ -40,7 +40,10 @@ import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirma
 
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { apiFetch } from '@/lib/http/api-fetch'
-import { readResponseMessage } from '@/lib/http/response-message'
+import {
+  readResponseMessage,
+  readSqlFailureMessage,
+} from '@/lib/http/response-message'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 import {
   buildRequirementSelectionHierarchyLayout,
@@ -680,12 +683,13 @@ function CompactRequirementDetail({
   const tc = useTranslations('common')
   const [detail, setDetail] = useState<RequirementDetailResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const loadFallback = tc('error')
 
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
-    setFailed(false)
+    setLoadError(null)
     setDetail(null)
 
     apiFetch(`/api/requirements/${requirementId}`, {
@@ -693,7 +697,9 @@ function CompactRequirementDetail({
     })
       .then(async response => {
         if (!response.ok) {
-          throw new Error(response.statusText || String(response.status))
+          const details = await readSqlFailureMessage(response)
+          if (!controller.signal.aborted) setLoadError(details ?? loadFallback)
+          return
         }
         setDetail((await response.json()) as RequirementDetailResponse)
       })
@@ -701,15 +707,17 @@ function CompactRequirementDetail({
         if (error instanceof DOMException && error.name === 'AbortError') {
           return
         }
-        setFailed(true)
-        setDetail(null)
+        if (!controller.signal.aborted) {
+          setLoadError(loadFallback)
+          setDetail(null)
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)
       })
 
     return () => controller.abort()
-  }, [requirementId])
+  }, [loadFallback, requirementId])
 
   if (loading) {
     return (
@@ -722,10 +730,13 @@ function CompactRequirementDetail({
     )
   }
 
-  if (failed || !detail) {
+  if (loadError || !detail) {
     return (
-      <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300">
-        {tc('error')}
+      <p
+        className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300"
+        role="alert"
+      >
+        {loadError ?? loadFallback}
       </p>
     )
   }
@@ -1036,6 +1047,8 @@ export default function RequirementSelectionQuestionsClient() {
   const [requirementSearchStatus, setRequirementSearchStatus] = useState<
     'error' | 'idle' | 'loading' | 'ready'
   >('idle')
+  const [requirementSearchSqlFailure, setRequirementSearchSqlFailure] =
+    useState<string | null>(null)
   const [matchedRequirementPreviewStatus, setMatchedRequirementPreviewStatus] =
     useState<'error' | 'idle' | 'loading' | 'ready'>('idle')
   const [matchedRequirementPreview, setMatchedRequirementPreview] = useState<
@@ -1350,6 +1363,7 @@ export default function RequirementSelectionQuestionsClient() {
       return `/api/requirements?${params.toString()}`
     }
 
+    setRequirementSearchSqlFailure(null)
     setRequirementSearchStatus('loading')
     Promise.all([
       apiFetch(buildSearchUrl('uniqueIdSearch'), {
@@ -1360,8 +1374,19 @@ export default function RequirementSelectionQuestionsClient() {
       }),
     ])
       .then(async responses => {
-        if (responses.some(response => !response.ok)) {
-          throw new Error('Failed to search requirements')
+        const failed = responses.filter(response => !response.ok)
+        if (failed.length > 0) {
+          const details = await Promise.all(
+            failed.map(response => readSqlFailureMessage(response)),
+          )
+          if (!controller.signal.aborted) {
+            setRequirementSearchSqlFailure(
+              details.filter(Boolean).join(' ') || null,
+            )
+            setRequirementSearchResults([])
+            setRequirementSearchStatus('error')
+          }
+          return
         }
         const payloads = (await Promise.all(
           responses.map(response => response.json()),
@@ -1740,8 +1765,16 @@ export default function RequirementSelectionQuestionsClient() {
           apiFetch('/api/requirement-packages'),
           apiFetch('/api/requirement-selection-questions?includeArchived=true'),
         ])
-      if (!areasResponse.ok || !packagesResponse.ok || !questionsResponse.ok) {
-        setError(copy.error)
+      const failed = [
+        areasResponse,
+        packagesResponse,
+        questionsResponse,
+      ].filter(response => !response.ok)
+      if (failed.length > 0) {
+        const details = await Promise.all(
+          failed.map(response => readSqlFailureMessage(response)),
+        )
+        setError(details.filter(Boolean).join(' ') || copy.error)
         return
       }
       const areasData = (await areasResponse.json()) as {
@@ -3086,7 +3119,8 @@ export default function RequirementSelectionQuestionsClient() {
                           className="px-3 py-3 text-sm text-red-700 dark:text-red-300"
                           role="alert"
                         >
-                          {copy.requirementsInSelectionError}
+                          {requirementSearchSqlFailure ??
+                            copy.requirementsInSelectionError}
                         </p>
                       ) : selectableRequirementSearchResults.length === 0 ? (
                         <p className="px-3 py-3 text-sm text-secondary-500 dark:text-secondary-400">

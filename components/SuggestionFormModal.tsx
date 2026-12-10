@@ -19,6 +19,7 @@ const textareaClassName = `w-full rounded-lg border border-secondary-300 bg-whit
 
 interface SuggestionFormModalProps {
   currentActorName?: string | null
+  error?: string | null
   initialContent?: string
   initialCreatedBy?: string | null
   loading?: boolean
@@ -30,6 +31,7 @@ interface SuggestionFormModalProps {
 
 export default function SuggestionFormModal({
   currentActorName,
+  error,
   initialContent,
   initialCreatedBy,
   loading,
@@ -174,6 +176,15 @@ export default function SuggestionFormModal({
                 label={tf('createdBy')}
                 recordedName={initialCreatedBy}
               />
+
+              {error && (
+                <p
+                  className="text-sm text-red-600 dark:text-red-400"
+                  role="alert"
+                >
+                  {error}
+                </p>
+              )}
 
               <div className="flex gap-2 justify-end">
                 <button

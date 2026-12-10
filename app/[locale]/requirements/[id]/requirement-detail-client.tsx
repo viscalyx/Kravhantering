@@ -19,7 +19,10 @@ import { useModalFocus } from '@/hooks/useModalFocus'
 import { useRouter } from '@/i18n/routing'
 import { isStrictHexColor } from '@/lib/color-contrast'
 import { apiFetch } from '@/lib/http/api-fetch'
-import { readResponseMessage } from '@/lib/http/response-message'
+import {
+  readResponseMessage,
+  readSqlFailureMessage,
+} from '@/lib/http/response-message'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 import type {
   LibraryRequirementDetailCache,
@@ -140,10 +143,12 @@ export default function RequirementDetailClient({
 
   const {
     detailState,
+    detailSqlFailure,
     loading,
     refreshRequirement,
     refreshStatuses,
     statusesState,
+    statusesSqlFailure,
     statusesLoading,
     requirement: req,
     statuses,
@@ -179,11 +184,14 @@ export default function RequirementDetailClient({
       detailCache.markUsable(requirementId, detailPrefetchContext)
     }
   }, [detailCache, detailPrefetchContext, req, requirementId])
-  const { isSpecificationItemContext, specificationItemDetail } =
-    useSpecificationItemContext({
-      specificationItemId,
-      specificationId,
-    })
+  const {
+    isSpecificationItemContext,
+    specificationItemDetail,
+    specificationItemSqlFailure,
+  } = useSpecificationItemContext({
+    specificationItemId,
+    specificationId,
+  })
 
   const [isTransitioning, setIsTransitioning] = useState(false)
   const [selectedVersionNumber, setSelectedVersionNumber] = useState<
@@ -369,9 +377,12 @@ export default function RequirementDetailClient({
   if (!req) {
     const emptyContent = (
       <DetailRecovery
-        message={t(
-          `detailRecovery.${detailState === 'success' ? 'error' : detailState}`,
-        )}
+        message={
+          detailSqlFailure ??
+          t(
+            `detailRecovery.${detailState === 'success' ? 'error' : detailState}`,
+          )
+        }
         onRetry={detailState === 'expired' ? undefined : refreshRequirement}
         pending={loading}
       />
@@ -738,10 +749,16 @@ export default function RequirementDetailClient({
           `/api/requirement-suggestions/${req.id}`,
         )
         if (!suggestionsRes.ok) {
-          throw new Error(
-            (await readResponseMessage(suggestionsRes)) ??
-              suggestionsRes.statusText,
-          )
+          await confirm({
+            anchorEl,
+            icon: 'caution',
+            message:
+              (await readSqlFailureMessage(suggestionsRes)) ??
+              t('deleteDraftSuggestionCheckFailed'),
+            showCancel: false,
+            variant: 'danger',
+          })
+          return
         }
         const data = (await suggestionsRes.json()) as {
           suggestions?: unknown[]
@@ -784,20 +801,31 @@ export default function RequirementDetailClient({
       `/api/requirements/${requirementId}/delete-draft`,
       { method: 'POST' },
     )
-    if (res.ok) {
-      const data = (await res.json()) as DeleteDraftResult
-      const requirementDeleted = data.deleted.some(
-        item => item.type === 'requirement',
-      )
-      if (requirementDeleted) {
-        invalidateRequirementDetail()
-        if (onClose) onClose()
-        else router.push('/requirements')
-        await onChange?.()
-      } else {
-        if (!inline && defaultVersion != null) router.refresh()
-        await Promise.all([refreshRequirement(), onChange?.()])
+    if (!res.ok) {
+      const details = await readSqlFailureMessage(res)
+      if (details) {
+        await confirm({
+          anchorEl,
+          icon: 'caution',
+          message: details,
+          showCancel: false,
+        })
       }
+      return
+    }
+
+    const data = (await res.json()) as DeleteDraftResult
+    const requirementDeleted = data.deleted.some(
+      item => item.type === 'requirement',
+    )
+    if (requirementDeleted) {
+      invalidateRequirementDetail()
+      if (onClose) onClose()
+      else router.push('/requirements')
+      await onChange?.()
+    } else {
+      if (!inline && defaultVersion != null) router.refresh()
+      await Promise.all([refreshRequirement(), onChange?.()])
     }
   }
 
@@ -947,9 +975,17 @@ export default function RequirementDetailClient({
       >
         {detailState === 'error' && (
           <DetailRecovery
-            message={t('detailRecovery.stale')}
+            message={[t('detailRecovery.stale'), detailSqlFailure]
+              .filter(Boolean)
+              .join(' ')}
             onRetry={refreshRequirement}
             pending={loading}
+          />
+        )}
+        {specificationItemSqlFailure && (
+          <DetailRecovery
+            message={specificationItemSqlFailure}
+            pending={false}
           />
         )}
         {!inline && (
@@ -1159,11 +1195,14 @@ export default function RequirementDetailClient({
                   statusesState !== 'loading' && (
                     <div className="sm:max-w-xs">
                       <DetailRecovery
-                        message={t(
-                          statusesState === 'denied'
-                            ? 'detailRecovery.statusesDenied'
-                            : 'detailRecovery.statusesError',
-                        )}
+                        message={
+                          statusesSqlFailure ??
+                          t(
+                            statusesState === 'denied'
+                              ? 'detailRecovery.statusesDenied'
+                              : 'detailRecovery.statusesError',
+                          )
+                        }
                         onRetry={refreshStatuses}
                         pending={statusesLoading}
                       />

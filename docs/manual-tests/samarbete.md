@@ -86,7 +86,9 @@ uppgiftslämnaren.
 **Användare:** `ada.admin` (Admin).
 
 **Förutsättningar:** Använd ett eget krav. Förbered ett förslag i det läge som
-åtgärden kräver och anteckna kravets ID.
+åtgärden kräver och anteckna kravets ID. Låt en lokal testproxy ge ett
+kontrollerat SQL-felsvar på det första sparanropet för förslaget. Sätt
+`code` till `sql_failure` och ange en felreferens och en UTC-tid.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -112,6 +114,7 @@ suggestion from requirement detail”.
   },
   "reference": "Använd ett eget krav. Förbered ett förslag i det läge som åtgärden kräver och anteckna kravets ID.",
   "outcomes": [
+    "När sparandet ger ett SQL-fel visar dialogen referensen och UTC-tiden. Texten finns kvar inför nästa försök.",
     "Förslaget visas som utkast med samma inloggade person som skapare. Ingen namninmatning krävs. Åtgärderna för att lösa eller avvisa är inte tillgängliga före granskning."
   ]
 }
@@ -124,11 +127,14 @@ suggestion from requirement detail”.
 1. Öppna ett krav och registrera ett förbättringsförslag.
 1. Kontrollera att din inloggade identitet visas som skrivskyddad information
    under Inskickad av.
-1. Fyll i innehållet och spara.
-1. Försök lösa eller avvisa förslaget innan granskning begärts.
+1. Fyll i innehållet och spara under det kontrollerade felet. Kontrollera
+   referensen, UTC-tiden och det ifyllda innehållet i dialogen.
+1. Ta bort det kontrollerade felsvaret och spara. Försök sedan lösa eller
+   avvisa förslaget innan granskning begärts.
 
 **Förväntat resultat:**
 
+- Feldialogen visar felreferensen och UTC-tiden. Innehållet finns kvar.
 - Förslaget visas som utkast med samma inloggade person
   som skapare. Ingen namninmatning krävs. Åtgärderna för att lösa eller avvisa
   är inte tillgängliga före granskning.
