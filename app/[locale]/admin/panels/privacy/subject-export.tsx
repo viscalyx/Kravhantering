@@ -1,0 +1,64 @@
+'use client'
+
+import { FileJson, FileText } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { useDataSubjectExportDownload } from '@/components/privacy/useDataSubjectExportDownload'
+
+const outputs = [
+  {
+    delivery: 'json',
+    Icon: FileJson,
+    label: 'privacy.exportJson',
+    pendingLabel: 'privacy.exportingJson',
+  },
+  {
+    delivery: 'pdf',
+    Icon: FileText,
+    label: 'privacy.exportPdf',
+    pendingLabel: 'privacy.exportingPdf',
+  },
+] as const
+
+export default function PrivacySubjectExport({
+  disabled,
+  locale,
+  targetHsaId,
+}: {
+  disabled: boolean
+  locale: string
+  targetHsaId: string
+}) {
+  const t = useTranslations('admin')
+  const { dialog, download, downloading, error } = useDataSubjectExportDownload(
+    {
+      locale,
+      targetHsaId,
+    },
+  )
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {outputs.map(({ delivery, Icon, label, pendingLabel }) => (
+        <button
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-secondary-200 bg-white px-4 py-2 text-sm font-medium text-secondary-700 transition-colors hover:bg-secondary-100 disabled:opacity-60 dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-200 dark:hover:bg-secondary-800"
+          disabled={disabled || downloading !== null}
+          key={delivery}
+          onClick={() => void download({ delivery })}
+          type="button"
+        >
+          <Icon aria-hidden="true" className="h-4 w-4" />
+          {t(downloading === delivery ? pendingLabel : label)}
+        </button>
+      ))}
+      {error ? (
+        <span
+          className="text-sm font-medium text-red-700 dark:text-red-300"
+          role="alert"
+        >
+          {t('privacy.exportError', { detail: error })}
+        </span>
+      ) : null}
+      {dialog}
+    </div>
+  )
+}

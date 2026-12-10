@@ -138,10 +138,10 @@ describe('PrivacyPanel', () => {
     expect(await screen.findByText('0123456789abcdef')).toBeVisible()
     expect(screen.getByText('Area one')).toBeVisible()
     fireEvent.click(
-      screen.getByRole('button', { name: 'admin.privacy.exportJson' }),
+      await screen.findByRole('button', { name: 'admin.privacy.exportJson' }),
     )
     fireEvent.click(
-      screen.getByRole('button', { name: 'admin.privacy.exportPdf' }),
+      await screen.findByRole('button', { name: 'admin.privacy.exportPdf' }),
     )
     expect(state.download).toHaveBeenCalledTimes(2)
 
