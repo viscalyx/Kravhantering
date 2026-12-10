@@ -1,4 +1,4 @@
-import 'server-only'
+import { URL } from 'node:url'
 
 export async function requestPlatformLogging(
   path: string,

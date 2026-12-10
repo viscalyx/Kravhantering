@@ -155,6 +155,7 @@ async function followJournal(store, config) {
   const cursor = await store.cursor()
   const args = [
     '--output=json',
+    '--all',
     '--follow',
     '--no-pager',
     '--output-fields=MESSAGE,CONTAINER_NAME,_SYSTEMD_USER_UNIT,_SYSTEMD_UNIT,SYSLOG_IDENTIFIER',

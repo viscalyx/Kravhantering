@@ -1,7 +1,9 @@
+import { once } from 'node:events'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { createPlatformLoggingServer } from '../../scripts/platform-logging/service.mjs'
 import { createPlatformLogStore } from '../../scripts/platform-logging/store.mjs'
 
 const config = {
@@ -143,5 +145,94 @@ describe('platform log collection', () => {
       rows: [],
       next: null,
     })
+  })
+  it('preserves the source cursor and paginates across collector restarts', async () => {
+    const store = await openStore()
+    for (let number = 0; number < 51; number++) {
+      const received = new Date(now.getTime() - (51 - number) * 1000)
+      await store.ingest('app', `fixture ${number}`, received, String(number))
+    }
+    await store.ingest(
+      'app',
+      '{"channel":"unclassified"}',
+      now,
+      'unknown-cursor',
+    )
+    const reopened = await createPlatformLogStore(directories.at(-1), config)
+    expect(await reopened.cursor()).toBe('unknown-cursor')
+    const first = await reopened.list('protected-journal', null, now)
+    expect(first.rows).toHaveLength(50)
+    expect(first.rows[0].channel).toBe('unclassified')
+    expect(first.next).toEqual(expect.any(String))
+    const second = await reopened.list('protected-journal', first.next, now)
+    expect(second.rows).toHaveLength(2)
+    expect(second.rows.every(row => row.time < first.rows.at(-1).time)).toBe(
+      true,
+    )
+    expect(second.next).toBeNull()
+  })
+
+  it('limits each credential to its receiver and protects raw records over HTTP', async () => {
+    const store = await openStore()
+    const receivedAt = new Date()
+    await store.ingest(
+      'app',
+      JSON.stringify({
+        channel: 'security-audit',
+        event: 'auth.login.succeeded',
+        detail: { originalToken: 'private-marker' },
+      }),
+      receivedAt,
+      'security-fixture',
+    )
+    const operatorToken = 'A'.repeat(32)
+    const opsToken = 'B'.repeat(32)
+    const securityToken = 'C'.repeat(32)
+    const server = createPlatformLoggingServer(store, {
+      PLATFORM_LOG_OPERATOR_TOKEN: operatorToken,
+      PLATFORM_LOG_OPERATIONS_TOKEN: opsToken,
+      PLATFORM_LOG_SECURITY_TOKEN: securityToken,
+    })
+    try {
+      server.listen(0, '127.0.0.1')
+      await once(server, 'listening')
+      const base = `http://127.0.0.1:${server.address().port}`
+      const get = (path, token) =>
+        fetch(base + path, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        })
+      expect((await get('/settings')).status).toBe(401)
+      expect((await get('/settings', opsToken)).status).toBe(403)
+      expect((await get('/settings', operatorToken)).status).toBe(200)
+      expect(
+        (await get('/records/protected-journal', securityToken)).status,
+      ).toBe(403)
+      const list = await get('/records/security-log', securityToken)
+      const { rows } = await list.json()
+      expect(rows).toHaveLength(1)
+      expect(rows[0].timeSource).toBe('received')
+      const id = rows[0].id
+      expect((await get(`/records/security-log/${id}`, opsToken)).status).toBe(
+        403,
+      )
+      expect((await get(`/records/operations/${id}`, opsToken)).status).toBe(
+        404,
+      )
+      const record = await get(`/records/security-log/${id}`, securityToken)
+      expect(record.headers.get('Cache-Control')).toBe('no-store')
+      expect(await record.json()).toMatchObject({
+        payload: { event: 'auth.login.succeeded' },
+      })
+      expect(
+        (await get('/records/protected-journal?before=invalid', operatorToken))
+          .status,
+      ).toBe(400)
+    } finally {
+      server.closeAllConnections()
+      if (server.listening) {
+        server.close()
+        await once(server, 'close')
+      }
+    }
   })
 })

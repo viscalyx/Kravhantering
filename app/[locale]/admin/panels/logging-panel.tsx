@@ -211,13 +211,8 @@ function Journal() {
       {!page && !error && <p role="status">{t('loading')}</p>}
       {page && !page.rows.length && <p>{t('journalEmpty')}</p>}
       {!!page?.rows.length && (
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users can scroll the protected journal.
-        <section
-          aria-labelledby={captionId}
-          className="overflow-x-auto"
-          tabIndex={0}
-        >
-          <table className="w-full min-w-max text-left text-sm">
+        <section aria-labelledby={captionId} className="overflow-x-auto">
+          <table className="w-full table-fixed break-words text-left text-sm">
             <thead>
               <tr>
                 <th className="p-2" scope="col">
