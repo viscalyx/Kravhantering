@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { type AppLocale, readStoredLocale } from '@/lib/locale-preference'
+import { useLibraryViewObservation } from '@/lib/observability/library-browser'
 
 /**
  * Renders nothing visible. On mount, reads the user's stored locale
@@ -20,6 +21,7 @@ interface ComponentProps {
 
 export default function RootLocaleRedirect({ defaultLocale }: ComponentProps) {
   const router = useRouter()
+  useLibraryViewObservation('home', 'root', 'success')
 
   useEffect(() => {
     const stored = readStoredLocale()

@@ -13,6 +13,7 @@ import {
   refOrPositiveIntegerSegmentSchema,
   uniquePositiveIntegerArraySchema,
 } from '@/lib/http/validation'
+import { observeLibraryRead } from '@/lib/observability/library-observation'
 import { requirementWriteOperations } from '@/lib/observability/requirement-write-operations'
 import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import { observeRestWrite } from '@/lib/observability/write-ingress'
@@ -67,7 +68,7 @@ const requirementEditSchema = z
   })
   .strict()
 
-export async function GET(
+async function readRequirement(
   _request: NextRequest,
   { params }: { params: Params },
 ) {
@@ -180,6 +181,12 @@ export async function GET(
     const { body, status } = toHttpErrorPayload(error)
     return NextResponse.json(body, { status })
   }
+}
+
+export async function GET(request: NextRequest, context: { params: Params }) {
+  return observeLibraryRead(request, 'detail', () =>
+    readRequirement(request, context),
+  )
 }
 
 export const PUT = secureMutationRoute({

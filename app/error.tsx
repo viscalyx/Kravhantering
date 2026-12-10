@@ -7,6 +7,8 @@ import {
   getErrorRecoveryLocale,
 } from '@/lib/error-boundary-recovery'
 
+import { useLibraryRenderError } from '@/lib/observability/library-browser'
+
 interface ErrorBoundaryProps {
   error: Error & { digest?: string }
   reset: () => void
@@ -19,6 +21,7 @@ export default function RootError({
   unstable_retry,
 }: ErrorBoundaryProps) {
   const pathname = usePathname()
+  useLibraryRenderError(pathname, error)
   const locale = getErrorRecoveryLocale(pathname)
   const copy = getErrorRecoveryCopy(locale)
 

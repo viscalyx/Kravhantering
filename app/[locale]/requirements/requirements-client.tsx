@@ -36,6 +36,11 @@ import {
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readSqlFailureMessage } from '@/lib/http/response-message'
 import { registerLocaleChangeQuery } from '@/lib/locale-change-href'
+import { useLibraryViewObservation } from '@/lib/observability/library-browser'
+import {
+  type LibraryBrowserOutcome,
+  libraryReadHeaders,
+} from '@/lib/observability/library-contract'
 import { getScrollBehavior } from '@/lib/reduced-motion'
 import {
   createLibraryRequirementDetailCache,
@@ -339,6 +344,20 @@ export default function RequirementsClient({
       }),
     [],
   )
+  const [openingAttempt, setOpeningAttempt] = useState(0)
+  const [openingFailure, setOpeningFailure] =
+    useState<LibraryBrowserOutcome>('read_error')
+  const firstListResult = useRef(false)
+  const selectedAt = useRef<number | undefined>(undefined)
+  useLibraryViewObservation(
+    'requirements_library',
+    openingAttempt,
+    resourceState.status === 'ready'
+      ? 'success'
+      : resourceState.status === 'initial-failure'
+        ? openingFailure
+        : undefined,
+  )
   const latestRowsRequestIdRef = useRef(0)
   const rowsAbortRef = useRef<AbortController | null>(null)
   const rowsRetryRef = useRef<HTMLButtonElement>(null)
@@ -390,6 +409,13 @@ export default function RequirementsClient({
       setPinnedSqlFailure(null)
       setRowsSqlFailure(null)
       let sqlFailure: string | null = null
+      let readFailure: LibraryBrowserOutcome = 'read_error'
+      const source =
+        firstListResult.current ||
+        restoreRetryFocusOnFailure ||
+        recoveringInvalidCursor
+          ? 'refresh'
+          : 'initial'
       dispatchResourceState({
         type: recoveringInvalidCursor
           ? 'cursor-recovery-started'
@@ -405,6 +431,7 @@ export default function RequirementsClient({
 
       try {
         const res = await apiFetch(`/api/requirements?${params}`, {
+          headers: libraryReadHeaders(source),
           signal: controller.signal,
         })
         if (res.status === 401) {
@@ -419,6 +446,7 @@ export default function RequirementsClient({
           return false
         }
         if (!res.ok) {
+          if (res.status < 500) readFailure = 'rejected'
           sqlFailure = await readSqlFailureMessage(res)
           throw new Error('Requirements request failed')
         }
@@ -472,6 +500,7 @@ export default function RequirementsClient({
 
           try {
             const singleRes = await apiFetch(`/api/requirements/${sid}`, {
+              headers: libraryReadHeaders(source),
               signal: controller.signal,
             })
             if (singleRes.status === 401) {
@@ -541,6 +570,7 @@ export default function RequirementsClient({
         setNextCursor(refreshedCursor)
         setRows(newRows)
         setPinnedRow(newPinnedRow)
+        firstListResult.current = true
         dispatchResourceState({ type: 'refresh-succeeded' })
         if (recoveringInvalidCursor) {
           setPaginationNotice(requirementListRefreshedMessage)
@@ -553,6 +583,7 @@ export default function RequirementsClient({
         ) {
           return false
         }
+        setOpeningFailure(readFailure)
         setRowsSqlFailure(sqlFailure)
         if (recoveringInvalidCursor) {
           dispatchResourceState({ type: 'cursor-recovery-failed' })
@@ -746,6 +777,9 @@ export default function RequirementsClient({
       })
       return
     }
+    if (resourceState.status === 'initial-failure') {
+      setOpeningAttempt(previous => previous + 1)
+    }
     await refreshRows({
       recoveringInvalidCursor:
         resourceState.status === 'cursor-recovery-failure',
@@ -781,6 +815,7 @@ export default function RequirementsClient({
     if (!sel) return
 
     const controller = new AbortController()
+    selectedAt.current = performance.now()
     const numId = Number(sel)
     const numericSelectedId =
       !Number.isNaN(numId) && Number.isInteger(numId) && numId > 0
@@ -807,7 +842,7 @@ export default function RequirementsClient({
       try {
         const singleRes = await apiFetch(
           `/api/requirements/${encodeURIComponent(sel)}`,
-          { signal: controller.signal },
+          { headers: libraryReadHeaders('initial'), signal: controller.signal },
         )
         if (!singleRes.ok || !urlSelectionStillCurrent()) return
 
@@ -1424,6 +1459,8 @@ export default function RequirementsClient({
                   onRowClick={id => {
                     const previousSelectedId = selectedIdRef.current
                     const nextSelectedId = previousSelectedId === id ? null : id
+                    selectedAt.current =
+                      nextSelectedId === null ? undefined : performance.now()
                     selectedIdRef.current = nextSelectedId
                     setPinnedSqlFailure(null)
                     setSelectedId(nextSelectedId)
@@ -1467,6 +1504,7 @@ export default function RequirementsClient({
                         fetchData()
                       }}
                       requirementId={id}
+                      selectedAt={selectedAt.current}
                     />
                   )}
                   requirementPackageCatalogStatus={

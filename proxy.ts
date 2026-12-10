@@ -10,6 +10,11 @@ import {
 } from '@/lib/auth/session'
 import { applyRestResponsePolicy } from '@/lib/http/response-policy'
 import { resolveRestPolicy } from '@/lib/http/route-security-policy'
+import { libraryReadSourceHeader } from '@/lib/observability/library-contract'
+import {
+  libraryServerRead,
+  recordLibraryServerOutcome,
+} from '@/lib/observability/library-observation'
 import {
   applyRequestCorrelationHeaders,
   applyResponseCorrelationHeaders,
@@ -439,9 +444,25 @@ function applyPageHeaders(
   )
 }
 
+function getLibraryReadOperation(request: NextRequest) {
+  if (request.method !== 'GET' || !isApiPath(request.nextUrl.pathname)) return
+  switch (resolveRestPolicy(request).template) {
+    case '/api/requirements':
+      return 'list' as const
+    case '/api/requirements/[id]':
+      return 'detail' as const
+    case '/api/requirement-statuses':
+      return request.headers.has(libraryReadSourceHeader)
+        ? ('workflow' as const)
+        : undefined
+  }
+}
+
 export default async function proxy(request: NextRequest) {
-  const startedAt = performance.timeOrigin + performance.now()
+  const receivedAt = performance.now()
+  const startedAt = performance.timeOrigin + receivedAt
   const writeOperation = getWriteIngressOperation(request)
+  const libraryRead = getLibraryReadOperation(request)
   const ids = resolveRequestCorrelationIds(request.headers)
   const deferTrailingSlashUntilAfterSecurity =
     isApiPath(request.nextUrl.pathname) && isMutatingMethod(request.method)
@@ -466,6 +487,14 @@ export default async function proxy(request: NextRequest) {
     const denied = (await enforceAuth(request)) ?? enforceRestCsrf(request)
     if (denied) {
       const response = finalizeResponse(request, denied, ids)
+      if (libraryRead) {
+        recordLibraryServerOutcome(
+          libraryServerRead(request, libraryRead),
+          receivedAt,
+          'rejected',
+        )
+      }
+
       if (writeOperation) {
         const attempt = createWriteAttempt(
           'rest',
@@ -478,6 +507,13 @@ export default async function proxy(request: NextRequest) {
       return response
     }
   } catch (error) {
+    if (libraryRead) {
+      recordLibraryServerOutcome(
+        libraryServerRead(request, libraryRead),
+        receivedAt,
+        'technical_error',
+      )
+    }
     if (!writeOperation) throw error
     const attempt = createWriteAttempt(
       'rest',
@@ -503,6 +539,19 @@ export default async function proxy(request: NextRequest) {
   }
 
   if (isLocaleRootPath(request.nextUrl.pathname)) {
+    if (request.method === 'GET') {
+      recordLibraryServerOutcome(
+        {
+          operation: 'navigation',
+          source: request.headers.has('next-router-prefetch')
+            ? 'prefetch'
+            : 'requested',
+          view: 'home',
+        },
+        receivedAt,
+        'success',
+      )
+    }
     return finalizeResponse(
       request,
       redirectLocaleRootToRequirements(request),
@@ -513,6 +562,9 @@ export default async function proxy(request: NextRequest) {
   if (isApiPath(request.nextUrl.pathname)) {
     const cleaned = stripUserHeaders(new Headers(request.headers))
     cleaned.delete(writeIngressStartedAtHeader)
+    cleaned.delete('x-kravhantering-library-started-at')
+    if (libraryRead)
+      cleaned.set('x-kravhantering-library-started-at', String(startedAt))
     if (writeOperation) {
       cleaned.set(writeIngressStartedAtHeader, String(startedAt))
     }

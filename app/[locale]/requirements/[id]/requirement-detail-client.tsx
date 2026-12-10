@@ -23,6 +23,7 @@ import {
   readResponseMessage,
   readSqlFailureMessage,
 } from '@/lib/http/response-message'
+import { useLibraryViewObservation } from '@/lib/observability/library-browser'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 import type {
   LibraryRequirementDetailCache,
@@ -95,6 +96,7 @@ interface RequirementDetailClientPropsBase {
   onRemoveFromSpecification?: (anchorEl: HTMLElement) => void | Promise<void>
   removeFromSpecificationDisabled?: boolean
   requirementId: number | string
+  selectedAt?: number
   specificationPermissions?: SpecificationDeviationPermissions
 }
 
@@ -129,6 +131,7 @@ export default function RequirementDetailClient({
   specificationItemId,
   specificationId,
   requirementId,
+  selectedAt,
 }: RequirementDetailClientProps) {
   useHelpContent(inline ? null : REQUIREMENT_DETAIL_HELP)
   const t = useTranslations('requirement')
@@ -163,6 +166,7 @@ export default function RequirementDetailClient({
     ]),
     detailCache,
     detailContext: detailPrefetchContext,
+    observeLibrary: specificationId === undefined,
     requirementId,
   })
   const invalidateRequirementDetail = useCallback(() => {
@@ -209,6 +213,31 @@ export default function RequirementDetailClient({
     }
   }, [displayVersionNumber])
 
+  useLibraryViewObservation(
+    specificationId === undefined
+      ? defaultVersion === undefined
+        ? 'requirement_detail'
+        : 'requirement_history'
+      : undefined,
+    requirementId,
+    detailState === 'success'
+      ? displayVersionNumber === null ||
+        (expectedVersionId != null &&
+          req &&
+          !findRequestedVersion(
+            req.versions,
+            defaultVersion,
+            expectedVersionId,
+          ))
+        ? 'rejected'
+        : 'success'
+      : detailState === 'error'
+        ? 'read_error'
+        : detailState === 'loading'
+          ? undefined
+          : 'rejected',
+    selectedAt,
+  )
   const deviationWorkflow = useDeviationWorkflow({
     isSpecificationItemContext,
     onChange,

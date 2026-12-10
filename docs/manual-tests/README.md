@@ -37,7 +37,8 @@ efter det i mappen `docs/manual-tests/`.
   loggen.
 - [Utvecklar- och robusthetsytor](./robusthet.md)
   Prova tjänstens åtkomstkontroll, fellägen, diagnostik och leverans av
-  kapacitetsdata till Grafana.
+  kapacitetsdata till Grafana. Följ öppningsförsök och jourlarm för
+  kravbiblioteket.
 
 ## Så läser du testunderlaget
 

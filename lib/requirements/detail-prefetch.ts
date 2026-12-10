@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readSqlFailureMessage } from '@/lib/http/response-message'
+import { libraryReadHeaders } from '@/lib/observability/library-contract'
 import type { RequirementDetailResponse } from '@/lib/requirements/types'
 import type {
   SpecificationLocalRequirementDetail,
@@ -209,7 +210,12 @@ export function emitRequirementDetailPrefetchEvent(
 }
 
 interface DetailResourceCacheOptions<Key, Value> {
-  fetchDetail: (key: Key, signal: AbortSignal) => Promise<Value>
+  fetchDetail: (
+    key: Key,
+    signal: AbortSignal,
+    mode: 'activate' | 'prefetch' | 'refresh',
+    context: RequirementDetailPrefetchContext,
+  ) => Promise<Value>
   keyOf: (key: Key) => string
   onEvent?: (event: RequirementDetailPrefetchEvent) => void
 }
@@ -338,7 +344,7 @@ export class DetailResourceCache<Key, Value> {
       controller.abort()
       this.emit('failed', cacheKey, entry.startContext)
     }, DETAIL_REQUEST_TIMEOUT_MS)
-    entry.promise = this.fetchDetail(key, controller.signal)
+    entry.promise = this.fetchDetail(key, controller.signal, mode, context)
       .then(value => {
         if (entry.pendingTimer) {
           clearTimeout(entry.pendingTimer)
@@ -503,8 +509,12 @@ function isRetryableSpeculativeFailure(error: unknown): boolean {
 async function readDetailResponse<Value>(
   path: string,
   signal: AbortSignal,
+  headers?: HeadersInit,
 ): Promise<Value> {
-  const response = await apiFetch(path, { signal })
+  const response = await apiFetch(
+    path,
+    headers ? { headers, signal } : { signal },
+  )
   if (!response.ok) throw await detailFetchError(response)
   return (await response.json()) as Value
 }
@@ -521,10 +531,13 @@ export type SpecificationLocalRequirementDetailCache = DetailResourceCache<
 
 export function createLibraryRequirementDetailCache(): LibraryRequirementDetailCache {
   return new DetailResourceCache<number, RequirementDetailResponse>({
-    fetchDetail: (requirementId, signal) =>
+    fetchDetail: (requirementId, signal, mode, context) =>
       readDetailResponse<RequirementDetailResponse>(
         `/api/requirements/${requirementId}`,
         signal,
+        context.surface === 'requirements-library'
+          ? libraryReadHeaders(mode === 'activate' ? 'initial' : mode)
+          : undefined,
       ),
     keyOf: String,
   })

@@ -15,6 +15,7 @@ import {
   queryBooleanStringSchema,
   uniquePositiveIntegerArraySchema,
 } from '@/lib/http/validation'
+import { observeLibraryRead } from '@/lib/observability/library-observation'
 import { requirementWriteOperations } from '@/lib/observability/requirement-write-operations'
 import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import { observeRestWrite } from '@/lib/observability/write-ingress'
@@ -87,7 +88,7 @@ const requirementMutationSchema = z
 
 type RequirementMutationBody = z.infer<typeof requirementMutationSchema>
 
-export async function GET(request: NextRequest) {
+async function readRequirement(request: NextRequest) {
   const url = new URL(request.url)
   const parsedQuery = parseSearchParams(
     url.searchParams,
@@ -160,6 +161,10 @@ export async function GET(request: NextRequest) {
     const { body, status } = toHttpErrorPayload(error)
     return NextResponse.json(body, { status })
   }
+}
+
+export async function GET(request: NextRequest) {
+  return observeLibraryRead(request, 'list', () => readRequirement(request))
 }
 
 export const POST = secureMutationRoute<RequirementMutationBody>({

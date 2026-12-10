@@ -20,6 +20,8 @@ import {
   setCapacityOtelRecorder,
 } from './capacity-otel'
 import { createCapacityOtelRecorder } from './capacity-signals'
+import { setLibraryRecorder } from './library-observation'
+import { createLibraryOtelRecorder } from './library-signals'
 import { getOpenTelemetryServiceName } from './otel-config'
 import {
   observeOtlpExporter,
@@ -47,6 +49,7 @@ export function shutdownCapacityProviders(): Promise<void> {
   clearInterval(providers.probeTimer)
   setCapacityOtelRecorder(undefined)
   setWriteOtelRecorder(undefined)
+  setLibraryRecorder(undefined)
   const handles = [providers.traces, providers.meters, providers.logs]
   providers.shutdown = Promise.allSettled(
     handles.map(async provider => provider.shutdown()),
@@ -133,6 +136,14 @@ export function registerCapacityProviders(): void {
       traces.getTracer(writeScope),
       meters.getMeter(writeScope),
       logs.getLogger(writeScope),
+    ),
+  )
+  const libraryScope = 'kravhantering.library'
+  setLibraryRecorder(
+    createLibraryOtelRecorder(
+      traces.getTracer(libraryScope),
+      meters.getMeter(libraryScope),
+      logs.getLogger(libraryScope),
     ),
   )
   runtime.kravCapacityProviders = {

@@ -48,6 +48,15 @@ export type RestOperationDeclaration = readonly [
 export const REST_OPERATION_DECLARATIONS = [
   [
     'POST',
+    '/api/telemetry/library',
+    'session',
+    'same-origin',
+    'authenticated',
+    'framework-default',
+    'focused',
+  ],
+  [
+    'POST',
     '/api/security/csp-reports',
     'public',
     'native-csp-report',

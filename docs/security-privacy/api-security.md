@@ -62,6 +62,8 @@ exercise their main risks:
 - Platform logging retention and protected journal reads use focused tests for
   platform credentials, cutoff confirmation and recipient access. The optional
   logging platform has its own retained records and receives no generated scan traffic.
+- Library browser observations use a bounded, same-origin authenticated report.
+  Focused tests cover the allowed views, outcomes and durations.
 - Native CSP reports: anonymous browser telemetry uses a distinct transport
   policy, described below.
 - `/api/mcp`: Bearer-token JSON-RPC authentication, payload bounds and MCP

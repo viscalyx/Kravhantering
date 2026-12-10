@@ -902,3 +902,50 @@ insamlaren fungerar, under exportavbrottet och efter återhämtning.
   efter avbrottet. Den avstängda exporten ger enbart en lokal rapportpost.
 - Rapporten, dess åtkomstkontroll och tjänstens besked om beredskap fungerar
   under avbrottet och när exporten är avstängd.
+
+<a id="obs-02"></a>
+
+### OBS-02: Följ öppning av kravbiblioteket och ta emot jourlarm
+
+**Syfte:** Jämför webbläsarens besked med serverns svar och bekräfta
+att jourlarmet går fram för ett faktiskt öppningsförsök.
+
+**Användare:** Ada samt en driftoperatör med åtkomst till Grafana,
+den skyddade källan för SQL-diagnostik och utvecklingsmiljöns jourmottagare.
+
+**Förutsättningar:** Använd den isolerade utvecklingsstacken. Förbered ett
+publicerat krav som har minst två läsbara versioner. Kontrollera miljö och
+release i Grafana och konfigurera utvecklingsmiljöns mottagare enligt
+[driftvägledningen](../operations/library-observability.md).
+
+**Kräver mänsklig observation:** Kontrollera att jourmottagaren faktiskt tar
+emot ett larm med miljö, release, antal och första felsökningsåtgärd.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "external-client",
+    "observation": "Kontrollera att jourmottagaren faktiskt tar emot ett larm med miljö, release, antal och första felsökningsåtgärd."
+  },
+  "reference": "Isolerad Grafana-miljö och publicerat krav med två läsbara versioner. Styr väntetid och fel vid leverans av listsvaret i webbläsaren.",
+  "outcomes": [
+    "Ett öppningsfel efter ett lyckat serversvar visas som renderingsfel i samma miljö och release. Saknad klientobservation är okänd.",
+    "En tom sökning lyckas. Förhämtning som återanvänds räknas som en serverläsning. Ett avbrutet val redovisas separat och lokalt versionsval ger ingen ny serverläsning.",
+    "Vid upprepade verkliga öppningsfel får utvecklingsmiljöns jourmottagare en avisering med berörd release och första åtgärd."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+1. Öppna **Kravbibliotek**. Sök efter ett krav-ID som saknas och låt
+   söksvaret vänta innan det släpps fram. Bekräfta att listan blir tom.
+2. Fokusera en rad så att förhämtning startar. Öppna och stäng detaljen
+   innan svaret kommer fram. Öppna den igen och välj en äldre version bland
+   de redan hämtade versionerna.
+3. Öppna biblioteket på nytt. Låt servern leverera ett lyckat listsvar
+   och gör det kontrollerat oläsbart för renderingen i webbläsaren.
+4. Jämför vy, utfall, svarstider och antal i Grafana över provets tidsfönster.
+   Upprepa felet tills jourregeln löser ut och kontrollera mottagningen.

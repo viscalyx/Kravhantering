@@ -24,6 +24,8 @@ vi.mock('@/lib/auth/session', () => ({
   isSignedIn: vi.fn(() => true),
 }))
 
+vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }))
+
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
