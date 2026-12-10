@@ -10,6 +10,14 @@ datasources:
     uid: Loki
     type: loki
     url: http://loki:3100
+    jsonData:
+      derivedFields:
+        - datasourceUid: Tempo
+          matcherRegex: '^trace_id$'
+          matcherType: label
+          name: Trace
+          url: '$${__value.raw}'
+          urlDisplayLabel: View trace
   - name: Tempo
     uid: Tempo
     type: tempo

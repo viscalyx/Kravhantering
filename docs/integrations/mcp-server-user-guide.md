@@ -88,6 +88,8 @@ Visual Studio Code.
   when the parent requirement row was also deleted.
 - `requirements_transition_requirement`
   Move a requirement through the lifecycle using a target status ID.
+  For technical errors when transitioning to Published, give support the
+  reference and UTC timestamp. Check saved state before repeating the tool call.
 
 #### Requirements specifications (Kravunderlag)
 

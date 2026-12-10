@@ -330,7 +330,10 @@ operation is intentionally not exposed as an MCP tool operation in v1.
 
 ### `requirements_transition_requirement`
 
-Transitions a requirement through the lifecycle using `toStatusId`.
+Transitions a requirement through the lifecycle using `toStatusId`. A
+technical failure when transitioning to Published returns `isError: true`
+with `sql_failure` or `write_failure`, the reference and the UTC timestamp
+in text. Check saved state before retrying.
 
 ### `requirements_list_specifications`
 
@@ -620,7 +623,8 @@ Rules:
   `lib/mcp/server.ts`. Cursor errors explain how to restart pagination;
   `import_capacity_busy` includes the five-second retry delay.
 - Unexpected errors, `internal`, and `service_unavailable` domain errors return
-  only `Error: An internal error occurred`, except for SQL failures.
+  `Error: An internal error occurred`. SQL failures and technical failures
+  when transitioning to Published have their own safe occurrence references.
 - Authorization denial evidence is required and fail-closed. If its action-log
   write fails, keep the protected work blocked, emit the redacted
   `auth.authorization.denied.audit_failed` security event, and throw an

@@ -43,6 +43,38 @@ export function createWriteOtelRecorder(
     result.observe(Date.now() / 1000, { environment }),
   )
 
+  const startedAt = Date.now() / 1000
+  const started = meter.createObservableGauge('kravhantering.write.started', {
+    description:
+      'Start time of the write observation provider in Unix seconds.',
+    unit: 's',
+  })
+  started.addCallback(result => result.observe(startedAt, { environment }))
+
+  const durationStartTimes = new Map<
+    string,
+    {
+      at: number
+      attributes: Pick<
+        TerminalWriteObservation,
+        'environment' | 'method' | 'operation' | 'response_outcome' | 'source'
+      >
+    }
+  >()
+  const durationStarted = meter.createObservableGauge(
+    'kravhantering.write.duration_started',
+    {
+      description:
+        'Start time of each write duration population in Unix seconds.',
+      unit: 's',
+    },
+  )
+  durationStarted.addCallback(result => {
+    for (const { at, attributes } of durationStartTimes.values()) {
+      result.observe(at, attributes)
+    }
+  })
+
   // Initialize the bounded attempted/failed totals when each process starts.
   // An empty population then remains distinguishable from a stale receiver.
   for (const operation of [
@@ -64,11 +96,24 @@ export function createWriteOtelRecorder(
     const { environment, operation, response_outcome } = event
     const metrics = { environment, operation, response_outcome }
     attempts.add(1, metrics)
-    duration.record(event.duration_ms, {
+    const durationAttributes = {
       ...metrics,
       method: event.method,
       source: event.source,
-    })
+    }
+    const population = [
+      operation,
+      response_outcome,
+      event.method,
+      event.source,
+    ].join('/')
+    if (!durationStartTimes.has(population)) {
+      durationStartTimes.set(population, {
+        at: Date.parse(event.timestamp) / 1000,
+        attributes: durationAttributes,
+      })
+    }
+    duration.record(event.duration_ms, durationAttributes)
 
     const attributes = { ...event }
     const active = context.active()

@@ -15,6 +15,7 @@ services:
       - ./dev/grafana/provisioning/datasources.yml:/etc/grafana/provisioning/datasources/kravhantering.yml:ro
       - ./dev/grafana/provisioning/dashboard-provider.yml:/etc/grafana/provisioning/dashboards/kravhantering.yml:ro
       - ./dev/grafana/provisioning/dashboards:/etc/grafana/dashboards:ro
+      - ./dev/grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
 
   loki:
     image: docker.io/grafana/loki:3.7.11

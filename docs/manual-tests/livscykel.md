@@ -955,6 +955,16 @@ successor archives the previous published version”.
 - Den nya kravversionen blir publicerad och den tidigare
   publicerade kravversionen blir arkiverad i samma publiceringsåtgärd.
 
+**Driftobservation i utvecklingsmiljön:**
+
+- Kontrollera att publiceringen i användargränssnittet ger ett avslutat
+  REST-försök med bekräftad skrivning i Grafana.
+- Vid ett kontrollerat svarsfel efter publicering, kopiera referensen och
+  UTC-tiden från användarens besked. Be behörig support att hitta den
+  skyddade posten och kontrollera den publicerade versionen och
+  Åtgärdsloggen innan försöket upprepas.
+  [Driftövervakning av skrivförsök](../operations/write-observability.md)
+
 <a id="life-06"></a>
 
 ### LIFE-06: skapa ny utkastversion från publicerat krav

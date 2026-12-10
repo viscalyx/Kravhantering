@@ -174,7 +174,8 @@ function errorResponse(
   safeDetails?: HttpErrorPayloadOptions['safeDetails'],
   context?: SqlFailureContext,
 ): NextResponse {
-  const attempt = getWriteAttempt()
+  const writeAttempt = getWriteAttempt()
+  const attempt = writeAttempt?.isExcluded() ? undefined : writeAttempt
   const failure = reportSqlFailure(error, context)
   if (failure) {
     return NextResponse.json(attempt?.reference(error, context) ?? failure, {
@@ -184,7 +185,9 @@ function errorResponse(
   if (error instanceof CsrfError || isRequirementsServiceError(error)) {
     const { body, status } = toHttpErrorPayload(error, { safeDetails })
     return NextResponse.json(
-      status >= 500 && attempt ? attempt.reference(error, context) : body,
+      attempt && (status >= 500 || attempt.isPostWriteFailure())
+        ? attempt.reference(error, context)
+        : body,
       { status },
     )
   }

@@ -16,6 +16,7 @@ Volume=krav-otel-grafana.volume:/var/lib/grafana
 Volume=/workspace/dev/grafana/provisioning/datasources.yml:/etc/grafana/provisioning/datasources/kravhantering.yml:ro
 Volume=/workspace/dev/grafana/provisioning/dashboard-provider.yml:/etc/grafana/provisioning/dashboards/kravhantering.yml:ro
 Volume=/workspace/dev/grafana/provisioning/dashboards:/etc/grafana/dashboards:ro
+Volume=/workspace/dev/grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
 
 [Service]
 Environment=HOME=%h

@@ -1,0 +1,112 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Requirement publication
+    folder: Kravhantering
+    interval: 1m
+    rules:
+      - uid: requirement-publication-impact
+        title: Requirement publication impact
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        labels:
+          operation: requirement.publish
+          severity: page
+        annotations:
+          summary: Repeated technical failures or sustained slow responses during requirement publication
+          description: Check the number of affected attempts and whether the failure occurred during the write or while preparing the response after publication.
+          observed_attempts: '{{ $$values.A.Value }}'
+          __dashboardUid__: kravhantering-writes
+          __panelId__: '1'
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                sum by (environment) (
+                  (last_over_time(kravhantering_write_attempts_total{operation="requirement.publish",response_outcome=~"success|technical_error"}[15m])
+                    - last_over_time(kravhantering_write_attempts_total{operation="requirement.publish",response_outcome=~"success|technical_error"}[3m] offset 15m))
+                  or (
+                    last_over_time(kravhantering_write_attempts_total{operation="requirement.publish",response_outcome=~"success|technical_error"}[15m])
+                    and on (job, instance, environment) (
+                      max_over_time(kravhantering_write_started_seconds[15m]) >= time() - 900
+                    )
+                  )
+                )
+                and on (environment) (
+                  (sum by (environment) (
+                  (last_over_time(kravhantering_write_attempts_total{operation="requirement.publish",response_outcome="technical_error"}[15m])
+                    - last_over_time(kravhantering_write_attempts_total{operation="requirement.publish",response_outcome="technical_error"}[3m] offset 15m))
+                  or (
+                    last_over_time(kravhantering_write_attempts_total{operation="requirement.publish",response_outcome="technical_error"}[15m])
+                    and on (job, instance, environment) (
+                      max_over_time(kravhantering_write_started_seconds[15m]) >= time() - 900
+                    )
+                  )
+                ) >= 3)
+                  or on (environment) (
+                    (
+                      histogram_quantile(0.95, sum by (environment, le) (
+                  (last_over_time(kravhantering_write_duration_milliseconds_bucket{operation="requirement.publish",response_outcome=~"success|technical_error"}[15m])
+                    - last_over_time(kravhantering_write_duration_milliseconds_bucket{operation="requirement.publish",response_outcome=~"success|technical_error"}[3m] offset 15m))
+                  or (
+                    last_over_time(kravhantering_write_duration_milliseconds_bucket{operation="requirement.publish",response_outcome=~"success|technical_error"}[15m])
+                    and on (job, instance, environment, operation, source, method, response_outcome) (
+                      max_over_time(kravhantering_write_duration_started_seconds[15m]) >= time() - 900
+                    )
+                  )
+                )) > 1500
+                    )
+                    and on (environment) (sum by (environment) (
+                  (last_over_time(kravhantering_write_attempts_total{operation="requirement.publish",response_outcome=~"success|technical_error"}[15m])
+                    - last_over_time(kravhantering_write_attempts_total{operation="requirement.publish",response_outcome=~"success|technical_error"}[3m] offset 15m))
+                  or (
+                    last_over_time(kravhantering_write_attempts_total{operation="requirement.publish",response_outcome=~"success|technical_error"}[15m])
+                    and on (job, instance, environment) (
+                      max_over_time(kravhantering_write_started_seconds[15m]) >= time() - 900
+                    )
+                  )
+                ) >= 5)
+                  )
+                )
+                and on (environment) (
+                  time() - max by (environment) (kravhantering_write_observation_seconds) < 180
+                )
+              instant: true
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [C]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: C
+              type: threshold

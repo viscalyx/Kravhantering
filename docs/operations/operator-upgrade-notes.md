@@ -20,13 +20,19 @@ OpenTelemetry, keep JSON collection active until you verify traces, metrics,
 logs and retention in the target environment. Restore JSON collection if the
 collector becomes unavailable.
 
-### Specification save monitoring
+### Specification saves and requirement publication
+
+After rollout, set the environment name for write observations. Provision
+the dashboard and publication alert in Grafana. Route the rule to the
+application on-call destination, set the thresholds for the environment, and
+confirm receipt.
 
 During rollout, verify one completed attempt for each REST save to a
 specification's own details. Confirm that operators can read the response and
 write outcomes in the dashboard. Keep the save error reference and UTC time
 searchable in the restricted diagnostic stream. Check that the shared
-dashboard hides the details of individual saves.
+dashboard hides the details of individual saves. Give support access to the restricted write diagnostics
+through the approved role. Follow [write monitoring](write-observability.md).
 
 ### Runtime diagnostic tools
 

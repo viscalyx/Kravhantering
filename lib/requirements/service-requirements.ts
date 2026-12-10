@@ -35,6 +35,7 @@ import {
 } from '@/lib/dal/requirements'
 import { listSpecificationItemStatuses } from '@/lib/dal/specification-item-statuses'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import {
   type AuthorizationService,
   requireHumanActorSnapshot,
@@ -1293,6 +1294,11 @@ export function createRequirementWorkflow({
     async transitionRequirement(context, input: TransitionRequirementInput) {
       const responseFormat = input.responseFormat ?? 'markdown'
       const locale = input.locale ?? 'en'
+      const attempt = isRequirementPublishedStatus(input.toStatusId)
+        ? getWriteAttempt()
+        : undefined
+
+      attempt?.setStage('authorization')
 
       await authorize(
         authorization,
@@ -1315,9 +1321,12 @@ export function createRequirementWorkflow({
           to_status_id: input.toStatusId,
         },
         async () => {
+          attempt?.setStage('validation')
           const requirementId = await resolveRequirementId(db, input)
+          attempt?.setTarget({ id: requirementId })
           await withSensitiveMutationAudit(context, audit =>
             transitionStatus(db, requirementId, input.toStatusId, {
+              ...(attempt ? { attempt } : {}),
               audit: async (executor, result) => {
                 const requirementUniqueId =
                   await getRequirementUniqueIdForAudit(executor, requirementId)
@@ -1347,6 +1356,7 @@ export function createRequirementWorkflow({
               },
             }),
           )
+          attempt?.setStage('readback')
           const detail = formatRequirementDetail(
             (await getRequirementById(db, requirementId)) ??
               (() => {

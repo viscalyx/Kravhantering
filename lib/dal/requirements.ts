@@ -1,6 +1,8 @@
 import { normalizedBatchGroups } from '@/lib/dal/batch-groups'
+import { observedWriteTransaction } from '@/lib/dal/observed-write-transaction'
 import { validateRequirementTaxonomyReferences } from '@/lib/dal/requirement-reference-validation'
 import type { SqlServerDatabase } from '@/lib/db'
+import type { WriteAttempt } from '@/lib/observability/write-attempt'
 import {
   conflictError,
   notFoundError,
@@ -1199,8 +1201,11 @@ export async function transitionStatus(
   db: SqlServerDatabase,
   requirementId: number,
   newStatusId: number,
-  options: RequirementMutationAuditOptions<VersionInsertedRow> = {},
+  options: RequirementMutationAuditOptions<VersionInsertedRow> & {
+    attempt?: WriteAttempt
+  } = {},
 ): Promise<VersionInsertedRow> {
+  const attempt = options.attempt
   const statusRows = (await db.query(
     `SELECT TOP (1) id FROM requirement_statuses WHERE id = @0`,
     [newStatusId],
@@ -1212,129 +1217,147 @@ export async function transitionStatus(
   let result!: VersionInsertedRow
 
   await mapLifecycleUniqueIndexConflict(() =>
-    db.transaction(async manager => {
-      const tx: SqlServerTxExecutor = {
-        query: (sql, params) => manager.query(sql, params),
-      }
-      const current = await getLatestVersionLite(tx, requirementId)
-      if (!current) {
-        throw notFoundError('No version found for requirement')
-      }
-      const reqRows = (await tx.query(
-        `SELECT TOP (1) CAST(is_archived AS int) AS isArchived FROM requirements WHERE id = @0`,
-        [requirementId],
-      )) as Array<Record<string, unknown>>
-      if (!reqRows[0]) {
-        throw notFoundError('Requirement not found')
-      }
-      const isArchived = toBool(reqRows[0].isArchived)
-
-      const transitionRows = (await tx.query(
-        `SELECT TOP (1) id FROM requirement_status_transitions
-        WHERE from_requirement_status_id = @0 AND to_requirement_status_id = @1`,
-        [current.statusId, newStatusId],
-      )) as Array<Record<string, unknown>>
-      if (!transitionRows[0]) {
-        throw conflictError(
-          `Invalid transition from status ${current.statusId} to ${newStatusId}`,
+    observedWriteTransaction(
+      db,
+      async (manager, markWriteStarted) => {
+        const tx: SqlServerTxExecutor = {
+          query: (sql, params) => manager.query(sql, params),
+        }
+        const current = await getLatestVersionLite(tx, requirementId, {
+          lockForUpdate: attempt != null,
+        })
+        if (!current) {
+          throw notFoundError('No version found for requirement')
+        }
+        const isCancellingArchiving = isArchivingCancellationTransition(
+          current,
+          newStatusId,
         )
-      }
+        if (attempt) {
+          attempt.setOperation(
+            isCancellingArchiving
+              ? 'requirement.cancel_archiving'
+              : 'requirement.publish',
+          )
+          attempt.setTarget({
+            id: requirementId,
+            versionNumber: current.versionNumber,
+          })
+        }
+        const reqRows = (await tx.query(
+          `SELECT TOP (1) CAST(is_archived AS int) AS isArchived FROM requirements WHERE id = @0`,
+          [requirementId],
+        )) as Array<Record<string, unknown>>
+        if (!reqRows[0]) {
+          throw notFoundError('Requirement not found')
+        }
+        const isArchived = toBool(reqRows[0].isArchived)
 
-      if (isRequirementReviewStatus(current.statusId)) {
-        if (isArchivingReviewState(current)) {
-          if (!canArchivingReviewTransitionTo(newStatusId)) {
-            throw conflictError(
-              'Archiving review can only transition to Archived or back to Published',
-            )
-          }
-        } else if (isRequirementArchivedStatus(newStatusId)) {
+        const transitionRows = (await tx.query(
+          `SELECT TOP (1) id FROM requirement_status_transitions
+        WHERE from_requirement_status_id = @0 AND to_requirement_status_id = @1`,
+          [current.statusId, newStatusId],
+        )) as Array<Record<string, unknown>>
+        if (!transitionRows[0]) {
           throw conflictError(
-            'Cannot archive from publishing review; initiate archiving from Published state first',
+            `Invalid transition from status ${current.statusId} to ${newStatusId}`,
           )
         }
-      }
 
-      const now = new Date()
-      const sets: string[] = ['requirement_status_id = @P_status']
-      const params: Record<string, unknown> = {
-        P_status: newStatusId,
-        P_statusUpdated: now,
-      }
-      sets.push('status_updated_at = @P_statusUpdated')
+        if (isRequirementReviewStatus(current.statusId)) {
+          if (isArchivingReviewState(current)) {
+            if (!canArchivingReviewTransitionTo(newStatusId)) {
+              throw conflictError(
+                'Archiving review can only transition to Archived or back to Published',
+              )
+            }
+          } else if (isRequirementArchivedStatus(newStatusId)) {
+            throw conflictError(
+              'Cannot archive from publishing review; initiate archiving from Published state first',
+            )
+          }
+        }
 
-      if (isArchivingInitiationTransition(current.statusId, newStatusId)) {
-        sets.push('archive_initiated_at = @P_archInit')
-        params.P_archInit = now
-      }
-      const isCancellingArchiving = isArchivingCancellationTransition(
-        current,
-        newStatusId,
-      )
-      if (isCancellingArchiving) {
-        sets.push('archive_initiated_at = NULL')
-      }
-      if (shouldAutoArchivePublishedPredecessor(current, newStatusId)) {
-        sets.push('published_at = @P_published')
-        params.P_published = now
-        await tx.query(
-          `UPDATE requirement_versions
+        const now = new Date()
+        const sets: string[] = ['requirement_status_id = @P_status']
+        const params: Record<string, unknown> = {
+          P_status: newStatusId,
+          P_statusUpdated: now,
+        }
+        sets.push('status_updated_at = @P_statusUpdated')
+
+        if (isArchivingInitiationTransition(current.statusId, newStatusId)) {
+          sets.push('archive_initiated_at = @P_archInit')
+          params.P_archInit = now
+        }
+        if (isCancellingArchiving) {
+          sets.push('archive_initiated_at = NULL')
+        }
+        markWriteStarted()
+        if (shouldAutoArchivePublishedPredecessor(current, newStatusId)) {
+          sets.push('published_at = @P_published')
+          params.P_published = now
+          await tx.query(
+            `UPDATE requirement_versions
           SET requirement_status_id = ${STATUS_ARCHIVED},
               archived_at = @0,
               status_updated_at = @0,
               revision_token = NEWID()
           WHERE requirement_id = @1 AND requirement_status_id = ${STATUS_PUBLISHED}`,
-          [now, requirementId],
-        )
-        await tx.query(
-          `DELETE package_link
+            [now, requirementId],
+          )
+          await tx.query(
+            `DELETE package_link
           FROM requirement_version_requirement_packages AS package_link
           INNER JOIN requirement_versions AS linked_version
             ON linked_version.id = package_link.requirement_version_id
           WHERE linked_version.requirement_id = @0
             AND linked_version.id <> @1`,
-          [requirementId, current.id],
+            [requirementId, current.id],
+          )
+        }
+        if (isRequirementArchivedStatus(newStatusId)) {
+          sets.push('archived_at = @P_archived')
+          sets.push('archive_initiated_at = NULL')
+          params.P_archived = now
+        }
+
+        const nextIsArchived = resolveRequirementArchivedFlag(
+          isArchived,
+          newStatusId,
         )
-      }
-      if (isRequirementArchivedStatus(newStatusId)) {
-        sets.push('archived_at = @P_archived')
-        sets.push('archive_initiated_at = NULL')
-        params.P_archived = now
-      }
-
-      const nextIsArchived = resolveRequirementArchivedFlag(
-        isArchived,
-        newStatusId,
-      )
-        ? 1
-        : 0
-      await tx.query(`UPDATE requirements SET is_archived = @0 WHERE id = @1`, [
-        nextIsArchived,
-        requirementId,
-      ])
-
-      // Convert named placeholders to positional for the version update
-      const positionalValues: unknown[] = []
-      const resolvedSets = sets
-        .map(part =>
-          part.replace(/@P_(\w+)/g, (_match, key) => {
-            positionalValues.push(params[`P_${key}`])
-            return `@${positionalValues.length - 1}`
-          }),
+          ? 1
+          : 0
+        await tx.query(
+          `UPDATE requirements SET is_archived = @0 WHERE id = @1`,
+          [nextIsArchived, requirementId],
         )
-        .join(', ')
-      positionalValues.push(current.id)
-      const idParamIndex = positionalValues.length - 1
 
-      const updateRows = (await tx.query(
-        `UPDATE requirement_versions SET ${resolvedSets}, revision_token = NEWID() ${VERSION_OUTPUT} WHERE id = @${idParamIndex}`,
-        positionalValues,
-      )) as Array<Record<string, unknown>>
-      if (!updateRows[0]) {
-        throw notFoundError('Failed to retrieve updated version')
-      }
-      result = mapVersion(updateRows[0])
-      await options.audit?.(tx, result)
-    }),
+        // Convert named placeholders to positional for the version update
+        const positionalValues: unknown[] = []
+        const resolvedSets = sets
+          .map(part =>
+            part.replace(/@P_(\w+)/g, (_match, key) => {
+              positionalValues.push(params[`P_${key}`])
+              return `@${positionalValues.length - 1}`
+            }),
+          )
+          .join(', ')
+        positionalValues.push(current.id)
+        const idParamIndex = positionalValues.length - 1
+
+        const updateRows = (await tx.query(
+          `UPDATE requirement_versions SET ${resolvedSets}, revision_token = NEWID() ${VERSION_OUTPUT} WHERE id = @${idParamIndex}`,
+          positionalValues,
+        )) as Array<Record<string, unknown>>
+        if (!updateRows[0]) {
+          throw notFoundError('Failed to retrieve updated version')
+        }
+        result = mapVersion(updateRows[0])
+        await options.audit?.(tx, result)
+      },
+      { attempt },
+    ),
   )
 
   return result

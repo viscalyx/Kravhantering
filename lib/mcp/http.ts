@@ -124,6 +124,7 @@ export async function handleRequirementsMcpRequest(
   request: Request,
   getDatabase: () => Promise<SqlServerDatabase>,
 ): Promise<Response> {
+  const receivedAt = performance.timeOrigin + performance.now()
   if (!['DELETE', 'GET', 'POST'].includes(request.method)) {
     return createMethodNotAllowedResponse()
   }
@@ -163,7 +164,12 @@ export async function handleRequirementsMcpRequest(
   }
 
   const { service } = createRequirementsRuntime(db)
-  const server = createKravhanteringMcpServer(service, request, mcpSettings)
+  const server = createKravhanteringMcpServer(
+    service,
+    request,
+    mcpSettings,
+    receivedAt,
+  )
   const transport = new WebStandardStreamableHTTPServerTransport({
     // The SDK applies its own 4 MiB default; keep the configured limit authoritative.
     maxRequestBodySize: mcpSettings.mcpMaxRequestBytes,

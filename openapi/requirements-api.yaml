@@ -1018,8 +1018,17 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404':
+          description: Requirement not found or readback failed after a confirmed write. A technical readback failure includes a support reference and UTC timestamp.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500':
+          description: Technical failure. An observed publication failure includes a support reference and UTC timestamp.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -1555,6 +1564,8 @@ components:
       additionalProperties: true
       properties:
         code: { type: string }
+        correlationId: { type: string }
+        timestamp: { type: string, format: date-time }
         detail: { type: string }
         details: {}
         error: { type: string }

@@ -159,10 +159,7 @@ export class WriteAttempt {
   }
 
   isPostWriteFailure(): boolean {
-    return (
-      this.writeOutcome === 'committed' &&
-      (this.stage === 'readback' || this.stage === 'response')
-    )
+    return this.writeOutcome === 'committed'
   }
 
   exclude(): void {
