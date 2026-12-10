@@ -1,3 +1,4 @@
 {
-  "sqlFailure": "Databasåtgärden kunde inte bekräftas. Kontrollera sparat tillstånd innan du upprepar åtgärden. Referens: {reference}. Kod: sql_failure. Tidpunkt: {timestamp}."
+  "sqlFailure": "Databasåtgärden kunde inte bekräftas. Kontrollera sparat tillstånd innan du upprepar åtgärden. Referens: {reference}. Kod: sql_failure. Tidpunkt: {timestamp}.",
+  "writeFailure": "Sparandet kunde inte bekräftas. Kontrollera sparat tillstånd innan du upprepar åtgärden. Referens: {reference}. Kod: write_failure. Tidpunkt: {timestamp}."
 }

@@ -17,7 +17,9 @@ export function getResponseMessage(
   if (body && typeof body === 'object') {
     const record = body as { code?: unknown; sqlFailure?: unknown }
     const failure = (
-      record.code === 'sql_failure' ? record : record.sqlFailure
+      record.code === 'sql_failure' || record.code === 'write_failure'
+        ? record
+        : record.sqlFailure
     ) as
       | {
           code?: unknown
@@ -28,7 +30,7 @@ export function getResponseMessage(
     if (
       failure &&
       typeof failure === 'object' &&
-      failure.code === 'sql_failure'
+      (failure.code === 'sql_failure' || failure.code === 'write_failure')
     ) {
       const reference =
         failure.correlationId ?? response?.headers?.get?.('x-correlation-id')
@@ -38,7 +40,12 @@ export function getResponseMessage(
         typeof failure.timestamp === 'string' &&
         /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(failure.timestamp)
       ) {
-        return (locale === 'sv' ? sv.sqlFailure : en.sqlFailure)
+        const messages = locale === 'sv' ? sv : en
+        const message =
+          failure.code === 'sql_failure'
+            ? messages.sqlFailure
+            : messages.writeFailure
+        return message
           .replace('{reference}', reference)
           .replace('{timestamp}', failure.timestamp)
       }

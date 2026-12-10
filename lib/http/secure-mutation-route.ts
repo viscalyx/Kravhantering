@@ -17,6 +17,7 @@ import {
   type SqlFailureContext,
 } from '@/lib/http/safe-errors'
 import { parseRouteParams, readJsonWithSchema } from '@/lib/http/validation'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import { scheduleActorResponsibilityPersonRefresh } from '@/lib/requirements/actor-responsibility-refresh'
 import {
   createDefaultAuthorizationService,
@@ -128,6 +129,10 @@ export interface SecureMutationRouteOptions<TBody, TParams> {
   ) => Promise<Response> | Response
   handlerErrorDetails?: HttpErrorPayloadOptions['safeDetails']
   maxBodyBytes?: number
+  observe?: (
+    request: Request,
+    invoke: () => Promise<Response>,
+  ) => Promise<Response>
   paramsSchema?: ZodType<TParams>
   policy: MutationPolicy<NoInferMutation<TBody>, NoInferMutation<TParams>>
   preParse?: (
@@ -169,13 +174,24 @@ function errorResponse(
   safeDetails?: HttpErrorPayloadOptions['safeDetails'],
   context?: SqlFailureContext,
 ): NextResponse {
+  const attempt = getWriteAttempt()
   const failure = reportSqlFailure(error, context)
-  if (failure) return NextResponse.json(failure, { status: 500 })
+  if (failure) {
+    return NextResponse.json(attempt?.reference(error, context) ?? failure, {
+      status: 500,
+    })
+  }
   if (error instanceof CsrfError || isRequirementsServiceError(error)) {
     const { body, status } = toHttpErrorPayload(error, { safeDetails })
-    return NextResponse.json(body, { status })
+    return NextResponse.json(
+      status >= 500 && attempt ? attempt.reference(error, context) : body,
+      { status },
+    )
   }
 
+  if (attempt) {
+    return NextResponse.json(attempt.reference(error, context), { status: 500 })
+  }
   logSanitizedError(message, error)
   return NextResponse.json(unexpectedErrorBody(message, error), {
     status: 500,
@@ -319,7 +335,9 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
   const route: MutationRouteHandler = async (request, routeContext) => {
     const errorMessage = options.errorMessage ?? 'Failed to process mutation'
     let context: RequestContext
+    const attempt = getWriteAttempt()
 
+    attempt?.setStage('authorization')
     try {
       context = await createMutationContext(request, options.policy)
     } catch (error) {
@@ -334,6 +352,7 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
     let params: TParams
     try {
       requireAuthenticated(context)
+      attempt?.setStage('validation')
       const parsedParams =
         options.paramsSchema && routeContext?.params
           ? await parseRouteParams(routeContext.params, options.paramsSchema)
@@ -364,6 +383,7 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       selected: MutationPolicy<Body, TParams>,
       args: SecureMutationHandlerArgs<Body, TParams>,
     ): Promise<Response | undefined> {
+      attempt?.setStage('authorization')
       try {
         await authorizeMutation(selected, args)
       } catch (error) {
@@ -384,6 +404,7 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
     }
 
     let parsedBody: SecureMutationBodyReadResult<TBody>
+    attempt?.setStage('validation')
     try {
       parsedBody = options.bodyReader
         ? await options.bodyReader({
@@ -445,7 +466,14 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       )
     }
   }
-  return brandRouteHandler(route, 'mutation')
+  const observe = options.observe
+  return brandRouteHandler(
+    observe
+      ? (request, routeContext) =>
+          observe(request, () => route(request, routeContext))
+      : route,
+    'mutation',
+  )
 }
 
 export function secureLogoutMutationRoute(

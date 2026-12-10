@@ -31,6 +31,28 @@ describe('readResponseMessage', () => {
       expect(result).not.toMatch(/SELECT|secret/)
     },
   )
+  it.each(['sv', 'en'] as const)(
+    'displays non-SQL save failure references and UTC time in %s',
+    async locale => {
+      const result = await readResponseMessage(
+        Response.json({
+          code: 'write_failure',
+          correlationId: 'write-test-reference',
+          timestamp: '2026-11-16T12:00:00.000Z',
+          error: 'Internal rendering detail',
+        }),
+        locale,
+      )
+      expect(result).toContain(
+        locale === 'sv' ? 'Kontrollera sparat tillstånd' : 'Check saved state',
+      )
+      expect(result).toContain('write-test-reference')
+      expect(result).toContain('write_failure')
+      expect(result).toContain('2026-11-16T12:00:00.000Z')
+      expect(result).not.toContain('Internal rendering detail')
+    },
+  )
+
   it('formats an already parsed stream or JSON SQL failure using the same contract', () => {
     const result = getResponseMessage(
       {
