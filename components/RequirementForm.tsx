@@ -29,6 +29,7 @@ import { useRouter } from '@/i18n/routing'
 
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { apiFetch } from '@/lib/http/api-fetch'
+import { getResponseMessage } from '@/lib/http/response-message'
 import { ARRAY_INPUT_MAX_ITEMS } from '@/lib/http/validation-constants'
 import { offsetPanelMotion } from '@/lib/reduced-motion'
 
@@ -54,7 +55,6 @@ interface RequirementEditErrorPayload {
     latest?: LatestEditConflictSummary | null
     reason?: string
   }
-  error?: string
 }
 
 interface LatestEditConflictSummary {
@@ -406,7 +406,10 @@ export default function RequirementForm({
           setStaleConflict({ latest: null })
           if (res.status === 403) setRestriction(t('reconciliation.restricted'))
         }
-        setError(err?.error ?? res.statusText)
+        setError(
+          getResponseMessage(err, locale === 'sv' ? 'sv' : 'en', res) ??
+            res.statusText,
+        )
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))

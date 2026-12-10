@@ -1757,3 +1757,63 @@ inloggningen gått ut och leder tillbaka till inloggningssidan.
 - Dialogen visar ”Autentiseringen har gått ut” och förklarar att du behöver
   logga in igen. När du fortsätter visas inloggningssidan också i den första
   fliken.
+
+<a id="life-25"></a>
+
+### LIFE-25: Läs felreferens och UTC-tid vid sparfel i kravformulären
+
+**Syfte:** Samla in feluppgifter för support när ett kravformulär inte kan
+bekräfta sparandet.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Ett kravområde och ett redigerbart krav finns i
+testmiljön. Använd tillfällig kravtext.
+
+**Separat förberedelse:** Använd en lokal testproxy för att svara med HTTP 500
+på `POST /api/requirements` när du skapar ett krav och på
+`PUT /api/requirements/{krav-id}` när du redigerar det befintliga kravet.
+Ge försökens JSON-svar varsin `correlationId` och en `timestamp` i UTC.
+Sätt `code` till `sql_failure` och `error` till en fiktiv intern feltext.
+Låt övriga anrop gå fram och ta bort proxyreglerna efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+[create.spec.ts](../../tests/integration/requirements/create.spec.ts),
+LIFE-25. Testet styr felsvaren i webbläsaren.
+[Databastestet](../../tests/sql-integration/sql-error-references.sqlserver.test.ts)
+kontrollerar länken från ett verkligt SQL-fel till den skyddade driftloggen.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "spec": "tests/integration/requirements/create.spec.ts",
+    "caseId": "LIFE-25"
+  },
+  "reference": "Använd ett nytt krav och ett befintligt redigerbart krav. Ersätt endast respektive sparanrop med HTTP 500 och ett kontrollerat SQL-felsvar med känd referens och tid.",
+  "outcomes": [
+    "Båda formulären visar säker feltext, rätt referens, sql_failure och oförändrad UTC-tid.",
+    "Ingen intern feltext visas. Kravtexten finns kvar och sparandet försöks en gång."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Nytt krav**, välj ett kravområde och skriv kravtext. Välj **Spara**.
+2. Läs felmeddelandet, referensen, koden och UTC-tiden. Kontrollera
+   kravtexten och antalet sparanrop i webbläsarens nätverksflik.
+3. Öppna ett befintligt krav och välj **Redigera**. Ändra kravtexten, välj
+   **Spara** och gör samma kontroller med det andra försökets referens.
+
+**Förväntat resultat:**
+
+- Båda formulären visar uppmaningen att kontrollera sparat tillstånd,
+  den aktuella felreferensen, `sql_failure` och oförändrad UTC-tid.
+- Kravtexten finns kvar efter felet. Formuläret skickar ett sparanrop och
+  håller den interna feltexten borta från felmeddelandet.

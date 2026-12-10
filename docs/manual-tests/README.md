@@ -18,8 +18,8 @@ efter det i mappen `docs/manual-tests/`.
   Sök, filtrera och sortera krav. Prova detaljvyer, kravpaket, import och
   export. Följ AI-genereringen från väntetext till kravkandidater och analys.
 - [Skapa krav och livscykel](./livscykel.md)
-  Skapa krav och följ en version från utkast till granskning, publicering och
-  arkivering.
+  Skapa och redigera krav, läs felreferenser och följ en version från utkast
+  till granskning, publicering och arkivering.
 - [Samarbete i kravdetalj](./samarbete.md)
   Lägg till krav i ett underlag, följ förbättringsförslag och jämför samtidiga
   ändringar.

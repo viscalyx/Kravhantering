@@ -1,8 +1,8 @@
 # SQL failure and save references
 
-Use this guide to investigate an application SQL error or an unconfirmed
-save. Use the existing restricted application log stream. The reference is not a
-credential and does not grant access to diagnostics.
+Operators use the restricted application log to investigate SQL failures
+and unconfirmed saves. Support can give an operator with access to that
+log the reference and UTC timestamp shown to the user.
 
 ## Find the occurrence
 
@@ -22,6 +22,7 @@ For a systemd-managed application, select the application unit and time window
 with `journalctl`, then search the captured output for the exact reference.
 For container deployments, use the existing restricted container log view.
 Include all application instances when the load balancer selects an instance.
+This lookup works independently of OpenTelemetry trace sampling.
 
 The record includes the permitted error message, stack and SQL Server metadata
 such as error number, driver code, procedure and line number when supplied by
@@ -58,7 +59,11 @@ counts and response times.
 A failed response does not prove rollback. Check the saved business state and
 required Action log before repeating a write whose outcome is uncertain. Keep
 verified operation-specific retry and no-op contracts. Do not automatically
-repeat a mutation from the generic SQL failure code.
+repeat a mutation from the generic SQL failure code. When the error follows
+saving a requirement, have an authorized reader reopen it and an administrator
+check the relevant create or edit in the Action log. Tell the user what you
+can verify about the reported attempt, including any saved changes or whether
+the operation is working again.
 
 Operational diagnostics, the Action log and the Security audit log have
 separate purposes. A diagnostic failure record is neither an action-history
