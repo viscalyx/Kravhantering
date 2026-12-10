@@ -36,7 +36,8 @@ panels contain only aggregate counts and bounded categories.
 Provision the **Repeated technical failures blocking access** rule. It
 starts enabled. Route `area=application_access` to the application on-call
 destination. The default evaluates each minute and requires at least three
-blocking technical failures in a 15-minute window for five minutes. Choose
+blocking technical failures on an access path in a 15-minute window for
+five minutes. The threshold includes all blocking stages on that path. Choose
 limits and windows for each environment. An administrator or operator can
 pause the rule through `isPaused` and reload the provisioning. No
 application redeploy is needed.

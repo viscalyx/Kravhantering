@@ -35,16 +35,23 @@ groups:
               expr: |
                 topk by (environment, job, operation) (1,
                   sum by (environment, job, operation, stage) (
-                    (
-                      (last_over_time(kravhantering_access_blocking_failures_total[15m])
-                        - last_over_time(kravhantering_access_blocking_failures_total[3m] offset 15m))
-                      or
-                      (last_over_time(kravhantering_access_blocking_failures_total[15m])
-                        and on (job, instance, environment)
-                        (max_over_time(kravhantering_access_started_seconds[15m]) >= time() - 900))
-                    )
+                    (last_over_time(kravhantering_access_blocking_failures_total[15m])
+                      - last_over_time(kravhantering_access_blocking_failures_total[3m] offset 15m))
+                    or (last_over_time(kravhantering_access_blocking_failures_total[15m])
+                      and on (job, instance, environment)
+                      (max_over_time(kravhantering_access_started_seconds[15m]) >= time() - 900))
                   )
-                ) >= bool 3
+                )
+                * on (environment, job, operation) group_left ()
+                (
+                  sum by (environment, job, operation) (
+                    (last_over_time(kravhantering_access_blocking_failures_total[15m])
+                      - last_over_time(kravhantering_access_blocking_failures_total[3m] offset 15m))
+                    or (last_over_time(kravhantering_access_blocking_failures_total[15m])
+                      and on (job, instance, environment)
+                      (max_over_time(kravhantering_access_started_seconds[15m]) >= time() - 900))
+                  ) >= bool 3
+                )
                 and on (job, environment) (
                   time() - max by (job, environment) (kravhantering_access_observation_seconds) < 180
                 )

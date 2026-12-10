@@ -49,6 +49,7 @@ export async function observeRestAuthorization<T>(
   if (!current) return run()
   try {
     const value = await current.attempt.during(stage, run)
+    if (current.result?.stage === stage) current.result = undefined
     if (stage === 'permission') current.allowed = true
     return value
   } catch (error) {

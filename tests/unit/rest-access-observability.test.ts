@@ -77,6 +77,21 @@ describe('REST access observations', () => {
     },
   )
 
+  it('records an allowed decision when the access check recovers within the same request', async () => {
+    const handler = withRestResponsePolicy(async () => {
+      await observeRestAuthorization('permission', async () => {
+        throw serviceUnavailableError()
+      }).catch(() => undefined)
+      await observeRestAuthorization('permission', async () => undefined)
+      return new Response(null, { status: 503 })
+    })
+    await expect(handler(request())).resolves.toHaveProperty('status', 503)
+    expect(record).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ operation: 'rest', outcome: 'success' }),
+      expect.any(Array),
+    )
+  })
+
   it('does not count an unrelated downstream server error as an access failure', async () => {
     const handler = withRestResponsePolicy(
       async () => new Response(null, { status: 503 }),
