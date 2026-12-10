@@ -10,6 +10,7 @@ import {
   getOpenTelemetryEnvironment,
   isOpenTelemetryEnabled,
 } from './otel-config'
+import { isReviewOperation, reviewOperationNames } from './review-operations'
 import type { BulkRefreshOutcome } from './specification-bulk-contract'
 import {
   agreementWriteOperations,
@@ -39,6 +40,7 @@ export const writeOperations = [
   ...Object.values(specificationOperations),
   ...Object.values(agreementWriteOperations),
   ...stewardshipOperationNames,
+  ...reviewOperationNames,
 ] as const
 
 export type WriteOperation = (typeof writeOperations)[number]
@@ -209,6 +211,10 @@ export class WriteAttempt {
 
   isStewardshipOperation(): boolean {
     return isStewardshipOperation(this.operation)
+  }
+
+  isReviewOperation(): boolean {
+    return isReviewOperation(this.operation)
   }
 
   setOperation(operation: WriteOperation): void {
@@ -384,6 +390,11 @@ export function getWriteAttempt(): WriteAttempt | undefined {
 export function getStewardshipAttempt(): WriteAttempt | undefined {
   const attempt = getWriteAttempt()
   return attempt?.isStewardshipOperation() ? attempt : undefined
+}
+
+export function getReviewAttempt(): WriteAttempt | undefined {
+  const attempt = getWriteAttempt()
+  return attempt?.isReviewOperation() ? attempt : undefined
 }
 
 export async function observeWriteAttempt(

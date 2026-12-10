@@ -45,6 +45,14 @@ access to the Action log and protected import diagnostics before advising
 support to investigate an uncertain import. Follow
 [requirement import monitoring](import-observability.md).
 
+### Review decision monitoring
+
+After rollout, confirm that Grafana receives the deviation and improvement
+suggestion operations. Verify that designated support staff can check the
+saved decision in the protected review flow and that an authorized Action
+log reader can corroborate a library decision. Follow
+[review decision monitoring](write-observability.md#verify-a-review-decision-after-an-interrupted-response).
+
 ### Stewardship monitoring
 
 After rollout, verify that Grafana shows stewardship operations in the

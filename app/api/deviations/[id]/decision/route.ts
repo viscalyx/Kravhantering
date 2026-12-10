@@ -6,7 +6,6 @@ import {
   recordDecision,
 } from '@/lib/dal/deviations'
 import { getRequestSqlServerDataSource } from '@/lib/db'
-import { logSanitizedError, reportSqlFailure } from '@/lib/http/safe-errors'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
@@ -17,8 +16,6 @@ import {
   positiveIntegerSchema,
 } from '@/lib/http/validation'
 import { requireHumanActorSnapshot } from '@/lib/requirements/auth'
-import { isRequirementsServiceError } from '@/lib/requirements/errors'
-import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 import { withSensitiveMutationAudit } from '@/lib/requirements/security-audit'
 
 export const dynamic = 'force-dynamic'
@@ -49,47 +46,32 @@ export const POST = secureMutationRoute({
     }),
   }),
   handler: async ({ body, context, db: authorizedDb, params }) => {
-    try {
-      const actor = requireHumanActorSnapshot(context)
-      const db = authorizedDb ?? (await getRequestSqlServerDataSource())
-      await withSensitiveMutationAudit(context, audit =>
-        recordDecision(
-          db,
-          params.id,
-          {
-            agreementId: body.agreementId,
-            conditions: body.conditions,
-            validThrough: body.validThrough,
-            decision: body.decision,
-            decisionMotivation: body.decisionMotivation,
-            decidedBy: actor.displayName,
-            decidedByHsaId: actor.hsaId,
-          },
-          {
-            audit: executor =>
-              audit(executor, {
-                action: 'deviation.decision.recorded',
-                decision: body.decision,
-                deviationId: params.id,
-                operation: 'record_decision',
-              }),
-          },
-        ),
-      )
-      return NextResponse.json({ ok: true })
-    } catch (error) {
-      if (isRequirementsServiceError(error)) {
-        const { body, status } = toHttpErrorPayload(error)
-        return NextResponse.json(body, { status })
-      }
-      logSanitizedError('Failed to record deviation decision', error)
-      return NextResponse.json(
-        reportSqlFailure(error, {
-          source: 'rest',
-          operation: 'deviations/[id]/decision',
-        }) ?? { error: 'Failed to record decision' },
-        { status: 500 },
-      )
-    }
+    const actor = requireHumanActorSnapshot(context)
+    const db = authorizedDb ?? (await getRequestSqlServerDataSource())
+    await withSensitiveMutationAudit(context, audit =>
+      recordDecision(
+        db,
+        params.id,
+        {
+          agreementId: body.agreementId,
+          conditions: body.conditions,
+          validThrough: body.validThrough,
+          decision: body.decision,
+          decisionMotivation: body.decisionMotivation,
+          decidedBy: actor.displayName,
+          decidedByHsaId: actor.hsaId,
+        },
+        {
+          audit: executor =>
+            audit(executor, {
+              action: 'deviation.decision.recorded',
+              decision: body.decision,
+              deviationId: params.id,
+              operation: 'record_decision',
+            }),
+        },
+      ),
+    )
+    return NextResponse.json({ ok: true })
   },
 })

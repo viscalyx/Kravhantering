@@ -3095,36 +3095,38 @@ export function createKravhanteringMcpServer(
       outputSchema: ManageSuggestionOutputSchema,
       title: 'Manage Improvement Suggestion',
     },
-    async input => {
-      try {
-        const payload = await service.manageSuggestion(
-          await getBaseContext(
-            request,
-            'requirements_manage_improvement_suggestion',
-          ),
-          {
-            content: input.content,
-            createdBy: input.createdBy,
-            suggestionId: input.suggestionId,
-            locale: toResponseLocale(input.locale),
-            operation: input.operation,
-            requirementId: input.requirementId,
-            requirementVersionId: input.requirementVersionId,
-            implementingRequirementVersionId:
-              input.implementingRequirementVersionId,
-            resolutionMotivation: input.resolutionMotivation,
-            resolvedBy: input.resolvedBy,
-            responseFormat: toResponseFormat(input.responseFormat),
-          },
-        )
-        return {
-          content: [{ text: payload.message, type: 'text' }],
-          structuredContent: payload as unknown as Record<string, unknown>,
-        }
-      } catch (error) {
-        return formatError(error)
-      }
-    },
+    (input, extra) =>
+      respondToObservedWriteTool(
+        extra.signal,
+        async attempt => {
+          const payload = await service.manageSuggestion(
+            await getBaseContext(
+              request,
+              'requirements_manage_improvement_suggestion',
+            ),
+            {
+              content: input.content,
+              createdBy: input.createdBy,
+              suggestionId: input.suggestionId,
+              locale: toResponseLocale(input.locale),
+              operation: input.operation,
+              requirementId: input.requirementId,
+              requirementVersionId: input.requirementVersionId,
+              implementingRequirementVersionId:
+                input.implementingRequirementVersionId,
+              resolutionMotivation: input.resolutionMotivation,
+              resolvedBy: input.resolvedBy,
+              responseFormat: toResponseFormat(input.responseFormat),
+            },
+          )
+          attempt?.setStage('response')
+          return {
+            content: [{ text: payload.message, type: 'text' }],
+            structuredContent: payload as unknown as Record<string, unknown>,
+          }
+        },
+        true,
+      ),
   )
 
   return server

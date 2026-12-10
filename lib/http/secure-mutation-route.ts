@@ -17,6 +17,7 @@ import {
   type SqlFailureContext,
 } from '@/lib/http/safe-errors'
 import { parseRouteParams, readJsonWithSchema } from '@/lib/http/validation'
+import { getReviewRestOperation } from '@/lib/observability/review-operations'
 import { getStewardshipRestOperation } from '@/lib/observability/stewardship-operations'
 import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import { observeRestWrite } from '@/lib/observability/write-ingress'
@@ -177,9 +178,12 @@ function errorResponse(
   context?: SqlFailureContext,
 ): NextResponse {
   const attempt = getWriteAttempt()
-  const failure = reportSqlFailure(error, context)
+  const sqlContext = attempt?.isReviewOperation()
+    ? { ...context, protectedContent: true }
+    : context
+  const failure = reportSqlFailure(error, sqlContext)
   if (failure) {
-    return NextResponse.json(attempt?.reference(error, context) ?? failure, {
+    return NextResponse.json(attempt?.reference(error, sqlContext) ?? failure, {
       status: 500,
     })
   }
@@ -187,14 +191,16 @@ function errorResponse(
     const { body, status } = toHttpErrorPayload(error, { safeDetails })
     return NextResponse.json(
       attempt && (status >= 500 || attempt.isPostWriteFailure())
-        ? attempt.reference(error, context)
+        ? attempt.reference(error, sqlContext)
         : body,
       { status },
     )
   }
 
   if (attempt) {
-    return NextResponse.json(attempt.reference(error, context), { status: 500 })
+    return NextResponse.json(attempt.reference(error, sqlContext), {
+      status: 500,
+    })
   }
   logSanitizedError(message, error)
   return NextResponse.json(unexpectedErrorBody(message, error), {
@@ -451,7 +457,9 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
     try {
       const response = await options.handler(args)
       if (response.ok) {
-        if (attempt?.isStewardshipOperation()) attempt.setStage('response')
+        if (attempt?.isStewardshipOperation() || attempt?.isReviewOperation()) {
+          attempt.setStage('response')
+        }
         scheduleActorResponsibilityPersonRefresh(
           () => args.db ?? getRequestSqlServerDataSource(),
           context,
@@ -474,7 +482,8 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
   return brandRouteHandler((request, routeContext) => {
     const invoke = () => route(request, routeContext)
     if (options.observe) return options.observe(request, invoke)
-    const operation = getStewardshipRestOperation(request)
+    const operation =
+      getReviewRestOperation(request) ?? getStewardshipRestOperation(request)
     return operation ? observeRestWrite(operation)(request, invoke) : invoke()
   }, 'mutation')
 }

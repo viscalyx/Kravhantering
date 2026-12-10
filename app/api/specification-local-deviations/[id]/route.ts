@@ -90,29 +90,13 @@ export const PUT = secureMutationRoute({
     }),
   }),
   handler: async ({ body, context, db: authorizedDb, params }) => {
-    try {
-      requireHumanActorSnapshot(context)
-      const db = authorizedDb ?? (await getRequestSqlServerDataSource())
-      await updateSpecificationLocalDeviation(db, params.id, {
-        motivation: body.motivation,
-        agreementId: body.agreementId,
-      })
-      return NextResponse.json({ ok: true })
-    } catch (error) {
-      if (isRequirementsServiceError(error)) {
-        const { body, status } = toHttpErrorPayload(error)
-        return NextResponse.json(body, { status })
-      }
-
-      logSanitizedError('Failed to update specification-local deviation', error)
-      return NextResponse.json(
-        reportSqlFailure(error, {
-          source: 'rest',
-          operation: 'specification-local-deviations/[id]',
-        }) ?? { error: 'Failed to update specification-local deviation' },
-        { status: 500 },
-      )
-    }
+    requireHumanActorSnapshot(context)
+    const db = authorizedDb ?? (await getRequestSqlServerDataSource())
+    await updateSpecificationLocalDeviation(db, params.id, {
+      motivation: body.motivation,
+      agreementId: body.agreementId,
+    })
+    return NextResponse.json({ ok: true })
   },
 })
 
@@ -126,25 +110,9 @@ export const DELETE = secureMutationRoute({
     operation: 'delete',
   })),
   handler: async ({ context, db: authorizedDb, params }) => {
-    try {
-      requireHumanActorSnapshot(context)
-      const db = authorizedDb ?? (await getRequestSqlServerDataSource())
-      await deleteSpecificationLocalDeviation(db, params.id)
-      return NextResponse.json({ ok: true })
-    } catch (error) {
-      if (isRequirementsServiceError(error)) {
-        const { body, status } = toHttpErrorPayload(error)
-        return NextResponse.json(body, { status })
-      }
-
-      logSanitizedError('Failed to delete specification-local deviation', error)
-      return NextResponse.json(
-        reportSqlFailure(error, {
-          source: 'rest',
-          operation: 'specification-local-deviations/[id]',
-        }) ?? { error: 'Failed to delete specification-local deviation' },
-        { status: 500 },
-      )
-    }
+    requireHumanActorSnapshot(context)
+    const db = authorizedDb ?? (await getRequestSqlServerDataSource())
+    await deleteSpecificationLocalDeviation(db, params.id)
+    return NextResponse.json({ ok: true })
   },
 })

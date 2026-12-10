@@ -10,6 +10,7 @@ import {
   requirementWriteOperations,
   unclassifiedTransitionOperation,
 } from '@/lib/observability/requirement-write-operations'
+import { getSuggestionReviewOperation } from '@/lib/observability/review-operations'
 import { getNormReferenceMcpOperation } from '@/lib/observability/stewardship-operations'
 import {
   createWriteAttempt,
@@ -42,6 +43,9 @@ function resolveToolOperation(
           destination?: { kind?: unknown }
         })
       : undefined
+  if (params.name === 'requirements_manage_improvement_suggestion') {
+    return getSuggestionReviewOperation(input?.operation)
+  }
   if (params.name === 'requirements_manage_norm_reference') {
     return getNormReferenceMcpOperation(input?.operation)
   }

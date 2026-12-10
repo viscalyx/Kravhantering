@@ -5,7 +5,9 @@ import {
   type SqlExecutor,
 } from '@/lib/dal/requirements-specifications'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getDeviationDecisionOperation } from '@/lib/observability/review-operations'
 import { specificationTransaction } from '@/lib/observability/specification-write-transaction'
+import { getReviewAttempt } from '@/lib/observability/write-attempt'
 import {
   conflictError,
   notFoundError,
@@ -23,6 +25,8 @@ import {
   assertRenewalTarget,
   preserveApprovalReplacement,
 } from '@/lib/specifications/deviation-approval'
+
+import { reviewWriteTransaction } from './observed-review-write'
 
 export const DEVIATION_APPROVED = 1
 export const DEVIATION_REJECTED = 2
@@ -241,26 +245,31 @@ async function runGuardedDeviationMutation({
   agreementId,
   kind = 'library',
 }: RunGuardedDeviationMutationOptions): Promise<void> {
-  await db.transaction(async manager => {
-    await assertDeviationMutationAllowed(
-      manager,
-      kind,
-      deviationId,
-      agreementId,
-    )
-    beforeMutation?.()
-    const mutatedRows = await manager.query<Array<Record<string, unknown>>>(
-      mutationSql,
-      parameters,
-    )
-    if (mutatedRows[0]) {
-      await afterMutation?.(manager)
-      return
-    }
-    const row = await findState(manager, deviationId)
-    if (!row) throw notFoundError(notFoundMessage)
-    throw conflictError(conflictMessageForState(row))
-  })
+  await reviewWriteTransaction(
+    db,
+    deviationId,
+    async (manager, markWriteStarted) => {
+      await assertDeviationMutationAllowed(
+        manager,
+        kind,
+        deviationId,
+        agreementId,
+      )
+      beforeMutation?.()
+      markWriteStarted()
+      const mutatedRows = await manager.query<Array<Record<string, unknown>>>(
+        mutationSql,
+        parameters,
+      )
+      if (mutatedRows[0]) {
+        await afterMutation?.(manager)
+        return
+      }
+      const row = await findState(manager, deviationId)
+      if (!row) throw notFoundError(notFoundMessage)
+      throw conflictError(conflictMessageForState(row))
+    },
+  )
 }
 
 function editDeviationConflictMessage(state: DeviationState): string {
@@ -939,6 +948,13 @@ export async function recordDecision(
     throw validationError('Decided by is required')
   }
 
+  const attempt = getReviewAttempt()
+  attempt?.setOperation(
+    getDeviationDecisionOperation(
+      'library',
+      data.decision === DEVIATION_APPROVED,
+    ),
+  )
   const now = new Date()
   await runGuardedDeviationMutation({
     beforeMutation: () => validateApprovalTerms(data, now),
@@ -952,7 +968,10 @@ export async function recordDecision(
           now,
         )
       }
-      await options.audit?.(manager)
+      if (options.audit) {
+        attempt?.setStage('audit')
+        await options.audit(manager)
+      }
     },
     agreementId: data.agreementId,
     conflictMessageForState: recordDecisionConflictMessage,
@@ -1181,6 +1200,13 @@ export async function recordSpecificationLocalDecision(
     throw validationError('Decided by is required')
   }
 
+  const attempt = getReviewAttempt()
+  attempt?.setOperation(
+    getDeviationDecisionOperation(
+      'local',
+      data.decision === DEVIATION_APPROVED,
+    ),
+  )
   const now = new Date()
   await runGuardedDeviationMutation({
     beforeMutation: () => validateApprovalTerms(data, now),
@@ -1386,16 +1412,20 @@ export async function requestReview(
   deviationId: number,
   options: { agreementId?: number } = {},
 ): Promise<void> {
-  await db.transaction(async manager => {
-    await assertDeviationMutationAllowed(
-      manager,
-      'library',
-      deviationId,
-      options.agreementId,
-    )
-    const now = new Date()
-    const updatedRows = (await manager.query(
-      `
+  await reviewWriteTransaction(
+    db,
+    deviationId,
+    async (manager, markWriteStarted) => {
+      await assertDeviationMutationAllowed(
+        manager,
+        'library',
+        deviationId,
+        options.agreementId,
+      )
+      const now = new Date()
+      markWriteStarted()
+      const updatedRows = (await manager.query(
+        `
       UPDATE deviations
       SET
         is_review_requested = 1,
@@ -1406,24 +1436,27 @@ export async function requestReview(
         AND decision IS NULL
         AND is_review_requested = 0
     `,
-      [now, deviationId],
-    )) as Array<Record<string, unknown>>
+        [now, deviationId],
+      )) as Array<Record<string, unknown>>
 
-    if (updatedRows[0]) {
-      return
-    }
+      if (updatedRows[0]) {
+        return
+      }
 
-    const row = await findSqlServerDeviationState(manager, deviationId)
-    if (!row) {
-      throw notFoundError(`Deviation ${deviationId} not found`)
-    }
-    if (row.decision !== null) {
+      const row = await findSqlServerDeviationState(manager, deviationId)
+      if (!row) {
+        throw notFoundError(`Deviation ${deviationId} not found`)
+      }
+      if (row.decision !== null) {
+        throw conflictError(
+          'Cannot request review for a deviation that already has a decision',
+        )
+      }
       throw conflictError(
-        'Cannot request review for a deviation that already has a decision',
+        'Review has already been requested for this deviation',
       )
-    }
-    throw conflictError('Review has already been requested for this deviation')
-  })
+    },
+  )
 }
 
 export async function requestSpecificationLocalReview(
@@ -1431,16 +1464,20 @@ export async function requestSpecificationLocalReview(
   deviationId: number,
   options: { agreementId?: number } = {},
 ): Promise<void> {
-  await db.transaction(async manager => {
-    await assertDeviationMutationAllowed(
-      manager,
-      'local',
-      deviationId,
-      options.agreementId,
-    )
-    const now = new Date()
-    const updatedRows = (await manager.query(
-      `
+  await reviewWriteTransaction(
+    db,
+    deviationId,
+    async (manager, markWriteStarted) => {
+      await assertDeviationMutationAllowed(
+        manager,
+        'local',
+        deviationId,
+        options.agreementId,
+      )
+      const now = new Date()
+      markWriteStarted()
+      const updatedRows = (await manager.query(
+        `
       UPDATE specification_local_requirement_deviations
       SET
         is_review_requested = 1,
@@ -1451,29 +1488,32 @@ export async function requestSpecificationLocalReview(
         AND decision IS NULL
         AND is_review_requested = 0
     `,
-      [now, deviationId],
-    )) as Array<Record<string, unknown>>
+        [now, deviationId],
+      )) as Array<Record<string, unknown>>
 
-    if (updatedRows[0]) {
-      return
-    }
+      if (updatedRows[0]) {
+        return
+      }
 
-    const row = await findSqlServerSpecificationLocalDeviationState(
-      manager,
-      deviationId,
-    )
-    if (!row) {
-      throw notFoundError(
-        `Specification-local deviation ${deviationId} not found`,
+      const row = await findSqlServerSpecificationLocalDeviationState(
+        manager,
+        deviationId,
       )
-    }
-    if (row.decision !== null) {
+      if (!row) {
+        throw notFoundError(
+          `Specification-local deviation ${deviationId} not found`,
+        )
+      }
+      if (row.decision !== null) {
+        throw conflictError(
+          'Cannot request review for a deviation that already has a decision',
+        )
+      }
       throw conflictError(
-        'Cannot request review for a deviation that already has a decision',
+        'Review has already been requested for this deviation',
       )
-    }
-    throw conflictError('Review has already been requested for this deviation')
-  })
+    },
+  )
 }
 
 export async function revertToDraft(
@@ -1481,16 +1521,20 @@ export async function revertToDraft(
   deviationId: number,
   options: { agreementId?: number } = {},
 ): Promise<void> {
-  await db.transaction(async manager => {
-    await assertDeviationMutationAllowed(
-      manager,
-      'library',
-      deviationId,
-      options.agreementId,
-    )
-    const now = new Date()
-    const updatedRows = (await manager.query(
-      `
+  await reviewWriteTransaction(
+    db,
+    deviationId,
+    async (manager, markWriteStarted) => {
+      await assertDeviationMutationAllowed(
+        manager,
+        'library',
+        deviationId,
+        options.agreementId,
+      )
+      const now = new Date()
+      markWriteStarted()
+      const updatedRows = (await manager.query(
+        `
       UPDATE deviations
       SET
         is_review_requested = 0,
@@ -1501,24 +1545,25 @@ export async function revertToDraft(
         AND decision IS NULL
         AND is_review_requested = 1
     `,
-      [now, deviationId],
-    )) as Array<Record<string, unknown>>
+        [now, deviationId],
+      )) as Array<Record<string, unknown>>
 
-    if (updatedRows[0]) {
-      return
-    }
+      if (updatedRows[0]) {
+        return
+      }
 
-    const row = await findSqlServerDeviationState(manager, deviationId)
-    if (!row) {
-      throw notFoundError(`Deviation ${deviationId} not found`)
-    }
-    if (row.decision !== null) {
-      throw conflictError(
-        'Cannot revert a deviation that already has a decision',
-      )
-    }
-    throw conflictError('Deviation is already in draft state')
-  })
+      const row = await findSqlServerDeviationState(manager, deviationId)
+      if (!row) {
+        throw notFoundError(`Deviation ${deviationId} not found`)
+      }
+      if (row.decision !== null) {
+        throw conflictError(
+          'Cannot revert a deviation that already has a decision',
+        )
+      }
+      throw conflictError('Deviation is already in draft state')
+    },
+  )
 }
 
 export async function revertSpecificationLocalToDraft(
@@ -1526,16 +1571,20 @@ export async function revertSpecificationLocalToDraft(
   deviationId: number,
   options: { agreementId?: number } = {},
 ): Promise<void> {
-  await db.transaction(async manager => {
-    await assertDeviationMutationAllowed(
-      manager,
-      'local',
-      deviationId,
-      options.agreementId,
-    )
-    const now = new Date()
-    const updatedRows = (await manager.query(
-      `
+  await reviewWriteTransaction(
+    db,
+    deviationId,
+    async (manager, markWriteStarted) => {
+      await assertDeviationMutationAllowed(
+        manager,
+        'local',
+        deviationId,
+        options.agreementId,
+      )
+      const now = new Date()
+      markWriteStarted()
+      const updatedRows = (await manager.query(
+        `
       UPDATE specification_local_requirement_deviations
       SET
         is_review_requested = 0,
@@ -1546,27 +1595,28 @@ export async function revertSpecificationLocalToDraft(
         AND decision IS NULL
         AND is_review_requested = 1
     `,
-      [now, deviationId],
-    )) as Array<Record<string, unknown>>
+        [now, deviationId],
+      )) as Array<Record<string, unknown>>
 
-    if (updatedRows[0]) {
-      return
-    }
+      if (updatedRows[0]) {
+        return
+      }
 
-    const row = await findSqlServerSpecificationLocalDeviationState(
-      manager,
-      deviationId,
-    )
-    if (!row) {
-      throw notFoundError(
-        `Specification-local deviation ${deviationId} not found`,
+      const row = await findSqlServerSpecificationLocalDeviationState(
+        manager,
+        deviationId,
       )
-    }
-    if (row.decision !== null) {
-      throw conflictError(
-        'Cannot revert a deviation that already has a decision',
-      )
-    }
-    throw conflictError('Deviation is already in draft state')
-  })
+      if (!row) {
+        throw notFoundError(
+          `Specification-local deviation ${deviationId} not found`,
+        )
+      }
+      if (row.decision !== null) {
+        throw conflictError(
+          'Cannot revert a deviation that already has a decision',
+        )
+      }
+      throw conflictError('Deviation is already in draft state')
+    },
+  )
 }

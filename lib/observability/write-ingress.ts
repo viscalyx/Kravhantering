@@ -4,6 +4,7 @@ import {
   requirementWriteOperations,
   unclassifiedTransitionOperation,
 } from './requirement-write-operations'
+import { getReviewRestOperation } from './review-operations'
 import { getSpecificationRestOperation } from './specification-operations'
 import { getStewardshipRestOperation } from './stewardship-operations'
 import {
@@ -31,6 +32,8 @@ export function getWriteIngressOperation(
   if (new URL(request.url).pathname.endsWith('/')) return undefined
 
   const policy = resolveRestPolicy(request)
+  const reviewOperation = getReviewRestOperation(request, policy)
+  if (reviewOperation) return reviewOperation
   const stewardshipOperation = getStewardshipRestOperation(request, policy)
   if (stewardshipOperation) return stewardshipOperation
   const { template } = policy

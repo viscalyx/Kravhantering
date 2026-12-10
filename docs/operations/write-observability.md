@@ -104,6 +104,47 @@ environment and time window. Also run an atomic assignment with a stale
 reviewed value and verify the other items retain their saved values. Use
 only approved operations logs and trace access for the correlations.
 
+## Verify a review decision after an interrupted response
+
+In **Kravhantering write attempts**, select the service, environment and
+time of the review. Use `deviation.library.*` for library requirement
+deviations, `deviation.local.*` for specification-local deviations and
+`improvement_suggestion.*` for improvement suggestions. Each operation has
+its own population. Draft deviation creation and agreement cancellation
+are reported by their existing specification operations. Use
+`decision_unclassified` or `resolution_unclassified` for requests that
+ended before the application identified the decision. Requests rejected
+before the identity or body can be verified still contribute one attempt.
+
+Use **Completed attempts** to compare successes, expected rejections and
+technical failures. **Response and write outcomes** shows the two outcomes
+on the same observation. A server response records what the application
+could send. If a downstream connection drops after the application sends
+the response, use the saved state to confirm what the reviewer could not
+see. A decision that was rejected on business grounds can itself be a
+successful write.
+
+1. Reopen the affected requirement or requirement application as an authorized
+   reviewer. Read the saved decision in the deviation history or the
+   improvement suggestion. Confirm the saved result before repeating the
+   decision.
+2. For a library deviation, ask an authorized Action log reader to look for
+   `deviation.decision` for the affected deviation and time. The decision and
+   Action log entry commit in the same transaction. For a local requirement,
+   confirm the decision in the protected requirement application.
+3. For a technical response failure, use the support reference and its UTC
+   timestamp to find the restricted diagnostic. When a sampled trace is
+   available, use its write, audit and response stages to locate the failure.
+
+To verify in development, submit genuine review decisions on disposable
+library and local deviations and interrupt delivery of their responses
+after the app returns. Reopen each decision as the reviewer and verify
+the library evidence with a separate Action log reader. Compare the
+application observations with the Grafana counts for the same environment
+and time window. Check that the approved receiver logs contain only fixed
+operations and outcomes with timing and optional trace context. Read
+case-specific evidence through the protected source.
+
 ## Route publication alerts
 
 Use the **Requirement publication impact** rule and route the

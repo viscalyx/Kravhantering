@@ -159,7 +159,9 @@ export interface SqlFailureContext {
 export function containsProtectedSqlContent(value: unknown): boolean {
   return (
     typeof value === 'string' &&
-    /\bai_model_verification_attempts\b/iu.test(value)
+    /\b(?:ai_model_verification_attempts|deviations|specification_local_requirement_deviations|improvement_suggestions)\b/iu.test(
+      value,
+    )
   )
 }
 
