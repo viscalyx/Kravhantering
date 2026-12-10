@@ -11,7 +11,9 @@ import {
 } from '@/lib/observability/telemetry-delivery'
 import { createRequestContext } from '@/lib/requirements/auth'
 
-const query = z.object({ reference: z.uuidv4().optional() }).strict()
+const query = z
+  .object({ reference: z.uuid({ version: 'v4' }).optional() })
+  .strict()
 const starting = globalThis as typeof globalThis & {
   kravSendingDeliveryProbe?: boolean
 }
