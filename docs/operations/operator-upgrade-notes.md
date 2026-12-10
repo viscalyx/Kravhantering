@@ -13,6 +13,15 @@ changes.
 
 ## Unreleased
 
+### Application readiness monitoring
+
+Configure one readiness monitor per traffic pool from the approved probe
+network. Connect each instance to the load balancer's management status
+source. Provision the readiness dashboard and its enabled alert. Set the
+environment's freshness and healthy instance thresholds, and confirm the
+application on-call destination. Follow the
+[readiness monitoring procedure](readiness-probe-boundary.md#monitor-readiness-and-traffic).
+
 ### AI control monitoring
 
 Provision the AI controls dashboard and route the enabled active-profile

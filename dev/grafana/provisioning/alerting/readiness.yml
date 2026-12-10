@@ -1,0 +1,73 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Application readiness
+    folder: Kravhantering
+    interval: 1m
+    rules:
+      - uid: readiness-healthy-instance-count
+        title: Too few ready application instances
+        condition: B
+        for: 2m
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        labels:
+          area: readiness
+          receiver: application_on_call
+          severity: page
+        annotations:
+          summary: 'Too few ready instances in {{ $labels.readiness_pool }}'
+          description: 'Check actual load-balancer traffic membership, then the last readiness result for the affected instances. For a dependency failure, inspect the protected application warning at the observation time.'
+          __dashboardUid__: kravhantering-readiness
+          __panelId__: '1'
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                count by (environment, readiness_pool) (
+                  (kravhantering_readiness_result == 1)
+                  and on (environment, readiness_pool, readiness_target) (
+                    time() - kravhantering_readiness_observed_at_seconds < 120
+                  )
+                )
+                or
+                0 * count by (environment, readiness_pool) (
+                  last_over_time(kravhantering_readiness_checked_at_seconds[24h])
+                )
+              instant: true
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params: [1]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: first
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: B
+              type: threshold
