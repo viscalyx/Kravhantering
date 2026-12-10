@@ -21,6 +21,10 @@ import {
 } from './capacity-otel'
 import { createCapacityOtelRecorder } from './capacity-signals'
 import { getOpenTelemetryServiceName } from './otel-config'
+import {
+  observeOtlpExporter,
+  startOtlpExportProbes,
+} from './otlp-export-handoff'
 import { setWriteOtelRecorder } from './write-attempt'
 import { createWriteOtelRecorder } from './write-signals'
 
@@ -30,6 +34,7 @@ const runtime = globalThis as typeof globalThis & {
     traces: BasicTracerProvider
     meters: MeterProvider
     logs: LoggerProvider
+    probeTimer?: NodeJS.Timeout
     shutdown?: Promise<void>
   }
 }
@@ -39,6 +44,7 @@ export function shutdownCapacityProviders(): Promise<void> {
   if (!providers) return Promise.resolve()
   if (providers.shutdown) return providers.shutdown
 
+  clearInterval(providers.probeTimer)
   setCapacityOtelRecorder(undefined)
   setWriteOtelRecorder(undefined)
   const handles = [providers.traces, providers.meters, providers.logs]
@@ -67,30 +73,51 @@ export function registerCapacityProviders(): void {
     'service.instance.id': randomUUID(),
   })
   const endpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT?.trim()
+  const traceExporter =
+    endpoint || process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?.trim()
+      ? new OTLPTraceExporter()
+      : undefined
+  const metricExporter =
+    endpoint || process.env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT?.trim()
+      ? new OTLPMetricExporter()
+      : undefined
+  const logExporter =
+    endpoint || process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT?.trim()
+      ? new OTLPLogExporter()
+      : undefined
+  const probes: (() => void)[] = []
+  if (traceExporter) {
+    probes.push(observeOtlpExporter(traceExporter, 'traces', []))
+  }
+  if (metricExporter) {
+    probes.push(
+      observeOtlpExporter(metricExporter, 'metrics', {
+        resource,
+        scopeMetrics: [],
+      }),
+    )
+  }
+  if (logExporter) {
+    probes.push(observeOtlpExporter(logExporter, 'logs', []))
+  }
+
   const traces = new BasicTracerProvider({
     resource,
-    spanProcessors:
-      endpoint || process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?.trim()
-        ? [new BatchSpanProcessor(new OTLPTraceExporter())]
-        : [],
+    spanProcessors: traceExporter
+      ? [new BatchSpanProcessor(traceExporter)]
+      : [],
   })
   const meters = new MeterProvider({
     resource,
-    readers:
-      endpoint || process.env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT?.trim()
-        ? [
-            new PeriodicExportingMetricReader({
-              exporter: new OTLPMetricExporter(),
-            }),
-          ]
-        : [],
+    readers: metricExporter
+      ? [new PeriodicExportingMetricReader({ exporter: metricExporter })]
+      : [],
   })
   const logs = new LoggerProvider({
     resource,
-    processors:
-      endpoint || process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT?.trim()
-        ? [new BatchLogRecordProcessor({ exporter: new OTLPLogExporter() })]
-        : [],
+    processors: logExporter
+      ? [new BatchLogRecordProcessor({ exporter: logExporter })]
+      : [],
   })
   const scope = 'kravhantering.capacity'
   setCapacityOtelRecorder(
@@ -108,5 +135,10 @@ export function registerCapacityProviders(): void {
       logs.getLogger(writeScope),
     ),
   )
-  runtime.kravCapacityProviders = { traces, meters, logs }
+  runtime.kravCapacityProviders = {
+    traces,
+    meters,
+    logs,
+    probeTimer: startOtlpExportProbes(probes),
+  }
 }

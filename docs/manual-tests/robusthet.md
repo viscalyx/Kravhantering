@@ -834,19 +834,21 @@ stable countdown and retries only on request”.
 
 ### OBS-01: Följ en kravunderlagsrapport i Grafana
 
-**Syfte:** Kontrollera att rapportens kapacitetsdata når Grafana även när
-applikationens JSON-logg stängs av.
+**Syfte:** Kontrollera överlämning till insamlaren och lokal JSON-loggning
+före, under och efter ett exportavbrott.
 
 **Användare:** Ada.
 
 **Förutsättningar:** Använd ett kravunderlag i Upphandling med minst ett krav.
 
-**Separat förberedelse:** Starta Grafana enligt
+**Separat förberedelse:** Starta den isolerade miljön för Grafana enligt
 [utvecklarguiden](../development/devcontainer-developer-workflow.md#local-capacity-dashboard)
-och starta applikationen med `OTEL_SDK_ENABLED=true npm run dev`.
+och starta applikationen med `OTEL_SDK_ENABLED=true npm run dev`. Behåll
+applikationens terminal öppen. Stoppa och starta endast insamlaren när
+teststegen anger det.
 
-**Kräver mänsklig observation:** Jämför rapportens mätvärden, loggpost och
-spår i Grafana med applikationens terminal vid båda körningarna.
+**Kräver mänsklig observation:** Jämför Grafana med den lokala journalen när
+insamlaren fungerar, under exportavbrottet och efter återhämtning.
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -854,11 +856,12 @@ spår i Grafana med applikationens terminal vid båda körningarna.
 {
   "humanObservation": {
     "kind": "external-client",
-    "observation": "Jämför rapportens mätvärden, loggpost och spår i Grafana med applikationens terminal vid båda körningarna."
+    "observation": "Jämför Grafana med den lokala journalen när insamlaren fungerar, under exportavbrottet och efter återhämtning."
   },
-  "reference": "Använd ett kravunderlag i Upphandling med minst ett krav.",
+  "reference": "Använd ett kravunderlag i Upphandling med minst ett krav samt en isolerad insamlare som kan stoppas och startas oberoende av applikationen.",
   "outcomes": [
-    "Grafana visar rapportens kapacitetsdata vid båda körningarna. Terminalen visar JSON för rapportens kapacitetshändelse endast vid första körningen."
+    "Den lokala journalen visar alltid rapportens kapacitetshändelse. Exportören visar startutfall, fel, påminnelse och återhämtning per signal. Efter återhämtning går det att hitta telemetri för den nya rapporten i Grafana.",
+    "Rapporten och tjänstens ordinarie besked om beredskap och åtkomst fungerar under avbrottet och vid avstängd export."
   ]
 }
 ```
@@ -867,18 +870,35 @@ spår i Grafana med applikationens terminal vid båda körningarna.
 
 **Steg:**
 
-1. Logga in som Ada, öppna kravunderlaget och välj **Kravbilaga för
+1. Kontrollera att terminalen visar en tidsatt överlämning för mått, spår
+   och loggar. Logga in som Ada, öppna kravunderlaget och välj **Kravbilaga för
    upphandling** i rapportmenyn. Anteckna klockslaget.
 2. Öppna `http://localhost:3300` och välj **Kravhantering Capacity
    Observability**. Välj ett tidsintervall som omfattar rapporten och leta
    upp operationens varaktighet, loggpost och spår. Jämför med JSON-raden
    för samma händelse i terminalen.
-3. Behåll `OTEL_SDK_ENABLED=true` och starta om appen med
-   `CAPACITY_JSON_LOGS_ENABLED=false`.
-   Hämta rapporten igen och upprepa jämförelsen för det nya klockslaget.
-4. Starta om appen med `npm run dev` för att återställa JSON-loggningen.
+3. Stoppa insamlaren med
+   `docker compose -f docker-compose.otel.yml stop otel-collector`.
+   Hämta rapporten igen medan insamlaren är avstängd. Öppna
+   `http://localhost:3000/api/ready`. Öppna även kravunderlagets
+   adress i ett privat webbläsarfönster för att få inloggningsbeskedet.
+   Kontrollera terminalen efter första misslyckade överlämningen och igen
+   efter fem minuter.
+4. Starta insamlaren igen med
+   `docker compose -f docker-compose.otel.yml start otel-collector`.
+   Vänta på återhämtningsposten och hämta en ny rapport. Följ samma rapport
+   i Grafana och terminalen med det nya klockslaget.
+5. Starta om appen med `OTEL_SDK_ENABLED=false npm run dev`. Hämta en ny
+   rapport, kontrollera journalen och upprepa proven för beredskap och
+   inloggning från steg 3. Återställ sedan applikationens konfiguration.
 
 **Förväntat resultat:**
 
-- Grafana visar rapportens kapacitetsdata vid båda körningarna. Terminalen
-  visar JSON för rapportens kapacitetshändelse endast vid första körningen.
+- Terminalen visar lokal JSON för varje rapport. Under avbrottet visar
+  journalen en första varning och sedan en påminnelse per signal och
+  mottagare. Nästa lyckade överlämning har en egen tid och en
+  återhämtningspost.
+- Grafana visar den första och den nya rapportens telemetri före respektive
+  efter avbrottet. Den avstängda exporten ger enbart en lokal rapportpost.
+- Rapporten, dess åtkomstkontroll och tjänstens besked om beredskap fungerar
+  under avbrottet och när exporten är avstängd.

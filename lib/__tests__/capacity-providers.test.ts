@@ -7,9 +7,21 @@ import { hasCapacityOtelRecorder } from '@/lib/observability/capacity-otel'
 import { shutdownCapacityProviders } from '@/lib/observability/capacity-providers'
 
 const exporters = vi.hoisted(() => ({
-  logs: vi.fn(class {}),
-  metrics: vi.fn(class {}),
-  traces: vi.fn(class {}),
+  logs: vi.fn(
+    class {
+      export = vi.fn()
+    },
+  ),
+  metrics: vi.fn(
+    class {
+      export = vi.fn()
+    },
+  ),
+  traces: vi.fn(
+    class {
+      export = vi.fn()
+    },
+  ),
 }))
 vi.mock('@opentelemetry/exporter-logs-otlp-proto', () => ({
   OTLPLogExporter: exporters.logs,
@@ -31,7 +43,11 @@ beforeEach(() => {
     vi.stubEnv(`OTEL_EXPORTER_OTLP${suffix}_ENDPOINT`, '')
   }
 })
-afterEach(() => {
+afterEach(async () => {
+  vi.spyOn(LoggerProvider.prototype, 'shutdown').mockResolvedValue()
+  vi.spyOn(MeterProvider.prototype, 'shutdown').mockResolvedValue()
+  vi.spyOn(BasicTracerProvider.prototype, 'shutdown').mockResolvedValue()
+  await shutdownCapacityProviders()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()

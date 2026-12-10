@@ -127,8 +127,6 @@ function writeCapacityLog(
   level: CapacityEventLevel,
   payload: CapacityOtelPayload,
 ): void {
-  if (process.env.CAPACITY_JSON_LOGS_ENABLED === 'false') return
-
   const serialized = JSON.stringify(payload)
   if (level === 'error') {
     // eslint-disable-next-line no-console

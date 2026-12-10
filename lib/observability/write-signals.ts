@@ -7,10 +7,10 @@ import {
 } from '@opentelemetry/api'
 import { type Logger, SeverityNumber } from '@opentelemetry/api-logs'
 import { parseTraceParent } from '@opentelemetry/core'
-import {
-  getWriteObservationEnvironment,
-  type TerminalWriteObservation,
-  type WriteStageInterval,
+import { getOpenTelemetryEnvironment } from './otel-config'
+import type {
+  TerminalWriteObservation,
+  WriteStageInterval,
 } from './write-attempt'
 
 export function createWriteOtelRecorder(
@@ -18,7 +18,7 @@ export function createWriteOtelRecorder(
   meter: Meter,
   logger: Logger,
 ) {
-  const environment = getWriteObservationEnvironment()
+  const environment = getOpenTelemetryEnvironment()
   const attempts = meter.createCounter('kravhantering.write.attempts', {
     description: 'Completed observed write attempts.',
     unit: '{attempt}',

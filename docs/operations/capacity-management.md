@@ -37,7 +37,7 @@ proxy when diagnosing a 413.
 
 ## Event Flow
 
-By default the application writes one JSON line per event to stdout or stderr.
+The application writes one JSON line per event to stdout or stderr.
 
 ```json
 {
@@ -79,23 +79,55 @@ Each event produces a span named `capacity <operation>`, metrics under
 IDs are available on spans and logs. Metrics use event, operation, source,
 outcome and status code as labels to bound the number of time series.
 
-Keep the default JSON output until you verify collection and dashboards in
-the target environment. Set `CAPACITY_JSON_LOGS_ENABLED=false` to disable the
-JSON stream independently of OpenTelemetry. Operations owns collector routing,
-sampling, retention and dashboard promotion. The app exports OTLP over HTTP
-with protobuf encoding. To sample ten percent of new traces, set
+Keep local JSON collection active after verifying export and dashboards in
+the target environment. The application keeps writing JSON when export is
+disabled or interrupted. Operations owns collector routing, sampling,
+retention and dashboard promotion. The app exports OTLP over HTTP with
+protobuf encoding. To sample ten percent of new traces, set
 `OTEL_TRACES_SAMPLER=parentbased_traceidratio` and
 `OTEL_TRACES_SAMPLER_ARG=0.1`. Metrics and logs continue independently.
 The JavaScript Logs Bridge API in the selected SDK is experimental.
 
-Only the capacity recorder uses these providers. Request and correlation
-identifiers in UUID or 32-digit hexadecimal form are represented by their
-SHA-256 hashes in exported logs and spans. This permits correlation without
+The capacity recorder uses private providers that export approved application
+events. Request and correlation identifiers in UUID or 32-digit hexadecimal
+form are represented by their SHA-256 hashes in exported logs and spans.
+This permits correlation without
 sending a caller's raw header value. Other identifier formats are omitted.
 A valid W3C trace parent on a measured request supplies the parent span. The
 capacity log carries the resulting trace and span IDs. Threshold warnings
 increment event counts. Usage and duration histograms count the terminal
 measurement once. The cost histogram records provider-reported USD amounts.
+
+### Inspect exporter handoffs
+
+Set `deployment.environment.name` in `OTEL_RESOURCE_ATTRIBUTES` to the
+deployment's approved environment name. For each configured signal, set an
+approved alias in `OTEL_EXPORTER_OTLP_LOGS_RECEIVER`,
+`OTEL_EXPORTER_OTLP_METRICS_RECEIVER`, or
+`OTEL_EXPORTER_OTLP_TRACES_RECEIVER` when the default `otlp-collector` cannot
+identify the immediate receiver. Aliases accept up to 40 letters, digits,
+hyphens and underscores. Keep the endpoint and credentials in the existing
+OTLP connection settings.
+
+Read the application service's local journal with an authorized operator
+account. Filter JSON entries on `channel == "otlp-export"` and select the
+latest `ts` for the environment, service, signal and approved receiver.
+For example, on a rootless Quadlet host run the following command as the
+account that owns the application service.
+
+```sh
+journalctl --user-unit kravhantering-app-runtime.service -o cat |
+  jq -Rc 'fromjson? | select(.channel == "otlp-export")'
+```
+
+The journal records one `otlp.export.completed` entry per finished SDK export
+attempt. One batch can include multiple observations. A background probe sends
+an empty OTLP request at startup and every minute while export is enabled.
+The first failed attempt writes a warning, continuing failures trigger a
+reminder after five minutes, and the next acknowledgement records recovery.
+An acknowledgement is the SDK's result for the configured endpoint. Verify
+delivery and access at the intended final receiver separately. Treat an
+absent or stale handoff entry as unknown.
 
 ## Identifiers
 

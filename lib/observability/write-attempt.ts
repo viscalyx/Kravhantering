@@ -4,7 +4,10 @@ import {
   type SqlFailureContext,
   type SqlFailureReference,
 } from '@/lib/http/safe-errors'
-import { isOpenTelemetryEnabled } from './otel-config'
+import {
+  getOpenTelemetryEnvironment,
+  isOpenTelemetryEnabled,
+} from './otel-config'
 
 export type WriteOperation =
   | 'requirement.publish'
@@ -84,17 +87,6 @@ export function setWriteOtelRecorder(
   record: WriteOtelRecorder | undefined,
 ): void {
   runtime.recordKravWriteOtel = record
-}
-
-export function getWriteObservationEnvironment(): string {
-  const configured = process.env.OTEL_RESOURCE_ATTRIBUTES?.split(',')
-    .map(attribute => attribute.trim())
-    .find(attribute => attribute.startsWith('deployment.environment.name='))
-    ?.slice('deployment.environment.name='.length)
-  if (configured && /^[a-zA-Z0-9_-]{1,40}$/.test(configured)) return configured
-  if (process.env.NODE_ENV === 'development') return 'development'
-  if (process.env.NODE_ENV === 'test') return 'test'
-  return 'unknown'
 }
 
 function getMethod(source: WriteSource, request?: Request): WriteMethod {
@@ -201,7 +193,7 @@ export class WriteAttempt {
       channel: 'write-observability',
       event: 'write.attempt.completed',
       duration_ms: duration,
-      environment: getWriteObservationEnvironment(),
+      environment: getOpenTelemetryEnvironment(),
       method: this.method,
       operation: this.operation,
       reason: this.reason(responseOutcome, status),

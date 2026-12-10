@@ -106,8 +106,7 @@ describe('capacity observability', () => {
     expect(event).not.toHaveProperty('timeout_ms')
   })
 
-  it('can disable capacity JSON logs without disabling OTel export', () => {
-    vi.stubEnv('CAPACITY_JSON_LOGS_ENABLED', 'false')
+  it('keeps capacity JSON available when OpenTelemetry exports the same event', () => {
     vi.stubEnv('OTEL_SDK_ENABLED', 'true')
     vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://127.0.0.1:4318')
     const recorder = vi.fn()
@@ -125,7 +124,14 @@ describe('capacity observability', () => {
       source: 'rest',
     })
 
-    expect(parseCapacityEvents(infoSpy)).toEqual([])
+    expect(parseCapacityEvents(infoSpy)).toEqual([
+      expect.objectContaining({
+        event: 'capacity.operation.completed',
+        operation: 'reports.specification_items',
+        request_id: 'request-1',
+        outcome: 'success',
+      }),
+    ])
     expect(recorder).toHaveBeenCalledOnce()
     expect(recorder.mock.calls[0]?.[0]).toMatchObject({
       event: 'capacity.operation.completed',

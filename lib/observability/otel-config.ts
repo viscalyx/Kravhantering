@@ -31,3 +31,19 @@ export function getOpenTelemetryServiceName(
   const serviceName = env.OTEL_SERVICE_NAME?.trim()
   return serviceName && serviceName.length > 0 ? serviceName : 'kravhantering'
 }
+
+export function getOpenTelemetryEnvironment(
+  env: OpenTelemetryEnv = process.env,
+): string {
+  const attributeName = 'deployment.environment.name='
+  const configured = env.OTEL_RESOURCE_ATTRIBUTES?.split(',')
+    .map(attribute => attribute.trim())
+    .find(attribute => attribute.startsWith(attributeName))
+    ?.slice(attributeName.length)
+
+  if (configured && /^[a-zA-Z0-9_-]{1,40}$/.test(configured)) return configured
+  if (env.NODE_ENV === 'development' || env.NODE_ENV === 'test') {
+    return env.NODE_ENV
+  }
+  return 'unknown'
+}

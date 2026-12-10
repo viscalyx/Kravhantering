@@ -15,10 +15,11 @@ changes.
 
 ### Capacity monitoring
 
-Existing deployments continue to write capacity events to JSON. If you enable
-OpenTelemetry, keep JSON collection active until you verify traces, metrics,
-logs and retention in the target environment. Restore JSON collection if the
-collector becomes unavailable.
+Keep local capacity JSON collection active after you verify OpenTelemetry
+export. Remove the retired capacity JSON disable setting from the deployment.
+Check retention and access to the local service journal independently of the
+collector. When export is enabled, verify the configured environment and
+receiver aliases and check the latest handoff for each signal in the journal.
 
 ### Specification saves and requirement publication
 
