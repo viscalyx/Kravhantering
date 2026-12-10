@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_APPLICATION_SETTINGS } from '@/lib/application-settings'
 import { CsrfError } from '@/lib/auth/csrf'
+import { observeRestAuthorization } from '@/lib/observability/rest-access'
 import {
   forbiddenError,
   serviceUnavailableError,
@@ -101,7 +102,12 @@ vi.mock('@/lib/requirements/auth', async importOriginal => {
     await importOriginal<typeof import('@/lib/requirements/auth')>()
   return {
     ...actual,
-    createRequestContext: routeState.createRequestContext,
+    createRequestContext: (
+      ...args: Parameters<typeof actual.createRequestContext>
+    ) =>
+      observeRestAuthorization('session_validation', () =>
+        routeState.createRequestContext(...args),
+      ),
     requireHumanActorSnapshot: routeState.requireHumanActorSnapshot,
   }
 })

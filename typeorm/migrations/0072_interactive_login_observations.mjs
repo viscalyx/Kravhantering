@@ -1,8 +1,5 @@
-export class InteractiveLoginObservations1789689600000 {
-  name = 'InteractiveLoginObservations1789689600000'
-
-  async up(queryRunner) {
-    await queryRunner.query(`
+const UP_STATEMENTS = [
+  `
       CREATE TABLE [interactive_login_observations] (
         [id] uniqueidentifier NOT NULL,
         [phase] tinyint NOT NULL,
@@ -14,13 +11,22 @@ export class InteractiveLoginObservations1789689600000 {
       );
       CREATE INDEX [idx_interactive_login_observations_phase_expires_at]
         ON [interactive_login_observations] ([phase], [expires_at]);
-    `)
-    await queryRunner.query(`
+    `,
+  `
       IF DATABASE_PRINCIPAL_ID(N'kravhantering_runtime') IS NULL
         THROW 51022, 'Runtime permission role is missing.', 1;
       GRANT SELECT, INSERT, UPDATE, DELETE
         ON OBJECT::[dbo].[interactive_login_observations] TO [kravhantering_runtime];
-    `)
+    `,
+]
+
+export class InteractiveLoginObservations1789689600000 {
+  name = 'InteractiveLoginObservations1789689600000'
+
+  async up(queryRunner) {
+    for (const statement of UP_STATEMENTS) {
+      await queryRunner.query(statement)
+    }
   }
 
   async down(queryRunner) {

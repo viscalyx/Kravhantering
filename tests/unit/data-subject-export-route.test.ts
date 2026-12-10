@@ -582,7 +582,17 @@ describe('data-subject export route', () => {
     expect(response.status).toBe(403)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(routeState.collectDataSubjectExport).not.toHaveBeenCalled()
-    expect(routeState.recordSecurityEvent).not.toHaveBeenCalled()
+    expect(routeState.recordSecurityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        event: 'auth.access.observed',
+        detail: {
+          operation: 'rest',
+          reason: 'permission_denied',
+          stage: 'permission',
+        },
+        outcome: 'failure',
+      }),
+    )
     expect(routeState.recordDeniedActionAuditEvent).toHaveBeenCalledWith(
       { db: true },
       expect.objectContaining({ requestId: 'request-1' }),
