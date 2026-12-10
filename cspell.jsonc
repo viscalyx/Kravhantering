@@ -1511,6 +1511,7 @@
     "rewriteable",
     "readback",
     "inspectable",
+    "topk",
     "typeorm",
     "authorsteward",
     "resursnära",

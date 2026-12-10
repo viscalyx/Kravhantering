@@ -13,6 +13,14 @@ changes.
 
 ## Unreleased
 
+### AI control monitoring
+
+Provision the AI controls dashboard and route the enabled active-profile
+rule to the product administrator and AI service owner. Replace overlapping
+active-profile notifications. Use the approved Security log and AI-forensic
+evidence access for individual safety checks. See
+[AI control monitoring](ai-control-monitoring.md).
+
 ### MCP tool monitoring
 
 Provision the MCP tool dashboard and active alert in Grafana. Set the

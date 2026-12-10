@@ -28,6 +28,7 @@ import {
   reportSqlFailure,
 } from '@/lib/http/safe-errors'
 import { localeSchema, positiveIntegerSchema } from '@/lib/http/validation'
+import { recordAiControl } from '@/lib/observability/ai-control-observation'
 import { recordCapacityEvent } from '@/lib/observability/capacity'
 import {
   applyResponseCorrelationHeaders,
@@ -167,22 +168,61 @@ function requirementImportLocale(body: {
   return body.locale ?? 'en'
 }
 
+// A fixed, harmless input for operators to check an enabled input rule.
+export const AI_SAFETY_CONTROL_MARKER = 'kravhantering synthetic safety control'
+
 export async function guardAiInput(args: {
   blockedStep: AiSafetyBlockedStep
+  controlledProbe?: boolean
   context: RequestContext
   db: SqlServerDatabase
   locale: RequirementImportLocale
-  onBlockedInput: () => void
+  onBlockedInput: (status?: number) => void
   onSafetyFilterFailure: (error: unknown) => Response
   operation: string
   parts: readonly AiSafetyScreenPart[]
   request: Request
 }): Promise<Response | null> {
+  const started = performance.now()
   let inputSafetyScreening: Awaited<ReturnType<typeof screenAiInputDetailed>>
   try {
     inputSafetyScreening = await screenAiInputDetailed(args.db, args.parts)
   } catch (error) {
+    if (args.controlledProbe) {
+      recordAiControl(
+        { control: 'safety_probe' },
+        {
+          outcome: 'technical_error',
+          result: 'failed',
+          activeProfileImpact: 'none',
+        },
+        started,
+      )
+    }
     return args.onSafetyFilterFailure(error)
+  }
+
+  if (args.controlledProbe) {
+    const allowed = inputSafetyScreening.decision.allowed
+    recordAiControl(
+      { control: 'safety_probe' },
+      {
+        outcome: allowed ? 'technical_error' : 'success',
+        result: allowed ? 'unexpected_allow' : 'expected_block',
+        activeProfileImpact: 'none',
+      },
+      started,
+    )
+    if (allowed) {
+      args.onBlockedInput(409)
+      return applyResponseCorrelationHeaders(
+        Response.json(
+          { code: 'ai_safety_probe_unexpected_allow' },
+          { status: 409 },
+        ),
+        args.context,
+      )
+    }
   }
 
   if (inputSafetyScreening.decision.allowed) return null

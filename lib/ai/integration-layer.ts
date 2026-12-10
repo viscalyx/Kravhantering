@@ -1,3 +1,4 @@
+import { recordAiControl } from '@/lib/observability/ai-control-observation'
 import type { AiConnectionAdapterRegistry } from './adapter-registry'
 import {
   type AiResolvedRunProfile,
@@ -568,9 +569,52 @@ export function createAiIntegrationLayer(
     async *run(request: AiIntegrationRunRequest): AsyncIterable<AiRunEvent> {
       await options.trustBoundary.preflightSafetyRules()
       let profile: Readonly<AiResolvedRunProfile>
+      const checkStarted = performance.now()
+      const control = {
+        control: 'profile_resolution',
+        runType: request.type,
+      } as const
       try {
         profile = await options.profileResolver.resolve(request.type)
       } catch (error) {
+        const code =
+          error instanceof AiRunProfileResolutionError ? error.code : undefined
+        const blocked =
+          error instanceof AiRunProfileResolutionError &&
+          error.code === 'profile_blocked' &&
+          error.identity !== undefined
+        if (blocked) {
+          recordAiControl(
+            control,
+            {
+              outcome: 'rejected',
+              result: 'blocked',
+              activeProfileImpact: 'blocked',
+            },
+            checkStarted,
+          )
+        } else if (code === 'profile_suspended' || code === 'profile_missing') {
+          recordAiControl(
+            control,
+            {
+              outcome: 'rejected',
+              result:
+                code === 'profile_suspended' ? 'suspended' : 'unconfigured',
+              activeProfileImpact: 'none',
+            },
+            checkStarted,
+          )
+        } else {
+          recordAiControl(
+            control,
+            {
+              outcome: 'technical_error',
+              result: 'failed',
+              activeProfileImpact: 'unknown',
+            },
+            checkStarted,
+          )
+        }
         if (
           error instanceof AiRunProfileResolutionError &&
           error.code === 'profile_blocked' &&
@@ -594,6 +638,15 @@ export function createAiIntegrationLayer(
         }
         throw error
       }
+      recordAiControl(
+        control,
+        {
+          outcome: 'success',
+          result: 'available',
+          activeProfileImpact: 'none',
+        },
+        checkStarted,
+      )
       const adapter = resolveExactAdapter(
         options.adapterRegistry,
         profile.adapterType,

@@ -18,6 +18,8 @@ import {
 import { setGeneratedOutputTracer } from '@/lib/generated-output/observation-context'
 import { setAccessOtelRecorder } from './access-observation'
 import { createAccessOtelRecorder } from './access-signals'
+import { setAiControlRecorder } from './ai-control-observation'
+import { createAiControlRecorder } from './ai-control-signals'
 import { createAiRunOtelRecorder } from './ai-run-signals'
 import { setAiRunOtelRecorder } from './ai-runs'
 import {
@@ -74,6 +76,7 @@ export function shutdownCapacityProviders(): Promise<void> {
   setWriteOtelRecorder(undefined)
   setLibraryRecorder(undefined)
   setAccessOtelRecorder(undefined)
+  setAiControlRecorder(undefined)
   setAiRunOtelRecorder(undefined)
   setHsaVerificationRecorder(undefined)
   setLoginRecorder(undefined)
@@ -182,6 +185,13 @@ export function registerCapacityProviders(): void {
       traces.getTracer(writeScope),
       meters.getMeter(writeScope),
       logs.getLogger(writeScope),
+    ),
+  )
+  const aiControl = 'kravhantering.ai_control'
+  setAiControlRecorder(
+    createAiControlRecorder(
+      meters.getMeter(aiControl),
+      logs.getLogger(aiControl),
     ),
   )
   const hsaScope = 'kravhantering.hsa'

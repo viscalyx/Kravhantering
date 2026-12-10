@@ -45,6 +45,7 @@ import { createRequirementsRuntime } from '@/lib/requirements/server'
 import {
   AI_GENERATE_SLOW_THRESHOLD_MS,
   AI_RUN_REQUEST_DEADLINE_MS,
+  AI_SAFETY_CONTROL_MARKER,
   aiRequirementImportBaseBodySchema,
   aiRunFailureError,
   aiRunProfileError,
@@ -225,10 +226,12 @@ export const POST = secureMutationRoute<GenerateRequirementImportBody>({
 
     const inputGuardResponse = await guardAiInput({
       blockedStep: 'ai_request_input',
+      controlledProbe:
+        body.need === AI_SAFETY_CONTROL_MARKER && body.images.length === 0,
       context,
       db,
       locale: body.locale,
-      onBlockedInput: () => recordTerminal('failure', 400),
+      onBlockedInput: status => recordTerminal('failure', status ?? 400),
       onSafetyFilterFailure: error => {
         logSanitizedError('AI requirement import safety filter failed', error)
         return createUnavailableAiStreamResponse(

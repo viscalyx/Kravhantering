@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { recordAiControl } from '@/lib/observability/ai-control-observation'
 import type {
   AiRunEvent,
   AiRunFailure,
@@ -497,6 +498,7 @@ export function createAiRunCoordinator(
         })
         if (!acquired) continue
         const startedAt = now()
+        const checkStarted = performance.now()
         const telemetryBase = {
           adapterType: target.adapterType,
           adapterVersion: target.adapterVersion,
@@ -549,6 +551,15 @@ export function createAiRunCoordinator(
             succeeded: result.succeeded,
           })
         } finally {
+          recordAiControl(
+            { control: 'automatic_health', runType: target.runType },
+            {
+              outcome: result.succeeded ? 'success' : 'technical_error',
+              result: result.succeeded ? 'healthy' : 'unhealthy',
+              activeProfileImpact: result.succeeded ? 'none' : 'unknown',
+            },
+            checkStarted,
+          )
           await emit({
             ...telemetryBase,
             durationMs: Math.max(0, now() - startedAt),
