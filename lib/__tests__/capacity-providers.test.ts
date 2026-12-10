@@ -105,6 +105,8 @@ it('continues startup and logs a redacted error when exporter setup fails', asyn
   const diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {})
   exporters.traces.mockImplementationOnce(
     class {
+      export = vi.fn()
+
       constructor() {
         throw new Error('exporter rejected token=private-value')
       }
