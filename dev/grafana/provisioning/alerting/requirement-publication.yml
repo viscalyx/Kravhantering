@@ -19,7 +19,8 @@ groups:
         annotations:
           summary: Repeated technical failures or sustained slow responses during requirement publication
           description: Check the number of affected attempts and whether the failure occurred during the write or while preparing the response after publication.
-          observed_attempts: '{{ $$values.A.Value }}'
+          # Grafana expands alert annotations at evaluation time.
+          observed_attempts: '{{ $values.A.Value }}'
           __dashboardUid__: kravhantering-writes
           __panelId__: '1'
         data:
