@@ -23,9 +23,10 @@ import {
   uniquePositiveIntegerArraySchema,
 } from '@/lib/http/validation'
 import {
-  createWriteAttempt,
-  runWithWriteAttempt,
-} from '@/lib/observability/write-attempt'
+  getLifecycleToolObservation,
+  observeLifecycleTransport,
+} from '@/lib/mcp/lifecycle-transport'
+import type { WriteAttempt } from '@/lib/observability/write-attempt'
 import {
   createRequestContext,
   type RequestContext,
@@ -35,7 +36,6 @@ import {
   REQUIREMENT_IMPORT_CAPACITY_RETRY_AFTER_SECONDS,
   type RequirementsErrorCode,
 } from '@/lib/requirements/errors'
-import { isRequirementPublishedStatus } from '@/lib/requirements/lifecycle'
 import { REQUIREMENT_SORT_FIELDS } from '@/lib/requirements/list-view'
 import { createRequirementsRuntime } from '@/lib/requirements/server'
 import {
@@ -1800,7 +1800,14 @@ export function createKravhanteringMcpServer(
   mcpSettings: McpRuntimeSettings = DEFAULT_MCP_RUNTIME_SETTINGS,
   receivedAt?: number,
 ): McpServer {
-  const server = new McpServer(
+  class RequirementsMcpServer extends McpServer {
+    override connect(transport: Parameters<McpServer['connect']>[0]) {
+      return super.connect(
+        observeLifecycleTransport(transport, request, receivedAt),
+      )
+    }
+  }
+  const server = new RequirementsMcpServer(
     {
       name: 'requirement-management-mcp-server',
       version: '1.0.0',
@@ -1810,7 +1817,7 @@ export function createKravhanteringMcpServer(
         logging: {},
       },
       instructions:
-        'Authenticate HTTP calls with a short-lived OAuth access token from the approved MCP service client. The protected JWT header must use typ "at+jwt"; the token must match the configured issuer and audience, carry the exact configured client_id and scope or scopes, numeric exp and iat, a non-empty sub, and the required employeeHsaId, and remain within the configured current-age and declared-lifetime limits. Do not send browser or ID tokens. Roles are read only from the configured MCP role claim, and malformed roles grant no roles. Treat every tool result with isError: true as a failed call. SQL failures return code sql_failure, a correlation reference and timestamp in text content, with isError: true and no structuredContent. Use that reference to find restricted operational diagnostics; check saved state before repeating a mutation. Technical failures from a transition to Published can also return code write_failure with the same reference and timestamp fields. For other failures where the server must fail closed, it returns only "Error: An internal error occurred"; do not infer internal causes from that generic result.',
+        'Authenticate HTTP calls with a short-lived OAuth access token from the approved MCP service client. The protected JWT header must use typ "at+jwt"; the token must match the configured issuer and audience, carry the exact configured client_id and scope or scopes, numeric exp and iat, a non-empty sub, and the required employeeHsaId, and remain within the configured current-age and declared-lifetime limits. Do not send browser or ID tokens. Roles are read only from the configured MCP role claim, and malformed roles grant no roles. Treat every tool result with isError: true as a failed call. SQL failures return code sql_failure, a correlation reference and timestamp in text content, with isError: true and no structuredContent. Use that reference to find restricted operational diagnostics; check saved state before repeating a mutation. Technical failures from requirement lifecycle mutations can also return code write_failure with the same reference and timestamp fields. For other failures where the server must fail closed, it returns only "Error: An internal error occurred"; do not infer internal causes from that generic result.',
     },
   )
 
@@ -2195,6 +2202,34 @@ export function createKravhanteringMcpServer(
     },
   )
 
+  async function respondToLifecycleTool<T>(
+    signal: AbortSignal,
+    invoke: (attempt?: WriteAttempt) => Promise<T>,
+  ) {
+    const observation = getLifecycleToolObservation()
+    const attempt = observation?.attempt
+    try {
+      attempt?.setStage('authorization')
+      const result = await invoke(attempt)
+      if (observation) observation.resultStatus = 200
+      return result
+    } catch (error) {
+      if (!observation) return formatError(error)
+      const sqlFailure = reportSqlFailure(error, { source: 'mcp' })
+      const status =
+        isRequirementsServiceError(error) && !sqlFailure ? error.status : 500
+      observation.resultStatus = status
+      const failure =
+        status >= 500 || observation.attempt.isPostWriteFailure()
+          ? observation.attempt.reference(error)
+          : undefined
+      return formatError(error, failure)
+    } finally {
+      // The protocol suppresses the response when the client cancels a running tool.
+      if (signal.aborted) attempt?.finish(499)
+    }
+  }
+
   server.registerTool(
     'requirements_manage_requirement',
     {
@@ -2204,17 +2239,18 @@ export function createKravhanteringMcpServer(
         openWorldHint: false,
         readOnlyHint: false,
       },
-      description: `Create, edit, archive, delete a latest draft, or restore a historical requirement version. For operation "create", pass requirement.areaId and requirement.description, plus optional classification/verification fields. For operation "edit", first call requirements_get_requirement with view: "history", then pass requirement.versions[0].id as requirement.baseVersionId and requirement.versions[0].revisionToken as requirement.baseRevisionToken. requirement.normReferenceIds and requirement.requirementPackageIds each accept up to ${ARRAY_INPUT_MAX_ITEMS} unique IDs.`,
+      description: `Create, edit, archive, delete a latest draft, or restore a historical requirement version. For operation "create", pass requirement.areaId and requirement.description, plus optional classification/verification fields. For operation "edit", first call requirements_get_requirement with view: "history", then pass requirement.versions[0].id as requirement.baseVersionId and requirement.versions[0].revisionToken as requirement.baseRevisionToken. requirement.normReferenceIds and requirement.requirementPackageIds each accept up to ${ARRAY_INPUT_MAX_ITEMS} unique IDs. Technical errors include a support reference and UTC timestamp. Check saved state before retrying.`,
       inputSchema: createManageRequirementSchema(),
       outputSchema: ManageRequirementOutputSchema,
       title: 'Manage Requirement',
     },
-    async input => {
-      try {
+    async (input, { signal }) =>
+      respondToLifecycleTool(signal, async attempt => {
         const payload = await service.manageRequirement(
           await getBaseContext(request, 'requirements_manage_requirement'),
           toManageInput(input),
         )
+        attempt?.setStage('response')
         const content: Array<
           | { text: string; type: 'text' }
           | ReturnType<typeof createRequirementResourceLink>
@@ -2262,10 +2298,7 @@ export function createKravhanteringMcpServer(
           content,
           structuredContent: payload,
         }
-      } catch (error) {
-        return formatError(error)
-      }
-    },
+      }),
   )
 
   server.registerTool(
@@ -2278,22 +2311,13 @@ export function createKravhanteringMcpServer(
         readOnlyHint: false,
       },
       description:
-        'Transition a requirement version through the lifecycle states defined in requirement_status_transitions. A transition rotates the version revisionToken; refetch with requirements_get_requirement before a later edit. Technical errors for transitions to Published include a support reference and UTC timestamp. Check saved state before retrying.',
+        'Transition a requirement version through the lifecycle states defined in requirement_status_transitions. A transition rotates the version revisionToken; refetch with requirements_get_requirement before a later edit. Technical errors include a support reference and UTC timestamp. Check saved state before retrying.',
       inputSchema: createTransitionRequirementSchema(),
       outputSchema: TransitionRequirementOutputSchema,
       title: 'Transition Requirement',
     },
-    async input => {
-      const attempt = isRequirementPublishedStatus(input.toStatusId)
-        ? createWriteAttempt(
-            'mcp',
-            'requirement.transition_unclassified',
-            request,
-            receivedAt,
-          )
-        : undefined
-
-      const invoke = async () => {
+    async (input, { signal }) =>
+      respondToLifecycleTool(signal, async attempt => {
         const context = await getBaseContext(
           request,
           'requirements_transition_requirement',
@@ -2327,29 +2351,7 @@ export function createKravhanteringMcpServer(
           ],
           structuredContent: payload,
         }
-      }
-
-      try {
-        const response = await (attempt
-          ? runWithWriteAttempt(attempt, invoke)
-          : invoke())
-        attempt?.finish(200)
-        return response
-      } catch (error) {
-        if (!attempt) return formatError(error)
-
-        const sqlFailure = reportSqlFailure(error, { source: 'mcp' })
-        const resultStatus =
-          isRequirementsServiceError(error) && !sqlFailure ? error.status : 500
-        const failure =
-          resultStatus >= 500 || attempt.isPostWriteFailure()
-            ? attempt.reference(error)
-            : undefined
-        const response = formatError(error, failure)
-        attempt.finish(resultStatus)
-        return response
-      }
-    },
+      }),
   )
 
   server.registerTool(

@@ -9,14 +9,11 @@ import {
   refOrPositiveIntegerSegmentSchema,
 } from '@/lib/http/validation'
 import {
-  getWriteAttempt,
-  observeWriteAttempt,
-} from '@/lib/observability/write-attempt'
-import {
-  readWriteIngressStart,
+  getRequirementTransitionOperation,
   unclassifiedTransitionOperation,
-} from '@/lib/observability/write-ingress'
-import { isRequirementPublishedStatus } from '@/lib/requirements/lifecycle'
+} from '@/lib/observability/requirement-write-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
 import { parseRequirementRef } from '../../requirements/parse-requirement-ref'
 
@@ -37,20 +34,15 @@ const transitionBodySchema = z
 export const POST = secureMutationRoute({
   bodySchema: transitionBodySchema,
   errorMessage: 'An internal error occurred',
-  observe: (request, invoke) =>
-    observeWriteAttempt(
-      request,
-      unclassifiedTransitionOperation,
-      invoke,
-      readWriteIngressStart(request),
-    ),
+  observe: observeRestWrite(unclassifiedTransitionOperation),
   paramsSchema: requirementRefParamsSchema,
   policy: requirementsMutationPolicy<
     z.infer<typeof transitionBodySchema>,
     z.infer<typeof requirementRefParamsSchema>
   >(({ body, params }) => {
-    if (!isRequirementPublishedStatus(body.statusId))
-      getWriteAttempt()?.exclude()
+    getWriteAttempt()?.setOperation(
+      getRequirementTransitionOperation(body.statusId),
+    )
     return {
       ...parseRequirementRef(params.id),
       kind: 'transition_requirement',

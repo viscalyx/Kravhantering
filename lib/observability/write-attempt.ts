@@ -9,22 +9,36 @@ import {
   isOpenTelemetryEnabled,
 } from './otel-config'
 
-export type WriteOperation =
-  | 'requirement.publish'
-  | 'requirement.cancel_archiving'
-  | 'requirement.transition_unclassified'
-  | 'specification.save_metadata'
+export const writeOperations = [
+  'requirement.create',
+  'requirement.edit',
+  'requirement.submit_for_review',
+  'requirement.return_to_draft',
+  'requirement.publish',
+  'requirement.initiate_archiving',
+  'requirement.approve_archiving',
+  'requirement.cancel_archiving',
+  'requirement.reactivate',
+  'requirement.restore_version',
+  'requirement.delete_draft',
+  'requirement.manage_unclassified',
+  'requirement.transition_unclassified',
+  'specification.save_metadata',
+] as const
+
+export type WriteOperation = (typeof writeOperations)[number]
 
 type WriteSource = 'rest' | 'mcp'
-type WriteMethod = 'post' | 'put' | 'patch' | 'tool'
+type WriteMethod = 'post' | 'put' | 'patch' | 'delete' | 'tool'
 type WriteStage =
   | 'authorization'
   | 'validation'
+  | 'read'
   | 'write'
   | 'readback'
   | 'response'
 type ResponseOutcome = 'success' | 'rejected' | 'technical_error'
-type RejectionReason = 'specification_code_taken'
+type RejectionReason = 'specification_code_taken' | 'version_conflict'
 
 export type WriteOutcome =
   | 'not_started'
@@ -36,6 +50,7 @@ type WriteReason =
   | 'completed'
   | 'access_denied'
   | 'request_rejected'
+  | 'lifecycle_rejected'
   | 'response_after_write'
   | 'operation_failed'
   | RejectionReason
@@ -93,6 +108,7 @@ function getMethod(source: WriteSource, request?: Request): WriteMethod {
   if (source === 'mcp') return 'tool'
   if (request?.method === 'PUT') return 'put'
   if (request?.method === 'PATCH') return 'patch'
+  if (request?.method === 'DELETE') return 'delete'
   return 'post'
 }
 
@@ -110,7 +126,6 @@ export class WriteAttempt {
   private supportReference?: WriteFailureReference
   private target?: WriteTarget
   private finished = false
-  private excluded = false
 
   constructor(
     source: WriteSource,
@@ -154,14 +169,6 @@ export class WriteAttempt {
     return this.writeOutcome === 'committed'
   }
 
-  exclude(): void {
-    this.excluded = true
-  }
-
-  isExcluded(): boolean {
-    return this.excluded
-  }
-
   reference(
     error: unknown,
     context?: SqlFailureContext,
@@ -183,7 +190,7 @@ export class WriteAttempt {
   }
 
   finish(status: number): void {
-    if (this.finished || this.excluded) return
+    if (this.finished) return
     this.finished = true
     const endedAt = performance.timeOrigin + performance.now()
     const duration = Math.max(0, Math.round(endedAt - this.startedAt))
@@ -253,7 +260,10 @@ export class WriteAttempt {
         : 'operation_failed'
     }
     if (status === 401 || status === 403) return 'access_denied'
-    return this.rejectionReason ?? 'request_rejected'
+    if (this.rejectionReason) return this.rejectionReason
+    return status === 409 && this.operation.startsWith('requirement.')
+      ? 'lifecycle_rejected'
+      : 'request_rejected'
   }
 }
 

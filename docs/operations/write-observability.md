@@ -1,7 +1,8 @@
 # Write attempts in Grafana
 
-This procedure is for operations staff who monitor requirement publication and
-specification saves, and for support staff who investigate a failed response.
+This procedure is for operations staff who monitor requirement lifecycle
+actions and specification saves, and for support staff who investigate a
+failed response.
 
 ## Read the Grafana dashboard
 
@@ -12,9 +13,13 @@ and time window. Set `deployment.environment.name` in the application's
 <!-- markdownlint-disable MD013 -->
 | Operation | Population |
 | --- | --- |
+| `requirement.create`, `requirement.edit` | Attempts to create a requirement or save an edit to an existing requirement. |
+| `requirement.submit_for_review`, `requirement.return_to_draft` | Requests to enter publication review or return a version for rework. |
 | `requirement.publish` | Identified attempts to publish a requirement version through REST (including the UI) or MCP. |
-| `requirement.cancel_archiving` | A transition that cancels archiving of a published version. |
-| `requirement.transition_unclassified` | A transition request that ended before its intent could be resolved. |
+| `requirement.initiate_archiving`, `requirement.approve_archiving`, `requirement.cancel_archiving` | Requests to start archiving review, approve archiving, or return the version to Published. |
+| `requirement.restore_version`, `requirement.reactivate` | Requests to create a draft from a historical version or from the latest archived version. |
+| `requirement.delete_draft` | Attempts to delete the latest draft. |
+| `requirement.manage_unclassified`, `requirement.transition_unclassified` | A lifecycle call that ended before its intent could be resolved. |
 | `specification.save_metadata` | Saves of the specification's own fields through PUT or PATCH. |
 <!-- markdownlint-enable MD013 -->
 
@@ -22,8 +27,15 @@ The panels use completed server attempts, including denials. The technical
 failure rate divides technical failures by all completed observed attempts
 in the same population and window. View the response-time distribution by
 entry point. Open an approved log entry for the response outcome, write
-outcome, and stage. If the trace link is available and you have read access
-in Tempo, use its stages to locate the wait.
+outcome, and stage. Filter the log by `reason="version_conflict"` for stale
+edits and `reason="lifecycle_rejected"` for rejected lifecycle states.
+Both reasons contribute to the denominator and are shown as rejected
+attempts. If the trace link is available and you have read access in Tempo,
+use the authorization, read, write, and readback stages to locate the wait.
+
+MCP tool observations use the tool result. A tool can return an error after
+successful HTTP transport. Authentication failures that stop the request
+before MCP identifies a tool belong to the access observations.
 
 Totals use received cumulative metric samples. The result can lag by the
 collection interval. The dashboard uses a zero baseline when the provider
@@ -45,7 +57,7 @@ The restricted journal is the support lookup even when no trace exists.
 | --- | --- |
 | `not_started` | Explain the denial or investigate the step before the write. |
 | `rolled_back` | The transaction was restored. Use the reference to investigate the failure. |
-| `committed` | Verify the saved state and tell the user that the write completed. For publication, check the published version and its Action log. |
+| `committed` | Check the saved requirement version or specification and its Action log entry before advising the user. |
 | `unknown` | Ask a reader with access to inspect the saved state and applicable Action log before advising a repeat. |
 <!-- markdownlint-enable MD013 -->
 

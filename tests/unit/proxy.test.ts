@@ -175,6 +175,12 @@ describe('proxy', () => {
   it.each([
     { path: 'requirements-specifications/8', method: 'PUT' },
     { path: 'requirement-transitions/8', method: 'POST' },
+    { path: 'requirements', method: 'POST' },
+    { path: 'requirements/8', method: 'PUT' },
+    { path: 'requirements/8', method: 'DELETE' },
+    { path: 'requirements/8/delete-draft', method: 'POST' },
+    { path: 'requirements/8/restore', method: 'POST' },
+    { path: 'requirements/8/reactivate', method: 'POST' },
   ])(
     'replaces the client-supplied timer before forwarding $method $path',
     async ({ path, method }) => {

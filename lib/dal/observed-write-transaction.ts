@@ -11,7 +11,7 @@ export async function observedWriteTransaction<T>(
   } = {},
 ): Promise<T> {
   const { attempt, isolation } = options
-  if (!attempt || attempt.isExcluded()) {
+  if (!attempt) {
     const run = (manager: EntityManager) => work(manager, () => {})
     return isolation ? db.transaction(isolation, run) : db.transaction(run)
   }

@@ -1,0 +1,127 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
+import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
+import {
+  getRequirementTransitionOperation,
+  requirementWriteOperations,
+  unclassifiedTransitionOperation,
+} from '@/lib/observability/requirement-write-operations'
+import {
+  createWriteAttempt,
+  runWithWriteAttempt,
+  type WriteAttempt,
+  type WriteOperation,
+} from '@/lib/observability/write-attempt'
+
+interface LifecycleToolObservation {
+  attempt: WriteAttempt
+  id: string | number
+  resultStatus?: number
+}
+
+const lifecycleToolContext = new AsyncLocalStorage<LifecycleToolObservation>()
+
+export function getLifecycleToolObservation() {
+  return lifecycleToolContext.getStore()
+}
+
+function resolveToolOperation(
+  params: Record<string, unknown>,
+): WriteOperation | undefined {
+  const args = params.arguments
+  const input =
+    args != null && typeof args === 'object'
+      ? (args as { operation?: unknown; toStatusId?: unknown })
+      : undefined
+  if (params.name === 'requirements_transition_requirement') {
+    return typeof input?.toStatusId === 'number'
+      ? getRequirementTransitionOperation(input.toStatusId)
+      : unclassifiedTransitionOperation
+  }
+  if (params.name === 'requirements_manage_requirement') {
+    const operation = input?.operation
+    return typeof operation === 'string' &&
+      Object.hasOwn(requirementWriteOperations, operation)
+      ? requirementWriteOperations[
+          operation as keyof typeof requirementWriteOperations
+        ]
+      : 'requirement.manage_unclassified'
+  }
+  return undefined
+}
+
+export function observeLifecycleTransport(
+  transport: Transport,
+  request: Request,
+  receivedAt?: number,
+): Transport {
+  const observed: Transport = {
+    get sessionId() {
+      return transport.sessionId
+    },
+    start() {
+      transport.onclose = observed.onclose
+      transport.onerror = observed.onerror
+      transport.onmessage = (message, extra) => {
+        const operation =
+          'method' in message &&
+          message.method === 'tools/call' &&
+          'id' in message &&
+          message.params
+            ? resolveToolOperation(message.params)
+            : undefined
+        if (operation && 'id' in message && message.id != null) {
+          const attempt = createWriteAttempt(
+            'mcp',
+            operation,
+            request,
+            receivedAt,
+          )
+          attempt.setStage('validation')
+          const observation = { attempt, id: message.id }
+          runWithWriteAttempt(attempt, () =>
+            lifecycleToolContext.run(observation, () =>
+              observed.onmessage?.(message, extra),
+            ),
+          )
+        } else {
+          observed.onmessage?.(message, extra)
+        }
+      }
+      return transport.start()
+    },
+    async send(message, options) {
+      const observation = getLifecycleToolObservation()
+      if (
+        !observation ||
+        !('id' in message) ||
+        message.id !== observation.id ||
+        !('result' in message || 'error' in message)
+      ) {
+        return transport.send(message, options)
+      }
+      try {
+        await transport.send(message, options)
+      } catch (error) {
+        observation.attempt.finish(500)
+        throw error
+      }
+      observation.attempt.finish(resolveResultStatus(message, observation))
+    },
+    close: () => transport.close(),
+    setProtocolVersion: version => transport.setProtocolVersion?.(version),
+  }
+  return observed
+}
+
+function resolveResultStatus(
+  message: JSONRPCMessage,
+  { resultStatus }: LifecycleToolObservation,
+): number {
+  if ('error' in message) return 500
+  if ('result' in message && message.result.isError === true) {
+    // The SDK rejects input before the callback and validates output after it.
+    return resultStatus === 200 ? 500 : (resultStatus ?? 400)
+  }
+  return resultStatus ?? 200
+}

@@ -340,8 +340,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/RequirementWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -508,8 +509,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/RequirementWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -532,8 +534,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/RequirementWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -919,8 +922,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/RequirementWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -957,8 +961,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/RequirementWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -980,8 +985,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/RequirementWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -1025,7 +1031,7 @@ paths:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
         '409': { $ref: '#/components/responses/Conflict' }
         '500':
-          description: Technical failure. An observed publication failure includes a support reference and UTC timestamp.
+          description: Technical failure. Includes a support reference and UTC timestamp.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
@@ -1395,6 +1401,16 @@ components:
         enum: [ XMLHttpRequest ]
 
   responses:
+    RequirementWriteFailure:
+      description: Technical failure with a support reference and UTC timestamp.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    RequirementWriteNotFound:
+      description: Requirement or version not found. A failed readback after a confirmed write includes a support reference and UTC timestamp.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
     SqlReadFailure:
       description: Database read failed. Use the reference and UTC timestamp with authorized support.
       content:

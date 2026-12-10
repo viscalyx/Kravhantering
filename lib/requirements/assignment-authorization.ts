@@ -1,4 +1,5 @@
 import { getRequestSqlServerDataSource, type SqlServerDatabase } from '@/lib/db'
+import { getRequirementTransitionOperation } from '@/lib/observability/requirement-write-operations'
 import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import type {
   AuthorizationService,
@@ -11,7 +12,6 @@ import {
   unauthorizedError,
   validationError,
 } from '@/lib/requirements/errors'
-import { isArchivingCancellationTransition } from '@/lib/requirements/lifecycle'
 import { resolveRequirementApplicationMutationTarget } from '@/lib/requirements/requirement-application-mutations'
 import {
   STATUS_ARCHIVED,
@@ -918,22 +918,14 @@ export class AssignmentBasedAuthorizationService
     action: Extract<RequirementsAction, { kind: 'transition_requirement' }>,
   ): Promise<void> {
     const target = await this.lookup.resolveRequirementTarget(action)
-    if (action.toStatusId === STATUS_PUBLISHED) {
-      const attempt = getWriteAttempt()
-      attempt?.setTarget({ id: target.id, uniqueId: target.uniqueId })
-      if (target.latestStatusId !== null) {
-        const cancellation = isArchivingCancellationTransition(
-          {
-            archiveInitiatedAt: target.latestArchiveInitiatedAt,
-            statusId: target.latestStatusId,
-          },
-          action.toStatusId,
-        )
-        attempt?.setOperation(
-          cancellation ? 'requirement.cancel_archiving' : 'requirement.publish',
-        )
-      }
-    }
+    const attempt = getWriteAttempt()
+    attempt?.setTarget({ id: target.id, uniqueId: target.uniqueId })
+    attempt?.setOperation(
+      getRequirementTransitionOperation(action.toStatusId, {
+        archiveInitiatedAt: target.latestArchiveInitiatedAt,
+        statusId: target.latestStatusId,
+      }),
+    )
     if (
       action.toStatusId === STATUS_PUBLISHED ||
       action.toStatusId === STATUS_ARCHIVED ||

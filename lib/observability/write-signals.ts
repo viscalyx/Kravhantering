@@ -8,9 +8,10 @@ import {
 import { type Logger, SeverityNumber } from '@opentelemetry/api-logs'
 import { parseTraceParent } from '@opentelemetry/core'
 import { getOpenTelemetryEnvironment } from './otel-config'
-import type {
-  TerminalWriteObservation,
-  WriteStageInterval,
+import {
+  type TerminalWriteObservation,
+  type WriteStageInterval,
+  writeOperations,
 } from './write-attempt'
 
 export function createWriteOtelRecorder(
@@ -77,12 +78,7 @@ export function createWriteOtelRecorder(
 
   // Initialize the bounded attempted/failed totals when each process starts.
   // An empty population then remains distinguishable from a stale receiver.
-  for (const operation of [
-    'requirement.publish',
-    'requirement.cancel_archiving',
-    'requirement.transition_unclassified',
-    'specification.save_metadata',
-  ]) {
+  for (const operation of writeOperations) {
     for (const response_outcome of ['success', 'rejected', 'technical_error']) {
       attempts.add(0, { environment, operation, response_outcome })
     }

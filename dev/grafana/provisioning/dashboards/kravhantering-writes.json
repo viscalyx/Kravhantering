@@ -242,12 +242,17 @@
       {
         "name": "operation",
         "label": "Operation",
-        "type": "custom",
+        "type": "query",
         "current": {
           "text": "requirement.publish",
           "value": "requirement.publish"
         },
-        "query": "requirement.publish,requirement.cancel_archiving,requirement.transition_unclassified,specification.save_metadata"
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_write_attempts_total{job=\"${service}\", environment=\"${environment}\"}, operation)",
+        "refresh": 1
       }
     ]
   }

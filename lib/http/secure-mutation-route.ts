@@ -174,8 +174,7 @@ function errorResponse(
   safeDetails?: HttpErrorPayloadOptions['safeDetails'],
   context?: SqlFailureContext,
 ): NextResponse {
-  const writeAttempt = getWriteAttempt()
-  const attempt = writeAttempt?.isExcluded() ? undefined : writeAttempt
+  const attempt = getWriteAttempt()
   const failure = reportSqlFailure(error, context)
   if (failure) {
     return NextResponse.json(attempt?.reference(error, context) ?? failure, {

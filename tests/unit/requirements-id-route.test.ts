@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { conflictError } from '@/lib/requirements/errors'
 
 const mockGetRequirement = vi.fn()
 const mockManageRequirement = vi.fn()
@@ -269,15 +270,11 @@ describe('requirements/[id] route', () => {
 
     it('returns stale edit conflicts with details from the service', async () => {
       mockManageRequirement.mockRejectedValue(
-        Object.assign(new Error('This requirement was updated'), {
-          code: 'conflict',
-          details: {
-            baseVersionId: 10,
-            latest: { uniqueId: 'REQ-001' },
-            latestVersionId: 10,
-            reason: 'stale_requirement_edit',
-          },
-          status: 409,
+        conflictError('This requirement was updated', {
+          baseVersionId: 10,
+          latest: { uniqueId: 'REQ-001' },
+          latestVersionId: 10,
+          reason: 'stale_requirement_edit',
         }),
       )
 
