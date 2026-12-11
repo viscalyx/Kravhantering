@@ -97,6 +97,7 @@ export function recordLibraryBrowserReport({
       reason: {
         success: 'completed',
         render_error: 'render_failed',
+        server_render_error: 'render_failed',
         read_error: 'read_failed',
         rejected: 'unavailable',
         aborted: 'canceled',

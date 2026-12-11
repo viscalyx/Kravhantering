@@ -111,6 +111,49 @@ describe('browser attempt reports', () => {
       })
     })
 
+    it('reports a timed server render failure when the selected route fails before mount', async () => {
+      const deferred = vi.fn()
+      vi.stubGlobal('fetchLater', deferred)
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(100)
+      const catalog = '/sv/priority-levels'
+      window.history.replaceState(null, '', catalog)
+      beginLibraryRoutedDetailOpening(destination)
+
+      clock.mockReturnValue(350)
+      window.history.replaceState(null, '', destination)
+      const error = Object.assign(new Error('Private server error'), {
+        digest: 'private-digest',
+      })
+      const boundary = renderHook(
+        () => useLibraryRenderError(window.location.pathname, error),
+        { wrapper: StrictMode },
+      )
+      boundary.rerender()
+      boundary.unmount()
+      window.dispatchEvent(new Event('popstate'))
+      window.dispatchEvent(new Event('pagehide'))
+      await Promise.resolve()
+
+      expect(deferred).toHaveBeenCalledOnce()
+      expect(JSON.parse(deferred.mock.calls[0][1].body)).toEqual({
+        view: 'requirement_history',
+        outcome: 'server_render_error',
+        durationMs: 250,
+      })
+    })
+
+    it('keeps a server render failure on an unselected route outside browser opening reports', () => {
+      const deferred = vi.fn()
+      vi.stubGlobal('fetchLater', deferred)
+      window.history.replaceState(null, '', destination)
+      const error = Object.assign(new Error('Private server error'), {
+        digest: 'private-digest',
+      })
+      renderHook(() => useLibraryRenderError(window.location.pathname, error))
+
+      expect(deferred).not.toHaveBeenCalled()
+    })
+
     it('does not report the aborted opening again if a restored document resumes the route', () => {
       const deferred = vi.fn()
       vi.stubGlobal('fetchLater', deferred)

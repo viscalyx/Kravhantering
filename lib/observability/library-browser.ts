@@ -40,7 +40,6 @@ export function sendLibraryObservation(
 
 interface ViewAttempt {
   outcome?: LibraryBrowserOutcome
-  settledWithoutReport?: true
   startedAt: number
   view: LibraryView
 }
@@ -74,7 +73,7 @@ function complete(
   keepForRestore = false,
 ): void {
   if (!keepForRestore) releaseRoutedDetail(attempt)
-  if (attempt.outcome || attempt.settledWithoutReport) return
+  if (attempt.outcome) return
   attempt.outcome = outcome
   sendLibraryObservation(attempt.view, outcome, attempt.startedAt)
 }
@@ -316,19 +315,13 @@ export function useLibraryRenderError(
     const view = libraryView(pathname)
     if (!view) return
     const opening = openingAtCurrentRoute(view)
-    // Next server errors carry a digest. Browser rendering remains unknown.
-    if (error.digest) {
-      if (opening) {
-        opening.settledWithoutReport = true
-        releaseRoutedDetail(opening)
-      }
-      return
-    }
     reported.current = error
     if (opening) {
-      complete(opening, 'render_error')
+      complete(opening, error.digest ? 'server_render_error' : 'render_error')
       return
     }
+    // The server measures render failures without a timed browser selection.
+    if (error.digest) return
     const detail = inlineDetails.get(pathname)
     if (detail) {
       detail.finish('render_error')

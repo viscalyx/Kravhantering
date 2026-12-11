@@ -61,6 +61,31 @@ describe('authenticated library reports', () => {
     )
   })
 
+  it('records a timed detail opening that ends at a server render fallback', async () => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    expect(
+      (
+        await POST(
+          request({
+            durationMs: 250,
+            outcome: 'server_render_error',
+            view: 'requirement_history',
+          }),
+        )
+      ).status,
+    ).toBe(204)
+    expect(log).toHaveBeenCalledOnce()
+    expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({
+      duration_ms: 250,
+      operation: 'open',
+      outcome: 'server_render_error',
+      population: 'browser',
+      reason: 'render_failed',
+      source: 'browser',
+      view: 'requirement_history',
+    })
+  })
+
   it('keeps the served browser release across upgrades and groups unverified proofs as unknown', async () => {
     vi.stubEnv(
       'OTEL_RESOURCE_ATTRIBUTES',
@@ -181,6 +206,17 @@ describe('authenticated library reports', () => {
     { view: '/requirements/PRIVATE-ID' },
     { afterOpening: true },
     { outcome: 'custom' },
+    { outcome: 'server_render_error' },
+    {
+      outcome: 'server_render_error',
+      view: 'requirement_detail',
+      durationMs: undefined,
+    },
+    {
+      outcome: 'server_render_error',
+      view: 'requirement_detail',
+      digest: 'secret',
+    },
     { release: 'forged' },
     { releaseProof: 'x'.repeat(125) },
     { timestamp: '2026-12-10T12:00:00Z' },

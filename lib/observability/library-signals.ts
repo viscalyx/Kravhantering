@@ -93,6 +93,7 @@ export function createLibraryOtelRecorder(
     const failed =
       outcome === 'technical_error' ||
       outcome === 'render_error' ||
+      outcome === 'server_render_error' ||
       outcome === 'read_error'
     const end = new Date(event.ts)
     const attributes = {

@@ -9,6 +9,7 @@ export type LibraryView = (typeof libraryViews)[number]
 export const libraryBrowserOutcomes = [
   'success',
   'render_error',
+  'server_render_error',
   'read_error',
   'rejected',
   'aborted',

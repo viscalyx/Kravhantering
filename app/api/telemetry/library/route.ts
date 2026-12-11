@@ -22,6 +22,13 @@ const libraryBrowserReportSchema = z
   .refine(
     body => body.afterOpening === undefined || body.outcome === 'render_error',
   )
+  .refine(
+    body =>
+      body.outcome !== 'server_render_error' ||
+      (body.durationMs !== undefined &&
+        (body.view === 'requirement_detail' ||
+          body.view === 'requirement_history')),
+  )
 
 export const POST = secureMutationRoute({
   policy: authenticatedMutationPolicy('telemetry.library'),

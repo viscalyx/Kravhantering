@@ -22,7 +22,13 @@ version choices, implementing version links, linked requirements in
 pending reports an aborted attempt. When a standalone detail loads directly,
 timing starts when the detail mounts. For attempts with no report, the
 browser outcome is unknown.
-Server reads and browser attempts have separate denominators.
+
+A server render failure that reaches the error view after a selection ends
+the browser opening once as `server_render_error`, with the elapsed time
+and fixed view name. Compare it with the server's `operation=render`,
+`outcome=technical_error` observations for the same view, environment,
+release and time window. The counts describe separate populations. A direct
+visit that fails before the detail mounts has a server observation only.
 
 The server panel separates the first page, continuation, refresh and
 prefetch. A successful empty search is included. A prefetched response can
