@@ -125,7 +125,7 @@ async function getHandler(
           specification.id,
           async pageItems => {
             for (const item of pageItems) {
-              await writeRow(formatter.serializeRow(item))
+              await writeRow(() => formatter.serializeRow(item))
             }
           },
           {

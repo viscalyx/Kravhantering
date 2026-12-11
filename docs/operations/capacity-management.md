@@ -359,11 +359,14 @@ unknown when the observed count is zero or delivery evidence is missing.
 
 Use the terminal record to open its Tempo trace. Admission covers request
 checks before generation, the shared actor quota and local capacity. Data
-covers collection, including
-staged row writes during CSV generation. Generation covers final file
-writes or rendering. Worker-based PDFs have a child span for the worker's
-lifetime. Transfer measures server stream delivery. Temporary storage errors
-can occur during admission, generation, or transfer.
+covers collection. Generation covers rendering and writing the file, including
+CSV headers and rows. CSV collection and generation alternate as pages are
+read and written. Read `data_ms` and `generation_ms` in the terminal record or
+`active_duration_ms` on each CSV stage span for the time spent in that stage.
+Each CSV span covers the interval from the stage's first activity to its last.
+Worker-based PDFs have a child span for the worker's lifetime. Transfer
+measures server stream delivery. Temporary storage errors can occur during
+admission, generation, or transfer.
 
 The JSON and OTLP forms of one terminal record share an `event_id`. Use
 the report attempt counter for totals. When comparing logs, deduplicate by

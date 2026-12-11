@@ -5,9 +5,9 @@ import {
   generatedOutputErrorResponse,
   isGeneratedOutputError,
 } from '@/lib/generated-output/errors'
+import { createGeneratedOutputStageTotals } from '@/lib/generated-output/observation-context'
 import {
   observeGeneratedOutputError,
-  observeGeneratedOutputStage,
   runObservedGeneratedOutput,
   setGeneratedOutputMetrics,
 } from '@/lib/generated-output/observe'
@@ -34,7 +34,7 @@ import type { RequestContext } from '@/lib/requirements/auth'
 export interface BoundedCsvRowWriter {
   maxItems: number
   signal: AbortSignal
-  writeRow: (serializedRow: string) => Promise<void>
+  writeRow: (serializeRow: () => string) => Promise<void>
 }
 
 export interface RunBoundedCsvOutputOptions {
@@ -56,6 +56,7 @@ async function generateBoundedCsvOutput(
   let writer: BoundedGeneratedOutputWriter | undefined
   let itemCount = 0
   let byteCount = 0
+  const stages = createGeneratedOutputStageTotals()
   const terminalMetrics = () => ({
     activeCount: generatedOutputCapacitySnapshot().activeCsv,
     byteCount,
@@ -79,51 +80,58 @@ async function generateBoundedCsvOutput(
       },
     )
     spool = admittedSpool
-    deadline = createGenerationDeadline(
+    const generationDeadline = createGenerationDeadline(
       settings.csvExportTimeoutSeconds,
       options.requestSignal,
     )
-    const csvWriter = await BoundedGeneratedOutputWriter.open(
-      spool.filePath,
-      settings.csvExportMaxFileBytes,
-      'csv',
-    )
-    writer = csvWriter
+    deadline = generationDeadline
+    const generationSignal = generationDeadline.signal
+    const csvWriter = await stages.measure('generation', async () => {
+      throwIfGenerationAborted(generationSignal)
+      const openedWriter = await BoundedGeneratedOutputWriter.open(
+        admittedSpool.filePath,
+        settings.csvExportMaxFileBytes,
+        'csv',
+      )
+      writer = openedWriter
+      await openedWriter.write('\uFEFF')
+      await openedWriter.write(
+        options.headers.map(header => escapeCsvField(header)).join(';'),
+      )
+      throwIfGenerationAborted(generationSignal)
+      return openedWriter
+    })
 
-    await csvWriter.write('\uFEFF')
-    await csvWriter.write(
-      options.headers.map(header => escapeCsvField(header)).join(';'),
-    )
-
-    const generationSignal = deadline.signal
     const maxItems = settings.csvExportMaxItems
-    await observeGeneratedOutputStage('data', () =>
+    await stages.measure('data', () =>
       options.generateRows({
         maxItems,
         signal: generationSignal,
-        writeRow: async serializedRow => {
+        writeRow: async serializeRow => {
           throwIfGenerationAborted(generationSignal)
           if (itemCount >= maxItems) {
             throw itemLimitError(maxItems)
           }
-          await csvWriter.write(`\r\n${serializedRow}`)
-          itemCount += 1
+          await stages.measure('generation', async () => {
+            await csvWriter.write(`\r\n${serializeRow()}`)
+            itemCount += 1
+            throwIfGenerationAborted(generationSignal)
+          })
         },
       }),
     )
 
-    byteCount = await observeGeneratedOutputStage('generation', () =>
-      csvWriter.close(),
-    )
-    writer = undefined
-    throwIfGenerationAborted(generationSignal)
-    deadline.dispose()
-    deadline = undefined
-
-    const file = spool
-    const response = await observeGeneratedOutputStage('generation', () =>
-      createGeneratedOutputFileResponse(file, options.responseHeaders),
-    )
+    const response = await stages.measure('generation', async () => {
+      byteCount = await csvWriter.close()
+      writer = undefined
+      throwIfGenerationAborted(generationSignal)
+      generationDeadline.dispose()
+      deadline = undefined
+      return createGeneratedOutputFileResponse(
+        admittedSpool,
+        options.responseHeaders,
+      )
+    })
     spool = undefined
     return response
   } catch (error) {
@@ -144,6 +152,7 @@ async function generateBoundedCsvOutput(
     spool = undefined
     throw error
   } finally {
+    stages.finish()
     deadline?.dispose()
     await ignoreCleanupFailure(writer?.close())
     spool?.releaseGeneration()

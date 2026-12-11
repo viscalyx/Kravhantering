@@ -1,6 +1,11 @@
 import { access, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import {
+  BasicTracerProvider,
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+} from '@opentelemetry/sdk-trace-base'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_APPLICATION_SETTINGS } from '@/lib/application-settings'
 import {
@@ -8,8 +13,12 @@ import {
   traverseActionAuditEventsForCsv,
 } from '@/lib/audit/action-audit'
 import { runBoundedCsvOutput } from '@/lib/generated-output/csv-runner'
+import { setGeneratedOutputTracer } from '@/lib/generated-output/observation-context'
 import { observeGeneratedOutputRequest } from '@/lib/generated-output/observe'
-import { generatedOutputCapacitySnapshot } from '@/lib/generated-output/spool'
+import {
+  BoundedGeneratedOutputWriter,
+  generatedOutputCapacitySnapshot,
+} from '@/lib/generated-output/spool'
 import { parseCapacityEvents } from '@/tests/helpers/capacity-events'
 
 vi.mock('@/lib/generated-output/actor-quota', async () => ({
@@ -82,7 +91,7 @@ describe('bounded CSV runner', () => {
     const capacity = vi.spyOn(console, 'info').mockImplementation(() => {})
     try {
       const response = await run(async writer => {
-        await writer.writeRow('Öppen')
+        await writer.writeRow(() => 'Öppen')
       })
       const decoded = await response.arrayBuffer()
       expect(response.headers.get('X-Generated-Output-Bytes')).toBe(
@@ -101,6 +110,75 @@ describe('bounded CSV runner', () => {
       ])
     } finally {
       capacity.mockRestore()
+    }
+  })
+
+  it('times source reads and CSV formatting and writes separately with two stage spans', async () => {
+    const spanExporter = new InMemorySpanExporter()
+    const provider = new BasicTracerProvider({
+      spanProcessors: [new SimpleSpanProcessor(spanExporter)],
+    })
+    setGeneratedOutputTracer(provider.getTracer('csv-runner-test'))
+    let elapsed = 0
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => elapsed)
+    const capacity = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const actualWrite = BoundedGeneratedOutputWriter.prototype.write
+    const write = vi
+      .spyOn(BoundedGeneratedOutputWriter.prototype, 'write')
+      .mockImplementation(async function (
+        this: BoundedGeneratedOutputWriter,
+        chunk,
+      ) {
+        await actualWrite.call(this, chunk)
+        elapsed += 10
+      })
+    try {
+      const response = await run(async ({ writeRow }) => {
+        elapsed += 20
+        await writeRow(() => {
+          elapsed += 5
+          return 'BEH0001'
+        })
+        elapsed += 30
+        await writeRow(() => {
+          elapsed += 7
+          return 'BEH0002'
+        })
+      })
+      expect(response.status).toBe(200)
+      expect(await response.text()).toBe('"Krav;ID"\r\nBEH0001\r\nBEH0002')
+      expect(parseCapacityEvents(capacity)).toEqual([
+        expect.objectContaining({
+          data_ms: 50,
+          generation_ms: 52,
+          item_count: 2,
+          server_transfer: 'completed',
+        }),
+      ])
+      expect(
+        spanExporter
+          .getFinishedSpans()
+          .filter(span =>
+            ['generated_output.data', 'generated_output.generation'].includes(
+              span.name,
+            ),
+          ),
+      ).toEqual([
+        expect.objectContaining({
+          name: 'generated_output.generation',
+          attributes: { active_duration_ms: 52 },
+        }),
+        expect.objectContaining({
+          name: 'generated_output.data',
+          attributes: { active_duration_ms: 50 },
+        }),
+      ])
+    } finally {
+      write.mockRestore()
+      clock.mockRestore()
+      capacity.mockRestore()
+      setGeneratedOutputTracer(undefined)
+      await provider.shutdown()
     }
   })
 
@@ -141,7 +219,7 @@ describe('bounded CSV runner', () => {
 
   it('streams the completed file and cleans it when delivery is cancelled', async () => {
     const response = await run(async ({ writeRow }) => {
-      await writeRow('BEH0001')
+      await writeRow(() => 'BEH0001')
     })
     const [spoolDirectory] = await readdir(root)
 
@@ -162,8 +240,8 @@ describe('bounded CSV runner', () => {
     })
 
     const response = await run(async ({ writeRow }) => {
-      await writeRow('BEH0001')
-      await writeRow('BEH0002')
+      await writeRow(() => 'BEH0001')
+      await writeRow(() => 'BEH0002')
     })
 
     expect(response.status).toBe(422)
@@ -184,8 +262,8 @@ describe('bounded CSV runner', () => {
         'requirements.specification_csv_export',
         request =>
           run(async ({ writeRow }) => {
-            await writeRow('BEH0001')
-            await writeRow('BEH0002')
+            await writeRow(() => 'BEH0001')
+            await writeRow(() => 'BEH0002')
           }, request.signal),
       )
       const response = await handler(new Request('http://localhost/exports'))
@@ -199,6 +277,78 @@ describe('bounded CSV runner', () => {
           event: 'capacity.threshold_exceeded',
           output_outcome: 'rejected',
           output_reason: 'item_limit_exceeded',
+          output_stage: 'data',
+          server_transfer: 'not_started',
+        }),
+      ])
+    } finally {
+      capacity.mockRestore()
+    }
+  })
+
+  it('attributes a row exceeding the file byte limit to generation', async () => {
+    const capacity = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const response = await run(async ({ writeRow }) => {
+        await writeRow(() => 'A'.repeat(1024))
+      })
+      expect(response.status).toBe(422)
+      expect(parseCapacityEvents(capacity)).toEqual([
+        expect.objectContaining({
+          byte_limit: 1024,
+          item_count: 0,
+          output_reason: 'byte_limit_exceeded',
+          output_stage: 'generation',
+          server_transfer: 'not_started',
+        }),
+      ])
+    } finally {
+      capacity.mockRestore()
+    }
+  })
+
+  it('attributes a header exceeding the file byte limit to generation before reading rows', async () => {
+    mocks.getApplicationSettings.mockResolvedValueOnce({
+      ...DEFAULT_APPLICATION_SETTINGS,
+      csvExportMaxFileBytes: 3,
+    })
+    const generateRows = vi.fn()
+    const capacity = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const response = await run(generateRows)
+      expect(response.status).toBe(422)
+      expect(generateRows).not.toHaveBeenCalled()
+      expect(parseCapacityEvents(capacity)).toEqual([
+        expect.objectContaining({
+          byte_count: 3,
+          byte_limit: 3,
+          output_reason: 'byte_limit_exceeded',
+          output_stage: 'generation',
+        }),
+      ])
+    } finally {
+      capacity.mockRestore()
+    }
+  })
+
+  it('attributes a source lock timeout after a write to data', async () => {
+    const capacity = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const lockTimeout = {
+      name: 'QueryFailedError',
+      driverError: { number: 1222 },
+    }
+    try {
+      await expect(
+        run(async ({ writeRow }) => {
+          await writeRow(() => 'BEH0001')
+          throw lockTimeout
+        }),
+      ).rejects.toBe(lockTimeout)
+      expect(parseCapacityEvents(capacity)).toEqual([
+        expect.objectContaining({
+          item_count: 1,
+          output_reason: 'sql_lock_timeout',
+          output_stage: 'data',
           server_transfer: 'not_started',
         }),
       ])
@@ -212,7 +362,7 @@ describe('bounded CSV runner', () => {
     request.abort(new Error('private cancellation detail'))
 
     const response = await run(async ({ writeRow }) => {
-      await writeRow('BEH0001')
+      await writeRow(() => 'BEH0001')
     }, request.signal)
 
     expect(response.status).toBe(499)

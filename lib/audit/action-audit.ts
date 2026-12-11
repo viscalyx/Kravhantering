@@ -92,7 +92,7 @@ export interface ActionAuditEventCsvTraversalOptions {
   locale?: ActionAuditCsvLocale
   maxItems: number
   signal: AbortSignal
-  writeRow: (serializedRow: string) => Promise<void>
+  writeRow: (serializeRow: () => string) => Promise<void>
 }
 
 interface ActionAuditCsvColumn {
@@ -632,7 +632,9 @@ export async function traverseActionAuditEventsForCsv(
       seenIds.add(event.id)
       visited += 1
       throwIfGenerationAborted(options.signal)
-      await options.writeRow(actionAuditEventToCsvRow(event, options.locale))
+      await options.writeRow(() =>
+        actionAuditEventToCsvRow(event, options.locale),
+      )
       throwIfGenerationAborted(options.signal)
       previous = current
     }

@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import {
   type Context,
+  type Span,
   SpanStatusCode,
   type Tracer,
   trace,
@@ -113,5 +114,90 @@ export async function observeGeneratedOutputStage<T>(
   } catch (error) {
     finish(true)
     throw error
+  }
+}
+
+type InterleavedStage = Extract<GeneratedOutputStage, 'data' | 'generation'>
+
+interface StageTotal {
+  duration: number
+  lastActiveAt: number
+  resumedAt: number
+  span?: Span
+}
+
+interface GeneratedOutputStageTotals {
+  finish: () => void
+  measure: <T>(stage: InterleavedStage, work: () => Promise<T>) => Promise<T>
+}
+
+// CSV traversal waits for each write before reading more. Time the active work
+// separately and keep one span per stage even for the largest bounded export.
+export function createGeneratedOutputStageTotals(): GeneratedOutputStageTotals {
+  const attempt = generatedOutputAttempts.getStore()
+  const traceContext = attempt?.traceContext
+  const totals = new Map<InterleavedStage, StageTotal>()
+  let active: StageTotal | undefined
+  let failureStage: InterleavedStage | undefined
+
+  const pause = (total: StageTotal, now: number): void => {
+    total.duration += now - total.resumedAt
+    total.lastActiveAt = now
+  }
+
+  return {
+    async measure<T>(
+      stage: InterleavedStage,
+      work: () => Promise<T>,
+    ): Promise<T> {
+      if (!attempt) return work()
+      const started = performance.now()
+      const previous = active
+      if (previous) pause(previous, started)
+
+      let total = totals.get(stage)
+      if (!total) {
+        total = {
+          duration: 0,
+          lastActiveAt: started,
+          resumedAt: started,
+          span: traceContext
+            ? attempt.tracer?.startSpan(
+                `generated_output.${stage}`,
+                { startTime: performance.timeOrigin + started },
+                traceContext,
+              )
+            : undefined,
+        }
+        totals.set(stage, total)
+      }
+      active = total
+      total.resumedAt = started
+
+      try {
+        return await work()
+      } catch (error) {
+        // A write error also unwinds the waiting source traversal.
+        failureStage ??= stage
+        throw error
+      } finally {
+        const stopped = performance.now()
+        pause(total, stopped)
+        active = previous
+        if (previous) previous.resumedAt = stopped
+      }
+    },
+    finish(): void {
+      if (!attempt) return
+      if (failureStage) attempt.state.stage = failureStage
+      for (const [stage, total] of totals) {
+        const duration = Math.round(total.duration)
+        attempt.state.durations[stage] = duration
+        total.span?.setAttribute('active_duration_ms', duration)
+        if (stage === failureStage)
+          total.span?.setStatus({ code: SpanStatusCode.ERROR })
+        total.span?.end(performance.timeOrigin + total.lastActiveAt)
+      }
+    },
   }
 }

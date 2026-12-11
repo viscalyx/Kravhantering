@@ -174,7 +174,7 @@ async function getHandler(request: NextRequest): Promise<Response> {
           { authorization, context },
           async page => {
             for (const row of page) {
-              await writeRow(
+              await writeRow(() =>
                 columns
                   .map(column =>
                     escapeCsvField(
