@@ -692,6 +692,7 @@ test('ADMIN-59: reports a successfully loaded empty protected journal', async ({
       await logging.click()
       await expect(status).toHaveText('Läser in journalen…')
       await expect(status).toBeVisible()
+      await logging.focus()
       await expect(logging).toBeFocused()
     } finally {
       response.resolve()

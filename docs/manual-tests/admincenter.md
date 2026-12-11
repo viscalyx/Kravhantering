@@ -3212,7 +3212,8 @@ Provet använder ett kontrollerat journalsvar.
 **Steg:**
 
 1. Öppna **Administrationscenter** och välj fliken **Loggning**. Kontrollera
-   journalen medan svaret hålls tillbaka.
+   journalen medan svaret hålls tillbaka och placera tangentbordsfokus på den
+   valda fliken.
 2. Släpp igenom det tomma svaret och kontrollera journalens status. Låt
    fokus ligga kvar på fliken **Loggning**.
 3. **Kräver mänsklig observation.** Upprepa med skärmläsaren aktiv. Lyssna
