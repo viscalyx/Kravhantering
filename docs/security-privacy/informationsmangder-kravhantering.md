@@ -281,11 +281,21 @@ versions-/miljömetadata når plattformens Säkerhetslogg. Råa URL:er, sökväg
 frågeparametrar, policytext, kodexempel, identiteter och begärans personmetadata
 avlägsnas före loggning. Rapportinnehåll sparas varken i SQL eller Åtgärdslogg.
 
-Undantag från appstyrd gallring: driftens befintliga säkerhetsprocess äger
-insamling, loggläsarbehörigheter och retention. Inställningen för loggning skapar
-ingen ny lagringstid eller åtkomsträtt. Transient käll-IP används endast för
-resursbegränsning och rensas inom ett 60-sekundersfönster; den loggas inte i
-CSP-händelser. Se [operatörskontraktet](../operations/csp-reporting.md).
+När plattformens loggtjänst samlar in appens journal sparar den en kopia av
+CSP-händelserna i **Skyddad plattformsjournal**. Lagringstiden är 30 dagar som
+standard och kan ändras per källa och ström i **Loggning → Inställningar**.
+En förkortning kräver att den nya UTC-gränsen bekräftas. Poster äldre än
+gränsen blir otillgängliga och tas bort vid plattformens rensning.
+Drift- och säkerhetsförvaltningen ansvarar för insamling,
+loggläsarbehörigheter och beslut om lagringstid. Värdens journal och
+eventuella kopior hos SIEM eller andra mottagare följer sina egna
+lagringsregler.
+Se [driftinstruktionen för plattformsloggning](../operations/platform-logging.md#change-retention-and-read-a-record).
+
+CSP-händelserna omfattas av ett undantag från appstyrd SQL-gallring och Admin
+Arkivering eftersom lagringen sker på driftplattformen. Transient käll-IP
+används endast för resursbegränsning och rensas inom ett 60-sekundersfönster.
+Se [operatörskontraktet för CSP-rapportering](../operations/csp-reporting.md).
 
 ## Genomförande för förbättringsförslag
 
