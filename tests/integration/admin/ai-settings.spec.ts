@@ -1973,12 +1973,12 @@ test('ADMIN-22: provider financial scopes, management lifecycle and stale refres
     },
   )
   await page.goto('/sv/admin?tab=settings')
-  const connectionToggle = page.getByRole('button', {
-    name: new RegExp(
-      connection.administrationName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-    ),
+  const article = page.getByRole('article').filter({
+    has: page.locator(`[aria-controls="ai-connection-${connection.id}"]`),
   })
-  const article = page.getByRole('article').filter({ has: connectionToggle })
+  const connectionToggle = article.getByRole('button', {
+    name: connection.administrationName,
+  })
   const summary = article.getByRole('status', { name: 'Nyckel total/kvar' })
   const panel = page.getByRole('region', {
     name: 'Organisationens och anslutningens krediter och användning',
