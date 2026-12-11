@@ -50,8 +50,9 @@ cleanup images can leave the age of a nonempty backlog unknown. See
 
 Provision the AI controls dashboard and route the enabled active-profile
 rule to the product administrator and AI service owner. Replace overlapping
-active-profile notifications. Use the approved Security log and AI-forensic
-evidence access for individual safety checks. See
+active-profile notifications. Group by environment, service and run type.
+Use the approved Security log and AI-forensic evidence access for
+individual safety checks. See
 [AI control monitoring](ai-control-monitoring.md).
 
 ### Administration write monitoring
@@ -120,9 +121,11 @@ handoffs with the private journal credential. Follow the
 ### Application access monitoring
 
 Provision the application access dashboard and route the enabled access
-rule to the application on-call destination. Set the window, threshold and
-pending duration for the environment. Confirm receipt in development and
-verify that authorized readers can access the Security audit log. Follow
+rule to the application on-call destination. Match notification policies on
+environment, service and access path. The stage appears in the notification
+description. Set the window, threshold and pending duration for the
+environment. Confirm receipt in development and verify that authorized
+readers can access the Security audit log. Follow
 [application access monitoring](access-observability.md).
 
 ### Requirements Library monitoring
@@ -154,10 +157,13 @@ common operations reader is denied. Follow
 
 ### Report and export monitoring
 
-Provision the report dashboard and enable application on-call routing for
-its three alert rules. Set the windows and thresholds for the environment.
-Replace duplicate quota and temporary storage rules. Keep restricted export
-observations in the protected journal and verify them with approved readers.
+Provision the report dashboard and its three rules. Match `receiver` within
+`area=generated_output` to route repeated report failures to
+`application_on_call` and storage or quota coordination to `operations`.
+Use environment, service, report family and format to group report alerts.
+Set the windows and thresholds for the environment. Replace duplicate quota
+and temporary storage rules. Keep restricted export observations in the
+protected journal and verify them with approved readers.
 Provision the updated dashboard and rules with the new application version.
 Verify a zero count for a quiet report family with current metric delivery.
 Follow [report and export monitoring](capacity-management.md#reports-and-exports-in-grafana).

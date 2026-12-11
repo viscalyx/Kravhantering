@@ -389,10 +389,12 @@ family, format, and byte counts without sending file content.
 
 ### Route report alerts
 
-The provisioned rules start enabled. Route `area=generated_output` to the
-application on-call destination. Set the evaluation window, thresholds, and
-pending periods for the environment. An administrator or operator can pause
-the rules in provisioning and reload them. Check the following cases.
+The provisioned rules start enabled. Match `receiver` within
+`area=generated_output` to route repeated report failures to
+`application_on_call` and storage or quota coordination to `operations`.
+Set the evaluation window, thresholds, and pending periods for the
+environment. An administrator or operator can pause the rules in
+provisioning and reload them.
 
 - First quota coordination failure. Check SQL availability, runtime
   permissions, and lock waits.
@@ -407,7 +409,11 @@ The repeated technical failure rule holds a burst of three qualifying failures
 in its 15-minute evaluation window while the family and format continue to
 deliver metrics. The default pending period is five minutes. The rule excludes
 quota coordination and temporary storage failures because their rules already
-cover them. Retire any
-environment-specific duplicate rules. In development, compare one quota
-decline with controlled technical faults and confirm actual delivery at the
-configured on-call destination.
+cover them. A change in the most frequent stage or reason updates the
+notification details for that family and format. The pending period or
+active alert continues. Retire environment-specific duplicate rules. In
+development, compare a quota decline with controlled technical faults.
+Keep one family and format above the threshold while changing its leading
+failure stage. Verify that application on-call receives one alert after the
+original pending period. Check that the first coordination failure and
+repeated storage failures go to the configured operations destination.

@@ -49,8 +49,9 @@ start with the identity provider's signing-key endpoint. For
 configuration and processing. For `permission`, check the assignment
 lookup and SQL Server availability. For `configuration` or
 `token_validation`, check MCP verification configuration and the protected
-Security audit log. The largest affected dependency stage represents each
-access path in the notification. Coordinate routing with broader
+Security audit log. The notification describes the most frequent failing
+stage for the access path. When that stage changes, the rule keeps the same
+pending period or active alert for the path. Coordinate routing with broader
 availability rules so the same incident reaches on-call once.
 
 An expected denial, session expiry or an unconfirmed provider logout
@@ -59,5 +60,7 @@ appear in both the session and REST metrics. The session check owns the
 notification for that failure. Verify the rule by simulating unavailability
 of a development signing-key endpoint after discovery. Record the intended
 notification destination, UTC receipt time, access path and stage, and
-recovery. Check that normal authentication and a valid MCP credential work
-after restoring the development dependency.
+recovery. Keep the path above the threshold while changing its leading
+failure stage. Confirm that the first notification arrives after the original
+pending period. Check that normal authentication and a valid MCP credential
+work after restoring the development dependency.

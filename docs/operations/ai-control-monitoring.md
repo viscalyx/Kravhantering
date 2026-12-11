@@ -31,6 +31,8 @@ operator can pause it in Grafana. Set the evaluation interval, observation
 window, and notification timing for the environment. Replace any existing
 notification based on the application event for the same active-profile
 block. Keep authentication failures and open circuits on their own rules.
+Group active-profile notifications by environment, service and run type.
+The same alert continues when another instance observes the same block.
 
 When the alert fires, open the affected run type in Admin Center and check
 its configured connection, model revision, and the current configuration.

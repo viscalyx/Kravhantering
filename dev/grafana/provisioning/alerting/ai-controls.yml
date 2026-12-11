@@ -33,9 +33,12 @@ groups:
               instant: true
               range: false
               expr: |-
-                (topk by (environment, job, control, run_type) (1, kravhantering_ai_control_last_completed_seconds{control="profile_resolution"})
-                  > time() - 300)
+                max by (environment, job, control, run_type) (
+                  (topk by (environment, job, control, run_type) (1,
+                    kravhantering_ai_control_last_completed_seconds{control="profile_resolution"}
+                  ) > time() - 300)
                   and kravhantering_ai_control_last_completed_seconds{control="profile_resolution",active_profile_impact="blocked"}
+                )
               refId: A
           - refId: B
             datasourceUid: __expr__
