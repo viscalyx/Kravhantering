@@ -22,10 +22,19 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
     time: '2026-12-10T18:00:00.000Z',
     timeSource: 'received',
   }
+  const olderRow = {
+    ...row,
+    id: 'b'.repeat(64),
+    time: '2026-12-09T18:00:00.000Z',
+    channel: 'security-audit',
+  }
+  const next = `${row.time}~${row.id}`
   const cutoff = '2026-12-05T18:00:00.000Z'
   const confirmation = '5825add1-7ff8-4cea-b197-5b226bc91dfb'
   const changes: unknown[] = []
   const saveResponse = Promise.withResolvers<void>()
+  const recordResponse = Promise.withResolvers<void>()
+  const olderResponse = Promise.withResolvers<void>()
 
   await page.route('**/api/admin/logging**', async route => {
     const request = route.request()
@@ -40,11 +49,17 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
       rule.retentionDays = 5
     }
     if (query.get('record') === row.id) {
+      await recordResponse.promise
       await route.fulfill({ json: { ...row, payload: 'Oläsbar testpost' } })
       return
     }
     if (query.get('view') === 'journal') {
-      await route.fulfill({ json: { rows: [row], next: null } })
+      if (query.get('before') === next) {
+        await olderResponse.promise
+        await route.fulfill({ json: { rows: [olderRow], next: null } })
+      } else {
+        await route.fulfill({ json: { rows: [row], next } })
+      }
       return
     }
     await route.fulfill({ json: { environment: 'development', rules: [rule] } })
@@ -105,16 +120,57 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
     expect(changes).toEqual([{ id: rule.id, days: 5, confirmation }])
   })
 
-  await test.step('read the reception time and open the protected record', async () => {
-    const journal = page.getByRole('region', {
-      name: 'Skyddad plattformsjournal',
-    })
+  const journal = page.getByRole('region', {
+    name: 'Skyddad plattformsjournal',
+  })
+  const details = journal.getByRole('region', { name: 'Loggpost' })
+  const open = journal.getByRole('button', { name: 'Öppna post', exact: true })
+  const older = journal.getByRole('button', {
+    name: 'Äldre poster',
+    exact: true,
+  })
+  await test.step('read the reception time and open the protected record from the keyboard', async () => {
     await expect(journal).toContainText('mottagningstid')
     await expect(journal).toContainText('Kanal saknas')
-    await journal.getByRole('button', { name: 'Öppna post' }).click()
-    await expect(page.getByRole('region', { name: 'Loggpost' })).toContainText(
-      'Oläsbar testpost',
-    )
+    try {
+      await open.press('Enter')
+      const opening = journal.getByRole('button', { name: 'Öppnar post…' })
+      await expect(opening).toBeDisabled()
+      await expect(opening).toBeFocused()
+      await expect(older).toBeDisabled()
+      await expect(journal.getByRole('status')).toHaveText('Öppnar post…')
+    } finally {
+      recordResponse.resolve()
+    }
+    await expect(details).toContainText('Oläsbar testpost')
+    await expect(
+      details.getByRole('heading', { name: 'Loggpost' }),
+    ).toBeFocused()
+  })
+
+  await test.step('keep journal actions disabled until the older page arrives', async () => {
+    try {
+      await older.press('Enter')
+      await expect(
+        journal.getByRole('button', { name: 'Läser in äldre poster…' }),
+      ).toBeDisabled()
+      await expect(open).toBeDisabled()
+      await expect(journal.getByRole('status')).toHaveText(
+        'Läser in äldre poster…',
+      )
+    } finally {
+      olderResponse.resolve()
+    }
+    await expect(
+      journal.getByRole('cell', { name: 'security-audit' }),
+    ).toHaveCount(1)
+    await expect(details).toHaveCount(0)
+    await expect(
+      journal.getByRole('heading', { name: 'Skyddad plattformsjournal' }),
+    ).toBeFocused()
+    await expect(
+      journal.getByRole('button', { name: 'Nyaste posterna' }),
+    ).toBeEnabled()
   })
 })
 

@@ -2937,15 +2937,16 @@ och hitta en plattformspost utan giltig händelsetid.
 **Användare:** Ada Admin med läsbehörighet i plattformsjournalen.
 
 **Förutsättningar:** Använd en isolerad utvecklingsmiljö med en ansluten
-loggtjänst. Lagringstiden för säkerhetsloggen ska vara 30 dagar. Lägg en
-ofarlig oläsbar post i en källa som den skyddade journalen läser.
+loggtjänst. Lagringstiden för säkerhetsloggen ska vara 30 dagar. Lägg minst
+50 ofarliga poster i en källa som den skyddade journalen läser. Lägg sedan
+till den oläsbara testposten så att den visas bland de nyaste posterna.
 
 **Separat förberedelse:** Använd konfigurationen och testposten under
 [Prova i utvecklingsmiljön](../operations/platform-logging.md#prova-i-utvecklingsmiljön).
 Använd en lokal testproxy för att hålla tillbaka svaret på PATCH till
-`/api/admin/logging` tills du har hunnit läsa texten på sparknappen. Släpp
-sedan igenom svaret. Ta bort fördröjningen och återställ testströmmen till 30
-dagar när kontrollen är färdig.
+`/api/admin/logging` och på GET till samma adress med parametern `record`
+respektive `before`. Släpp igenom varje svar i stegen nedan. Ta bort
+fördröjningen och återställ testströmmen till 30 dagar efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 [logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-57.
@@ -2961,12 +2962,13 @@ Provet använder kontrollerade svar från loggtjänsten.
     "spec": "tests/integration/admin/logging.spec.ts",
     "caseId": "ADMIN-57"
   },
-  "reference": "Administratör vid 1440 × 1200 med en skyddad källa och kontrollerade plattformssvar. Sparsvaret hålls tillbaka tillfälligt.",
+  "reference": "Administratör vid 1440 × 1200 med en skyddad källa och kontrollerade plattformssvar. Svaren för sparning, öppning av posten och hämtning av äldre poster hålls tillbaka tillfälligt.",
   "outcomes": [
     "Hjälpen för loggström och lagringstid förklarar vad fälten styr.",
     "Brytdatum i UTC måste visas före en kortare lagringstid och Avbryt lämnar den sparade tiden oförändrad.",
     "Sparar lagringstid… visas på den inaktiverade sparknappen tills svaret kommer. Därefter bekräftas sparandet.",
-    "En post utan händelsetid är märkt med mottagningstid och går att öppna."
+    "En post utan händelsetid är märkt med mottagningstid. Medan posten öppnas visar knappen Öppnar post…, behåller fokus och spärrar sidbyte. När posten visas flyttas fokus till rubriken Loggpost.",
+    "Medan äldre poster hämtas visar knappen Läser in äldre poster… och det går inte att öppna en post. När äldre poster visas är postdetaljen stängd, journalens rubrik har fokus och Nyaste posterna kan väljas."
   ]
 }
 ```
@@ -2987,7 +2989,16 @@ Provet använder kontrollerade svar från loggtjänsten.
    **Sparar lagringstid…**. Släpp igenom svaret och kontrollera att
    gränssnittet bekräftar sparandet.
 5. Hitta posten utan kanal i **Skyddad plattformsjournal**. Kontrollera
-   märkningen **mottagningstid**, välj **Öppna post** och läs testposten.
+   märkningen **mottagningstid**. Fokusera **Öppna post** och tryck på
+   Enter. Medan svaret hålls tillbaka ska knappen visa **Öppnar post…**
+   och behålla fokus. **Äldre poster** ska vara inaktiverad. Släpp igenom
+   svaret, kontrollera att fokus flyttas till rubriken **Loggpost** och läs
+   testposten.
+6. Fokusera **Äldre poster** och tryck på Enter. Under väntan ska knappen
+   visa **Läser in äldre poster…** och **Öppna post** vara inaktiverad.
+   Släpp igenom svaret. Kontrollera att äldre poster visas, att
+   postdetaljen är stängd, att journalens rubrik har fokus och att
+   **Nyaste posterna** kan väljas.
 
 <a id="admin-58"></a>
 

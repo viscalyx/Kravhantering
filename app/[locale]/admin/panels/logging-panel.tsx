@@ -2,7 +2,14 @@
 
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
 import LoggingFieldLabel from '@/app/[locale]/admin/panels/logging-field-label'
 import { useLoggingDateFormatter } from '@/app/[locale]/admin/panels/use-logging-date-formatter'
 import { useConfirmModal } from '@/components/ConfirmModal'
@@ -148,75 +155,121 @@ function RetentionForm({
   )
 }
 
+type JournalLoad =
+  | {
+      kind: 'journalLoading' | 'loadingOlder' | 'loadingNewest'
+      cursor: string | null
+    }
+  | { kind: 'openingRecord'; recordId: string }
+
 function Journal() {
   const t = useTranslations('adminLogging')
   const dates = useLoggingDateFormatter()
   const captionId = useId()
   const detailsId = useId()
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const detailRef = useRef<HTMLHeadingElement>(null)
-  const [page, setPage] = useState<PlatformLogPage | null>(null)
+  const detailFocusOrigin = useRef<Element | null>(null)
+  const request = useRef<AbortController | null>(null)
+  const [page, setPage] = useState<
+    (PlatformLogPage & { cursor: string | null }) | null
+  >(null)
   const [detail, setDetail] = useState<
     (PlatformLogRow & { payload: unknown }) | null
   >(null)
   const [error, setError] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [cursor, setCursor] = useState<string | null>(null)
+  const [pending, setPending] = useState<JournalLoad | null>({
+    kind: 'journalLoading',
+    cursor: null,
+  })
+  const busy = pending !== null
+  const pendingLabel = pending ? t(pending.kind) : undefined
+  const openingRecordId = pending?.kind === 'openingRecord' && pending.recordId
+  const journalButtonClass = `${buttonClass} aria-disabled:opacity-50`
 
-  // Discard visibility and record state on each platform policy change.
-  useEffect(() => {
-    const controller = new AbortController()
-    const query = new URLSearchParams({ view: 'journal' })
-    if (cursor) query.set('before', cursor)
-    platformLoggingRequest<PlatformLogPage>(`?${query}`, {
-      signal: controller.signal,
-    })
-      .then(result => {
-        if (!controller.signal.aborted) setPage(result)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setError(true)
-      })
-    return () => controller.abort()
-  }, [cursor])
+  const load = useCallback(
+    async (target: JournalLoad, trigger?: HTMLButtonElement) => {
+      if (request.current) return
+      const controller = new AbortController()
+      request.current = controller
+      const activeElement = document.activeElement
+      const { signal } = controller
+      setPending(target)
+      setDetail(null)
+      setError(false)
+      try {
+        if (target.kind === 'openingRecord') {
+          const query = new URLSearchParams({ record: target.recordId })
+          const result = await platformLoggingRequest<
+            PlatformLogRow & { payload: unknown }
+          >(`?${query}`, { signal })
+          if (signal.aborted) return
+          if (result.id !== target.recordId) {
+            throw new Error('Unexpected log record')
+          }
+          if (activeElement === trigger || activeElement === document.body) {
+            detailFocusOrigin.current = activeElement
+          }
+          setDetail(result)
+        } else {
+          const query = new URLSearchParams({ view: 'journal' })
+          if (target.cursor) query.set('before', target.cursor)
+          const result = await platformLoggingRequest<PlatformLogPage>(
+            `?${query}`,
+            { signal },
+          )
+          if (signal.aborted) return
+          setPage({ ...result, cursor: target.cursor })
+          if (trigger === document.activeElement) headingRef.current?.focus()
+        }
+      } catch {
+        if (!signal.aborted) setError(true)
+      } finally {
+        if (!signal.aborted) {
+          request.current = null
+          setPending(null)
+        }
+      }
+    },
+    [],
+  )
 
   useEffect(() => {
-    if (detail) detailRef.current?.focus()
+    void load({ kind: 'journalLoading', cursor: null })
+    return () => {
+      request.current?.abort()
+      request.current = null
+    }
+  }, [load])
+
+  useEffect(() => {
+    if (!detail) return
+    if (detailFocusOrigin.current === document.activeElement) {
+      detailRef.current?.focus()
+    }
+    detailFocusOrigin.current = null
   }, [detail])
 
-  async function openRecord(row: PlatformLogRow) {
-    setBusy(true)
-    setDetail(null)
-    setError(false)
-    try {
-      setDetail(
-        await platformLoggingRequest<PlatformLogRow & { payload: unknown }>(
-          `?${new URLSearchParams({ record: row.id })}`,
-        ),
-      )
-    } catch {
-      setError(true)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  function goTo(next: string | null) {
-    setDetail(null)
-    setError(false)
-    setPage(null)
-    setCursor(next)
-  }
-
   return (
-    <section className="space-y-3">
-      <h3 className="font-semibold" id={captionId}>
+    <section aria-labelledby={captionId} className="space-y-3">
+      <h3
+        className="font-semibold"
+        id={captionId}
+        ref={headingRef}
+        tabIndex={-1}
+      >
         {t('journal')}
       </h3>
       {error && <p role="alert">{t('journalFailed')}</p>}
-      {!page && !error && <p role="status">{t('loading')}</p>}
+      <p
+        className={pending?.kind === 'journalLoading' ? undefined : 'sr-only'}
+        role="status"
+      >
+        {pendingLabel}
+      </p>
       {page && !page.rows.length && <p>{t('journalEmpty')}</p>}
       {!!page?.rows.length && (
-        <section aria-labelledby={captionId} className="overflow-x-auto">
+        <div className="overflow-x-auto">
           <table className="w-full table-fixed wrap-break-word text-left text-sm">
             <thead>
               <tr>
@@ -255,37 +308,66 @@ function Journal() {
                       aria-controls={
                         detail?.id === row.id ? detailsId : undefined
                       }
-                      className={buttonClass}
-                      disabled={busy}
-                      onClick={() => void openRecord(row)}
+                      aria-disabled={openingRecordId === row.id || undefined}
+                      className={journalButtonClass}
+                      disabled={busy && openingRecordId !== row.id}
+                      onClick={event =>
+                        void load(
+                          { kind: 'openingRecord', recordId: row.id },
+                          event.currentTarget,
+                        )
+                      }
+                      title={
+                        openingRecordId === row.id ? undefined : pendingLabel
+                      }
                       type="button"
                     >
-                      {t('openRecord')}
+                      {t(
+                        openingRecordId === row.id
+                          ? 'openingRecord'
+                          : 'openRecord',
+                      )}
                     </button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </section>
+        </div>
       )}
       <div className="flex flex-wrap gap-2">
-        {cursor && (
+        {page?.cursor && (
           <button
-            className={buttonClass}
-            onClick={() => goTo(null)}
+            aria-disabled={pending?.kind === 'loadingNewest' || undefined}
+            className={journalButtonClass}
+            disabled={busy && pending.kind !== 'loadingNewest'}
+            onClick={event =>
+              void load(
+                { kind: 'loadingNewest', cursor: null },
+                event.currentTarget,
+              )
+            }
+            title={pending?.kind === 'loadingNewest' ? undefined : pendingLabel}
             type="button"
           >
-            {t('newest')}
+            {t(pending?.kind === 'loadingNewest' ? 'loadingNewest' : 'newest')}
           </button>
         )}
         {page?.next && (
           <button
-            className={buttonClass}
-            onClick={() => goTo(page.next)}
+            aria-disabled={pending?.kind === 'loadingOlder' || undefined}
+            className={journalButtonClass}
+            disabled={busy && pending.kind !== 'loadingOlder'}
+            onClick={event =>
+              void load(
+                { kind: 'loadingOlder', cursor: page.next },
+                event.currentTarget,
+              )
+            }
+            title={pending?.kind === 'loadingOlder' ? undefined : pendingLabel}
             type="button"
           >
-            {t('older')}
+            {t(pending?.kind === 'loadingOlder' ? 'loadingOlder' : 'older')}
           </button>
         )}
       </div>

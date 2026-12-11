@@ -31,7 +31,7 @@ efter det i mappen `docs/manual-tests/`.
   krav.
 - [Admincenter](./admincenter.md)
   Prova administrativa inställningar, referensdata, plattformsloggar,
-  väntetillstånd vid logglagring och telemetritest, åtgärdslogg,
+  väntetillstånd vid logglagring, journalbläddring och telemetritest, åtgärdslogg,
   åtkomstöversyn och gallring.
 - [Dataskydd och personuppgifter](./dataskydd.md)
   Förhandsgranska, exportera och radera personuppgifter, följ upp åtgärden i
