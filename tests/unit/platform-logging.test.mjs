@@ -22,10 +22,10 @@ const config = {
 const directories = []
 const now = new Date('2026-12-10T18:00:00Z')
 
-async function openStore() {
+async function openStore(settings = config) {
   const directory = await mkdtemp(join(tmpdir(), 'platform-logging-test-'))
   directories.push(directory)
-  return createPlatformLogStore(directory, config)
+  return createPlatformLogStore(directory, settings)
 }
 
 afterEach(async () => {
@@ -37,7 +37,7 @@ afterEach(async () => {
 })
 
 describe('platform log collection', () => {
-  it('requires explicit source approval for restricted report records', async () => {
+  it('retains an unlisted restricted report only in the private chronology', async () => {
     const store = await openStore()
     await store.ingest(
       'app',
@@ -51,7 +51,95 @@ describe('platform log collection', () => {
     )
 
     expect((await store.list('protected-journal', null, now)).rows).toEqual([])
+    const { rows } = await store.list('private-journal', null, now)
+    expect(rows).toEqual([
+      {
+        id: expect.any(String),
+        channel: 'restricted-report-observability',
+        source: 'app',
+        time: now.toISOString(),
+        timeSource: 'received',
+      },
+    ])
+    expect(await store.read('private-journal', rows[0].id, now)).toMatchObject({
+      payload: {
+        operation: 'privacy.data_subject_pdf_export',
+        output_format: 'pdf',
+      },
+    })
     expect(await store.cursor()).toBe('restricted-report')
+  })
+
+  it('prunes restricted records on their own retention policy after a restart', async () => {
+    const store = await openStore()
+    const oldTime = new Date('2026-12-05T18:00:00Z')
+    const message = JSON.stringify({
+      channel: 'restricted-governance-diagnostics',
+    })
+    await store.ingest('app', message, oldTime, 'expired-private')
+    await store.ingest('app', message, now, 'current-private')
+    await store.ingest('app', 'public fixture', oldTime, 'public')
+
+    const id = 'app~restricted-governance-diagnostics'
+    const { confirmation, cutoff } = store.previewRetention(id, 4, now, true)
+    expect(cutoff).toBe('2026-12-06T18:00:00.000Z')
+    await store.changeRetention(id, 4, confirmation, now, true)
+    const reopened = await createPlatformLogStore(directories.at(-1), config)
+    expect(
+      reopened.settings(true).rules.find(rule => rule.id === id)?.retentionDays,
+    ).toBe(4)
+    await reopened.prune(now)
+    await reopened.changeRetention(id, 30, undefined, now, true)
+    const { rows } = await reopened.list('private-journal', null, now)
+    expect(rows.map(row => [row.channel, row.time])).toEqual([
+      ['restricted-governance-diagnostics', now.toISOString()],
+      [null, oldTime.toISOString()],
+    ])
+  })
+
+  it('keeps unclassified records from a private source private after a source configuration change', async () => {
+    const store = await openStore({ ...config, privateSources: ['edge'] })
+    await store.ingest(
+      'edge',
+      'private unreadable record',
+      now,
+      'private-source',
+    )
+    await store.ingest(
+      'app',
+      'ordinary unreadable record',
+      now,
+      'ordinary-source',
+    )
+    expect(store.settings().rules.some(rule => rule.source === 'edge')).toBe(
+      false,
+    )
+    expect(
+      (await store.list('protected-journal', null, now)).rows.map(
+        row => row.source,
+      ),
+    ).toEqual(['app'])
+    const restarted = await createPlatformLogStore(directories.at(-1), config)
+    expect(
+      (await restarted.list('protected-journal', null, now)).rows.map(
+        row => row.source,
+      ),
+    ).toEqual(['app'])
+    const { rows } = await restarted.list('private-journal', null, now)
+    const privateRow = rows.find(row => row.source === 'edge')
+    expect(privateRow).toMatchObject({ channel: null, timeSource: 'received' })
+    expect(
+      await restarted.read('private-journal', privateRow.id, now),
+    ).toMatchObject({
+      payload: 'private unreadable record',
+    })
+    expect(await restarted.read('operations', privateRow.id, now)).toBeNull()
+  })
+
+  it('rejects private selectors that do not refer to a configured source', async () => {
+    await expect(
+      openStore({ ...config, privateSources: ['absent'] }),
+    ).rejects.toThrow('Invalid private platform log source configuration')
   })
 
   it('includes access diagnostics only for a dedicated Security log reader', async () => {
@@ -334,6 +422,189 @@ describe('platform log collection', () => {
     )
     expect(second.next).toBeNull()
   })
+
+  it.each([true, false])(
+    'isolates all private metadata and retention with private access configured = %s',
+    async provisioned => {
+      const store = await openStore({
+        ...config,
+        sources: {
+          ...config.sources,
+          app: [...config.sources.app, 'restricted-governance-diagnostics'],
+        },
+      })
+      const operator = 'o'.repeat(32)
+      const operations = 'p'.repeat(32)
+      const privateOperator = 'r'.repeat(32)
+      const environment = {
+        PLATFORM_LOG_OPERATOR_TOKEN: operator,
+        PLATFORM_LOG_OPERATIONS_TOKEN: operations,
+      }
+      if (provisioned)
+        environment.PLATFORM_LOG_PRIVATE_JOURNAL_TOKEN = privateOperator
+      const server = createPlatformLoggingServer(store, environment)
+      server.listen(0, '127.0.0.1')
+      await once(server, 'listening')
+      const request = (path, token, method = 'GET', body) =>
+        fetch(`http://127.0.0.1:${server.address().port}${path}`, {
+          method,
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: body ? JSON.stringify(body) : undefined,
+        })
+      const privatePath = '/records/private-journal'
+      const normalPath = '/records/protected-journal'
+      const sharedPath = '/records/operations'
+      const retention = { id: 'app~restricted-governance-diagnostics', days: 7 }
+      try {
+        const received = new Date()
+        await store.ingest(
+          'app',
+          '{"channel":"capacity-observability"}',
+          received,
+          'ordinary',
+        )
+        const normalBefore = await (await request(normalPath, operator)).json()
+        const sharedBefore = await (
+          await request(sharedPath, operations)
+        ).json()
+        const settingsBefore = await (
+          await request('/settings', operator)
+        ).json()
+        const records = [
+          {
+            channel: 'restricted-governance-diagnostics',
+            event: 'sql.operation.failed',
+            correlation_id: 'fixture-sql-reference',
+            request_id: 'unapproved-marker',
+          },
+          {
+            channel: 'restricted-report-observability',
+            operation: 'privacy.archive_export',
+          },
+          { channel: 'restricted-unlisted', event: 'unknown_schema' },
+        ]
+        for (const [index, record] of records.entries()) {
+          const timestamp = new Date(
+            received.getTime() + (index + 1) * 1000,
+          ).toISOString()
+          await store.ingest(
+            'app',
+            JSON.stringify({ ...record, timestamp }),
+            received,
+            record.channel,
+          )
+        }
+        expect(await (await request(normalPath, operator)).json()).toEqual(
+          normalBefore,
+        )
+        expect(await (await request(sharedPath, operations)).json()).toEqual(
+          sharedBefore,
+        )
+        expect(await (await request('/settings', operator)).json()).toEqual(
+          settingsBefore,
+        )
+        expect(
+          settingsBefore.rules.some(rule => rule.id === retention.id),
+        ).toBe(false)
+        for (const [token, status] of [
+          [operator, 403],
+          [operations, 403],
+          [undefined, 401],
+        ]) {
+          expect((await request(privatePath, token)).status).toBe(status)
+        }
+        expect(
+          (await request('/retention/preview', operator, 'POST', retention))
+            .status,
+        ).toBe(404)
+        expect(
+          (await request('/retention', operator, 'PATCH', retention)).status,
+        ).toBe(404)
+
+        const privatePage = await request(privatePath, privateOperator)
+        if (!provisioned) {
+          expect(privatePage.status).toBe(403)
+          expect((await request('/settings', privateOperator)).status).toBe(403)
+          expect((await store.list('private-journal', null)).rows).toHaveLength(
+            4,
+          )
+          return
+        }
+        expect(privatePage.status).toBe(200)
+        const { rows, next } = await privatePage.json()
+        expect(rows.map(row => [row.channel, row.timeSource])).toEqual([
+          ['restricted-unlisted', 'event'],
+          ['restricted-report-observability', 'event'],
+          ['restricted-governance-diagnostics', 'event'],
+          ['capacity-observability', 'received'],
+        ])
+        expect(next).toBeNull()
+        const privateRecord = await request(
+          `${privatePath}/${rows[2].id}`,
+          privateOperator,
+        )
+        expect(privateRecord.status).toBe(200)
+        const detail = await privateRecord.json()
+        expect(detail).toMatchObject({
+          payload: {
+            event: 'sql.operation.failed',
+            correlation_id: 'fixture-sql-reference',
+          },
+          time: new Date(received.getTime() + 1000).toISOString(),
+        })
+        expect(detail.payload).not.toHaveProperty('request_id')
+        for (const row of rows.slice(0, 3)) {
+          expect(
+            (await request(`${privatePath}/${row.id}`, operator)).status,
+          ).toBe(403)
+          expect(
+            (await request(`${normalPath}/${row.id}`, operator)).status,
+          ).toBe(404)
+          expect(
+            (await request(`${sharedPath}/${row.id}`, operations)).status,
+          ).toBe(404)
+        }
+        const settings = await (
+          await request('/settings', privateOperator)
+        ).json()
+        expect(
+          settings.rules.find(rule => rule.id === retention.id),
+        ).toMatchObject({
+          destinations: ['private-journal'],
+          retentionDays: 30,
+        })
+        expect(
+          (await request('/retention', privateOperator, 'PATCH', retention))
+            .status,
+        ).toBe(409)
+        const previewStart = Date.now()
+        const preview = await request(
+          '/retention/preview',
+          privateOperator,
+          'POST',
+          retention,
+        )
+        expect(preview.status).toBe(200)
+        const { cutoff, confirmation } = await preview.json()
+        const retentionMs = 7 * 86_400_000
+        expect(Date.parse(cutoff)).toBeGreaterThanOrEqual(
+          previewStart - retentionMs,
+        )
+        expect(Date.parse(cutoff)).toBeLessThanOrEqual(Date.now() - retentionMs)
+        const applied = await request('/retention', privateOperator, 'PATCH', {
+          ...retention,
+          confirmation,
+        })
+        expect(
+          (await applied.json()).rules.find(rule => rule.id === retention.id),
+        ).toMatchObject({ retentionDays: 7 })
+      } finally {
+        server.closeAllConnections()
+        server.close()
+        await once(server, 'close')
+      }
+    },
+  )
 
   it('limits each credential to its receiver and protects raw records over HTTP', async () => {
     const store = await openStore()

@@ -17,8 +17,12 @@ retain messages until the collector has read them.
 
 Use the provisioned unit names for the current topology in `journalSources`.
 Only sources in that map are read. The example below approves application and
-cleanup channels for two separate sources. Any other message from those
-sources remains in the operator's protected journal.
+cleanup channels for two separate sources. The collector keeps messages from
+these sources locally even when no forwarding rule applies. Channels that
+start with `restricted-` always stay in the private journal. List any source
+whose entire journal requires this protection in `privateSources`. The
+collector keeps unknown, missing and unreadable channels from those sources
+in their private unclassified stream.
 
 ```json
 {
@@ -28,6 +32,7 @@ sources remains in the operator's protected journal.
     "_SYSTEMD_USER_UNIT=kravhantering-app-runtime.service": "application",
     "_SYSTEMD_USER_UNIT=kravhantering-host-cleanup.service": "cleanup"
   },
+  "privateSources": [],
   "sources": {
     "application": [
       "security-audit",
@@ -49,12 +54,17 @@ Set `PLATFORM_LOG_OPERATOR_TOKEN` from a private service secret. For each
 independent reader you provision, set the corresponding secret. Use a
 distinct value of at least 32 URL-safe characters for each credential.
 
+<!-- markdownlint-disable MD013 -->
+
 | Credential | Receiver access |
 | --- | --- |
-| `PLATFORM_LOG_OPERATOR_TOKEN` | Settings and protected journal |
+| `PLATFORM_LOG_OPERATOR_TOKEN` | Ordinary settings and protected journal |
+| `PLATFORM_LOG_PRIVATE_JOURNAL_TOKEN` | All retained records, private settings and retention |
 | `PLATFORM_LOG_OPERATIONS_TOKEN` | Approved operational records |
 | `PLATFORM_LOG_SECURITY_TOKEN` | Approved Security log records |
 | `PLATFORM_LOG_SERVICE_JOURNAL_TOKEN` | Approved transient-cleanup records |
+
+<!-- markdownlint-enable MD013 -->
 
 The operator credential is also required in the Kravhantering server.
 Set `PLATFORM_LOG_URL` to the service origin. Admin Center requires the
@@ -65,6 +75,13 @@ Use distinct read-only credentials for receivers that read the
 private platform route at `/records/<receiver>`. Each receiver exposes only its
 own stream rows and approved payloads. Protect the state files and the
 host journal with the platform's access policy.
+
+Set `PLATFORM_LOG_PRIVATE_JOURNAL_TOKEN` only on the collector and give it to
+operators who are approved to read all the selected sources, including
+restricted governance records. The same collector retains private streams when
+this optional credential is absent. Source restrictions and local retention
+apply independently of forwarding to other receivers. Keep collector backups
+under the same protections as the private state directory.
 
 Start the service from the
 [matching release source](observability-provisioning.md#prepare-host-tools)
@@ -94,6 +111,17 @@ because the source did not supply a valid event timestamp. Select
 **Open record** to see the protected content. The Action log in SQL Server
 and the AI forensic evidence store retain their own access rules.
 
+On the collector, use the private journal credential to read the full
+chronology at `GET /records/private-journal`. Open a record with
+`GET /records/private-journal/<id>`. The `next` cursor works as the
+`before` parameter for the next page. The same credential gives access to
+private stream settings at `GET /settings`. To shorten private retention,
+request the UTC cutoff with `POST /retention/preview` and send the resulting
+confirmation with `PATCH /retention`. Both requests take the stream `id` and
+`days`. Include the returned `confirmation` in the change request. The
+platform starts private streams at the same 30-day default and applies
+expiry even when no private reader is configured.
+
 ## Prova i utvecklingsmiljön
 
 Kör en separat loggtjänst med egen lagringskatalog och oanvänd port.
@@ -108,8 +136,16 @@ printf '%s\n' 'SYSLOG_IDENTIFIER=kravhantering-logging-fixture' \
 ```
 
 Kontrollera att testposten har rätt källa och märkt mottagningstid i
-**Loggning → Inställningar**. Stoppa den separata loggtjänsten när provet
-är klart.
+**Loggning → Inställningar**. Skriv sedan en syntetisk post med kanalen
+`restricted-report-observability` från samma provkälla utan att lägga till
+kanalen i `sources`. Kontrollera att den privata läsaren ser både den och den
+oläsbara posten i tidsordning och kan öppna posterna. Kontrollera att en
+vanlig administratör och en driftläsare varken ser den begränsade postens rad
+eller kan öppna den med dess identifierare. Prova också en oläsbar post från en
+källa i `privateSources`. Starta om provtjänsten utan den privata
+läsbehörigheten och kontrollera att den privata läsvägen nekar åtkomst.
+Återställ läsbehörigheten och kontrollera att posten går att läsa igen.
+Stoppa provtjänsten när provet är klart.
 
 ## Verify delivery
 

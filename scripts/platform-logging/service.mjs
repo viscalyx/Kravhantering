@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import { probeReference, probeService } from './delivery.mjs'
-import { parseSourceRecord } from './rules.mjs'
+import { parseSourceRecord, privateJournal } from './rules.mjs'
 import { createPlatformLogStore } from './store.mjs'
 
 const logReaders = new Map([
@@ -15,6 +15,12 @@ const logReaders = new Map([
 ])
 const securityProbeTokenKey = 'PLATFORM_LOG_SECURITY_PROBE_TOKEN'
 const operatorTokenKey = 'PLATFORM_LOG_OPERATOR_TOKEN'
+const privateOperatorTokenKey = 'PLATFORM_LOG_PRIVATE_JOURNAL_TOKEN'
+const managesRetention = new Set([
+  '/settings',
+  '/retention/preview',
+  '/retention',
+])
 const cutoffCursor = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z~[a-f0-9]{64}$/u
 
 function fail(status, message) {
@@ -29,6 +35,7 @@ function readTokens(env) {
   const tokens = new Map()
   for (const key of [
     operatorTokenKey,
+    privateOperatorTokenKey,
     securityProbeTokenKey,
     ...logReaders.values(),
   ]) {
@@ -80,7 +87,7 @@ export function createPlatformLoggingServer(store, env) {
       const url = new URL(request.url, 'http://localhost')
       const path = url.pathname
       const match =
-        /^\/records\/(protected-journal|operations|security-log|service-journal)(?:\/([a-f0-9]{64}))?$/u.exec(
+        /^\/records\/(protected-journal|operations|security-log|service-journal|private-journal)(?:\/([a-f0-9]{64}))?$/u.exec(
           path,
         )
       const proof =
@@ -95,19 +102,24 @@ export function createPlatformLoggingServer(store, env) {
       if (!given) throw fail(401, 'Authentication required')
       const provided = digest(given)
       const operator = timingSafeEqual(tokens.get(operatorTokenKey), provided)
+      const privateToken = tokens.get(privateOperatorTokenKey)
+      const privateOperator =
+        privateToken && timingSafeEqual(privateToken, provided)
       const reader = receiver && tokens.get(logReaders.get(receiver))
       const probeToken = tokens.get(securityProbeTokenKey)
       const mayCheckProbe =
         proof?.[1] === 'security-log' &&
         probeToken &&
         timingSafeEqual(probeToken, provided)
-      if (
-        !operator &&
-        !mayCheckProbe &&
-        !(reader && timingSafeEqual(reader, provided))
-      ) {
-        throw fail(403, 'Access denied')
-      }
+      const privateManagement = privateOperator && managesRetention.has(path)
+      const allowed =
+        receiver === privateJournal
+          ? privateOperator
+          : operator ||
+            privateManagement ||
+            mayCheckProbe ||
+            (reader && timingSafeEqual(reader, provided))
+      if (!allowed) throw fail(403, 'Access denied')
 
       if (request.method === 'GET' && proof) {
         if (!probeReference.test(proof[2]))
@@ -127,7 +139,8 @@ export function createPlatformLoggingServer(store, env) {
         response.end(metrics)
         return
       }
-      if (!match && !operator) throw fail(403, 'Access denied')
+      if (!match && !operator && !privateManagement)
+        throw fail(403, 'Access denied')
       if (
         request.method === 'GET' &&
         ['/delivery/probes', '/delivery/handoffs'].includes(path) &&
@@ -172,12 +185,16 @@ export function createPlatformLoggingServer(store, env) {
         return
       }
       if (request.method === 'GET' && path === '/settings') {
-        respond(response, 200, store.settings())
+        respond(response, 200, store.settings(privateOperator))
         return
       }
       if (request.method === 'POST' && path === '/retention/preview') {
         const { id, days } = await readJson(request)
-        respond(response, 200, store.previewRetention(id, days))
+        respond(
+          response,
+          200,
+          store.previewRetention(id, days, new Date(), privateOperator),
+        )
         return
       }
       if (request.method === 'PATCH' && path === '/retention') {
@@ -185,7 +202,13 @@ export function createPlatformLoggingServer(store, env) {
         respond(
           response,
           200,
-          await store.changeRetention(id, days, confirmation),
+          await store.changeRetention(
+            id,
+            days,
+            confirmation,
+            new Date(),
+            privateOperator,
+          ),
         )
         return
       }

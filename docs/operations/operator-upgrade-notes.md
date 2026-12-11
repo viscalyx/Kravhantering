@@ -117,7 +117,10 @@ verify that authorized readers can access the Security audit log. Follow
 To enable the new Logging panel, run the platform collector with the approved
 source selectors, a private state directory, and dedicated reader credentials.
 Configure the app server connection and verify access and the default retention
-for each source. Follow the [platform logging guide](platform-logging.md).
+for each source. Give the separate private journal credential only to operators
+who can read all selected sources. Verify that an approved operator can open a
+restricted record and that a product administrator and an operations reader
+cannot discover it. Follow the [platform logging guide](platform-logging.md).
 
 ### Protected governance monitoring
 

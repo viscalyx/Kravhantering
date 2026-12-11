@@ -25,10 +25,11 @@ activity across all these areas.
 4. Verify access at each receiver's API with an approved reader, a common
    operations reader, and an unauthenticated request. Check that neither
    shared source filters nor log links expose protected observations. Keep
-   raw application and edge request logs restricted. If a platform collector
-   must index the `restricted-report-observability` or
-   `restricted-governance-diagnostics` channels, use a separate instance
-   with approved readers and no shared operator token.
+   raw application and edge request logs restricted. The platform collector
+   keeps `restricted-report-observability` and
+   `restricted-governance-diagnostics` in its private chronology. Give the
+   private journal credential only to operators approved to read all collected
+   sources. Follow the [platform logging access procedure](platform-logging.md#source-configuration-and-access).
 
 The application keeps workflows available when private telemetry is
 unconfigured or unavailable. Private measurements never fall back to the

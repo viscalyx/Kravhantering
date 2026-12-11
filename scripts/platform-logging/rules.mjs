@@ -193,40 +193,69 @@ export function timestamp(value) {
   if (Number.isFinite(valueMs)) return new Date(valueMs).toISOString()
 }
 
-export function sourceRules(sources) {
+export const privateJournal = 'private-journal'
+
+export function isRestrictedChannel(channel) {
+  return channel?.toLowerCase().startsWith('restricted-') ?? false
+}
+
+export function sourceRules(sources, privateSources = []) {
+  if (
+    !Array.isArray(privateSources) ||
+    privateSources.some(
+      source => typeof source !== 'string' || !Object.hasOwn(sources, source),
+    )
+  ) {
+    throw new Error('Invalid private platform log source configuration')
+  }
+  const restrictedChannels = Object.keys(rules).filter(isRestrictedChannel)
   const result = []
   for (const [source, channels] of Object.entries(sources)) {
     if (!category.test(source) || !Array.isArray(channels)) {
       throw new Error('Invalid platform log source configuration')
     }
-    for (const channel of new Set(channels)) {
+    const privateSource = privateSources.includes(source)
+    for (const channel of new Set([...channels, ...restrictedChannels])) {
       if (!Object.hasOwn(rules, channel))
         throw new Error('Invalid platform log channel')
       const rule = rules[channel]
+      const restricted = privateSource || isRestrictedChannel(channel)
       result.push({
         id: `${source}~${channel}`,
         source,
         channel,
-        destinations: [
-          'protected-journal',
-          rule.protectedReceiver,
-          rule.receiver,
-        ].filter(Boolean),
+        destinations: restricted
+          ? [privateJournal]
+          : ['protected-journal', rule.protectedReceiver, rule.receiver].filter(
+              Boolean,
+            ),
         allowedFields: ['time', ...rule.fields],
-        readerRoles: [
-          'Platform log operator',
-          rule.protectedReaderRole,
-          rule.role,
-        ].filter(Boolean),
+        readerRoles: restricted
+          ? ['Private journal operator']
+          : [
+              'Platform log operator',
+              rule.protectedReaderRole,
+              rule.role,
+            ].filter(Boolean),
       })
     }
     result.push({
       id: `${source}~unclassified`,
       source,
       channel: null,
-      destinations: ['protected-journal'],
+      destinations: [privateSource ? privateJournal : 'protected-journal'],
       allowedFields: ['time', 'protected source record'],
-      readerRoles: ['Platform log operator'],
+      readerRoles: [
+        privateSource ? 'Private journal operator' : 'Platform log operator',
+      ],
+    })
+    result.push({
+      id: `${source}~private-unclassified`,
+      source,
+      channel: null,
+      destinations: [privateJournal],
+      allowedFields: ['time', 'protected source record'],
+      readerRoles: ['Private journal operator'],
     })
   }
   return result

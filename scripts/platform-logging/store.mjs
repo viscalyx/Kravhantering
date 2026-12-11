@@ -24,7 +24,9 @@ import {
 } from './delivery.mjs'
 import {
   approvedRecord,
+  isRestrictedChannel,
   parseSourceRecord,
+  privateJournal,
   recordChannel,
   sourceRules,
   timestamp,
@@ -73,7 +75,7 @@ async function* readRecords(file) {
 }
 
 export async function createPlatformLogStore(directory, config) {
-  const definitions = sourceRules(config.sources)
+  const definitions = sourceRules(config.sources, config.privateSources)
   const byId = new Map(definitions.map(rule => [rule.id, rule]))
   const policies = new Map()
   const previews = new Map()
@@ -115,18 +117,21 @@ export async function createPlatformLogStore(directory, config) {
     return next
   }
 
-  function settings() {
+  const isPrivate = rule => rule.destinations.includes(privateJournal)
+
+  function settings(includePrivate = false) {
     return {
       environment: config.environment,
-      rules: definitions.map(rule => ({
-        ...rule,
-        retentionDays: retainDays(rule.id),
-      })),
+      rules: definitions
+        .filter(rule => includePrivate || !isPrivate(rule))
+        .map(rule => ({ ...rule, retentionDays: retainDays(rule.id) })),
     }
   }
 
-  function validateRule(id, days) {
-    if (!byId.has(id)) throw failure(404, 'Log stream unavailable')
+  function validateRule(id, days, includePrivate) {
+    const rule = byId.get(id)
+    if (!rule || (isPrivate(rule) && !includePrivate))
+      throw failure(404, 'Log stream unavailable')
     if (
       !Number.isSafeInteger(days) ||
       days < 1 ||
@@ -136,8 +141,13 @@ export async function createPlatformLogStore(directory, config) {
     }
   }
 
-  function previewRetention(id, days, now = new Date()) {
-    validateRule(id, days)
+  function previewRetention(
+    id,
+    days,
+    now = new Date(),
+    includePrivate = false,
+  ) {
+    validateRule(id, days, includePrivate)
     for (const [token, preview] of previews) {
       if (preview.expiresAt < now.getTime()) previews.delete(token)
     }
@@ -197,9 +207,15 @@ export async function createPlatformLogStore(directory, config) {
     }
   }
 
-  function changeRetention(id, days, token, now = new Date()) {
+  function changeRetention(
+    id,
+    days,
+    token,
+    now = new Date(),
+    includePrivate = false,
+  ) {
     return serialized(async () => {
-      validateRule(id, days)
+      validateRule(id, days, includePrivate)
       const prior = retainDays(id)
       if (days < prior) {
         const preview = previews.get(token)
@@ -218,7 +234,7 @@ export async function createPlatformLogStore(directory, config) {
       next.set(id, days)
       await atomicFile(policyPath, JSON.stringify(Object.fromEntries(next)))
       policies.set(id, days)
-      return settings()
+      return settings(includePrivate)
     })
   }
 
@@ -229,20 +245,21 @@ export async function createPlatformLogStore(directory, config) {
       const received = receivedAt.toISOString()
       const parsed = parseSourceRecord(message)
       const channel = recordChannel(parsed)
+      const restricted = isRestrictedChannel(channel)
       const candidate =
         typeof parsed?.channel === 'string'
-          ? byId.get(`${source}~${parsed.channel}`)
+          ? byId.get(`${source}~${restricted ? channel : parsed.channel}`)
           : undefined
       const approved = candidate?.channel ? candidate : undefined
-      if (
-        (channel === 'restricted-report-observability' ||
-          channel === 'restricted-governance-diagnostics') &&
-        !approved
-      ) {
-        await atomicFile(cursorPath, journalCursor)
-        return
-      }
-      const rule = approved ?? fallback
+      const localFallback =
+        restricted || isPrivate(fallback)
+          ? byId.get(`${source}~private-unclassified`)
+          : fallback
+      // Source protection stays with the file even if the source is later reconfigured.
+      const rule =
+        !restricted && isPrivate(fallback)
+          ? localFallback
+          : (approved ?? localFallback)
       const eventTime = timestamp(parsed?.ts) ?? timestamp(parsed?.timestamp)
       const time = eventTime ?? received
       const id = createHash('sha256')
@@ -254,7 +271,7 @@ export async function createPlatformLogStore(directory, config) {
         channel,
         time,
         timeSource: eventTime ? 'event' : 'received',
-        payload: approved ? approvedRecord(parsed, channel) : message,
+        payload: approved ? approvedRecord(parsed, approved.channel) : message,
       }
       if (time >= cutoffTime(retainDays(rule.id), receivedAt)) {
         const file = join(directory, rule.id, `${time.slice(0, 10)}.jsonl`)
@@ -266,7 +283,8 @@ export async function createPlatformLogStore(directory, config) {
 
   async function* visibleRows(receiver, now) {
     for (const rule of definitions) {
-      if (!rule.destinations.includes(receiver)) continue
+      if (receiver !== privateJournal && !rule.destinations.includes(receiver))
+        continue
       const cutoff = cutoffTime(retainDays(rule.id), now)
       for await (const file of files(rule)) {
         if (file.slice(-16, -6) < cutoff.slice(0, 10)) continue
