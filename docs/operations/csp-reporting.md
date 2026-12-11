@@ -163,7 +163,8 @@ Run the local release-build Chromium AUTH-13 scenario in the development
 environment.
 
 ```sh
-npm run test:integration:prodlike -- authentication/csp-reporting.spec.ts --grep 'AUTH-13:'
+npm run test:integration:prodlike -- authentication/csp-reporting.spec.ts \
+  --grep 'AUTH-13:'
 ```
 
 It requires captured server stdout; for an already running server, set
