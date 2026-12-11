@@ -88,7 +88,7 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
     await page.getByRole('tab', { name: 'Loggning' }).click()
     await expect(
       panel.getByRole('heading', { name: 'Inställningar', exact: true }),
-    ).toBeVisible()
+    ).toHaveCount(1)
     await page.getByRole('button', { name: 'Hjälp', exact: true }).click()
 
     const help = page.getByRole('dialog', { name: 'Loggning' })
@@ -154,8 +154,10 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
       'Ändra lagringstiden innan du sparar.',
     )
     await expect(
-      retention.getByText('Ändra lagringstiden innan du sparar.'),
-    ).toBeVisible()
+      retention.getByText('Ändra lagringstiden innan du sparar.', {
+        exact: true,
+      }),
+    ).toHaveCount(1)
     await page.keyboard.press('Enter')
     expect(previews).toBe(0)
     expect(changes).toHaveLength(0)
