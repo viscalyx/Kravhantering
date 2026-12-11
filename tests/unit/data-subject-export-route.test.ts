@@ -241,8 +241,12 @@ describe('data-subject export route', () => {
     )
     const auditArg = routeState.recordSecurityEvent.mock.calls[0][0]
     expect(JSON.stringify(auditArg.detail)).not.toContain(SELF_HSA_ID)
-    expect(routeState.recordCapacityEvent).toHaveBeenCalledWith(
+    expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
+        generatedOutput: expect.objectContaining({
+          generated_file: 'ready',
+          server_transfer: 'completed',
+        }),
         operation: 'privacy.data_subject_json_export',
         outcome: 'success',
       }),
@@ -582,6 +586,17 @@ describe('data-subject export route', () => {
     expect(response.status).toBe(403)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(routeState.collectDataSubjectExport).not.toHaveBeenCalled()
+    expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        generatedOutput: expect.objectContaining({
+          output_format: 'json',
+          output_outcome: 'rejected',
+          output_stage: 'admission',
+          report_family: 'data_subject',
+        }),
+        restricted: true,
+      }),
+    )
     expect(routeState.recordSecurityEvent).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         event: 'auth.access.observed',
@@ -613,6 +628,25 @@ describe('data-subject export route', () => {
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(routeState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
     expect(routeState.collectDataSubjectExport).not.toHaveBeenCalled()
+    expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        generatedOutput: expect.objectContaining({
+          output_format: 'json',
+          output_outcome: 'rejected',
+          output_stage: 'admission',
+          report_family: 'data_subject',
+        }),
+        restricted: true,
+      }),
+    )
+  })
+
+  it('keeps unknown formats out of the private generation population', async () => {
+    const { POST } = await import('@/app/api/privacy/data-subject-export/route')
+    const response = await POST(jsonPost({ delivery: 'xml' }) as never)
+
+    expect(response.status).toBe(400)
+    expect(routeState.recordCapacityEvent).not.toHaveBeenCalled()
   })
 
   it('prevents caching unexpected export failures', async () => {

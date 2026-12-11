@@ -115,8 +115,8 @@ export function createGeneratedOutputTerminalRecorder(
     durations: {},
   },
   traceContext?: Context,
+  startedAt = Date.now(),
 ): GeneratedOutputTerminalRecorder {
-  const startedAt = Date.now()
   const [family, output, surface] = generatedOutputDefinition(operation)
   let terminalRecorded = false
 
@@ -168,7 +168,7 @@ export function createGeneratedOutputTerminalRecorder(
       traceContext,
       capacityReason: generatedError?.capacityReason,
       correlationId: context.correlationId,
-      durationMs: Date.now() - startedAt,
+      durationMs: Math.max(0, Date.now() - startedAt),
       event,
       level:
         outcome === 'failure'

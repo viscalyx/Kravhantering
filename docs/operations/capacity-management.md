@@ -344,8 +344,8 @@ report family, file format, and UTC interval. Ordinary reports and exports
 enter the population when the route can identify a supported report family
 and format. This includes requests that reach the route and stop during
 validation, record lookup, access checks, or lifecycle checks before the
-actor quota. Access review, data subject, and archive exports enter their
-protected population at quota admission for authorized generation requests.
+actor quota. The Action Log CSV export has this coverage. Viewing the
+Action Log as a list is a separate operation.
 The dashboard groups completed attempts by result and measures server duration
 until the response ends, fails, is interrupted, or generation is declined.
 The report count includes earlier observed attempts in the selected interval.
@@ -370,7 +370,12 @@ the report attempt counter for totals. When comparing logs, deduplicate by
 `event_id`. Admission records and threshold warnings are separate events.
 Shared Grafana uses fixed family, format, stage, outcome, and reason labels.
 Access review, data subject, and archive export records use the protected
-report channel with restricted readers. Add the channel to the source allowlist
+report channel with restricted readers. Archive exports have a fixed JSON
+format, so the protected attempt includes early admission outcomes. Access
+review and data subject exports enter that population once the route reads
+JSON with a supported delivery format. If access is denied before the
+request body is read, use the separate governance operation for the denial.
+Add the channel to the source allowlist
 of a dedicated protected journal only when its operator is approved to read
 that area's data. The generic journal skips that channel by default.
 

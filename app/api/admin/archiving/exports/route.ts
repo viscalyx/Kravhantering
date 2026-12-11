@@ -4,6 +4,7 @@ import { exportArchivingRetentionArchive } from '@/lib/archiving/retention'
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { CsrfError } from '@/lib/auth/csrf'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { observeGeneratedOutputError } from '@/lib/generated-output/observe'
 import { runBoundedStructuredOutput } from '@/lib/generated-output/structured-runner'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
@@ -34,6 +35,7 @@ const archivingExportSchema = z
 
 export const POST = secureMutationRoute({
   bodySchema: archivingExportSchema,
+  generatedOutput: 'admin.archive_json_export',
   policy: contextMutationPolicy('admin.archiving.export', ({ context }) => {
     assertPrivacyOfficer(context)
   }),
@@ -69,15 +71,22 @@ export const POST = secureMutationRoute({
         'json',
         error,
       )
-      if (generatedError) return generatedError
+      if (generatedError)
+        return observeGeneratedOutputError(error, generatedError)
       if (error instanceof CsrfError || isRequirementsServiceError(error)) {
         const { body: errorBody, status } = toHttpErrorPayload(error)
-        return NextResponse.json(errorBody, { status })
+        return observeGeneratedOutputError(
+          error,
+          NextResponse.json(errorBody, { status }),
+        )
       }
       logSanitizedError('Failed to export archiving retention', error)
-      return NextResponse.json(
-        unexpectedErrorBody('Failed to export archiving retention', error),
-        { status: 500 },
+      return observeGeneratedOutputError(
+        error,
+        NextResponse.json(
+          unexpectedErrorBody('Failed to export archiving retention', error),
+          { status: 500 },
+        ),
       )
     }
   },

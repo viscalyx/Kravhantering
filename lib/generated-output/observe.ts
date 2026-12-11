@@ -33,10 +33,10 @@ export {
 // Keep the cause available for classification without adding it to the HTTP response.
 const responseErrors = new WeakMap<Response, unknown>()
 
-export function observeGeneratedOutputError(
+export function observeGeneratedOutputError<T extends Response>(
   error: unknown,
-  response: Response,
-): Response {
+  response: T,
+): T {
   if (generatedOutputAttempts.getStore()) responseErrors.set(response, error)
   return response
 }
@@ -47,6 +47,7 @@ export function observeGeneratedOutputRequest<
 >(
   operation: GeneratedOutputOperation,
   handler: (request: TRequest, ...args: TArgs) => Promise<Response>,
+  startedAt?: number,
 ): (request: TRequest, ...args: TArgs) => Promise<Response> {
   return (request, ...args) =>
     observeGeneratedOutput(
@@ -54,9 +55,13 @@ export function observeGeneratedOutputRequest<
       operation,
       request.signal,
       async attempt => {
-        attempt.finishPreflight = startGeneratedOutputStage('admission')
+        attempt.finishPreflight = startGeneratedOutputStage(
+          'admission',
+          startedAt,
+        )
         return handler(request, ...args)
       },
+      startedAt,
     )
 }
 
@@ -107,6 +112,7 @@ async function observeGeneratedOutput<T extends OutputResult>(
   operation: GeneratedOutputOperation,
   requestSignal: AbortSignal | undefined,
   work: (attempt: GeneratedOutputAttempt) => Promise<T>,
+  startedAt?: number,
 ): Promise<T> {
   const [family, output] = generatedOutputDefinition(operation)
   const state: GeneratedOutputState = {
@@ -122,6 +128,7 @@ async function observeGeneratedOutput<T extends OutputResult>(
     'generated_output.request',
     {
       attributes: { operation, report_family: family, output_format: output },
+      startTime: startedAt,
     },
     ROOT_CONTEXT,
   )
@@ -135,6 +142,7 @@ async function observeGeneratedOutput<T extends OutputResult>(
     correlation,
     state,
     spanContext,
+    startedAt,
   )
   const attempt: GeneratedOutputAttempt = {
     correlation,

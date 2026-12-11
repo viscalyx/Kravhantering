@@ -68,14 +68,21 @@ export function markGeneratedOutputFileReady(byteCount: number): void {
 
 export function startGeneratedOutputStage(
   stage: GeneratedOutputStage,
+  startedAt?: number,
 ): (failed?: boolean) => void {
   const attempt = generatedOutputAttempts.getStore()
   if (!attempt) return () => {}
   const start = performance.now()
+  const elapsed =
+    startedAt === undefined ? 0 : Math.max(0, Date.now() - startedAt)
   const previousContext = attempt.traceContext
   const span =
     previousContext &&
-    attempt.tracer?.startSpan(`generated_output.${stage}`, {}, previousContext)
+    attempt.tracer?.startSpan(
+      `generated_output.${stage}`,
+      { startTime: startedAt },
+      previousContext,
+    )
   const previousStage = attempt.state.stage
   if (span && previousContext)
     attempt.traceContext = trace.setSpan(previousContext, span)
@@ -88,7 +95,7 @@ export function startGeneratedOutputStage(
     }
     attempt.state.durations[stage] =
       (attempt.state.durations[stage] ?? 0) +
-      Math.round(performance.now() - start)
+      Math.round(elapsed + performance.now() - start)
     attempt.traceContext = previousContext
     span?.end()
   }

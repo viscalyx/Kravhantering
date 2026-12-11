@@ -81,8 +81,11 @@ sampled separately from the attempt counts. The private receiver can show the
 read, write, Action log, and readback stages where those steps ran. Technical
 errors and rejections in governance operations keep their traces.
 
-The report panels use export-generation attempts, a separate population from
-REST response attempts. Compare the generated file and final server-transfer
+The report panels use export attempts with a known file format. They include
+failures before generation starts when the route knows the format. For
+access review and data subject exports, consult the governance response
+attempt when the request stops before its format is read.
+Compare the generated file and final server-transfer
 state. Verify client receipt with the byte count after HTTP decoding and the
 `X-Generated-Output-Bytes` response header. The server cannot confirm client
 receipt by itself.

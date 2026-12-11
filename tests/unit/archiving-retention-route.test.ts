@@ -312,6 +312,7 @@ describe('archiving retention routes', () => {
         previewToken: 'token',
       }) as never,
     )
+    await response.arrayBuffer()
 
     expect(response.status).toBe(200)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
@@ -324,6 +325,37 @@ describe('archiving retention routes', () => {
         event: 'admin.archiving.exported',
       }),
     )
+  })
+
+  it('records archive admission failures in the protected report stream', async () => {
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      routeState.getRequestSqlServerDataSource.mockRejectedValueOnce(
+        new Error('Fixture database connection failed'),
+      )
+      const { POST } = await import('@/app/api/admin/archiving/exports/route')
+      const response = await POST(
+        jsonRequest('http://localhost/api/admin/archiving/exports', {
+          policyId: 3,
+          previewToken: 'token',
+        }) as never,
+      )
+
+      expect(response.status).toBe(500)
+      expect(routeState.exportArchivingRetentionArchive).not.toHaveBeenCalled()
+      const records = errorLog.mock.calls
+        .map(([message]) => String(message))
+        .filter(message => message.includes('"report_family":"archive"'))
+      expect(records).toHaveLength(1)
+      expect(JSON.parse(records[0])).toMatchObject({
+        channel: 'restricted-report-observability',
+        output_format: 'json',
+        output_outcome: 'technical_error',
+        output_stage: 'admission',
+      })
+    } finally {
+      errorLog.mockRestore()
+    }
   })
 
   it('creates retention exceptions with no-store and redacted audit detail', async () => {

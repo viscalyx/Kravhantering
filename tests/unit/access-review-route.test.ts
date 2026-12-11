@@ -685,6 +685,44 @@ describe('access review routes', () => {
     )
   })
 
+  it.each(['json', 'pdf'])(
+    'records a private %s export admission failure before generation',
+    async delivery => {
+      const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        routeState.getRequestSqlServerDataSource.mockRejectedValueOnce(
+          new Error('Fixture database connection failed'),
+        )
+        const { POST } = await import(
+          '@/app/api/admin/access-reviews/[id]/export/route'
+        )
+        const response = await POST(
+          jsonRequest('http://localhost/api/admin/access-reviews/42/export', {
+            delivery,
+          }) as never,
+          { params: Promise.resolve({ id: '42' }) },
+        )
+
+        expect(response.status).toBe(500)
+        expect(routeState.buildAccessReviewExport).not.toHaveBeenCalled()
+        const records = errorLog.mock.calls
+          .map(([message]) => String(message))
+          .filter(message =>
+            message.includes('"report_family":"access_review"'),
+          )
+        expect(records).toHaveLength(1)
+        expect(JSON.parse(records[0])).toMatchObject({
+          channel: 'restricted-report-observability',
+          output_format: delivery,
+          output_outcome: 'technical_error',
+          output_stage: 'admission',
+        })
+      } finally {
+        errorLog.mockRestore()
+      }
+    },
+  )
+
   it('exports PDF as binary while keeping JSON delivery separate', async () => {
     routeState.getApplicationSettings.mockResolvedValueOnce({
       pdfReportConcurrencyPerNode: 3,

@@ -65,6 +65,17 @@ const outputOperations = {
 >
 
 export type GeneratedOutputOperation = keyof typeof outputOperations
+
+export function requestedReportDelivery(
+  body: unknown,
+): 'json' | 'pdf' | undefined {
+  if (!body || typeof body !== 'object' || !('delivery' in body))
+    return undefined
+  return body.delivery === 'json' || body.delivery === 'pdf'
+    ? body.delivery
+    : undefined
+}
+
 export function isRestrictedReportFamily(family: ReportFamily): boolean {
   return (
     family === 'access_review' ||

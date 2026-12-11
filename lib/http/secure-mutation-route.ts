@@ -4,6 +4,12 @@ import { createAdminPrivilegedAuditContext } from '@/lib/admin/privileged-audit'
 import { recordDeniedActionAuditEvent } from '@/lib/audit/action-audit'
 import { CsrfError } from '@/lib/auth/csrf'
 import { getRequestSqlServerDataSource, type SqlServerDatabase } from '@/lib/db'
+import type { GeneratedOutputOperation } from '@/lib/generated-output/observation-contract'
+import {
+  observeGeneratedOutputError,
+  observeGeneratedOutputRequest,
+  setGeneratedOutputRequestCorrelation,
+} from '@/lib/generated-output/observe'
 import {
   applyRestResponsePolicy,
   brandRouteHandler,
@@ -143,6 +149,9 @@ export interface SecureMutationRouteOptions<TBody, TParams> {
   decorateErrorResponse?: (response: NextResponse) => NextResponse
   decorateResponse?: (response: Response) => Response
   errorMessage?: string
+  generatedOutput?:
+    | GeneratedOutputOperation
+    | ((body: unknown) => GeneratedOutputOperation | undefined)
   handler: (
     args: SecureMutationHandlerArgs<TBody, TParams>,
   ) => Promise<Response> | Response
@@ -356,9 +365,15 @@ async function authorizationErrorResponse<TBody, TParams>(
 ): Promise<NextResponse> {
   try {
     await recordAuthorizationDeniedForPolicy(policy, context, error, db)
-    return errorResponse(errorMessage, error, undefined, context)
+    return observeGeneratedOutputError(
+      error,
+      errorResponse(errorMessage, error, undefined, context),
+    )
   } catch (auditError) {
-    return errorResponse(errorMessage, auditError, undefined, context)
+    return observeGeneratedOutputError(
+      auditError,
+      errorResponse(errorMessage, auditError, undefined, context),
+    )
   }
 }
 
@@ -370,17 +385,26 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
     const bodyObservationStartedAt = options.observeBody
       ? readAccessIngressStart(request)
       : undefined
+    const selectGeneratedOutput = options.generatedOutput
+    const generatedOutputStartedAt =
+      typeof selectGeneratedOutput === 'function' ? Date.now() : undefined
     let context: RequestContext
     const attempt = getWriteAttempt()
 
     attempt?.setStage('authorization')
     try {
       context = await createMutationContext(request, options.policy)
+      if (typeof selectGeneratedOutput === 'string') {
+        setGeneratedOutputRequestCorrelation(context)
+      }
     } catch (error) {
-      return decorateErrorResponse(
-        options,
-        request,
-        errorResponse(errorMessage, error),
+      return observeGeneratedOutputError(
+        error,
+        decorateErrorResponse(
+          options,
+          request,
+          errorResponse(errorMessage, error),
+        ),
       )
     }
 
@@ -443,6 +467,8 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
     }
 
     let parsedBody: SecureMutationBodyReadResult<TBody>
+    let bodyReadError: unknown
+    let generatedOutputOperation: GeneratedOutputOperation | undefined
     attempt?.setStage('validation')
     try {
       parsedBody = options.bodyReader
@@ -454,36 +480,21 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
         : options.bodySchema
           ? await readJsonWithSchema(request, options.bodySchema, {
               maxBytes: options.maxBodyBytes,
+              onDecodedBody:
+                typeof selectGeneratedOutput === 'function'
+                  ? body => {
+                      generatedOutputOperation = selectGeneratedOutput(body)
+                    }
+                  : undefined,
             })
           : ({ data: undefined as TBody, ok: true } as const)
     } catch (error) {
-      return decorateErrorResponse(
-        options,
-        request,
-        errorResponse(errorMessage, error),
-      )
+      bodyReadError = error
+      parsedBody = { ok: false, response: errorResponse(errorMessage, error) }
     }
-    if (!parsedBody.ok) {
-      return decorateErrorResponse(options, request, parsedBody.response)
-    }
-
-    const args: SecureMutationHandlerArgs<TBody, TParams> = {
-      ...earlyArgs,
-      body: parsedBody.data,
-    }
-
-    // Resource assignments can change while the request body is being read.
-    const recheckAssignment =
-      (options.bodySchema || options.bodyReader) &&
-      policy.kind === 'requirements' &&
-      typeof policy.action === 'object' &&
-      'fromParams' in policy.action
-    if (!beforeBody || recheckAssignment) {
-      const denial = await checkPolicy(policy, args)
-      if (denial) return denial
-    }
-
-    async function invokeHandler(): Promise<Response> {
+    async function invokeHandler(
+      args: SecureMutationHandlerArgs<TBody, TParams>,
+    ): Promise<Response> {
       const writeAttempt = getWriteAttempt()
       try {
         if (
@@ -523,30 +534,74 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
         )
       }
     }
-    // Actions sharing a route are identified from validated, authorized data.
-    const bodyOperation = attempt ? undefined : options.observeBody?.(args.body)
-    return bodyOperation
-      ? observeWriteAttempt(
-          request,
-          bodyOperation,
-          invokeHandler,
-          bodyObservationStartedAt,
+    async function invokeValidatedRequest(): Promise<Response> {
+      if (!parsedBody.ok) {
+        return observeGeneratedOutputError(
+          bodyReadError,
+          decorateErrorResponse(options, request, parsedBody.response),
         )
-      : invokeHandler()
+      }
+      const args: SecureMutationHandlerArgs<TBody, TParams> = {
+        ...earlyArgs,
+        body: parsedBody.data,
+      }
+      // Resource assignments can change while the request body is being read.
+      const recheckAssignment =
+        (options.bodySchema || options.bodyReader) &&
+        policy.kind === 'requirements' &&
+        typeof policy.action === 'object' &&
+        'fromParams' in policy.action
+      if (!beforeBody || recheckAssignment) {
+        const denial = await checkPolicy(policy, args)
+        if (denial) return denial
+      }
+
+      // Actions sharing a route are identified from validated, authorized data.
+      const bodyOperation = attempt
+        ? undefined
+        : options.observeBody?.(args.body)
+      const invoke = () => invokeHandler(args)
+      return bodyOperation
+        ? observeWriteAttempt(
+            request,
+            bodyOperation,
+            invoke,
+            bodyObservationStartedAt,
+          )
+        : invoke()
+    }
+
+    if (generatedOutputOperation) {
+      return observeGeneratedOutputRequest(
+        generatedOutputOperation,
+        () => {
+          setGeneratedOutputRequestCorrelation(context)
+          return invokeValidatedRequest()
+        },
+        generatedOutputStartedAt,
+      )(request)
+    }
+    return invokeValidatedRequest()
   }
   return brandRouteHandler(
     (request, routeContext) =>
       observeRestAccess(request, () => {
         const invoke = () => route(request, routeContext)
         if (options.observe) return options.observe(request, invoke)
+        const generatedOutput = options.generatedOutput
+        const handle =
+          typeof generatedOutput === 'string'
+            ? () =>
+                observeGeneratedOutputRequest(generatedOutput, invoke)(request)
+            : invoke
         const operation =
           getGovernanceOperation(request) ??
           getReviewRestOperation(request) ??
           getStewardshipRestOperation(request) ??
           getAdministrationRestOperation(request)
         return operation
-          ? observeRestWrite(operation)(request, invoke)
-          : invoke()
+          ? observeRestWrite(operation)(request, handle)
+          : handle()
       }),
     'mutation',
   )
