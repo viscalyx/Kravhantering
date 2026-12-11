@@ -27,11 +27,7 @@ export function sendLibraryObservation(
       outcome,
       view,
     }),
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-    },
-    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
   }
   sendBrowserObservation(url, init)
 }

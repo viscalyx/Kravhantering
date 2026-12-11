@@ -195,6 +195,33 @@ describe('apiFetch', () => {
     }
   })
 
+  it('leaves a background mutation response unhandled', async () => {
+    const listener = vi.fn()
+    const response = new Response(null, { status: 401 })
+    fetchMock.mockResolvedValueOnce(response)
+    window.addEventListener(AUTH_REAUTH_REQUIRED_EVENT, listener)
+
+    try {
+      await expect(
+        apiFetch(
+          '/api/telemetry/library',
+          { method: 'POST' },
+          {
+            handleResponse: false,
+          },
+        ),
+      ).resolves.toBe(response)
+      expect(listener).not.toHaveBeenCalled()
+      expect(
+        new Headers(fetchMock.mock.calls[0]?.[1].headers).get(
+          'x-requested-with',
+        ),
+      ).toBe('XMLHttpRequest')
+    } finally {
+      window.removeEventListener(AUTH_REAUTH_REQUIRED_EVENT, listener)
+    }
+  })
+
   it('uses the effective Request signal before reporting a late 401', async () => {
     const controller = new AbortController()
     const input = new Request(new URL('/api/items', window.location.href), {

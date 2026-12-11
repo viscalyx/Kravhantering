@@ -12,6 +12,10 @@ import { localizeServiceLimitResponse } from '@/lib/http/localize-service-limit-
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
+interface ApiFetchOptions {
+  handleResponse?: boolean
+}
+
 function buildHeaders(input: RequestInfo | URL, init?: RequestInit): Headers {
   if (!(input instanceof Request)) {
     return new Headers(init?.headers)
@@ -22,6 +26,18 @@ function buildHeaders(input: RequestInfo | URL, init?: RequestInit): Headers {
     headers.set(key, value)
   })
   return headers
+}
+
+export function prepareApiMutation(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): RequestInit {
+  const headers = buildHeaders(input, init)
+  const xRequestedWith = headers.get('x-requested-with')
+  if (xRequestedWith?.toLowerCase() !== 'xmlhttprequest') {
+    headers.set('X-Requested-With', 'XMLHttpRequest')
+  }
+  return { ...init, headers }
 }
 
 function requestUrl(input: RequestInfo | URL): string {
@@ -45,9 +61,12 @@ function isSameOriginApiRequest(input: RequestInfo | URL): boolean {
 async function fetchApiResponse(
   input: RequestInfo | URL,
   init?: RequestInit,
+  options?: ApiFetchOptions,
 ): Promise<Response> {
   const response =
     init === undefined ? await fetch(input) : await fetch(input, init)
+  if (options?.handleResponse === false) return response
+
   if (response.status === 401 && isSameOriginApiRequest(input)) {
     const signal =
       init?.signal === undefined && input instanceof Request
@@ -69,6 +88,7 @@ async function fetchApiResponse(
 export async function apiFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
+  options?: ApiFetchOptions,
 ): Promise<Response> {
   const method = (
     init?.method ?? (input instanceof Request ? input.method : 'GET')
@@ -76,20 +96,18 @@ export async function apiFetch(
 
   if (SAFE_METHODS.has(method)) {
     if (input instanceof Request && init !== undefined) {
-      const options =
+      const requestOptions =
         init.headers === undefined
           ? init
           : { ...init, headers: buildHeaders(input, init) }
-      return fetchApiResponse(new Request(input, options))
+      return fetchApiResponse(
+        new Request(input, requestOptions),
+        undefined,
+        options,
+      )
     }
-    return fetchApiResponse(input, init)
+    return fetchApiResponse(input, init, options)
   }
 
-  const headers = buildHeaders(input, init)
-  const xRequestedWith = headers.get('x-requested-with')
-  if (xRequestedWith?.toLowerCase() !== 'xmlhttprequest') {
-    headers.set('X-Requested-With', 'XMLHttpRequest')
-  }
-
-  return fetchApiResponse(input, { ...init, headers })
+  return fetchApiResponse(input, prepareApiMutation(input, init), options)
 }

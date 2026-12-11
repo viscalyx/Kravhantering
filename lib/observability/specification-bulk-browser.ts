@@ -30,10 +30,8 @@ export function beginDeviationBatchObservation():
       durationMs: Math.min(600_000, Math.round(performance.now() - started)),
     }
     sendBrowserObservation('/api/telemetry/specification-deviations', {
-      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
         traceparent: traceParent,
       },
       body: JSON.stringify(report),
