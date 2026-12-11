@@ -1,6 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AlertTriangle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -179,10 +180,14 @@ export default function SuggestionFormModal({
 
               {error && (
                 <p
-                  className="text-sm text-red-600 dark:text-red-400"
+                  className="flex items-start gap-2 text-sm text-red-600 dark:text-red-400"
                   role="alert"
                 >
-                  {error}
+                  <AlertTriangle
+                    aria-hidden="true"
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                  />
+                  <span className="min-w-0 wrap-anywhere">{error}</span>
                 </p>
               )}
 

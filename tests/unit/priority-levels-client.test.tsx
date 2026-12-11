@@ -419,6 +419,7 @@ describe('PriorityLevelsClient', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('priority-detail-reference')
     expect(alert).toHaveTextContent('2026-12-10T12:00:00.000Z')
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.queryByText('common.noneAvailable')).not.toBeInTheDocument()
   })
 

@@ -668,10 +668,16 @@ export default function PriorityLevelsClient() {
                       </p>
                     ) : linkedRequirementsError ? (
                       <p
-                        className="text-sm text-red-600 dark:text-red-400"
+                        className="flex items-start gap-2 text-sm text-red-600 dark:text-red-400"
                         role="alert"
                       >
-                        {linkedRequirementsError}
+                        <AlertTriangle
+                          aria-hidden="true"
+                          className="mt-0.5 h-4 w-4 shrink-0"
+                        />
+                        <span className="min-w-0 wrap-anywhere">
+                          {linkedRequirementsError}
+                        </span>
                       </p>
                     ) : linkedRequirements.length === 0 ? (
                       <p className="text-sm text-secondary-500 dark:text-secondary-400">

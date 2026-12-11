@@ -2790,6 +2790,37 @@ describe('RequirementsClient', () => {
     await waitFor(() => expect(window.location.search).toBe(''))
   })
 
+  it('marks a filter load failure with an icon and readable support details', async () => {
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.startsWith('/api/requirements?')) {
+        return okJson({ requirements: [makeRequirementRow(1)] })
+      }
+      if (url === '/api/requirement-categories') {
+        return Response.json(
+          {
+            code: 'sql_failure',
+            correlationId: 'filter-catalog-reference',
+            timestamp: '2026-12-10T12:00:00.000Z',
+          },
+          { status: 500 },
+        )
+      }
+      return mockMetadataFetch(url)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<RequirementsClient />)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('filter-catalog-reference')
+    expect(alert).toHaveTextContent('2026-12-10T12:00:00.000Z')
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(
+      await screen.findByRole('button', { name: 'row-1' }),
+    ).toBeInTheDocument()
+  })
+
   it.each([
     { status: 500, outcome: 'read_error' },
     { status: 500, outcome: 'read_error', reference: 'linked-detail-123' },
@@ -2829,8 +2860,15 @@ describe('RequirementsClient', () => {
 
         await screen.findByRole('button', { name: 'row-1' })
         await waitFor(() => expect(window.location.search).toBe(''))
-        if (reference)
-          expect(screen.getByRole('alert')).toHaveTextContent(reference)
+        if (reference) {
+          const alert = screen.getByRole('alert')
+          expect(alert).toHaveTextContent(reference)
+          expect(alert).toHaveTextContent('2026-12-10T12:00:00.000Z')
+          expect(alert.querySelector('svg')).toHaveAttribute(
+            'aria-hidden',
+            'true',
+          )
+        }
         const detailReports = schedule.mock.calls
           .map(([, init]) => JSON.parse(String(init.body)))
           .filter(report => report.view === 'requirement_detail')

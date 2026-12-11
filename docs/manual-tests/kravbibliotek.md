@@ -4948,7 +4948,7 @@ REQ-111.
   },
   "reference": "Kravet finns utanför listresultatet. Ett kontrollerat SQL-felsvar hindrar tillfälligt läsningen av det länkade kravet.",
   "outcomes": [
-    "Felrutan visar referens, UTC-tid och Försök igen.",
+    "Felrutan visar en varningsikon, referens, UTC-tid och Försök igen.",
     "Hjälp beskriver hur användaren sparar felreferensen och UTC-tiden och försöker öppna det länkade kravet igen.",
     "När läsningen lyckas vid det nya försöket öppnas det krav som länken gäller."
   ]
@@ -4966,7 +4966,7 @@ REQ-111.
 
 **Förväntat resultat:**
 
-- Felrutan visar referensen och tiden för det misslyckade anropet.
+- Felrutan visar en varningsikon, referensen och tiden för det misslyckade anropet.
 - Hjälpen förklarar hur du sparar felreferensen och UTC-tiden för
   felsökning och försöker öppna det länkade kravet igen.
 - När läsningen lyckas visas det krav som länken gäller och felrutan försvinner.

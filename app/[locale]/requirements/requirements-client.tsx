@@ -1280,18 +1280,30 @@ export default function RequirementsClient({
         <ListWorkspace reserveActions>
           {(filterSqlFailure || normFilterSqlFailure) && (
             <p
-              className="mb-3 text-sm text-red-700 dark:text-red-300"
+              className="mb-3 flex items-start gap-2 text-sm text-red-700 dark:text-red-300"
               role="alert"
             >
-              {[filterSqlFailure, normFilterSqlFailure]
-                .filter(Boolean)
-                .join(' ')}
+              <AlertTriangle
+                aria-hidden="true"
+                className="mt-0.5 h-4 w-4 shrink-0"
+              />
+              <span className="min-w-0 wrap-anywhere">
+                {[filterSqlFailure, normFilterSqlFailure]
+                  .filter(Boolean)
+                  .join(' ')}
+              </span>
             </p>
           )}
           {pinnedSqlFailure && (
             <div className="mb-3" role="alert">
-              <p className="text-sm text-red-700 dark:text-red-300">
-                {pinnedSqlFailure}
+              <p className="flex items-start gap-2 text-sm text-red-700 dark:text-red-300">
+                <AlertTriangle
+                  aria-hidden="true"
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                />
+                <span className="min-w-0 wrap-anywhere">
+                  {pinnedSqlFailure}
+                </span>
               </p>
               <button
                 className="btn-secondary mt-2"

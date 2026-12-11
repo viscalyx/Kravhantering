@@ -119,6 +119,7 @@ test.describe('Requirements Library list recovery', () => {
     await test.step('open the link and read the SQL error reference', async () => {
       const failed = detailObservation('read_error')
       await page.goto('/sv/requirements?selected=INT0001')
+      await expect(alert.locator('svg')).toHaveAttribute('aria-hidden', 'true')
       await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
       await expect(page).toHaveURL('/sv/requirements')
       expect((await failed).status()).toBe(204)

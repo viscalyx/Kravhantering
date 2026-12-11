@@ -305,6 +305,7 @@ test.describe('Requirement collaboration', () => {
     await test.step('Save and verify the error reference and retained suggestion', async () => {
       await save.click()
       const alert = dialog.getByRole('alert')
+      await expect(alert.locator('svg')).toHaveAttribute('aria-hidden', 'true')
       await expect(alert).toContainText('suggestion-test-reference')
       await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
       await expect(alert).not.toContainText('Private database fixture detail')

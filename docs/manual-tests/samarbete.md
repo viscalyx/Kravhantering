@@ -114,7 +114,7 @@ suggestion from requirement detail”.
   },
   "reference": "Använd ett eget krav. Förbered ett förslag i det läge som åtgärden kräver och anteckna kravets ID.",
   "outcomes": [
-    "När sparandet ger ett SQL-fel visar dialogen referensen och UTC-tiden. Texten finns kvar inför nästa försök.",
+    "När sparandet ger ett SQL-fel visar dialogen en varningsikon, referensen och UTC-tiden. Texten finns kvar inför nästa försök.",
     "Förslaget visas som utkast med samma inloggade person som skapare. Ingen namninmatning krävs. Åtgärderna för att lösa eller avvisa är inte tillgängliga före granskning."
   ]
 }
@@ -134,7 +134,8 @@ suggestion from requirement detail”.
 
 **Förväntat resultat:**
 
-- Feldialogen visar felreferensen och UTC-tiden. Innehållet finns kvar.
+- Dialogen visar en varningsikon, felreferensen och UTC-tiden. Innehållet finns
+  kvar.
 - Förslaget visas som utkast med samma inloggade person
   som skapare. Ingen namninmatning krävs. Åtgärderna för att lösa eller avvisa
   är inte tillgängliga före granskning.
