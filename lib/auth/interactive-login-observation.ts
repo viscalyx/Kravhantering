@@ -1,4 +1,4 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto'
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import { sealData, unsealData } from 'iron-session'
 import { headers } from 'next/headers'
 import { after, type NextRequest, type NextResponse } from 'next/server'
@@ -26,6 +26,7 @@ interface AccessMarker {
   key: LoginObservationKey
   sample: PendingLoginSample
   target: string
+  targetQuery?: string
 }
 
 const validityMs = LOGIN_STATE_TTL_SECONDS * 1000
@@ -211,6 +212,7 @@ export async function observeLoginSessionSaved(
       expiresAt,
       sample,
       target: targetPath(target),
+      targetQuery: queryFingerprint(new URL(target, 'http://localhost').search),
     }
     const value = await sealData(marker, {
       password: cookie.password,
@@ -244,6 +246,12 @@ function isMarkerTarget(marker: AccessMarker, path: string): boolean {
     marker.target === path ||
     (marker.target === '/' && /^\/(sv|en)\/requirements$/.test(path))
   )
+}
+
+function queryFingerprint(search: string): string | undefined {
+  return search
+    ? createHash('sha256').update(search).digest('base64url')
+    : undefined
 }
 
 type SpecificationAccessTarget =
@@ -316,6 +324,7 @@ export async function observeLoginPageIngress(
   request: NextRequest,
   forwarded: Headers,
   receivedAt: number,
+  report = false,
 ): Promise<void> {
   forwarded.delete(markerHeader)
   forwarded.delete(pathHeader)
@@ -336,17 +345,27 @@ export async function observeLoginPageIngress(
     if (!marker || !value) return
     const page = actualPath.replace(/^\/(sv|en)/, '')
     const bound = isMarkerTarget(marker, actualPath)
-    if (bound && sessionOnlyPages.has(page)) {
+    if (report) {
+      if (
+        !bound ||
+        marker.targetQuery !== queryFingerprint(request.nextUrl.search)
+      )
+        return
+    } else if (bound && sessionOnlyPages.has(page)) {
       completeAccess(marker, 'allowed', receivedAt)
+      return
     } else if (
-      (bound && (page === '/admin' || page.startsWith('/admin/'))) ||
-      (page.startsWith('/specifications/') &&
-        specificationAccessTarget(marker, actualPath))
+      !(bound && (page === '/admin' || page.startsWith('/admin/'))) &&
+      !(
+        page.startsWith('/specifications/') &&
+        specificationAccessTarget(marker, actualPath)
+      )
     ) {
-      forwarded.set(markerHeader, value)
-      forwarded.set(pathHeader, actualPath)
-      forwarded.set(ingressHeader, String(receivedAt))
+      return
     }
+    forwarded.set(markerHeader, value)
+    forwarded.set(pathHeader, actualPath)
+    forwarded.set(ingressHeader, String(receivedAt))
   } catch {
     // These headers annotate only a successfully authenticated navigation.
   }

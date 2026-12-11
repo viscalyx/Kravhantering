@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {
   authorizeSpecificationReportRead,
   createReportRuntime,
+  observeReportAuthorization,
   type ReportRouteParams,
   reportErrorResponse,
   resolveReportSpecification,
@@ -71,16 +72,18 @@ async function generateProfilePdf(
     )
     if (!parsedQuery.ok) return parsedQuery.response
     const runtime = await createReportRuntime(request)
-    const specification = await resolveReportSpecification(
-      runtime.db,
-      specificationId,
-    )
-
-    await authorizeSpecificationReportRead(
-      runtime.authorization,
-      runtime.context,
-      specification.id,
-    )
+    const specification = await observeReportAuthorization(async () => {
+      const specification = await resolveReportSpecification(
+        runtime.db,
+        specificationId,
+      )
+      await authorizeSpecificationReportRead(
+        runtime.authorization,
+        runtime.context,
+        specification.id,
+      )
+      return specification
+    })
 
     if (
       getSpecificationReportProfileForLifecycleStatus(

@@ -1,9 +1,15 @@
 import { NextResponse } from 'next/server'
+import { readLoginPageDecision } from '@/lib/auth/interactive-login-observation'
 import { getSpecificationById } from '@/lib/dal/requirements-specifications'
+import { isGeneratedOutputError } from '@/lib/generated-output/errors'
 import {
   observeGeneratedOutputError,
   setGeneratedOutputRequestCorrelation,
 } from '@/lib/generated-output/observe'
+import {
+  ClientCancelledGeneratedOutputError,
+  GeneratedOutputTimeoutError,
+} from '@/lib/generated-output/operation'
 import { positiveIntegerStringSchema } from '@/lib/http/validation'
 import { synchronousPdfErrorResponse } from '@/lib/pdf/synchronous-generation'
 import { ReportDataError } from '@/lib/reports/data/server'
@@ -11,6 +17,7 @@ import type {
   AuthorizationService,
   RequestContext,
 } from '@/lib/requirements/auth'
+import { isRequirementsServiceError } from '@/lib/requirements/errors'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
 import { authorize } from '@/lib/requirements/service-shared'
@@ -43,6 +50,35 @@ export async function createReportRuntime(
   const runtime = await createRequirementsRestRuntime(request)
   setGeneratedOutputRequestCorrelation(runtime.context)
   return runtime
+}
+
+export async function observeReportAuthorization<T>(
+  authorizeReport: () => Promise<T>,
+): Promise<T> {
+  const decide = await readLoginPageDecision()
+  if (!decide) return authorizeReport()
+
+  try {
+    const result = await authorizeReport()
+    decide('allowed')
+    return result
+  } catch (error) {
+    const status =
+      error instanceof ReportDataError || isRequirementsServiceError(error)
+        ? error.status
+        : 500
+    if (status === 401 || status === 403) {
+      decide('denied')
+    } else if (
+      status >= 500 &&
+      !isGeneratedOutputError(error) &&
+      !(error instanceof ClientCancelledGeneratedOutputError) &&
+      !(error instanceof GeneratedOutputTimeoutError)
+    ) {
+      decide('technical_error')
+    }
+    throw error
+  }
 }
 
 export async function authorizeRequirementReportRead(

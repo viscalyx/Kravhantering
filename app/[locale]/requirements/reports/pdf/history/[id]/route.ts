@@ -17,6 +17,7 @@ import { buildHistoryReport } from '@/lib/reports/templates/history-template'
 import {
   authorizeRequirementReportRead,
   createReportRuntime,
+  observeReportAuthorization,
   type ReportRouteParams,
   reportErrorResponse,
 } from '../../route-helpers'
@@ -31,11 +32,13 @@ async function getHandler(
 
   try {
     const runtime = await createReportRuntime(request)
-    await authorizeRequirementReportRead(
-      runtime.authorization,
-      runtime.context,
-      id,
-      'history',
+    await observeReportAuthorization(() =>
+      authorizeRequirementReportRead(
+        runtime.authorization,
+        runtime.context,
+        id,
+        'history',
+      ),
     )
     return await runSynchronousPdfGeneration(
       runtime.db,

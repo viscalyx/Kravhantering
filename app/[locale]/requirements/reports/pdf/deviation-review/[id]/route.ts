@@ -20,6 +20,7 @@ import { buildDeviationReviewReport } from '@/lib/reports/templates/deviation-re
 import {
   authorizeSpecificationReportRead,
   createReportRuntime,
+  observeReportAuthorization,
   type ReportRouteParams,
   reportErrorResponse,
 } from '../../route-helpers'
@@ -40,18 +41,20 @@ async function getHandler(
 
     const runtime = await createReportRuntime(request)
     const specificationItemId = parseLibrarySpecificationItemId(item)
-    const specificationItem = await getSpecificationItemById(
-      runtime.db,
-      specificationItemId,
-    )
-    if (!specificationItem) {
-      throw new ReportDataError(`Item not found: ${item}`, 404)
-    }
-    await authorizeSpecificationReportRead(
-      runtime.authorization,
-      runtime.context,
-      specificationItem.specificationId,
-    )
+    await observeReportAuthorization(async () => {
+      const specificationItem = await getSpecificationItemById(
+        runtime.db,
+        specificationItemId,
+      )
+      if (!specificationItem) {
+        throw new ReportDataError(`Item not found: ${item}`, 404)
+      }
+      await authorizeSpecificationReportRead(
+        runtime.authorization,
+        runtime.context,
+        specificationItem.specificationId,
+      )
+    })
     return await runSynchronousPdfGeneration(
       runtime.db,
       runtime.context,

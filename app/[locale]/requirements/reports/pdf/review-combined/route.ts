@@ -17,6 +17,7 @@ import { buildCombinedReviewReport } from '@/lib/reports/templates/combined-revi
 import {
   authorizeRequirementReportRead,
   createReportRuntime,
+  observeReportAuthorization,
   type ReportRouteParams,
   reportErrorResponse,
   splitCsvParam,
@@ -49,14 +50,16 @@ async function getHandler(
           'data',
           async () => {
             assertPdfItemLimit(uniqueIds.length, itemLimit)
-            for (const id of uniqueIds) {
-              await authorizeRequirementReportRead(
-                runtime.authorization,
-                runtime.context,
-                id,
-                'history',
-              )
-            }
+            await observeReportAuthorization(async () => {
+              for (const id of uniqueIds) {
+                await authorizeRequirementReportRead(
+                  runtime.authorization,
+                  runtime.context,
+                  id,
+                  'history',
+                )
+              }
+            })
             return collectMultipleRequirementsForReport(runtime.db, uniqueIds)
           },
         )

@@ -478,7 +478,12 @@ async function applyPageHeaders(
   const nonce = btoa(String.fromCharCode(...nonceBytes)).replace(/=+$/, '')
   const csp = USE_DEV_CSP ? buildDevCsp(nonce) : buildCsp(nonce)
   const requestHeaders = prepareProxyRequestHeaders(request, outputStartedAt)
-  await observeLoginPageIngress(request, requestHeaders, receivedAt)
+  await observeLoginPageIngress(
+    request,
+    requestHeaders,
+    receivedAt,
+    outputStartedAt !== undefined,
+  )
 
   applyRequestCorrelationHeaders(requestHeaders, ids)
   requestHeaders.set('x-nonce', nonce)

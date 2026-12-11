@@ -47,6 +47,7 @@ import {
 import {
   authorizeRequirementReportRead,
   createReportRuntime,
+  observeReportAuthorization,
   type ReportRouteParams,
   type ReportRuntime,
   reportErrorResponse,
@@ -219,11 +220,59 @@ async function collectFilteredRequirementsForListReport(
     },
   )
 
-  if (requirements.length === 0) {
-    throw new ReportDataError('No requirements matched report filters', 400)
+  return requirements
+}
+
+async function collectRequirementsForListReport(
+  runtime: ReportRuntime,
+  query: ListReportQuery,
+  locale: 'en' | 'sv',
+  maxRequirements: number,
+  signal: AbortSignal,
+): Promise<RequirementReportData[]> {
+  if (query.ids == null) {
+    const requirements = await observeReportAuthorization(() =>
+      collectFilteredRequirementsForListReport(
+        runtime,
+        query,
+        locale,
+        maxRequirements,
+        signal,
+      ),
+    )
+    if (requirements.length === 0) {
+      throw new ReportDataError('No requirements matched report filters', 400)
+    }
+    return requirements
   }
 
-  return requirements
+  const ids = [...new Set(splitCsvParam(query.ids))]
+  if (ids.length === 0) {
+    throw new ReportDataError('No requirement IDs provided', 400)
+  }
+  if (ids.length > maxRequirements) {
+    throw new GeneratedOutputError(
+      'output_limit_exceeded',
+      'item_limit_exceeded',
+      {
+        limit: maxRequirements,
+        limitKind: 'items',
+        output: 'pdf',
+      },
+    )
+  }
+  await observeReportAuthorization(async () => {
+    for (const id of ids) {
+      throwIfGenerationAborted(signal)
+      await authorizeRequirementReportRead(
+        runtime.authorization,
+        runtime.context,
+        id,
+        'detail',
+      )
+    }
+  })
+  return collectMultipleRequirementListItemsForReport(runtime.db, ids)
 }
 
 async function getHandler(
@@ -276,54 +325,15 @@ async function getHandler(
             settings.pdfReportTimeoutSeconds,
             actorSignal,
           )
-          const ids = splitCsvParam(parsedQuery.data.ids ?? null)
-          const uniqueIds = [...new Set(ids)]
           const generationSignal = deadline.signal
-          const requirements = await observeGeneratedOutputStage(
-            'data',
-            async () =>
-              parsedQuery.data.ids == null
-                ? await collectFilteredRequirementsForListReport(
-                    runtime,
-                    parsedQuery.data,
-                    reportLocale(locale),
-                    settings.pdfReportMaxRequirements,
-                    generationSignal,
-                  )
-                : await (async () => {
-                    if (ids.length === 0) {
-                      throw new ReportDataError(
-                        'No requirement IDs provided',
-                        400,
-                      )
-                    }
-                    if (uniqueIds.length > settings.pdfReportMaxRequirements) {
-                      throw new GeneratedOutputError(
-                        'output_limit_exceeded',
-                        'item_limit_exceeded',
-                        {
-                          limit: settings.pdfReportMaxRequirements,
-                          limitKind: 'items',
-                          output: 'pdf',
-                        },
-                      )
-                    }
-                    for (const id of uniqueIds) {
-                      throwIfGenerationAborted(
-                        deadline?.signal ?? request.signal,
-                      )
-                      await authorizeRequirementReportRead(
-                        runtime.authorization,
-                        runtime.context,
-                        id,
-                        'detail',
-                      )
-                    }
-                    return collectMultipleRequirementListItemsForReport(
-                      runtime.db,
-                      uniqueIds,
-                    )
-                  })(),
+          const requirements = await observeGeneratedOutputStage('data', () =>
+            collectRequirementsForListReport(
+              runtime,
+              parsedQuery.data,
+              reportLocale(locale),
+              settings.pdfReportMaxRequirements,
+              generationSignal,
+            ),
           )
           itemCount = requirements.length
           throwIfGenerationAborted(deadline.signal)
