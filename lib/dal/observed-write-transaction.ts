@@ -18,6 +18,7 @@ export async function observedWriteTransaction<T>(
 
   const runner = db.createQueryRunner()
   let writeStarted = false
+  let commitAttempted = false
   let operationFailed = false
   const markWriteStarted = () => {
     if (writeStarted) return
@@ -29,6 +30,7 @@ export async function observedWriteTransaction<T>(
   try {
     await runner.startTransaction(isolation)
     const result = await work(runner.manager, markWriteStarted)
+    commitAttempted = true
     await runner.commitTransaction()
     if (writeStarted) attempt.setWriteOutcome('committed')
     return result
@@ -37,7 +39,10 @@ export async function observedWriteTransaction<T>(
     if (runner.isTransactionActive) {
       try {
         await runner.rollbackTransaction()
-        if (writeStarted) attempt.setWriteOutcome('rolled_back')
+        // The server may have committed before the acknowledgement was lost.
+        if (writeStarted && !commitAttempted) {
+          attempt.setWriteOutcome('rolled_back')
+        }
       } catch {
         // A failed rollback leaves the write outcome unknown.
       }
