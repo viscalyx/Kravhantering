@@ -289,12 +289,22 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     service: 'test-application',
     sentAt,
   }
+  const freshProbe = {
+    ...probe,
+    reference: 'c83e51fc-726d-493e-9ec4-a1b0b91a293f',
+    sentAt: '2026-12-10T18:02:00.000Z',
+  }
   const logReferences = {
     'security-log': '435de709-b1ad-49ab-b33a-5bad14b3230e',
     'capacity-log': '09bb6fe3-98ca-451c-8435-1989c0951984',
   } as const
   let posts = 0
   let checks = 0
+  const receiver = {
+    readable: true,
+    hasFreshProof: true,
+    securityReadable: true,
+  }
   const loadResponse = Promise.withResolvers<void>()
   const sendResponse = Promise.withResolvers<void>()
   const checkResponse = Promise.withResolvers<void>()
@@ -312,7 +322,10 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
       }
       posts++
       await sendResponse.promise
-      await route.fulfill({ status: 202, json: probe })
+      await route.fulfill({
+        status: 202,
+        json: posts === 1 ? probe : freshProbe,
+      })
       return
     }
     const view = new URL(route.request().url())
@@ -345,15 +358,22 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
       })
       return
     }
-    const selected = view.searchParams.get('reference') === reference
+    const selected = [probe, freshProbe].find(
+      candidate => candidate.reference === view.searchParams.get('reference'),
+    )
     if (selected) checks++
     else await loadResponse.promise
-    const receipt = selected && checks > 1 ? receivedAt : undefined
+    const receipt =
+      selected && checks > 1
+        ? selected === freshProbe
+          ? '2026-12-10T18:03:00.000Z'
+          : receivedAt
+        : undefined
     if (receipt) await checkResponse.promise
     await route.fulfill({
       json: {
         environment: 'development',
-        probe: selected ? probe : undefined,
+        probe: selected,
         rows: [
           {
             signal: 'metrics',
@@ -364,11 +384,19 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
               at: sentAt,
               receiver: 'otlp-collector',
             },
-            current: receipt && checks === 2 ? 'confirmed' : 'unknown',
+            current:
+              receipt && receiver.readable && receiver.hasFreshProof
+                ? 'confirmed'
+                : 'unknown',
             probeReceipt: receipt,
-            lastReceipt: receipt
-              ? { reference, sentAt, receivedAt }
-              : undefined,
+            lastReceipt:
+              receipt && selected
+                ? {
+                    reference: selected.reference,
+                    sentAt: selected.sentAt,
+                    receivedAt: receipt,
+                  }
+                : undefined,
           },
           {
             signal: 'metrics',
@@ -389,7 +417,8 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
               at: sentAt,
               receiver: 'protected-journal',
             },
-            current: receipt && checks < 4 ? 'confirmed' : 'unknown',
+            current:
+              receipt && receiver.securityReadable ? 'confirmed' : 'unknown',
             probeReceipt: receipt,
             lastReceipt: receipt
               ? { reference, sentAt, receivedAt }
@@ -536,7 +565,28 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     expect(checks).toBe(2)
   })
 
+  await test.step('keep the prior time through a receiver outage and require fresh proof', async () => {
+    receiver.readable = false
+    receiver.hasFreshProof = false
+    await check.click()
+    await expectReceptionAnnouncement('Okänd', 'Okänd', 'Bekräftad')
+    await expect(metric.getByText(/18:01:00 UTC/)).toHaveCount(2)
+
+    receiver.readable = true
+    await check.click()
+    await expect(check).toBeEnabled()
+    await expectReceptionAnnouncement('Okänd', 'Okänd', 'Bekräftad')
+    await expect(metric.getByText(/18:01:00 UTC/)).toHaveCount(2)
+
+    receiver.hasFreshProof = true
+    await send.click()
+    await expect(referenceInput).toHaveValue(freshProbe.reference)
+    await expectReceptionAnnouncement('Bekräftad', 'Okänd', 'Bekräftad')
+    await expect(metric.getByText(/18:03:00 UTC/)).toHaveCount(2)
+  })
+
   await test.step('check the earlier reference after changing the shared reader', async () => {
+    receiver.hasFreshProof = false
     await referenceInput.fill(reference)
     await check.click()
     await expect(metric.getByRole('cell', { name: 'Okänd' })).toHaveCount(1)
@@ -546,6 +596,7 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
   })
 
   await test.step('keep the Security log receipt when the current lookup is unavailable', async () => {
+    receiver.securityReadable = false
     await check.click()
     await expect(securityLog.getByRole('cell', { name: 'Okänd' })).toHaveCount(
       1,

@@ -3043,10 +3043,14 @@ tillbaka och släppa igenom svaret på POST till `/api/admin/logging/tests` samt
 GET-svaren när du öppnar **Test** och när du sedan väljer att kontrollera
 mottagningen. Låt den automatiska kontrollen direkt efter sändningen gå
 igenom. Ta bort fördröjningen efter
-provet. För bytet av läsare, förbered en annan godkänd gemensam mottagare där
-provet inte finns. Förbered också ett tillfälligt byte av token för
-provuppslag på loggtjänsten så att applikationens uppslag i säkerhetsloggen
-nekas. Återställ de ursprungliga inställningarna efter provet.
+provet. För avbrottet hos slutmottagaren, använd en lokal testproxy framför
+Grafanas Prometheus-uppslag. Förbered ett HTTP 503-svar följt av ett
+giltigt men tomt svar från samma läskonfiguration. Släpp sedan igenom
+uppslaget för att se ett färskt prov. För bytet av läsare, förbered en annan
+godkänd gemensam mottagare där provet inte finns. Förbered också ett
+tillfälligt byte av token för provuppslag på loggtjänsten så att
+applikationens uppslag i säkerhetsloggen nekas. Återställ de ursprungliga
+inställningarna efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 [logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-58.
@@ -3062,7 +3066,7 @@ Provet använder kontrollerade mottagarsvar.
     "spec": "tests/integration/admin/logging.spec.ts",
     "caseId": "ADMIN-58"
   },
-  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaren vid första laddningen, sändning och manuell kontroll hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Byte av gemensam läsare och nekad läsning i säkerhetsloggen provas i tur och ordning.",
+  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaren vid första laddningen, sändning och manuell kontroll hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Provet omfattar även avbrott och tomt svar från samma gemensamma mottagare, byte av gemensam läsare och nekad läsning i säkerhetsloggen.",
   "outcomes": [
     "Hjälpen för Testreferens beskriver hur en tidigare referens används.",
     "Hjälpen för Typ av observation kan öppnas med Enter och förklarar det samlade OTLP-provet och de separata loggproven. Tab flyttar fokus till fältet.",
@@ -3071,6 +3075,7 @@ Provet använder kontrollerade mottagarsvar.
     "Statusmeddelandet anger aktuell mottagning för varje signal och slutmottagare och skiljer gemensam och skyddad OTLP åt.",
     "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse.",
     "Den skyddade raden är märkt syntetiskt prov. Den visar provets överlämningsfel och har okänd mottagning även efter kvitterad överlämning och bekräftad gemensam mottagning.",
+    "Samma gemensamma mottagare visar okänd mottagning under avbrottet och efter ett tomt svar. Den tidigare UTC-tiden finns kvar tills ett färskt prov hittas och får en egen tid.",
     "Efter bytet av gemensam läsare visas okänd aktuell mottagning med den tidigare UTC-tiden kvar.",
     "När uppslaget i säkerhetsloggen nekas visas okänd aktuell mottagning med skyddad journal kvitterad och den tidigare UTC-tiden kvar.",
     "Säkerhetslogg och Kapacitetslogg kan väljas och skickas var för sig. Varje prov har en egen referens och en tidsatt bekräftelse från sin slutmottagare.",
@@ -3112,28 +3117,35 @@ Provet använder kontrollerade mottagarsvar.
    Kontrollera att den skyddade mottagningen kan stå kvar som **Okänd** efter
    en kvitterad överlämning och bekräftad gemensam mottagning. Skicka ett
    färskt prov för att bekräfta mottagning längs den skyddade vägen.
-4. Byt den gemensamma läskonfigurationen och starta om applikationen medan
+4. Medan mottagningstiden är färsk, slå på HTTP 503 för gemensamma mått och
+   välj **Kontrollera mottagning**. **Gemensam · Mått** visar **Okänd** och
+   behåller tidigare UTC-tid. Återställ läsningen med ett tomt svar och välj
+   **Kontrollera mottagning** igen. Kontrollera att samma rad fortfarande
+   visar **Okänd** och samma UTC-tid. Släpp igenom uppslag, skicka ett
+   färskt prov och kontrollera att raden visar **Bekräftad** när provet
+   hittas, med det färska provets UTC-tid.
+5. Byt den gemensamma läskonfigurationen och starta om applikationen medan
    provet är färskt. Öppna **Test**, fyll i den sparade testreferensen och
    välj **Kontrollera mottagning**. På **Gemensam · Mått** visas aktuell
    mottagning som **Okänd** och den tidigare UTC-tiden finns kvar.
-5. Medan provet fortfarande är färskt, byt token för provuppslag på
+6. Medan provet fortfarande är färskt, byt token för provuppslag på
    loggtjänsten. Välj **Kontrollera mottagning** för samma testreferens.
    Kontrollera att **Säkerhetslogg** visar **Okänd** aktuell mottagning,
    att den tidigare UTC-tiden finns kvar och att den skyddade journalen
    fortfarande visas som **Kvitterad**.
-6. Återställ token för provuppslag. Välj **Säkerhetslogg** och skicka ett
+7. Återställ token för provuppslag. Välj **Säkerhetslogg** och skicka ett
    nytt prov. Spara den nya testreferensen. Kontrollera att raden
    **Säkerhetslogg** visar **Bekräftad** och mottagningstiden för provet.
    Välj sedan **Kapacitetslogg** och upprepa. Kontrollera att raden
    **Kapacitetslogg** visar slutmottagaren **operations**, **Bekräftad** och
    sin egen mottagningstid. Kontrollera mottagningen igen om insamlingen
    fortfarande pågår.
-7. **Kräver mänsklig observation.** Byt till engelska och öppna
+8. **Kräver mänsklig observation.** Byt till engelska och öppna
    **Admin center → Logging → Tests**. Klistra in kapacitetsloggens
    testreferens och välj **Check reception**. Lyssna med skärmläsare efter
    **Current reception**, **Capacity log at operations** och det aktuella
    utfallet på engelska.
-8. **Kräver mänsklig observation.** Sök upp respektive testreferens med
+9. **Kräver mänsklig observation.** Sök upp respektive testreferens med
    läsrätt hos slutmottagarna. Öppna också båda posterna i den skyddade
    journalen under **Inställningar** och jämför källa, kanal, tid och
    händelsetyp. Följ uppslagsstegen i
@@ -3141,12 +3153,12 @@ Provet använder kontrollerade mottagarsvar.
    Kontrollera med en driftläsare att säkerhetsposten inte kan läsas.
    Vid ett bekräftat avbrott för Säkerhetsloggen kontrollerar du att
    plattformsjouren fick larmet i sin jourkanal.
-9. **Kräver mänsklig observation.** Använd den privata journalens läsrätt
+10. **Kräver mänsklig observation.** Använd den privata journalens läsrätt
    för att kontrollera senaste överlämning av verkliga skyddade OTLP-batcher.
    Jämför signal, mottagare, UTC-tid och utfall med provets kvittens och
    mottagning. Följ [Verifiera skyddad leverans][private-delivery]. Bekräfta
    att plattformsoperatören nekas åtkomst till de faktiska utfallen.
-10. **Kräver mänsklig observation.** Upprepa sändning och kontroll med
+11. **Kräver mänsklig observation.** Upprepa sändning och kontroll med
    skärmläsare. Låt fokus vara kvar på knappen. Lyssna efter
    **Aktuell mottagning** följt av signal, slutmottagare och aktuellt utfall
    för varje rad. Kontrollera att gemensam och skyddad OTLP går att skilja åt

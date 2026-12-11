@@ -219,9 +219,13 @@ status requires a recent handoff and a recent receipt verified with the
 configured Grafana origin and reader credential. Changing or disabling a
 reader makes its current reception unknown until an authorized lookup at
 the configured receiver finds a recent probe. If the receiver is
-unavailable or rejects the read, its current reception is unknown. The
-platform keeps recent test references for up to 24 hours and bounds the
-retained book to 600 probes.
+unavailable or rejects the read, its current reception is unknown. Once
+the receiver can be read again, send a fresh probe and check that the
+receiver finds it. A successful empty lookup after the outage leaves
+current reception unknown and preserves the earlier receipt time. An
+empty lookup during normal operation can retain a recent confirmation.
+The platform keeps recent test references for up to 24 hours and bounds
+the retained book to 600 probes.
 
 Send a fresh probe after repointing a data source behind the same Grafana
 reader configuration. Check its receipt to verify delivery to the new

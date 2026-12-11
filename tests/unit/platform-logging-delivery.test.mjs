@@ -223,4 +223,41 @@ describe('platform telemetry delivery book', () => {
     await writeFile(path, 'malformed')
     await expect(openBook()).rejects.toBeInstanceOf(SyntaxError)
   })
+
+  it('retains concurrent outages only for the affected receiver and within the receipt window', async () => {
+    const book = await openBook()
+    await book.add({ probe, kind: 'manual' })
+    const check = {
+      reference: probe.reference,
+      route: 'shared',
+      readerIdentity: 'a'.repeat(64),
+      unavailable: [],
+    }
+    const [, , outages] = await Promise.all([
+      book.checkReceivers({ ...check, unavailable: ['metrics'] }),
+      book.checkReceivers({ ...check, unavailable: ['logs'] }),
+      book.checkReceivers(check),
+    ])
+    expect(outages).toEqual({ metrics: sentAt, logs: sentAt })
+
+    const reopened = await openBook()
+    expect(await reopened.checkReceivers(check)).toEqual(outages)
+    expect(
+      await reopened.checkReceivers({ ...check, route: 'private' }),
+    ).toEqual({})
+    expect(
+      await reopened.checkReceivers({
+        ...check,
+        readerIdentity: 'b'.repeat(64),
+      }),
+    ).toEqual({})
+
+    vi.setSystemTime(new Date(Date.parse(sentAt) + 180_000))
+    expect(await reopened.checkReceivers(check)).toEqual(outages)
+    vi.setSystemTime(new Date(Date.parse(sentAt) + 180_001))
+    await reopened.prune()
+    expect(await (await openBook()).checkReceivers(check)).toEqual({})
+    vi.setSystemTime(new Date(sentAt))
+    expect(await (await openBook()).checkReceivers(check)).toEqual({})
+  })
 })

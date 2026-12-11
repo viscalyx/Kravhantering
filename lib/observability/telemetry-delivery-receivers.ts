@@ -59,6 +59,10 @@ function grafanaReader(route: OtlpRoute) {
   }
   return {
     read,
+    readerIdentity: (key: string) =>
+      createHmac('sha256', key)
+        .update(JSON.stringify([route, origin, token]))
+        .digest('hex'),
     receiverScope: (key: string, orgId: number) =>
       createHmac('sha256', key)
         .update(JSON.stringify([route, origin, orgId, token]))
@@ -166,7 +170,8 @@ export async function checkSecurityProbe(
 interface OtlpProbeCheck {
   found: OtlpSignal[]
   readable: OtlpSignal[]
-  scope: string
+  readerIdentity: string
+  scope?: string
 }
 
 export async function checkOtlpProbe(
@@ -190,9 +195,10 @@ export async function checkOtlpProbe(
   )
     return undefined
   const { read } = reader
+  const readerIdentity = reader.readerIdentity(scopeKey)
   const profile = await read('/api/user')
   const authorized = grafanaProfile.safeParse(profile?.data)
-  if (!authorized.success) return undefined
+  if (!authorized.success) return { readerIdentity, readable: [], found: [] }
 
   const start = Date.parse(sentAt)
   const end = Math.min(Date.now(), start + 90_000)
@@ -260,6 +266,7 @@ export async function checkOtlpProbe(
   )
     found.push('traces')
   return {
+    readerIdentity,
     scope: reader.receiverScope(scopeKey, authorized.data.orgId),
     readable,
     found,

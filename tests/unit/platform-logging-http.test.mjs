@@ -118,6 +118,30 @@ describe('platform logging HTTP interface', () => {
     )
   })
 
+  it('records receiver outages only for the platform operator and a configured probe target', async () => {
+    const body = {
+      reference: target.reference,
+      route: 'shared',
+      readerIdentity: 'a'.repeat(64),
+      unavailable: ['metrics'],
+    }
+    const check = (data = body, token = operator) =>
+      request('/delivery/receiver-check', {
+        method: 'POST',
+        body: JSON.stringify(data),
+        token,
+      })
+    for (const token of [operations, privateJournal, securityProbe]) {
+      expect((await check(body, token)).status).toBe(403)
+    }
+    expect(
+      (await check({ ...body, unavailable: ['security-log'] })).status,
+    ).toBe(400)
+    expect((await check()).status).toBe(404)
+    await store.delivery.add({ probe: target, kind: 'manual' })
+    expect((await check()).status).toBe(404)
+  })
+
   it('registers delivery probes and returns the recorded receipts in the requested environment', async () => {
     const body = JSON.stringify({ probe: target, kind: 'automatic' })
     expect(

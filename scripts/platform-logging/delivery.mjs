@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   deliveryKeys,
+  deliveryReceiptAgeMs,
+  otlpSignals,
   telemetryLogProbeTypes,
 } from '../../lib/observability/telemetry-delivery-contract.ts'
 import { timestamp } from './rules.mjs'
@@ -21,24 +23,33 @@ function failure(status) {
 
 export async function createDeliveryBook(directory, environment, write) {
   const path = join(directory, 'delivery-probes.json')
-  let probes = []
-  try {
-    probes = JSON.parse(await readFile(path, 'utf8'))
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+  const outagesPath = join(directory, 'delivery-receiver-outages.json')
+  async function read(file, fallback) {
+    try {
+      return JSON.parse(await readFile(file, 'utf8'))
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+      return fallback
+    }
   }
+  let probes = await read(path, [])
+  let receiverOutages = await read(outagesPath, {})
   let queue = Promise.resolve()
 
+  function enqueue(change) {
+    const next = queue.then(change)
+    queue = next.catch(() => {})
+    return next
+  }
+
   function update(change) {
-    const next = queue.then(async () => {
+    return enqueue(async () => {
       const cutoff = new Date(Date.now() - maximumProbeAge).toISOString()
       const retained = probes.filter(entry => entry.probe.sentAt >= cutoff)
       const changed = change(retained).slice(-maximumProbes)
       await write(path, JSON.stringify(changed))
       probes = changed
     })
-    queue = next.catch(() => {})
-    return next
   }
 
   function list(service) {
@@ -144,12 +155,70 @@ export async function createDeliveryBook(directory, environment, write) {
     })
   }
 
-  function prune() {
-    const cutoff = new Date(Date.now() - maximumProbeAge).toISOString()
-    if (probes.some(entry => entry.probe.sentAt < cutoff))
-      return update(entries => entries)
-    return Promise.resolve()
+  function retainReceiverOutages(now) {
+    const cutoff = new Date(now - deliveryReceiptAgeMs).toISOString()
+    const retained = {}
+    for (const [identity, outages] of Object.entries(receiverOutages)) {
+      const live = Object.fromEntries(
+        Object.entries(outages).filter(([, at]) => at >= cutoff),
+      )
+      if (Object.keys(live).length) retained[identity] = live
+    }
+    return retained
   }
 
-  return { add, list, prune, receive }
+  function checkReceivers({ reference, readerIdentity, route, unavailable }) {
+    if (
+      !probeReference.test(reference ?? '') ||
+      !receiverScope.test(readerIdentity ?? '') ||
+      (route !== 'shared' && route !== 'private') ||
+      !Array.isArray(unavailable) ||
+      unavailable.length > otlpSignals.length ||
+      unavailable.some(signal => !otlpSignals.includes(signal))
+    )
+      throw failure(400)
+    return enqueue(async () => {
+      const entry = probes.find(entry => entry.probe.reference === reference)
+      if (
+        !entry ||
+        !(route === 'private' ? entry.probe.private : entry.probe.instance)
+      )
+        throw failure(404)
+      const identity = JSON.stringify([
+        entry.probe.service,
+        route,
+        readerIdentity,
+      ])
+      const now = Date.now()
+      const retained = retainReceiverOutages(now)
+      const outages = retained[identity] ?? {}
+      if (unavailable.length) {
+        const at = new Date(now).toISOString()
+        for (const signal of unavailable) {
+          const key = route === 'private' ? `private-${signal}` : signal
+          outages[key] = at
+        }
+        await write(
+          outagesPath,
+          JSON.stringify({ ...retained, [identity]: outages }),
+        )
+        receiverOutages = { ...retained, [identity]: outages }
+      }
+      return outages
+    })
+  }
+
+  async function prune() {
+    const cutoff = new Date(Date.now() - maximumProbeAge).toISOString()
+    if (probes.some(entry => entry.probe.sentAt < cutoff))
+      await update(entries => entries)
+    await enqueue(async () => {
+      const retained = retainReceiverOutages(Date.now())
+      if (JSON.stringify(retained) === JSON.stringify(receiverOutages)) return
+      await write(outagesPath, JSON.stringify(retained))
+      receiverOutages = retained
+    })
+  }
+
+  return { add, checkReceivers, list, prune, receive }
 }

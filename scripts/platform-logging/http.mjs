@@ -124,6 +124,14 @@ export function createPlatformLoggingServer(store, env) {
         respond(response, 200, {})
         return
       }
+      if (request.method === 'POST' && path === '/delivery/receiver-check') {
+        respond(
+          response,
+          200,
+          await store.delivery.checkReceivers(await readJson(request)),
+        )
+        return
+      }
       if (request.method === 'GET' && match) {
         const id = match[2]
         const before = url.searchParams.get('before')

@@ -7,6 +7,7 @@ import {
 import { requestPlatformLogging } from './platform-logging-client'
 import {
   type DeliveryKey,
+  deliveryReceiptAgeMs,
   type OtlpDeliveryKey,
   type OtlpRoute,
   type OtlpSignal,
@@ -17,6 +18,7 @@ import {
   type TelemetryLogProbeType,
   type TelemetryProbe,
   type TelemetryReceipts,
+  type TelemetryReceiverOutages,
   type TelemetryReceiverScopes,
 } from './telemetry-delivery-contract'
 import {
@@ -43,7 +45,6 @@ const receivers = {
   traces: 'Tempo',
   'security-log': 'security-log',
 } as const
-const receiptAgeMs = 180_000
 const handoffAgeMs = 120_000
 
 function identity() {
@@ -135,30 +136,50 @@ async function confirmOtlpProbe(
   entries: ProbeEntry[],
   selected: ProbeEntry | undefined,
   route: OtlpRoute,
-): Promise<TelemetryReceiverScopes> {
+): Promise<
+  | {
+      readable: TelemetryReceiverScopes
+      outages: TelemetryReceiverOutages
+    }
+  | undefined
+> {
   const hasTarget = (entry: ProbeEntry) =>
     Boolean(route === 'private' ? entry.probe.private : entry.probe.instance)
   const entry =
     selected && hasTarget(selected) ? selected : entries.find(hasTarget)
-  if (!entry) return {}
+  if (!entry) return
   const check = await checkOtlpProbe(entry.probe, route)
-  if (!check) return {}
+  if (!check) return
 
   const readable: TelemetryReceiverScopes = {}
-  for (const signal of check.readable)
-    readable[deliveryKey(route, signal)] = check.scope
   const receipts: TelemetryReceipts = {}
   const receiverScopes: TelemetryReceiverScopes = {}
   const receivedAt = new Date().toISOString()
-  for (const signal of check.found) {
-    const key = deliveryKey(route, signal)
-    if (entry.receiverScopes?.[key] === check.scope) continue
-    receipts[key] = receivedAt
-    receiverScopes[key] = check.scope
+  if (check.scope) {
+    for (const signal of check.readable)
+      readable[deliveryKey(route, signal)] = check.scope
+    for (const signal of check.found) {
+      const key = deliveryKey(route, signal)
+      if (entry.receiverScopes?.[key] === check.scope) continue
+      receipts[key] = receivedAt
+      receiverScopes[key] = check.scope
+    }
   }
   if (Object.keys(receipts).length)
     await saveReceipts(entry, receipts, receiverScopes)
-  return readable
+  const outages = await platformData<TelemetryReceiverOutages>(
+    '/delivery/receiver-check',
+    'POST',
+    {
+      reference: entry.probe.reference,
+      readerIdentity: check.readerIdentity,
+      route,
+      unavailable: otlpSignals.filter(
+        signal => !check.readable.includes(signal),
+      ),
+    },
+  )
+  return { readable, outages }
 }
 
 async function confirmSecurityProbe(
@@ -197,7 +218,7 @@ export function currentDeliveryStatus(
     return 'unknown'
   if (
     !sentAt ||
-    now - Date.parse(sentAt) > receiptAgeMs ||
+    now - Date.parse(sentAt) > deliveryReceiptAgeMs ||
     (handoff?.failedAt && sentAt <= handoff.failedAt) ||
     (handoff?.recoveredAt && sentAt <= handoff.recoveredAt)
   )
@@ -232,7 +253,7 @@ export async function deliveryStatus(
     entry => entry.probe.type !== 'capacity-log',
   )
   const selectedCapacity = selected?.probe.type === 'capacity-log'
-  const [sharedScopes, privateScopes, security, capacity] = await Promise.all([
+  const [sharedRead, privateRead, security, capacity] = await Promise.all([
     confirmOtlpProbe(entries, selected, 'shared'),
     privateEnabled ? confirmOtlpProbe(entries, selected, 'private') : undefined,
     securityRow(
@@ -249,10 +270,15 @@ export async function deliveryStatus(
     const available = route === 'shared' || privateEnabled
     const handoff = available ? handoffs[key] : undefined
     const lastReceipt = available ? latestReceipt(entries, key) : undefined
-    const scope = (route === 'private' ? privateScopes : sharedScopes)?.[key]
+    const read = route === 'private' ? privateRead : sharedRead
+    const scope = read?.readable[key]
+    const outage = read?.outages[key]
     const currentReceipt = scope
       ? entries.find(
-          entry => entry.receipts[key] && entry.receiverScopes?.[key] === scope,
+          entry =>
+            entry.receipts[key] &&
+            entry.receiverScopes?.[key] === scope &&
+            (!outage || entry.probe.sentAt > outage),
         )
       : undefined
     return {
@@ -399,7 +425,7 @@ async function resolveSecurityDelivery(
   ])
   let current: SecurityDeliveryEvidence['current'] = 'unknown'
   if (fresh) {
-    if (received === 'found' && age <= Math.max(receiptAgeMs, grace))
+    if (received === 'found' && age <= Math.max(deliveryReceiptAgeMs, grace))
       current = 'confirmed'
     if (local === 'found' && received === 'absent' && age >= grace)
       current = 'failed'

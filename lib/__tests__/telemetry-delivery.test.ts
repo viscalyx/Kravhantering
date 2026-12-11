@@ -7,13 +7,18 @@ import {
   sendDeliveryProbe,
   startSecurityDeliveryWatch,
 } from '@/lib/observability/telemetry-delivery'
-import type {
-  OtlpRoute,
-  TelemetryHandoff,
-  TelemetryProbe,
-  TelemetryReceipts,
+import {
+  type OtlpRoute,
+  type OtlpSignal,
+  otlpSignals,
+  type TelemetryHandoff,
+  type TelemetryProbe,
+  type TelemetryReceipts,
 } from '@/lib/observability/telemetry-delivery-contract'
-import { setTelemetryDeliverySignals } from '@/lib/observability/telemetry-delivery-signals'
+import {
+  deliveryProbeEvent,
+  setTelemetryDeliverySignals,
+} from '@/lib/observability/telemetry-delivery-signals'
 import { createDeliveryBook } from '../../scripts/platform-logging/delivery.mjs'
 
 const latest = '2026-12-10T18:04:00.000Z'
@@ -27,6 +32,7 @@ const recovery: TelemetryHandoff = {
 }
 
 const reference = '66992a02-ad3a-4bdd-9eac-f51bdb8bfddb'
+const freshReference = '435de709-b1ad-49ab-b33a-5bad14b3230e'
 const sharedOrigin = 'https://shared.test'
 const privateOrigin = 'https://private.test'
 
@@ -40,9 +46,12 @@ afterEach(() => {
 
 async function withDeliveryBook(
   verify: (fixture: {
+    reopen: () => Promise<void>
+    addFreshProbe: () => Promise<void>
     readerOriginsWithSample: Set<string>
     readerOriginsUnavailable: Set<string>
     readerOriginsWithoutDatasourceAccess: Set<string>
+    receiverFailures: Map<string, '503' | 'timeout'>
   }) => Promise<void>,
   legacy = false,
 ) {
@@ -81,9 +90,11 @@ async function withDeliveryBook(
   const readerOriginsWithSample = new Set([sharedOrigin, privateOrigin])
   const readerOriginsUnavailable = new Set<string>()
   const readerOriginsWithoutDatasourceAccess = new Set<string>()
+  const receiverFailures = new Map<string, '503' | 'timeout'>()
   const directory = await mkdtemp(`${tmpdir()}/receiver-proof-`)
   try {
-    const book = await createDeliveryBook(directory, 'test', writeFile)
+    let book = await createDeliveryBook(directory, 'test', writeFile)
+    let newest = probe
     await book.add({ probe, kind: 'manual' })
     if (legacy) {
       await book.receive({
@@ -105,14 +116,22 @@ async function withDeliveryBook(
             return Response.json(reopened.list('test'))
           }
           if (url.pathname === '/delivery/handoffs')
-            return Response.json({
-              metrics: recovery,
-              'private-metrics': recovery,
-            })
+            return Response.json(
+              Object.fromEntries(
+                otlpSignals.flatMap(signal => [
+                  [signal, recovery],
+                  [`private-${signal}`, recovery],
+                ]),
+              ),
+            )
           if (url.pathname === '/delivery/receipts') {
             await book.receive(JSON.parse(String(options?.body)))
             return Response.json({})
           }
+          if (url.pathname === '/delivery/receiver-check')
+            return Response.json(
+              await book.checkReceivers(JSON.parse(String(options?.body))),
+            )
           return new Response(null, { status: 404 })
         }
         if (readerOriginsUnavailable.has(url.origin))
@@ -121,31 +140,75 @@ async function withDeliveryBook(
           return Response.json({ login: 'reader', orgId: 1 })
         if (readerOriginsWithoutDatasourceAccess.has(url.origin))
           return new Response(null, { status: 403 })
-        if (!url.pathname.endsWith('/api/v1/query'))
-          return new Response(null, { status: 404 })
-        return Response.json({
-          status: 'success',
-          data: {
-            result: readerOriginsWithSample.has(url.origin)
-              ? [
-                  {
-                    values: [
-                      [
-                        Date.parse(latest) / 1000,
-                        url.origin === privateOrigin ? '184' : '183',
-                      ],
-                    ],
-                  },
-                ]
-              : [],
-          },
-        })
+        const signal = url.pathname.includes('/Prometheus/')
+          ? 'metrics'
+          : url.pathname.includes('/Loki/')
+            ? 'logs'
+            : 'traces'
+        const problem = receiverFailures.get(`${url.origin}/${signal}`)
+        if (problem === '503') return new Response(null, { status: 503 })
+        if (problem === 'timeout')
+          throw new DOMException('Timeout', 'TimeoutError')
+        const present = readerOriginsWithSample.has(url.origin)
+        const sent = url.searchParams.get('query')?.includes(target.instance)
+          ? probe.sentAt
+          : newest.sentAt
+        if (signal === 'metrics') {
+          const values = [
+            [
+              Date.parse(sent) / 1000,
+              url.origin === privateOrigin ? '184' : '183',
+            ],
+          ]
+          return Response.json({
+            status: 'success',
+            data: { result: present ? [{ values }] : [] },
+          })
+        }
+        if (signal === 'logs') {
+          const values = [[`${Date.parse(sent)}000000`, deliveryProbeEvent]]
+          return Response.json({
+            status: 'success',
+            data: { result: present ? [{ values }] : [] },
+          })
+        }
+        if (!present) return new Response(null, { status: 404 })
+        const probeReference = url.pathname.endsWith(target.traceId)
+          ? reference
+          : newest.reference
+        const span = {
+          name: deliveryProbeEvent,
+          attributes: [
+            { key: 'probe.reference', value: { stringValue: probeReference } },
+            { key: 'delivery_route', value: { stringValue: 'private' } },
+          ],
+        }
+        return Response.json({ batches: [{ scopeSpans: [{ spans: [span] }] }] })
       }),
     )
     await verify({
+      reopen: async () => {
+        book = await createDeliveryBook(directory, 'test', writeFile)
+      },
+      addFreshProbe: async () => {
+        const sentAt = new Date(Date.now() + 1000).toISOString()
+        vi.setSystemTime(new Date(sentAt))
+        const instance = 'c83e51fc-726d-493e-9ec4-a1b0b91a293f'
+        const traceId = 'b'.repeat(32)
+        newest = {
+          ...probe,
+          instance,
+          traceId,
+          sentAt,
+          reference: freshReference,
+          private: { instance, traceId, metricValue: 184 },
+        }
+        await book.add({ probe: newest, kind: 'manual' })
+      },
       readerOriginsWithSample,
       readerOriginsUnavailable,
       readerOriginsWithoutDatasourceAccess,
+      receiverFailures,
     })
   } finally {
     await rm(directory, { recursive: true, force: true })
@@ -155,6 +218,16 @@ async function withDeliveryBook(
 async function metricRow(route: OtlpRoute) {
   return (await deliveryStatus(reference))?.rows.find(
     row => row.signal === 'metrics' && row.route === route,
+  )
+}
+
+async function otlpRow(
+  route: OtlpRoute,
+  signal: OtlpSignal,
+  selected = reference,
+) {
+  return (await deliveryStatus(selected))?.rows.find(
+    row => row.signal === signal && row.route === route,
   )
 }
 
@@ -526,6 +599,81 @@ describe('telemetry delivery evidence', () => {
       },
     )
   })
+
+  it('requires fresh proof after the same receiver recovers with no sample', async () => {
+    await withDeliveryBook(async fixture => {
+      const old = await metricRow('shared')
+      expect(old?.current).toBe('confirmed')
+
+      fixture.readerOriginsUnavailable.add(sharedOrigin)
+      expect((await metricRow('shared'))?.current).toBe('unknown')
+
+      fixture.readerOriginsUnavailable.delete(sharedOrigin)
+      fixture.readerOriginsWithSample.delete(sharedOrigin)
+      expect(await metricRow('shared')).toMatchObject({
+        current: 'unknown',
+        lastReceipt: old?.lastReceipt,
+        probeReceipt: old?.probeReceipt,
+      })
+      expect((await metricRow('private'))?.current).toBe('confirmed')
+    })
+  })
+
+  it.each([
+    ['shared', sharedOrigin, 'metrics', '503'],
+    ['shared', sharedOrigin, 'logs', 'timeout'],
+    ['shared', sharedOrigin, 'traces', '503'],
+    ['private', privateOrigin, 'metrics', 'timeout'],
+    ['private', privateOrigin, 'logs', '503'],
+    ['private', privateOrigin, 'traces', 'timeout'],
+  ] as const)(
+    'requires a fresh %s probe at %s for %s after %s',
+    async (route, origin, signal, failure) => {
+      await withDeliveryBook(async fixture => {
+        const previous = await otlpRow(route, signal)
+        expect(previous?.current).toBe('confirmed')
+
+        fixture.readerOriginsWithSample.delete(origin)
+        expect((await otlpRow(route, signal))?.current).toBe('confirmed')
+
+        vi.setSystemTime(new Date(Date.parse(latest) + 10_000))
+        fixture.receiverFailures.set(`${origin}/${signal}`, failure)
+        expect((await otlpRow(route, signal))?.current).toBe('unknown')
+        await fixture.reopen()
+        fixture.receiverFailures.clear()
+        const recovered = (await deliveryStatus(reference))?.rows
+        expect(
+          recovered?.find(row => row.route === route && row.signal === signal),
+        ).toMatchObject({
+          current: 'unknown',
+          lastReceipt: previous?.lastReceipt,
+          probeReceipt: previous?.probeReceipt,
+        })
+        expect(
+          recovered
+            ?.filter(
+              row =>
+                row.route && (row.route !== route || row.signal !== signal),
+            )
+            .map(row => row.current),
+        ).toEqual(Array(5).fill('confirmed'))
+
+        fixture.readerOriginsWithSample.add(origin)
+        expect((await otlpRow(route, signal))?.current).toBe('unknown')
+
+        await fixture.addFreshProbe()
+        fixture.readerOriginsWithSample.delete(origin)
+        expect((await otlpRow(route, signal, freshReference))?.current).toBe(
+          'unknown',
+        )
+        fixture.readerOriginsWithSample.add(origin)
+        expect(await otlpRow(route, signal, freshReference)).toMatchObject({
+          current: 'confirmed',
+          lastReceipt: { reference: freshReference },
+        })
+      })
+    },
+  )
 
   it('requires a new authorized read to make a legacy receipt current', async () => {
     await withDeliveryBook(async ({ readerOriginsWithSample }) => {
