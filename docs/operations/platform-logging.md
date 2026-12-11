@@ -66,7 +66,9 @@ private platform route at `/records/<receiver>`. Each receiver exposes only its
 own stream rows and approved payloads. Protect the state files and the
 host journal with the platform's access policy.
 
-Start the service with the deployment Node version and configuration file.
+Start the service from the
+[matching release source](observability-provisioning.md#prepare-host-tools)
+with its Node version and the configuration file.
 
 ```sh
 node scripts/platform-logging/service.mjs /etc/kravhantering/platform-logging.json
@@ -158,6 +160,7 @@ retained book to 600 probes.
 
 ### Route the Security log delivery alert
 
+Provision the [Security log delivery rule](../../dev/grafana/provisioning/alerting/security-log-delivery.yml).
 The **Security log delivery interruption** rule starts enabled. Route
 `operation=telemetry.security_log_delivery` to the platform on-call
 destination. Use one notification policy for confirmed Security log delivery

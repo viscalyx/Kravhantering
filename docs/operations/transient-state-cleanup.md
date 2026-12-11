@@ -234,9 +234,12 @@ or other request traffic is needed for scheduled progress.
 ### Connect Scheduled Cleanup to Grafana
 
 Provision the **Kravhantering scheduled cleanup** dashboard and its two
-alert rules. Run `scripts/observability/cleanup-monitor.mjs` from the reviewed
-release source with its installed runtime dependencies. Run one monitor per
-cleanup host in the same systemd user manager as the cleanup timer. The
+alert rules using the
+[Grafana files for the release](observability-provisioning.md#provision-grafana).
+Run `scripts/observability/cleanup-monitor.mjs` from the
+[matching release source](observability-provisioning.md#prepare-host-tools)
+with its runtime dependencies installed. Run one monitor per cleanup host
+in the same systemd user manager as the cleanup timer. The
 monitor reads the timer and journal with that account. It does not need SQL
 access. Set `OTEL_EXPORTER_OTLP_ENDPOINT` to the site's approved metrics
 collector and pass the private configuration file as its only argument.

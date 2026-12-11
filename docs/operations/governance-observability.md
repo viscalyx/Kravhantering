@@ -19,7 +19,7 @@ activity across all these areas.
    ambient OTLP header environment variables to every exporter, so the
    application rejects private exporter setup while those variables are set.
 3. Import the dashboard from
-   [the private dashboards directory](../../dev/grafana/private-dashboards/kravhantering-governance.json)
+   [the protected governance dashboard JSON](../../dev/grafana/private-dashboards/kravhantering-governance.json)
    into the approved Grafana instance. It uses the private Prometheus, Loki
    and Tempo data sources. Keep the dashboard out of shared provisioning.
 4. Verify access at each receiver's API with an approved reader, a common

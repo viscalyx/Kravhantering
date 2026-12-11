@@ -201,9 +201,10 @@ HTTPS for remote endpoints, and use the configured CA trust on the monitor
 host. Keep passwords, query parameters, real hostnames, and raw management
 responses out of metric labels or log records.
 
-Start the monitor from the release's source tree with the repository runtime
-and dependencies installed. Set the approved OpenTelemetry receiver endpoint
-and run the monitor under the host's normal service supervisor.
+Start the monitor from the
+[matching release source](observability-provisioning.md#prepare-host-tools)
+with its Node runtime and dependencies installed. Set the approved OpenTelemetry
+receiver endpoint and run the monitor under the host's normal service supervisor.
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.manage.example.com \
@@ -211,8 +212,9 @@ OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.manage.example.com \
 ```
 
 Provision **Application readiness and traffic** and **Too few ready
-application instances** from the repository's Grafana configuration. The
-monitor checks readiness every 15 seconds. Latest outcomes and traffic
+application instances** using the
+[Grafana files for the release](observability-provisioning.md#provision-grafana).
+The monitor checks readiness every 15 seconds. Latest outcomes and traffic
 membership have a default freshness limit of 120 seconds. The dashboard keeps
 the latest completed probe time visible for up to 24 hours. Unknown entries
 identified by their reason distinguish a paused probe, a transport failure,

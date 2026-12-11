@@ -15,7 +15,10 @@ import {
 import { generateHsaPersonLookupSwaggerUi } from '../openapi/generate-hsa-person-lookup-swagger-ui.mjs'
 import { verifyCleanupCompatibilityContract } from './cleanup-compatibility-contract.mjs'
 import { MANIFEST_DIGEST_PATTERN } from './container-vulnerability-contract.mjs'
-import { parseOperatorUpgradeNotes } from './operator-upgrade-notes.mjs'
+import {
+  linkPublishedOperatorUpgradeNotes,
+  parseOperatorUpgradeNotes,
+} from './operator-upgrade-notes.mjs'
 import { readCommittedOperatorNotes } from './publication.mjs'
 import { collectSelectionInput } from './select-validation.mjs'
 import { selectValidation } from './selection.mjs'
@@ -86,6 +89,34 @@ export const DEPLOYMENT_BUNDLE_STATIC_ENTRIES = [
     source: 'docs/operations/ai-connections.md',
     target: 'docs/operations/ai-connections.md',
   },
+  ...[
+    'docs/adr/0050-tidsbegransat-sql-lager-for-ai-forensisk-evidens.md',
+    'docs/adr/0062-anonym-native-csp-rapportering.md',
+    'docs/governance/admin-center.md',
+    'docs/operations/access-log-and-client-ip-trust.md',
+    'docs/operations/access-observability.md',
+    'docs/operations/ai-control-monitoring.md',
+    'docs/operations/ai-forensic-evidence.md',
+    'docs/operations/capacity-management.md',
+    'docs/operations/csp-reporting.md',
+    'docs/operations/export-report-admission.md',
+    'docs/operations/governance-observability.md',
+    'docs/operations/hsa-verification-observability.md',
+    'docs/operations/import-observability.md',
+    'docs/operations/interactive-login-observability.md',
+    'docs/operations/mcp-tool-observability.md',
+    'docs/operations/observability-provisioning.md',
+    'docs/operations/platform-logging.md',
+    'docs/operations/sql-error-references.md',
+    'docs/operations/stewardship-observability.md',
+    'docs/operations/write-observability.md',
+    'docs/security-privacy/audit-log.md',
+    'docs/security-privacy/informationsmangder-kravhantering.md',
+    'dev/grafana/private-dashboards',
+    'dev/grafana/provisioning/alerting',
+    'dev/grafana/provisioning/dashboards',
+    'dev/grafana/restricted-security',
+  ].map(filePath => ({ source: filePath, target: filePath })),
   {
     source: 'docs/operations/rhel10-production-deploy.md',
     target: 'docs/operations/rhel10-production-deploy.md',
@@ -1723,10 +1754,11 @@ function renderHsaIntegrationSupportContainerImagesSection(plan, metadata) {
   ]
 }
 
-function renderOperatorUpgradeNotesSection(operatorUpgradeNotes) {
+function renderOperatorUpgradeNotesSection(plan, operatorUpgradeNotes) {
   const notes = readNonEmpty(operatorUpgradeNotes)
   if (!notes) return undefined
-  return `## Operator Upgrade Notes\n\n${notes}`
+  const linkedNotes = linkPublishedOperatorUpgradeNotes(notes, plan)
+  return `## Operator Upgrade Notes\n\n${linkedNotes}`
 }
 
 export function renderReleaseNotes(
@@ -1737,8 +1769,10 @@ export function renderReleaseNotes(
   operatorUpgradeNotes,
 ) {
   const generatedNotesSection = renderGeneratedNotesSection(changelog)
-  const operatorUpgradeNotesSection =
-    renderOperatorUpgradeNotesSection(operatorUpgradeNotes)
+  const operatorUpgradeNotesSection = renderOperatorUpgradeNotesSection(
+    plan,
+    operatorUpgradeNotes,
+  )
   const deploymentArchive = deploymentBundleArchiveName(plan.version)
   const deploymentChecksum = `${deploymentArchive}.sha256`
   const lines = [

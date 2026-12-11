@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { setTimeout } from 'node:timers/promises'
+import { linkPublishedOperatorUpgradeNotes } from './operator-upgrade-notes.mjs'
 import { promotionEntries } from './promote-container-candidates.mjs'
 import {
   assertPublicationAllowed,
@@ -91,9 +92,13 @@ export async function publishGitHubRelease(input, options = {}) {
     if (evidence.checks[name] !== 'success')
       throw new Error(`Publication evidence missing or unsuccessful: ${name}.`)
   }
+  const publishedNotes = linkPublishedOperatorUpgradeNotes(
+    committed.unreleased,
+    plan,
+  )
   if (
     archiveNotes !== committed.content ||
-    (committed.unreleased && !notes.includes(committed.unreleased))
+    (publishedNotes && !notes.includes(publishedNotes))
   )
     throw new Error(
       'Release page and archive must contain the exact committed operator notes.',

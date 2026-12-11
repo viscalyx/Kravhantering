@@ -13,6 +13,9 @@ changes.
 
 ## Unreleased
 
+Use the [monitoring provisioning guide](observability-provisioning.md) to
+find release-matched Grafana files and prepare the host monitoring tools.
+
 ### Application readiness monitoring
 
 Configure one readiness monitor per traffic pool from the approved probe

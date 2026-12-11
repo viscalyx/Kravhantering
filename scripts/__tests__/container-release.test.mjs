@@ -1624,6 +1624,9 @@ describe('trusted container release helpers', () => {
         '### Requirement area owners must have valid HSA-id values before upgrade',
         '',
         'Confirm owner HSA-id values before running `db-job migrate`.',
+        'Follow [write monitoring](write-observability.md#monitor-administration-writes),',
+        'the [Action log guide](../security-privacy/audit-log.md),',
+        'and [external guidance](https://example.test/monitoring.md).',
         '',
         '## v0.1.0 - 2026-01-01',
         '',
@@ -1641,6 +1644,15 @@ describe('trusted container release helpers', () => {
     )
     expect(notes).toContain(
       'Confirm owner HSA-id values before running `db-job migrate`.',
+    )
+    expect(notes).toContain(
+      '[write monitoring](https://github.com/Viscalyx/Kravhantering/blob/1234567890abcdef1234567890abcdef12345678/docs/operations/write-observability.md#monitor-administration-writes)',
+    )
+    expect(notes).toContain(
+      '[Action log guide](https://github.com/Viscalyx/Kravhantering/blob/1234567890abcdef1234567890abcdef12345678/docs/security-privacy/audit-log.md)',
+    )
+    expect(notes).toContain(
+      '[external guidance](https://example.test/monitoring.md)',
     )
     expect(notes).not.toContain('Earlier note.')
     expect(notes.indexOf('## Operator Upgrade Notes')).toBeLessThan(
@@ -2164,6 +2176,21 @@ describe('trusted container release helpers', () => {
         expect(result.files).toContain(
           'docs/operations/api-docs-edge-verification.md',
         )
+        for (const file of [
+          'docs/operations/observability-provisioning.md',
+          'docs/operations/write-observability.md',
+          'docs/operations/ai-forensic-evidence.md',
+          'docs/security-privacy/audit-log.md',
+          'dev/grafana/provisioning/alerting/readiness.yml',
+          'dev/grafana/provisioning/dashboards/kravhantering-readiness.json',
+          'dev/grafana/private-dashboards/kravhantering-governance.json',
+          'dev/grafana/restricted-security/kravhantering-csp-security.json',
+        ]) {
+          expect(result.manifest.files).toContain(file)
+          expect(fs.readFileSync(path.join(result.bundleRoot, file))).toEqual(
+            fs.readFileSync(path.join(REPO_ROOT, file)),
+          )
+        }
         const verificationGuide =
           'docs/operations/release-artifact-and-image-verification.md'
         expect(result.manifest.files).toContain(verificationGuide)

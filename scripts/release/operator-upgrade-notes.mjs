@@ -15,6 +15,18 @@ export function stripOperatorUpgradeSourceMarkers(content) {
   )
 }
 
+export function linkPublishedOperatorUpgradeNotes(
+  notes,
+  { repository, commitSha },
+) {
+  if (!repository || !commitSha) return notes
+  const sourceUrl = `https://github.com/${repository}/blob/${commitSha}/${DEFAULT_OPERATOR_UPGRADE_NOTES_PATH}`
+  return notes.replace(
+    /\]\(((?!\/)[\p{L}\p{N}._%/-]+\.md(?:#[^\s)]+)?)\)/gu,
+    (_match, target) => `](${new URL(target, sourceUrl).href})`,
+  )
+}
+
 export function parseOperatorUpgradeNotes(
   content,
   filePath = DEFAULT_OPERATOR_UPGRADE_NOTES_PATH,

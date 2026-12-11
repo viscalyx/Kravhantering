@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { renderReleaseNotes } from '../container-release.mjs'
+import { parseOperatorUpgradeNotes } from '../operator-upgrade-notes.mjs'
 import {
   githubPublicationClient,
   publishGitHubRelease,
@@ -115,6 +117,29 @@ describe('GitHub release and asset publication', () => {
       expect(f.remote.createRelease).not.toHaveBeenCalled()
       expect(f.remote.uploadAsset).not.toHaveBeenCalled()
     }
+  })
+  it('requires release-commit links on the page and exact source links in the archive', async () => {
+    const f = fixture()
+    const localLink = '[Read the runbook](write-observability.md)'
+    f.evidence.notesContent = `# Operator Upgrade Notes\n\n## Unreleased\n\n${localLink}\n`
+    f.input.archiveNotes = f.evidence.notesContent
+    f.input.notes = localLink
+
+    await expect(publishGitHubRelease(f.input, f.options)).rejects.toThrow(
+      'operator notes',
+    )
+    expect(f.remote.createRelease).not.toHaveBeenCalled()
+
+    f.input.notes = renderReleaseNotes(
+      f.input.plan,
+      f.input.metadata,
+      '',
+      {},
+      parseOperatorUpgradeNotes(f.evidence.notesContent).unreleased,
+    )
+    const result = await publishGitHubRelease(f.input, f.options)
+
+    expect(result.releasePage).toBe('published')
   })
   it.each(['tag', 'page', 'asset'])(
     'preserves conflicting existing %s content',
