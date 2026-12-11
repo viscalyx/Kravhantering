@@ -73,6 +73,13 @@ export const reviewOperationNames = [
 
 const knownOperations = new Set<string>(reviewOperationNames)
 
+type ReviewRestOperation = (typeof restOperations)[keyof typeof restOperations]
+type DeviationOperations = typeof deviationOperations
+type DeviationDecisionOperation =
+  DeviationOperations[keyof DeviationOperations]['approve' | 'reject']
+type SuggestionReviewOperation =
+  (typeof suggestionOperations)[keyof typeof suggestionOperations]
+
 export function isReviewOperation(operation: string): boolean {
   return knownOperations.has(operation)
 }
@@ -80,7 +87,7 @@ export function isReviewOperation(operation: string): boolean {
 export function getReviewRestOperation(
   request: Pick<Request, 'method' | 'url'>,
   policy = resolveRestPolicy(request),
-) {
+): ReviewRestOperation | undefined {
   const key = `${request.method} ${policy.template}`
   return Object.hasOwn(restOperations, key)
     ? restOperations[key as keyof typeof restOperations]
@@ -90,11 +97,13 @@ export function getReviewRestOperation(
 export function getDeviationDecisionOperation(
   kind: keyof typeof deviationOperations,
   approved: boolean,
-) {
+): DeviationDecisionOperation {
   return deviationOperations[kind][approved ? 'approve' : 'reject']
 }
 
-export function getSuggestionReviewOperation(operation: unknown) {
+export function getSuggestionReviewOperation(
+  operation: unknown,
+): SuggestionReviewOperation {
   return typeof operation === 'string' &&
     Object.hasOwn(suggestionOperations, operation)
     ? suggestionOperations[operation as keyof typeof suggestionOperations]

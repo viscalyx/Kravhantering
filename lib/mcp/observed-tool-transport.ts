@@ -34,7 +34,7 @@ interface WriteToolObservation {
 
 const writeToolContext = new AsyncLocalStorage<WriteToolObservation>()
 
-export function getWriteToolObservation() {
+export function getWriteToolObservation(): WriteToolObservation | undefined {
   return writeToolContext.getStore()
 }
 

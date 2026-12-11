@@ -27,11 +27,16 @@ function validDuration(value: number | undefined): value is number {
   return value !== undefined && Number.isFinite(value) && value >= 0
 }
 
+interface InteractiveLoginSignals {
+  markSweep(): void
+  record: (observation: LoginObservation) => void
+}
+
 export function createInteractiveLoginSignals(
   tracer: Tracer,
   meter: Meter,
   logger: Logger,
-) {
+): InteractiveLoginSignals {
   const environment = getOpenTelemetryEnvironment()
   const dimensions = { environment, operation: 'interactive_login' }
   const attempts = meter.createCounter('kravhantering.login.attempts', {

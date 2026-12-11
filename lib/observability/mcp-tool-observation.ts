@@ -37,15 +37,17 @@ const runtime = globalThis as typeof globalThis & {
 }
 const scope = new AsyncLocalStorage<McpToolAttempt>()
 
-export function setMcpToolRecorder(record: typeof runtime.recordKravMcpTool) {
+export function setMcpToolRecorder(
+  record: typeof runtime.recordKravMcpTool,
+): void {
   runtime.recordKravMcpTool = record
 }
 
-export function hasMcpToolRecorder() {
+export function hasMcpToolRecorder(): boolean {
   return runtime.recordKravMcpTool !== undefined
 }
 
-export function getMcpToolAttempt() {
+export function getMcpToolAttempt(): McpToolAttempt | undefined {
   return scope.getStore()
 }
 
@@ -56,7 +58,7 @@ export function runWithMcpToolAttempt<T>(
   return attempt ? scope.run(attempt, run) : run()
 }
 
-export function mcpObservationTime() {
+export function mcpObservationTime(): number {
   return performance.timeOrigin + performance.now()
 }
 

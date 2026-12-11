@@ -61,11 +61,15 @@ export function applicationRelease(): string {
   return release
 }
 
-export function setLibraryRecorder(record?: (event: LibraryEvent) => void) {
+export function setLibraryRecorder(
+  record?: (event: LibraryEvent) => void,
+): void {
   runtime.kravLibraryRecorder = record
 }
 
-export function recordLibraryObservation(observation: LibraryObservation) {
+export function recordLibraryObservation(
+  observation: LibraryObservation,
+): void {
   const event: LibraryEvent = {
     ...observation,
     channel: 'library-observability',
@@ -87,7 +91,7 @@ export function recordLibraryBrowserReport(
   outcome: LibraryBrowserOutcome,
   durationMs?: number,
   afterOpening?: true,
-) {
+): void {
   recordLibraryObservation({
     view,
     outcome,
@@ -105,10 +109,22 @@ export function recordLibraryBrowserReport(
   })
 }
 
+type LibraryServerRead =
+  | {
+      readonly operation: 'list' | 'search'
+      readonly source: Exclude<LibraryReadSource, 'prefetch'>
+      readonly view: 'requirements_library'
+    }
+  | {
+      readonly operation: 'detail' | 'workflow'
+      readonly source: Exclude<LibraryReadSource, 'continuation'>
+      readonly view: 'requirement_detail'
+    }
+
 export function libraryServerRead(
   request: Request,
   operation: 'list' | 'detail' | 'workflow',
-) {
+): LibraryServerRead {
   const query = new URL(request.url).searchParams
   const supplied = request.headers.get(libraryReadSourceHeader)
   if (operation === 'list') {
@@ -151,7 +167,7 @@ export function recordLibraryServerOutcome(
       },
   start: number,
   outcome: ServerOutcome,
-) {
+): void {
   recordLibraryObservation({
     ...measurement,
     duration_ms: Math.max(0, Math.round(performance.now() - start)),

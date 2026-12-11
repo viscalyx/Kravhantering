@@ -34,7 +34,7 @@ export type AiControlObservation = AiControlContext & {
 
 export function setAiControlRecorder(
   record: typeof runtime.recordKravAiControl,
-) {
+): void {
   runtime.recordKravAiControl = record
 }
 
@@ -58,7 +58,15 @@ export function recordAiControl(
   }
 }
 
-export function aiControlFailure(error: unknown, aborted: boolean) {
+type AiControlFailure =
+  | { readonly outcome: 'cancelled'; readonly result: 'cancelled' }
+  | { readonly outcome: 'rejected'; readonly result: 'failed' }
+  | { readonly outcome: 'technical_error'; readonly result: 'failed' }
+
+export function aiControlFailure(
+  error: unknown,
+  aborted: boolean,
+): AiControlFailure {
   if (aborted) return { outcome: 'cancelled', result: 'cancelled' } as const
   // A rejected request has already been classified by the control's service.
   if (isRequirementsServiceError(error) && error.status < 500) {

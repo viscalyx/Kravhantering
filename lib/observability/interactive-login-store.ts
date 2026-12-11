@@ -142,7 +142,9 @@ export async function expireLoginObservations(now = Date.now()): Promise<void> {
   )
 }
 
-export function startLoginObservationSweep(onSuccess: () => void) {
+export function startLoginObservationSweep(
+  onSuccess: () => void,
+): NodeJS.Timeout {
   let running = false
   const sweep = async () => {
     if (running) return

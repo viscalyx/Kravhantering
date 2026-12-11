@@ -85,7 +85,9 @@ export function getWriteIngressOperation(
   return getSpecificationRestOperation(method, template)
 }
 
-export function observeRestWrite(operation: WriteOperation) {
+export function observeRestWrite(
+  operation: WriteOperation,
+): (request: Request, invoke: () => Promise<Response>) => Promise<Response> {
   return (request: Request, invoke: () => Promise<Response>) =>
     observeWriteAttempt(
       request,
@@ -111,7 +113,7 @@ export function observeSpecificationRead<
 >(
   operation: WriteOperation,
   read: (request: TRequest, ...context: TContext) => Promise<Response>,
-) {
+): (request: TRequest, ...context: TContext) => Promise<Response> {
   return (request: TRequest, ...context: TContext) =>
     observeRestWrite(operation)(request, () => {
       getWriteAttempt()?.setStage('read')

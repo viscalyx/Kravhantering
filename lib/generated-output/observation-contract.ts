@@ -76,11 +76,19 @@ export function isRestrictedReportFamily(family: ReportFamily): boolean {
 export type ReportFamily =
   (typeof outputOperations)[GeneratedOutputOperation][0]
 
-export function generatedOutputDefinition(operation: GeneratedOutputOperation) {
+export function generatedOutputDefinition(
+  operation: GeneratedOutputOperation,
+): (typeof outputOperations)[GeneratedOutputOperation] {
   return outputOperations[operation]
 }
 
-export function reportPopulations(restricted: boolean) {
+interface ReportPopulation {
+  operation: string
+  output_format: GeneratedOutputKind
+  report_family: ReportFamily
+}
+
+export function reportPopulations(restricted: boolean): ReportPopulation[] {
   return Object.entries(outputOperations)
     .filter(([, [family]]) => isRestrictedReportFamily(family) === restricted)
     .map(([operation, [report_family, output_format]]) => ({

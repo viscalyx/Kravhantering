@@ -28,7 +28,7 @@ const runtime = globalThis as typeof globalThis & {
   kravInteractiveLoginLoss?: number
 }
 
-export function setLoginRecorder(recorder: Recorder | undefined) {
+export function setLoginRecorder(recorder: Recorder | undefined): void {
   runtime.kravInteractiveLoginRecorder = recorder
 }
 
@@ -44,11 +44,11 @@ export function recordLoginObservation(observation: LoginObservation): void {
   }
 }
 
-export function markLoginObservationLoss() {
+export function markLoginObservationLoss(): void {
   runtime.kravInteractiveLoginLoss = Date.now()
 }
 
-export function lastLoginObservationLoss() {
+export function lastLoginObservationLoss(): number {
   return runtime.kravInteractiveLoginLoss ?? 0
 }
 

@@ -15,6 +15,7 @@ import {
 import { getOpenTelemetryEnvironment } from './otel-config'
 import {
   type TerminalWriteObservation,
+  type WriteOtelRecorder,
   type WriteStageInterval,
   writeOperations,
   writeStages,
@@ -25,7 +26,7 @@ export function createWriteOtelRecorder(
   meter: Meter,
   logger: Logger,
   restricted = false,
-) {
+): WriteOtelRecorder {
   const environment = getOpenTelemetryEnvironment()
   const attempts = meter.createCounter('kravhantering.write.attempts', {
     description: 'Completed observed server attempts.',

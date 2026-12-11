@@ -13,7 +13,7 @@ export function createLibraryOtelRecorder(
   tracer: Tracer,
   meter: Meter,
   logger: Logger,
-) {
+): (event: LibraryEvent) => void {
   const attempts = meter.createCounter('kravhantering.library.attempts', {
     description:
       'Completed browser observations and server reads in the Requirements Library.',

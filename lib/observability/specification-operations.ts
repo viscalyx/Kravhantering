@@ -24,6 +24,9 @@ export const specificationOperations = {
   bulkDeviations: 'specification.create_deviations',
 } as const
 
+type SpecificationOperation =
+  (typeof specificationOperations)[keyof typeof specificationOperations]
+
 export const agreementWriteOperations = {
   close_deviation: 'specification.agreement.close_deviation',
   end: 'specification.agreement.end',
@@ -66,10 +69,7 @@ const {
 } = specificationOperations
 
 const restOperations: Readonly<
-  Record<
-    string,
-    (typeof specificationOperations)[keyof typeof specificationOperations]
-  >
+  Partial<Record<string, SpecificationOperation>>
 > = {
   'GET /api/requirements-specifications': list,
   'GET /api/requirements-specifications/[id]': detail,
@@ -103,6 +103,6 @@ const restOperations: Readonly<
 export function getSpecificationRestOperation(
   method: string,
   template: string | null,
-) {
+): SpecificationOperation | undefined {
   return restOperations[`${method} ${template}`]
 }

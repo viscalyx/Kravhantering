@@ -14,7 +14,7 @@ export function createMcpToolRecorder(
   tracer: Tracer,
   meter: Meter,
   logger: Logger,
-) {
+): (event: McpToolObservation) => void {
   const environment = getOpenTelemetryEnvironment()
   const attempts = meter.createCounter('kravhantering.mcp_tool.attempts', {
     description: 'Interpreted terminal outcomes for registered MCP tools.',

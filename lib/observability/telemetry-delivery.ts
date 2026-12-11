@@ -75,7 +75,9 @@ function listProbes(service: string) {
   )
 }
 
-export async function sendDeliveryProbe(kind: ProbeEntry['kind']) {
+export async function sendDeliveryProbe(
+  kind: ProbeEntry['kind'],
+): Promise<TelemetryProbe> {
   const probe = {
     ...identity(),
     reference: randomUUID(),
@@ -174,7 +176,7 @@ export function currentDeliveryStatus(
   handoff: TelemetryHandoff | undefined,
   sentAt: string | undefined,
   now: number,
-) {
+): 'unknown' | 'confirmed' {
   if (
     handoff &&
     now - Date.parse(handoff.at) <= handoffAgeMs &&
@@ -333,7 +335,7 @@ async function resolveSecurityDelivery(
     : 'unknown'
 }
 
-export function startSecurityDeliveryWatch() {
+export function startSecurityDeliveryWatch(): NodeJS.Timeout | undefined {
   if (
     !process.env.PLATFORM_LOG_SECURITY_PROBE_TOKEN ||
     !process.env.PLATFORM_LOG_URL

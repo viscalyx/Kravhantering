@@ -64,7 +64,9 @@ const runtime = globalThis as typeof globalThis & {
   recordKravAccessOtel?: AccessRecorder
 }
 
-export function setAccessOtelRecorder(record: AccessRecorder | undefined) {
+export function setAccessOtelRecorder(
+  record: AccessRecorder | undefined,
+): void {
   runtime.recordKravAccessOtel = record
 }
 

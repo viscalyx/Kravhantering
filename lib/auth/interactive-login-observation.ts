@@ -19,6 +19,7 @@ import type { RequirementDetailResponse } from '@/lib/requirements/types'
 import { USE_INSECURE_COOKIE } from '@/lib/runtime/build-target'
 
 type FirstAccessOutcome = 'allowed' | 'denied' | 'technical_error'
+type DecideFirstAccess = (outcome: FirstAccessOutcome) => void
 
 interface AccessMarker {
   expiresAt: number
@@ -80,7 +81,9 @@ function enqueue(work: () => Promise<void>): void {
   }
 }
 
-export function beginLoginObservation(startedAt: number) {
+export function beginLoginObservation(
+  startedAt: number,
+): (LoginObservationKey & { id: ReturnType<typeof randomUUID> }) | undefined {
   if (!hasLoginRecorder()) return undefined
   try {
     return { id: randomUUID(), startedAt, statePreparedAt: Date.now() }
@@ -90,7 +93,9 @@ export function beginLoginObservation(startedAt: number) {
   }
 }
 
-export function observeLoginRedirect(key: LoginObservationKey | undefined) {
+export function observeLoginRedirect(
+  key: LoginObservationKey | undefined,
+): void {
   if (!key) return
   const redirectedAt = Date.now()
   enqueue(async () => {
@@ -104,7 +109,7 @@ export function observeLoginRedirect(key: LoginObservationKey | undefined) {
   })
 }
 
-export function recordLoginRequestFailure(startedAt: number) {
+export function recordLoginRequestFailure(startedAt: number): void {
   recordLoginObservation({
     outcome: 'technical_error',
     loginMs: Date.now() - startedAt,
@@ -169,7 +174,7 @@ export function observeLoginCallbackFailure(
   callbackAt: number,
   outcome: 'provider_rejected' | 'technical_error',
   exchangeMs?: number,
-) {
+): void {
   if (!key) return
   // The transport duration requires the validated authorization response.
   const { validatedCallbackAt: _, ...sample } = loginCallbackSample(
@@ -193,7 +198,7 @@ export async function observeLoginSessionSaved(
   key: LoginObservationKey | undefined,
   target: string,
   sample: PendingLoginSample,
-) {
+): Promise<void> {
   if (!key) return
   const expiresAt = Date.now() + validityMs
   enqueue(async () => {
@@ -244,6 +249,10 @@ function isMarkerTarget(marker: AccessMarker, path: string): boolean {
 type SpecificationAccessTarget =
   | { kind: 'bound' }
   | { kind: 'code'; code: string }
+
+type LoginSpecificationAccess = SpecificationAccessTarget & {
+  decide: DecideFirstAccess
+}
 
 function specificationAccessTarget(
   marker: AccessMarker,
@@ -307,7 +316,7 @@ export async function observeLoginPageIngress(
   request: NextRequest,
   forwarded: Headers,
   receivedAt: number,
-) {
+): Promise<void> {
   forwarded.delete(markerHeader)
   forwarded.delete(pathHeader)
   forwarded.delete(ingressHeader)
@@ -363,12 +372,16 @@ async function readForwardedPageAccess() {
   }
 }
 
-export async function readLoginPageDecision() {
+export async function readLoginPageDecision(): Promise<
+  DecideFirstAccess | undefined
+> {
   const access = await readForwardedPageAccess()
   if (access && isMarkerTarget(access.marker, access.path)) return access.decide
 }
 
-export async function readLoginSpecificationAccess() {
+export async function readLoginSpecificationAccess(): Promise<
+  LoginSpecificationAccess | undefined
+> {
   const access = await readForwardedPageAccess()
   if (!access) return undefined
   const target = specificationAccessTarget(access.marker, access.path)
@@ -379,7 +392,7 @@ export async function observeLoginRequirementDecision(
   request: NextRequest,
   response: Response,
   receivedAt: number,
-) {
+): Promise<void> {
   if (!hasLoginRecorder()) return
   try {
     const referer = new URL(request.headers.get('referer') ?? '')

@@ -123,7 +123,7 @@ const receipt = z.object({
 export async function checkSecurityProbe(
   reference: string,
   receiver: 'security-log' | 'protected-journal',
-) {
+): Promise<'unknown' | 'absent' | 'found'> {
   const path = `/delivery/${receiver}/${reference}`
   const token =
     receiver === 'security-log'

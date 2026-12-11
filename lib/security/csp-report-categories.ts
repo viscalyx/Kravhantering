@@ -49,6 +49,9 @@ export const cspEnvironments: ReadonlySet<string> = new Set([
   'test',
 ])
 
-export function cspCategory(value: unknown, allowed: ReadonlySet<string>) {
+export function cspCategory(
+  value: unknown,
+  allowed: ReadonlySet<string>,
+): string {
   return typeof value === 'string' && allowed.has(value) ? value : 'unknown'
 }

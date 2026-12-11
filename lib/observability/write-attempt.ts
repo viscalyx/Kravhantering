@@ -143,7 +143,7 @@ type WriteFailureReference =
   | SqlFailureReference
   | (Omit<SqlFailureReference, 'code'> & { code: 'write_failure' })
 
-type WriteOtelRecorder = (
+export type WriteOtelRecorder = (
   event: TerminalWriteObservation,
   intervals: readonly WriteStageInterval[],
   traceParent?: string | null,

@@ -25,7 +25,9 @@ export const libraryReadSources = [
 ] as const
 export type LibraryReadSource = (typeof libraryReadSources)[number]
 
-export function libraryReadHeaders(source: LibraryReadSource) {
+export function libraryReadHeaders(
+  source: LibraryReadSource,
+): Record<typeof libraryReadSourceHeader, LibraryReadSource> {
   return { [libraryReadSourceHeader]: source }
 }
 

@@ -1,15 +1,32 @@
 import type { Meter, Tracer } from '@opentelemetry/api'
 import type { Logger } from '@opentelemetry/api-logs'
 import { recordSecurityEvent } from '@/lib/auth/audit'
-import type { OtlpRoute, TelemetryProbe } from './telemetry-delivery-contract'
+import type {
+  OtlpRoute,
+  TelemetryDeliveryRow,
+  TelemetryProbe,
+  TelemetryProbeTarget,
+} from './telemetry-delivery-contract'
 
 export const deliveryProbeEvent = 'telemetry.delivery.probe'
 export const securityDeliveryProbeEvent = 'security.delivery.probe'
 
+interface PreparedDeliveryProbe {
+  send: () => Promise<unknown>
+  target: TelemetryProbeTarget
+}
+
+interface DeliverySignals {
+  prepare(probe: TelemetryProbe): PreparedDeliveryProbe
+  recordSecurityStatus(
+    environment: string,
+    status: TelemetryDeliveryRow['current'],
+    now: number,
+  ): void
+}
+
 const runtime = globalThis as typeof globalThis & {
-  kravDeliverySignals?: Partial<
-    Record<OtlpRoute, ReturnType<typeof createDeliverySignals>>
-  >
+  kravDeliverySignals?: Partial<Record<OtlpRoute, DeliverySignals>>
 }
 
 export function createDeliverySignals(
@@ -19,7 +36,7 @@ export function createDeliverySignals(
   instance: string,
   flush: () => Promise<unknown>,
   route: OtlpRoute = 'shared',
-) {
+): DeliverySignals {
   const metric = meter.createGauge('kravhantering.delivery.probe')
   const securityDelivery = meter.createGauge(
     'kravhantering.delivery.security_status',
@@ -60,7 +77,7 @@ export function createDeliverySignals(
     },
     recordSecurityStatus(
       environment: string,
-      status: 'confirmed' | 'unknown' | 'failed',
+      status: TelemetryDeliveryRow['current'],
       now: number,
     ) {
       securityDelivery.record(
@@ -76,18 +93,23 @@ export function createDeliverySignals(
 }
 
 export function setTelemetryDeliverySignals(
-  signals?: ReturnType<typeof createDeliverySignals>,
+  signals?: DeliverySignals,
   route: OtlpRoute = 'shared',
-) {
+): void {
   runtime.kravDeliverySignals ??= {}
   runtime.kravDeliverySignals[route] = signals
 }
 
-export function getTelemetryDeliverySignals(route: OtlpRoute = 'shared') {
+export function getTelemetryDeliverySignals(
+  route: OtlpRoute = 'shared',
+): DeliverySignals | undefined {
   return runtime.kravDeliverySignals?.[route]
 }
 
-export function emitSecurityDeliveryProbe(reference: string, sentAt: string) {
+export function emitSecurityDeliveryProbe(
+  reference: string,
+  sentAt: string,
+): void {
   recordSecurityEvent({
     actor: { source: 'anonymous' },
     event: securityDeliveryProbeEvent,

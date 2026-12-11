@@ -8,14 +8,15 @@ type Configuration = 'enabled' | 'disabled' | 'unavailable'
 type CollectorObservation =
   | { kind: 'attempt'; status: number }
   | { kind: 'configuration'; state: Configuration }
+type CspCollectorRecorder = (observation: CollectorObservation) => void
 
 const runtime = globalThis as typeof globalThis & {
-  recordKravCspCollector?: (observation: CollectorObservation) => void
+  recordKravCspCollector?: CspCollectorRecorder
 }
 
 export function setCspCollectorRecorder(
   record: typeof runtime.recordKravCspCollector,
-) {
+): void {
   runtime.recordKravCspCollector = record
 }
 
@@ -27,11 +28,11 @@ function record(observation: CollectorObservation) {
   }
 }
 
-export function recordCspCollectorAttempt(status: number) {
+export function recordCspCollectorAttempt(status: number): void {
   record({ kind: 'attempt', status })
 }
 
-export function recordCspCollectorConfiguration(state: Configuration) {
+export function recordCspCollectorConfiguration(state: Configuration): void {
   record({ kind: 'configuration', state })
 }
 
@@ -65,7 +66,7 @@ export function startCspConfigurationWatch(
 
 export function createCspCollectorRecorder(
   meter: Pick<Meter, 'createCounter' | 'createGauge'>,
-) {
+): CspCollectorRecorder {
   const attempts = meter.createCounter('kravhantering.csp.collector.attempts')
   const lastAttempt = meter.createGauge(
     'kravhantering.csp.collector.last_attempt_timestamp',

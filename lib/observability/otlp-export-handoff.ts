@@ -119,7 +119,9 @@ export function observeOtlpExporter<Batch>(
   }
 }
 
-export function startOtlpExportProbes(probes: readonly (() => void)[]) {
+export function startOtlpExportProbes(
+  probes: readonly (() => void)[],
+): NodeJS.Timeout | undefined {
   if (!probes.length) return
   const probe = () => {
     for (const run of probes) run()
