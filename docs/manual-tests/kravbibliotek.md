@@ -1275,7 +1275,7 @@ read-only requirement detail from the answer modal”.
   },
   "reference": "Använd en redigerbar kravurvalsfråga med flera svar och ett svar som har koppling till krav och kravpaket.",
   "outcomes": [
-    "Förhandsvisningen visar SQL-felets referens och UTC-tid vid det första försöket.",
+    "Förhandsvisningen visar en varningsikon tillsammans med SQL-felets referens och UTC-tid vid det första försöket.",
     "Kravet visas skrivskyddat med `Kravtext` och utan arkiverings- eller livscykelåtgärder. Områdesinformationen kan läsas med tangentbord; Escape återför fokus till infoikonen och lämnar svarsredigeraren öppen. Escape i paketväljaren stänger bara väljaren och återför fokus till dess öppningsknapp. När valet `Utan kravurval` döljer väljaren öppnar Escape bekräftelsen för att kassera ändringarna i svaret."
   ]
 }
@@ -1289,7 +1289,8 @@ read-only requirement detail from the answer modal”.
    svarets kravurvalsförhandsvisning. Första gången du öppnar svaret låter
    du testproxyn svara med HTTP 500 för anropet till
    `/api/requirement-selection-questions/matched-requirements`. Ange
-   `sql_failure`, en felreferens och UTC-tid. Läs uppgifterna i dialogen.
+   `sql_failure`, en felreferens och UTC-tid. Kontrollera varningsikonen
+   och läs uppgifterna i dialogen.
    Ta bort felsvaret, stäng redigeraren och öppna den på nytt innan du öppnar
    kravdetaljen.
 1. Öppna paketväljaren, fokusera dess sökfält och stäng den med Escape.
@@ -1300,7 +1301,8 @@ read-only requirement detail from the answer modal”.
 
 **Förväntat resultat:**
 
-- Förhandsvisningen visar felreferens och UTC-tid när läsningen misslyckas.
+- Förhandsvisningen visar en varningsikon tillsammans med felreferens och
+  UTC-tid när läsningen misslyckas.
 - Kravet visas skrivskyddat med `Kravtext` och utan
   arkiverings- eller livscykelåtgärder. Områdesinformationen kan läsas med
   tangentbord; Escape återför fokus till infoikonen och lämnar svarsredigeraren

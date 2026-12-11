@@ -733,10 +733,13 @@ function CompactRequirementDetail({
   if (loadError || !detail) {
     return (
       <p
-        className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300"
+        className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300"
         role="alert"
       >
-        {loadError ?? loadFallback}
+        <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+        <span className="min-w-0 wrap-anywhere">
+          {loadError ?? loadFallback}
+        </span>
       </p>
     )
   }
@@ -3127,11 +3130,17 @@ export default function RequirementSelectionQuestionsClient() {
                         </p>
                       ) : requirementSearchStatus === 'error' ? (
                         <p
-                          className="px-3 py-3 text-sm text-red-700 dark:text-red-300"
+                          className="flex items-start gap-2 px-3 py-3 text-sm text-red-700 dark:text-red-300"
                           role="alert"
                         >
-                          {requirementSearchSqlFailure ??
-                            copy.requirementsInSelectionError}
+                          <AlertTriangle
+                            aria-hidden="true"
+                            className="mt-0.5 h-4 w-4 shrink-0"
+                          />
+                          <span className="min-w-0 wrap-anywhere">
+                            {requirementSearchSqlFailure ??
+                              copy.requirementsInSelectionError}
+                          </span>
                         </p>
                       ) : selectableRequirementSearchResults.length === 0 ? (
                         <p className="px-3 py-3 text-sm text-secondary-500 dark:text-secondary-400">
@@ -3253,11 +3262,17 @@ export default function RequirementSelectionQuestionsClient() {
                   </p>
                 ) : matchedRequirementPreviewStatus === 'error' ? (
                   <p
-                    className="px-3 py-4 text-sm text-red-700 dark:text-red-300"
+                    className="flex items-start gap-2 px-3 py-4 text-sm text-red-700 dark:text-red-300"
                     role="alert"
                   >
-                    {matchedRequirementSqlFailure ??
-                      copy.requirementsInSelectionError}
+                    <AlertTriangle
+                      aria-hidden="true"
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                    />
+                    <span className="min-w-0 wrap-anywhere">
+                      {matchedRequirementSqlFailure ??
+                        copy.requirementsInSelectionError}
+                    </span>
                   </p>
                 ) : !hasPreviewInputs ? (
                   <p className="px-3 py-4 text-sm text-secondary-500 dark:text-secondary-400">

@@ -3457,9 +3457,12 @@ describe('RequirementSelectionQuestionsClient', () => {
       name: 'Open requirement details SEC-001',
     })
     fireEvent.click(openDetail)
-    expect(
-      await within(dialog).findByText('Something went wrong'),
-    ).toBeInTheDocument()
+    const detailAlert = await within(dialog).findByRole('alert')
+    expect(detailAlert).toHaveTextContent('Something went wrong')
+    expect(detailAlert.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
 
     fireEvent.click(openDetail)
     detailMode = 'sparse'
@@ -3654,8 +3657,13 @@ describe('RequirementSelectionQuestionsClient', () => {
       name: /Requirement IDs/,
     })
     fireEvent.change(requirementSearch, { target: { value: 'ZZ' } })
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+    const searchAlert = await within(dialog).findByRole('alert')
+    expect(searchAlert).toHaveTextContent(
       'Could not load requirements in selection.',
+    )
+    expect(searchAlert.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
     )
 
     searchFails = false
@@ -3674,11 +3682,14 @@ describe('RequirementSelectionQuestionsClient', () => {
     fireEvent.click(
       await within(dialog).findByRole('checkbox', { name: samplePackage.name }),
     )
-    expect(
-      await within(dialog).findByText(
-        'Could not load requirements in selection.',
-      ),
-    ).toBeInTheDocument()
+    const previewAlert = await within(dialog).findByRole('alert')
+    expect(previewAlert).toHaveTextContent(
+      'Could not load requirements in selection.',
+    )
+    expect(previewAlert.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
   })
 
   it('keeps and then discards an incomplete standalone visibility draft', async () => {

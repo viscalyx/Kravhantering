@@ -46,6 +46,9 @@ test.describe('Requirement selection question detail preview', () => {
         hasText: 'matched-requirements-reference',
       })
       await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+      const icon = alert.locator('svg')
+      await expect(icon).toBeVisible()
+      await expect(icon).toHaveAttribute('aria-hidden', 'true')
       failPreview = false
       await editor.getByRole('button', { name: 'Avbryt', exact: true }).click()
       await answerRow.getByRole('button', { name: 'Redigera' }).click()

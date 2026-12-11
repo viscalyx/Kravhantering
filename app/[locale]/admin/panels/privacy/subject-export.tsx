@@ -1,6 +1,6 @@
 'use client'
 
-import { FileJson, FileText } from 'lucide-react'
+import { AlertCircle, FileJson, FileText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useDataSubjectExportDownload } from '@/components/privacy/useDataSubjectExportDownload'
 
@@ -70,10 +70,13 @@ export default function PrivacySubjectExport({
       </span>
       {error ? (
         <span
-          className="text-sm font-medium text-red-700 dark:text-red-300"
+          className="inline-flex min-w-0 items-start gap-2 text-sm font-medium text-red-700 dark:text-red-300"
           role="alert"
         >
-          {t('privacy.exportError', { detail: error })}
+          <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="min-w-0 wrap-anywhere">
+            {t('privacy.exportError', { detail: error })}
+          </span>
         </span>
       ) : null}
       {dialog}

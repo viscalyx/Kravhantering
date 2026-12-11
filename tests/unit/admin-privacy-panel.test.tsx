@@ -1,5 +1,12 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import PrivacySubjectExport from '@/app/[locale]/admin/panels/privacy/subject-export'
 import PrivacyPanel from '@/app/[locale]/admin/panels/privacy-panel'
 import {
   expectAdminPanelContract,
@@ -8,6 +15,7 @@ import {
 
 const state = vi.hoisted(() => ({
   download: vi.fn(),
+  downloadError: null as string | null,
   fetch: vi.fn(),
 }))
 
@@ -16,25 +24,47 @@ vi.mock('@/components/privacy/useDataSubjectExportDownload', () => ({
     dialog: null,
     download: state.download,
     downloading: null,
-    error: null,
+    error: state.downloadError,
   }),
 }))
 
 vi.mock('next-intl', () => ({
   useLocale: () => 'sv',
-  useTranslations: (namespace: string) => (key: string) =>
-    `${namespace}.${key}`,
+  useTranslations:
+    (namespace: string) => (key: string, values?: { detail?: string }) =>
+      values?.detail
+        ? `${namespace}.${key} ${values.detail}`
+        : `${namespace}.${key}`,
 }))
 
 describe('PrivacyPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    state.downloadError = null
     vi.stubGlobal('fetch', state.fetch)
   })
 
   it('owns the privacy tab panel contract', () => {
     renderAdminPanel(<PrivacyPanel />, { confirmModal: true })
     expectAdminPanelContract({ tabId: 'privacy' })
+  })
+
+  it('pairs the export failure message with a decorative icon', () => {
+    state.downloadError =
+      'Reference: privacy-export. Timestamp: 2026-11-17T12:00:00.000Z.'
+    render(
+      <PrivacySubjectExport
+        disabled={false}
+        locale="sv"
+        targetHsaId="SE5560000001-target1"
+      />,
+    )
+
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent(
+      'admin.privacy.exportError Reference: privacy-export. Timestamp: 2026-11-17T12:00:00.000Z.',
+    )
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('previews diverse occurrences, exports evidence, and executes actions', async () => {
