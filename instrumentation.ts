@@ -3,11 +3,13 @@ import { toSafeErrorLogValue } from './lib/http/safe-errors'
 import { isOpenTelemetryEnabled } from './lib/observability/otel-config'
 
 export async function register(): Promise<void> {
-  if (
-    process.env.NEXT_RUNTIME !== 'nodejs' ||
-    process.env.OTEL_SDK_ENABLED !== 'true'
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return
+  const { registerLibraryHomeResponses } = await import(
+    './lib/observability/library-home-response'
   )
-    return
+  registerLibraryHomeResponses()
+
+  if (process.env.OTEL_SDK_ENABLED !== 'true') return
   if (isOpenTelemetryEnabled()) {
     try {
       const { registerCapacityProviders } = await import(
@@ -45,13 +47,22 @@ export const onRequestError: Instrumentation.onRequestError = async (
     errorContext.routeType !== 'render'
   )
     return
+  const route = errorContext.routePath
+  if (route === '/') {
+    if (!errorContext.revalidateReason) {
+      const { markLibraryHomeRenderFailure } = await import(
+        './lib/observability/library-home-response'
+      )
+      markLibraryHomeRenderFailure(request.headers)
+    }
+    return
+  }
+
   const routes = {
-    '/': 'home',
     '/[locale]/requirements': 'requirements_library',
     '/[locale]/requirements/[id]': 'requirement_detail',
     '/[locale]/requirements/[id]/[version]': 'requirement_history',
   } as const
-  const route = errorContext.routePath
   if (!Object.hasOwn(routes, route)) return
   const { recordLibraryObservation } = await import(
     './lib/observability/library-observation'

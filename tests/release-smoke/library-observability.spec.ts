@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { expect, type Page, test } from '@playwright/test'
 import type { SuggestionData } from '@/app/[locale]/requirements/[id]/_detail/types'
+import { LOCALE_STORAGE_KEY } from '@/lib/locale-preference'
 import { STATUS_PUBLISHED } from '@/lib/requirements/status-constants.mjs'
 import type { RequirementDetailResponse } from '@/lib/requirements/types'
 import { RELEASE_SMOKE_ADMIN, RELEASE_SMOKE_AUTHOR } from './auth-roles'
@@ -34,6 +35,32 @@ test.beforeEach(async ({ page }) => {
       value: undefined,
     })
   })
+})
+
+test('serves the authenticated home entry and reports its opening with the served release', async ({
+  page,
+  request,
+}) => {
+  const build = await request.get('/build.json')
+  expect(build.ok()).toBe(true)
+  const { version } = await build.json()
+  expect(typeof version).toBe('string')
+
+  await page.addInitScript(
+    key => localStorage.setItem(key, 'en'),
+    LOCALE_STORAGE_KEY,
+  )
+  const observed = report(page, 'home', 'success')
+  const home = await page.goto('/', { waitUntil: 'commit' })
+  expect(home?.status()).toBe(200)
+  expect(new URL(home?.url() ?? '').pathname).toBe('/')
+  await expect(page).toHaveURL('/en/requirements')
+
+  const observation = await observed
+  expect(observation.status()).toBe(204)
+  const { releaseProof } = observation.request().postDataJSON()
+  expect(releaseProof?.split(':')[0]).toBe(version)
+  expect(releaseProof?.split(':')[1]).toMatch(/^[A-Za-z0-9_-]{43}$/)
 })
 
 test('reports a render failure following a successful library server response', async ({

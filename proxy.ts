@@ -638,19 +638,6 @@ export default async function proxy(request: NextRequest) {
   }
 
   if (isLocaleRootPath(request.nextUrl.pathname)) {
-    if (request.method === 'GET') {
-      recordLibraryServerOutcome(
-        {
-          operation: 'navigation',
-          source: request.headers.has('next-router-prefetch')
-            ? 'prefetch'
-            : 'requested',
-          view: 'home',
-        },
-        receivedAt,
-        'success',
-      )
-    }
     return finalizeResponse(
       request,
       redirectLocaleRootToRequirements(request),

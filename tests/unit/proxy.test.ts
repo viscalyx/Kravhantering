@@ -145,6 +145,29 @@ function parseSecurityEvents(infoSpy: ReturnType<typeof vi.spyOn>) {
 }
 
 describe('proxy', () => {
+  it.each(['sv', 'en'])(
+    'redirects /%s to the library outside the home view population',
+    async locale => {
+      const restoreEnv = withEnv(AUTH_ON_ENV)
+      const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+      try {
+        const cookie = await writeSignedInCookie()
+        const response = await proxy(
+          buildRequest(`http://localhost/${locale}?example=1`, { cookie }),
+        )
+
+        expect(response.status).toBe(307)
+        expect(response.headers.get('location')).toBe(
+          `http://localhost/${locale}/requirements?example=1`,
+        )
+        expect(parseLoggedEvents(log, 'library-observability')).toEqual([])
+      } finally {
+        log.mockRestore()
+        restoreEnv()
+      }
+    },
+  )
+
   it('records a single library CSV admission denial with the response correlation IDs', async () => {
     const restoreEnv = withEnv(AUTH_ON_ENV)
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})

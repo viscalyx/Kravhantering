@@ -31,6 +31,15 @@ the expanded library detail uses the history already received. A direct
 version link can require a separate title read. Workflow metadata calls made
 by the detail are measured separately.
 
+For the home entry, compare browser observations with server
+`view=home`, `operation=navigation` in the same environment, release and time
+window. The server measures GET requests to `/` and reports login redirects
+and HTTP 4xx responses as rejected. HTTP 5xx responses and known server
+render failures are technical errors. A closed response before completion
+counts as aborted. Select `source=requested` for regular navigations.
+The localized shortcuts `/sv` and `/en` redirect directly to the library,
+outside the home view population.
+
 Shared observations include a fixed view, operation, population, source,
 reason, outcome, environment, release, UTC time and optional duration. Browser
 reports use the authenticated same-origin endpoint. The release identifies the
@@ -85,6 +94,24 @@ verification target. Set `PLAYWRIGHT_BASE_URL` to that target's origin.
 ```sh
 npm run test:release-smoke -- library-observability.spec.ts
 ```
+
+For the home entry, run the case matching `serves the authenticated home
+entry`. It checks the root response, the saved English preference and the
+browser observation for the served release. In the same window, request
+`/` without a session and observe the login redirect before following it.
+In Grafana Explore, query `kravhantering_library_attempts_total` with the
+following filters and the served build's release label.
+
+```promql
+kravhantering_library_attempts_total{view="home",operation=~"navigation|open|render"}
+```
+
+Compare samples before and after the requests for the selected service and
+environment. Expect one requested server success for the signed-in request,
+one requested server rejection for the signed-out request and a browser
+opening success for the signed-in visit. Check the timestamped observations
+in the approved library logs. The signed-out visit has unknown browser
+outcome when no observation arrives.
 
 The controlled responses demonstrate a render failure with the served build's
 release after the server completes successfully and a read failure for a
