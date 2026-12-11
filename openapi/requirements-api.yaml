@@ -1051,7 +1051,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
-        '500': { $ref: '#/components/responses/SqlReadFailure' }
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-areas:
     get:
@@ -1066,7 +1066,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
-        '500': { $ref: '#/components/responses/SqlReadFailure' }
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-areas/{id}:
     parameters:
@@ -1090,7 +1090,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
-        '500': { $ref: '#/components/responses/SqlReadFailure' }
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-categories:
     get:
@@ -1105,7 +1105,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
-        '500': { $ref: '#/components/responses/SqlReadFailure' }
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-types:
     get:
@@ -1120,7 +1120,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
-        '500': { $ref: '#/components/responses/SqlReadFailure' }
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-statuses:
     get:
@@ -1135,7 +1135,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
-        '500': { $ref: '#/components/responses/SqlReadFailure' }
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-packages:
     get:
@@ -1163,7 +1163,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
-        '500': { $ref: '#/components/responses/SqlReadFailure' }
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/quality-characteristics:
     get:
@@ -1183,7 +1183,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
-        '500': { $ref: '#/components/responses/SqlReadFailure' }
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/priority-levels:
     get:
@@ -1198,7 +1198,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
-        '500': { $ref: '#/components/responses/SqlReadFailure' }
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/norm-references:
     get:
@@ -1237,7 +1237,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
-        '500': { $ref: '#/components/responses/SqlReadFailure' }
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/norm-reference-actions/{id}/archive:
     parameters:
@@ -1411,18 +1411,22 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
-    SqlReadFailure:
-      description: Database read failed. Use the reference and UTC timestamp with authorized support.
+    CatalogReadFailure:
+      description: >-
+        A database read failure returns a JSON error with a support reference
+        and UTC timestamp. An unexpected exception may produce an empty response
+        without a Content-Type header or a non-JSON error body from the framework.
       content:
         application/json:
           schema:
             type: object
             required: [ code, correlationId, error, timestamp ]
             properties:
-              code: { type: string, const: sql_failure }
+              code: { type: string, enum: [ sql_failure ] }
               correlationId: { type: string }
               error: { type: string }
               timestamp: { type: string, format: date-time }
+        '*/*': {}
     JsonObject:
       description: JSON object response.
       content:

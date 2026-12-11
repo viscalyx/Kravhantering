@@ -11,6 +11,8 @@ import {
 
 interface OpenApiResponse {
   $ref?: string
+  content?: Record<string, { schema?: OpenApiSchema }>
+  description?: string
   headers?: Record<string, { $ref?: string }>
 }
 
@@ -18,6 +20,7 @@ interface OpenApiOperation {
   parameters?: Array<{ $ref?: string; name?: string }>
   responses?: Record<string, OpenApiResponse>
   security?: Array<Record<string, unknown>>
+  tags?: string[]
   'x-auth'?: RestAuthPolicy
   'x-cache'?: RestCachePolicy
   'x-csrf'?: RestCsrfPolicy
@@ -110,6 +113,40 @@ describe('REST registry and OpenAPI contract', () => {
         .map(operation => `${operation.method} ${operation.template}`)
         .sort(),
     )
+  })
+
+  it('documents SQL JSON and framework 500 responses for catalog reads', async () => {
+    const document = await openApiDocument()
+    const catalogReads = openApiOperations(document).filter(
+      ({ method, operation }) =>
+        method === 'get' && operation.tags?.includes('catalogs'),
+    )
+
+    expect(catalogReads).toHaveLength(10)
+    for (const { key, operation } of catalogReads) {
+      const response = operation.responses?.['500']
+      const resolved = response?.$ref
+        ? document.components?.responses?.[
+            response.$ref.split('/').at(-1) ?? ''
+          ]
+        : response
+      expect(resolved?.description, key).toContain('empty response')
+      expect(resolved?.content, key).toEqual({
+        'application/json': {
+          schema: {
+            type: 'object',
+            required: ['code', 'correlationId', 'error', 'timestamp'],
+            properties: {
+              code: { type: 'string', enum: ['sql_failure'] },
+              correlationId: { type: 'string' },
+              error: { type: 'string' },
+              timestamp: { type: 'string', format: 'date-time' },
+            },
+          },
+        },
+        '*/*': {},
+      })
+    }
   })
 
   it('agrees on explicit auth, CSRF, and cache declarations', async () => {
