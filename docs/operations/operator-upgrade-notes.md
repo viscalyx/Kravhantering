@@ -129,6 +129,8 @@ Provision the report dashboard and enable application on-call routing for
 its three alert rules. Set the windows and thresholds for the environment.
 Replace duplicate quota and temporary storage rules. Keep restricted export
 observations in the protected journal and verify them with approved readers.
+Provision the updated dashboard and rules with the new application version.
+Verify a zero count for a quiet report family with current metric delivery.
 Follow [report and export monitoring](capacity-management.md#reports-and-exports-in-grafana).
 
 ### Capacity monitoring

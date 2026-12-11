@@ -342,9 +342,14 @@ admission for authorized generation requests. Request parsing or authorization
 checks that stop a request before admission do not enter this population.
 The dashboard groups completed attempts by result and measures server duration
 until the response ends, fails, is interrupted, or generation is declined.
-The technical failure rate divides technical failures by all observed
-attempts in the same selection, including quota and size declines. Unknown
-appears when there are no current observations for the selection.
+The report count includes earlier observed attempts in the selected interval.
+The collector receives a periodic metric for each supported report family and
+format, even while it receives no attempts. The count is zero when those
+deliveries are current and there were no attempts in the selected interval.
+If the selected family and format have no delivery sample in the last three
+minutes, their count is unknown. The technical failure rate divides technical
+failures by all observed attempts, including quota and size declines. It is
+unknown when the observed count is zero or delivery evidence is missing.
 
 Use the terminal record to open its Tempo trace. Admission covers the
 shared actor quota and local capacity. Data covers collection, including
@@ -391,8 +396,11 @@ the rules in provisioning and reload them. Check the following cases.
   stage. Check SQL lock waits during collection, worker errors and limits
   during PDF generation, and delivery diagnostics during transfer.
 
-The repeated technical failure rule excludes quota coordination and temporary
-storage failures because their rules already cover them. Retire any
+The repeated technical failure rule holds a burst of three qualifying failures
+in its 15-minute evaluation window while the family and format continue to
+deliver metrics. The default pending period is five minutes. The rule excludes
+quota coordination and temporary storage failures because their rules already
+cover them. Retire any
 environment-specific duplicate rules. In development, compare one quota
 decline with controlled technical faults and confirm actual delivery at the
 configured on-call destination.

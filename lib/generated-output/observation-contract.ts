@@ -80,6 +80,16 @@ export function generatedOutputDefinition(operation: GeneratedOutputOperation) {
   return outputOperations[operation]
 }
 
+export function reportPopulations(restricted: boolean) {
+  return Object.entries(outputOperations)
+    .filter(([, [family]]) => isRestrictedReportFamily(family) === restricted)
+    .map(([operation, [report_family, output_format]]) => ({
+      operation,
+      report_family,
+      output_format,
+    }))
+}
+
 export type GeneratedOutputStage =
   | 'admission'
   | 'data'

@@ -35,14 +35,15 @@ groups:
               expr: |
                 topk by (environment, job, report_family, output_format) (1,
                   sum by (environment, job, report_family, output_format, stage, reason) (
-                    (((last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[3m] offset 15m)) or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) and (kravhantering_report_first_observation_seconds{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"} >= time() - 900))) and (time() - kravhantering_report_observation_seconds{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"} < 180))
-                  )
+                  ((last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[3m] offset 15m))
+                  or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) and last_over_time(kravhantering_report_first_observation_seconds{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) >= time() - 900))
                 )
-                and on (environment, job, report_family, output_format) (
-                  sum by (environment, job, report_family, output_format) (
-                    (((last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[3m] offset 15m)) or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) and (kravhantering_report_first_observation_seconds{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"} >= time() - 900))) and (time() - kravhantering_report_observation_seconds{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"} < 180))
-                  ) >= 3
                 )
+                and on (environment, job, report_family, output_format) (sum by (environment, job, report_family, output_format) (
+                  ((last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[3m] offset 15m))
+                  or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) and last_over_time(kravhantering_report_first_observation_seconds{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) >= time() - 900))
+                ) >= 3)
+                and on (environment, job, report_family, output_format) (max by (environment, job, report_family, output_format) (kravhantering_report_telemetry_seconds{}) > time() - 180)
               instant: true
               range: false
               refId: A
@@ -97,14 +98,15 @@ groups:
               expr: |
                 topk by (environment, job, report_family, output_format) (1,
                   sum by (environment, job, report_family, output_format, stage, reason) (
-                    (((last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[3m] offset 15m)) or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) and (kravhantering_report_first_observation_seconds{outcome="technical_error",reason="temporary_storage_unavailable"} >= time() - 900))) and (time() - kravhantering_report_observation_seconds{outcome="technical_error",reason="temporary_storage_unavailable"} < 180))
-                  )
+                  ((last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[3m] offset 15m))
+                  or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) and last_over_time(kravhantering_report_first_observation_seconds{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) >= time() - 900))
                 )
-                and on (environment, job, report_family, output_format) (
-                  sum by (environment, job, report_family, output_format) (
-                    (((last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[3m] offset 15m)) or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) and (kravhantering_report_first_observation_seconds{outcome="technical_error",reason="temporary_storage_unavailable"} >= time() - 900))) and (time() - kravhantering_report_observation_seconds{outcome="technical_error",reason="temporary_storage_unavailable"} < 180))
-                  ) >= 2
                 )
+                and on (environment, job, report_family, output_format) (sum by (environment, job, report_family, output_format) (
+                  ((last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[3m] offset 15m))
+                  or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) and last_over_time(kravhantering_report_first_observation_seconds{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) >= time() - 900))
+                ) >= 2)
+                and on (environment, job, report_family, output_format) (max by (environment, job, report_family, output_format) (kravhantering_report_telemetry_seconds{}) > time() - 180)
               instant: true
               range: false
               refId: A

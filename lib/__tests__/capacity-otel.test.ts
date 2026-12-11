@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto'
 import { type Meter, metrics, trace } from '@opentelemetry/api'
 import { logs } from '@opentelemetry/api-logs'
+import {
+  AggregationTemporality,
+  InMemoryMetricExporter,
+  MeterProvider,
+  PeriodicExportingMetricReader,
+} from '@opentelemetry/sdk-metrics'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setCapacityOtelRecorder } from '@/lib/observability/capacity-otel'
 import { createCapacityOtelRecorder } from '@/lib/observability/capacity-signals'
@@ -31,6 +37,7 @@ describe('capacity OpenTelemetry export', () => {
           }),
           createHistogram: () => ({ record: histogramRecord }),
           createGauge: () => ({ record: vi.fn() }),
+          createObservableGauge: name => meter.createObservableGauge(name),
         } as Meter,
         { ...logs.getLogger('test'), emit: logEmit },
       ),
@@ -243,4 +250,51 @@ describe('capacity OpenTelemetry export', () => {
       }),
     )
   })
+
+  it.each([
+    [false, 'library_requirements', 'csv', 'data_subject'],
+    [true, 'data_subject', 'json', 'library_requirements'],
+  ])(
+    'provides current delivery evidence before any report attempts (protected=%s)',
+    async (restrictedReports, family, format, otherAudience) => {
+      const exporter = new InMemoryMetricExporter(
+        AggregationTemporality.CUMULATIVE,
+      )
+      const provider = new MeterProvider({
+        readers: [new PeriodicExportingMetricReader({ exporter })],
+      })
+      try {
+        createCapacityOtelRecorder(
+          trace.getTracer('report-test'),
+          provider.getMeter('report-test'),
+          logs.getLogger('report-test'),
+          { restrictedReports },
+        )
+
+        const before = Date.now() / 1000
+        await provider.forceFlush()
+        const instruments = exporter
+          .getMetrics()
+          .flatMap(batch => batch.scopeMetrics.flatMap(scope => scope.metrics))
+        const delivery = instruments.find(
+          instrument =>
+            instrument.descriptor.name === 'kravhantering.report.telemetry',
+        )
+        const series = delivery?.dataPoints.find(
+          point =>
+            point.attributes.report_family === family &&
+            point.attributes.output_format === format,
+        )
+        expect(series?.value).toBeGreaterThanOrEqual(before)
+        expect(
+          delivery?.dataPoints.map(point => point.attributes.report_family),
+        ).not.toContain(otherAudience)
+        expect(
+          instruments.map(instrument => instrument.descriptor.name),
+        ).not.toContain('kravhantering.report.attempts')
+      } finally {
+        await provider.shutdown()
+      }
+    },
+  )
 })

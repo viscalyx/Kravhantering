@@ -12,6 +12,7 @@ import { context, SpanStatusCode, trace } from '@opentelemetry/api'
 import type { LogAttributes, Logger } from '@opentelemetry/api-logs'
 import { SeverityNumber } from '@opentelemetry/api-logs'
 import { parseTraceParent } from '@opentelemetry/core'
+import { reportPopulations } from '@/lib/generated-output/observation-contract'
 import type {
   CapacityOtelPayload,
   CapacityOtelRecorder,
@@ -144,6 +145,7 @@ export function createCapacityOtelRecorder(
   tracer: Tracer,
   meter: Meter,
   logger: Logger,
+  { restrictedReports = false }: { restrictedReports?: boolean } = {},
 ): CapacityOtelRecorder {
   const eventCounter = meter.createCounter('kravhantering.capacity.events', {
     description: 'Capacity observability events emitted by Kravhantering.',
@@ -255,6 +257,20 @@ export function createCapacityOtelRecorder(
     },
   )
   const environment = getOpenTelemetryEnvironment()
+  const reportLabels = reportPopulations(restrictedReports).map(labels => ({
+    ...labels,
+    environment,
+  }))
+  meter
+    .createObservableGauge('kravhantering.report.telemetry', {
+      description:
+        'Unix time of report metric collection for each supported population.',
+      unit: 's',
+    })
+    .addCallback(result => {
+      const collectedAt = Date.now() / 1000
+      for (const labels of reportLabels) result.observe(collectedAt, labels)
+    })
 
   function recordReportMetrics(payload: CapacityOtelPayload): void {
     if (

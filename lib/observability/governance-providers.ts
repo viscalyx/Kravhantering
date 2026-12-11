@@ -130,6 +130,7 @@ export function registerGovernanceProviders(): void {
       reportTraces.getTracer(reports),
       meters.getMeter(reports),
       logs.getLogger(reports),
+      { restrictedReports: true },
     ),
   )
   runtime.kravGovernanceProviders = [traces, meters, logs]
