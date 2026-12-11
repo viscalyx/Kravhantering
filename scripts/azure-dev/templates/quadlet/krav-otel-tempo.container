@@ -12,6 +12,7 @@ Volume=/workspace/dev/otel/tempo.yml:/etc/tempo.yml:ro
 Exec=-config.file=/etc/tempo.yml
 
 [Service]
+ExecStartPre=/usr/bin/chmod a+r /workspace/dev/otel/tempo.yml
 Environment=HOME=%h
 Environment=XDG_CONFIG_HOME=%h/.config
 Environment=XDG_DATA_HOME=%h/.local/share

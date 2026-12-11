@@ -232,38 +232,24 @@ for validation and rotation guidance.
 
 ### Local capacity dashboard
 
-The optional stack runs Grafana, Prometheus, Loki, Tempo and the
-OpenTelemetry Collector in separate containers. The reviewed images are for
-personal development evaluation. Shared environments require a passing
-repository image gate or an approved exception.
+Both devcontainer profiles start Grafana, Prometheus, Loki, Tempo and the
+OpenTelemetry Collector alongside SQL Server and Keycloak. The devcontainer
+app sends OTLP to `http://otel-collector:4318` on its private network.
+For a standalone personal development host, use
+`docker compose -f docker-compose.otel.yml up -d`.
 
-For evaluation on a personal development host, use
-`docker compose -f docker-compose.otel.yml up -d`. For a devcontainer, run the following
-from the repository root on the host.
+Open [Grafana](http://localhost:3300) or use its forwarded address in the
+VS Code **Ports** view. On a new volume, complete administrator setup.
+Open **Dashboards → Kravhantering** for the development dashboards and
+**Alerting → Alert rules** for active rules. These are provisioned before
+application traffic arrives. Metrics, logs and traces appear as the app
+handles requests. Developers can configure their own notification channels;
+viewing alert state requires only Grafana access.
 
-```sh
-docker compose -f .devcontainer/docker-compose.yml \
-  --profile observability up -d otel-collector
-```
-
-Use the elevated Compose file for the elevated devcontainer. The devcontainer
-sends OTLP to `http://otel-collector:4318` on its private network.
-
-Host defaults are 3300 for Grafana, 14317 for OTLP gRPC and 14318 for OTLP
-HTTP. If another stack uses those ports, set `OTEL_GRAFANA_HOST_PORT`,
-`OTEL_GRPC_HOST_PORT` and `OTEL_HTTP_HOST_PORT` to available ports before
-starting Compose. For a host app, set `OTEL_EXPORTER_OTLP_ENDPOINT` to the
-matching loopback HTTP address. The VS Code Ports view shows addresses
-assigned to forwarded services.
-
-Open `http://localhost:3300`. On a new Grafana volume, complete administrator
-setup and grant Viewer access to the authorized development readers. Start
-the app with `OTEL_SDK_ENABLED=true npm run dev`. Sign in as a reader and
-select **Kravhantering Capacity Observability** to inspect event volume,
-failures, throttling, durations, status codes, item and image volumes, tokens,
-cost, logs and traces. See the
-[operator guide](../operations/capacity-management.md#opentelemetry-export)
-for deployment settings.
+If another stack uses the default host ports, set `OTEL_GRAFANA_HOST_PORT`,
+`OTEL_GRPC_HOST_PORT` and `OTEL_HTTP_HOST_PORT` before starting Compose
+(defaults 3300, 14317 and 14318). For a host app, set
+`OTEL_EXPORTER_OTLP_ENDPOINT` to the matching loopback HTTP address.
 
 ## Codex Network Sandbox
 

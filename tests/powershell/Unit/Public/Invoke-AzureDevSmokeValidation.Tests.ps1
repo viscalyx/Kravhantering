@@ -63,8 +63,8 @@ Describe 'Invoke-AzureDevSmokeValidation' -Tag 'Unit' {
         -ParameterFilter {
           $FilePath -eq 'ssh' -and
           $Arguments[-1] -match ' 1\.2\.3$' -and
-          $Arguments[-1].Contains('systemctl --user cat krav-otel-collector.service') -and
-          $Arguments[-1].Contains('if systemctl --user is-active --quiet krav-otel-collector.service; then') -and
+          $Arguments[-1].Contains('for service in grafana loki tempo prometheus collector; do') -and
+          $Arguments[-1].Contains('http://127.0.0.1:3300/api/health') -and
           $Arguments[-1].Contains('14318') -and
           $Arguments[-1].Contains(
             'Smoke validation command failed at line %s (exit %s): %s'

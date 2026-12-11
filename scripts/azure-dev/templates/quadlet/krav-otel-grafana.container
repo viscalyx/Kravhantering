@@ -18,6 +18,9 @@ Volume=/workspace/dev/grafana/provisioning/dashboards:/etc/grafana/dashboards:ro
 Volume=/workspace/dev/grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
 
 [Service]
+# The image runs as a different UID; grant read access only to mounted config.
+WorkingDirectory=/workspace/dev/grafana/provisioning
+ExecStartPre=/bin/sh -ec 'chmod a+rx dashboards alerting && chmod a+r datasources.yml dashboard-provider.yml dashboards/*.json alerting/*.yml'
 Environment=HOME=%h
 Environment=XDG_CONFIG_HOME=%h/.config
 Environment=XDG_DATA_HOME=%h/.local/share

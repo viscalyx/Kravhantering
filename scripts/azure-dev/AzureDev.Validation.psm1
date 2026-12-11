@@ -139,6 +139,8 @@ managed_units=(
   krav-codex-app-server.service
   krav-db.service
   krav-idp.service
+  krav-otel-collector.service
+  krav-otel-grafana.service
   krav-kong.service
   krav-hsa-directory-mock.service
   krav-hsa-person-lookup-adapter.service
@@ -146,6 +148,8 @@ managed_units=(
 managed_containers=(
   db
   idp
+  krav-otel-collector
+  krav-otel-grafana
   kong
   hsa-directory-mock
   hsa-person-lookup-adapter
@@ -554,13 +558,14 @@ check_user_service krav-hsa-directory-mock.service hsa-directory-mock
 check_user_service krav-hsa-person-lookup-adapter.service hsa-person-lookup-adapter
 require_loopback_port 'SQL Server' 1433
 require_loopback_port 'Keycloak' 8080
-# The optional collector is installed during bootstrap and started on demand.
-systemctl --user cat krav-otel-collector.service >/dev/null
-if systemctl --user is-active --quiet krav-otel-collector.service; then
-  require_loopback_port 'Grafana' 3300
-  require_loopback_port 'OTLP gRPC' 14317
-  require_loopback_port 'OTLP HTTP' 14318
-fi
+for service in grafana loki tempo prometheus collector; do
+  check_user_service "krav-otel-${service}.service" "krav-otel-${service}"
+done
+require_loopback_port 'Grafana' 3300
+require_loopback_port 'OTLP gRPC' 14317
+require_loopback_port 'OTLP HTTP' 14318
+curl --fail --silent --show-error --output /dev/null --retry 30 --retry-connrefused \
+  http://127.0.0.1:3300/api/health
 require_loopback_port 'Kong HSA proxy' 18443
 if ! grep -Fq 'HSA_PERSON_LOOKUP_URL=https://127.0.0.1:18443/hsa/person-records/lookup' /workspace/.env.development.local; then
   printf 'Missing managed HSA_PERSON_LOOKUP_URL in /workspace/.env.development.local\n'

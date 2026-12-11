@@ -1499,6 +1499,7 @@ start_user_quadlets() {
       krav-hsa-person-lookup-adapter.service \
       krav-db.service \
       krav-idp.service \
+      krav-otel-collector.service \
       krav-kong.service || true
 
   run_user_systemctl_or_diagnose "${uid}" "restart base Quadlet resources" restart \
@@ -1518,6 +1519,9 @@ start_user_quadlets() {
 
   run_user_systemctl_or_diagnose "${uid}" "start identity service" start \
       krav-idp.service
+
+  run_user_systemctl_or_diagnose "${uid}" "start telemetry services" start \
+      krav-otel-collector.service
 
   run_user_systemctl_or_diagnose "${uid}" "start HSA directory mock service" restart \
       krav-hsa-directory-mock.service
@@ -1661,6 +1665,7 @@ dump_support_stack_diagnostics() {
     krav-hsa-mtls-provisioner.service
     krav-db.service
     krav-idp.service
+    krav-otel-collector.service
     krav-hsa-directory-mock.service
     krav-hsa-person-lookup-adapter.service
     krav-kong.service

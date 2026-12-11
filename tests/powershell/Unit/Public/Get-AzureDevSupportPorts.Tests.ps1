@@ -12,7 +12,7 @@ Describe 'Get-AzureDevSupportPorts' -Tag 'Unit' {
     Get-Module 'AzureDev.Podman' -All | Remove-Module -Force
   }
 
-  Context 'When the developer uses the optional capacity collector' {
+  Context 'When the developer starts the development environment' {
     It 'Should identify the collector resources' {
       $value = Get-AzureDevSupportPorts
 

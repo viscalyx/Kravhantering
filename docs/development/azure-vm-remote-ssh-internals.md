@@ -1058,16 +1058,18 @@ only to loopback:
 127.0.0.1:1433   SQL Server
 127.0.0.1:8080   Keycloak
 127.0.0.1:18443  Kong HSA mTLS proxy
-127.0.0.1:3300   Optional Grafana UI
-127.0.0.1:14317  Optional OTLP gRPC
-127.0.0.1:14318  Optional OTLP HTTP
+127.0.0.1:3300   Grafana UI
+127.0.0.1:14317  OTLP gRPC
+127.0.0.1:14318  OTLP HTTP
 ```
 
 Bootstrap installs a private telemetry network, four data volumes and five
-optional Quadlet services. Starting `krav-otel-collector.service` also starts
-Grafana, Prometheus, Loki and Tempo. The host app sends OTLP over loopback.
+Quadlet services. The user manager starts the Collector on VM boot. Its
+dependencies start Grafana, Prometheus, Loki and Tempo. The host app sends OTLP
+over loopback.
 The workstation SSH block forwards Grafana. Smoke validation checks the
-collector unit definition and, while running, all three loopback bindings.
+five running services, the Grafana health endpoint and all three loopback
+bindings.
 Storage reconciliation stops the stack before touching Podman storage and
 preserves its named volumes.
 
