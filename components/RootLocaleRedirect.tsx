@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { type AppLocale, readStoredLocale } from '@/lib/locale-preference'
 import { useLibraryViewObservation } from '@/lib/observability/library-browser'
 
@@ -21,9 +21,12 @@ interface ComponentProps {
 
 export default function RootLocaleRedirect({ defaultLocale }: ComponentProps) {
   const router = useRouter()
+  const navigationRequested = useRef(false)
   useLibraryViewObservation('home', 'root', 'success')
 
   useEffect(() => {
+    if (navigationRequested.current) return
+    navigationRequested.current = true
     const stored = readStoredLocale()
     const target = stored ?? defaultLocale
     router.replace(`/${target}/requirements`)
