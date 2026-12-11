@@ -12,6 +12,9 @@ import {
   PATCH as editSafetyTerm,
 } from '@/app/api/admin/ai-safety-rules/terms/[id]/route'
 import { POST as removeSafetyTerms } from '@/app/api/admin/ai-safety-rules/terms/remove/route'
+import { VERIFICATION } from '@/lib/__tests__/fixtures/ai-model-verification'
+import { createAiConnectionSchema } from '@/lib/ai/admin-contracts'
+import { createSqlServerAiAdminStore } from '@/lib/dal/ai-connection-admin'
 import { getAiSafetyRuleTermById } from '@/lib/dal/ai-safety-rules'
 import { accessIngressStartedAtHeader } from '@/lib/observability/access-observation'
 import { setWriteOtelRecorder } from '@/lib/observability/write-attempt'
@@ -358,13 +361,185 @@ describe('AI configuration observations with SQL Server', () => {
     expect(JSON.stringify(record.mock.calls)).not.toContain(revisionToken)
   })
 
+  it('observes ending and deleting a model revision and discarding an attestation draft', async () => {
+    const db = database()
+    const store = createSqlServerAiAdminStore(db, async () => {})
+    const saved = await store.createConnection(
+      createAiConnectionSchema.parse(connection),
+    )
+    const model = await store.saveModelRevision({
+      connection: saved,
+      connectionId: saved.id,
+      modelRevision: {
+        attemptId: randomUUID(),
+        description: null,
+        externalModelId: 'synthetic/model',
+        externalModelVersion: null,
+        modelId: null,
+        modelToken: null,
+        name: 'Synthetic model',
+        reasoning: VERIFICATION.reasoning,
+      },
+      verification: async () => VERIFICATION,
+    })
+    const [revision] = model.revisions
+    const attestation = {
+      decisionReference: 'Synthetic private decision',
+      incidentResponseReference: randomUUID(),
+      isPersonalDataProcessed: false,
+      isTrainingAllowed: false,
+      maximumInformationClass: 'internal',
+      maximumRetentionDays: 0,
+      processingRegions: ['SE'],
+      providerName: 'Synthetic provider',
+      purpose: 'Synthetic purpose',
+      responsibleOrganizationUnitReference: randomUUID(),
+      reviewDueAt: '2099-01-01T00:00:00.000Z',
+      reviewedAt: '2026-01-01T00:00:00.000Z',
+      revisionToken: null,
+      subprocessors: [],
+    }
+    const current = await store.saveAttestation({
+      attestation,
+      connectionId: saved.id,
+      currentAttestationRevisionToken: null,
+      makeValid: true,
+    })
+    const draft = await store.saveAttestation({
+      attestation,
+      connectionId: saved.id,
+      currentAttestationRevisionToken: null,
+      makeValid: false,
+    })
+    const params = { params: Promise.resolve({ connectionId: saved.id }) }
+    const path = `${connectionPath}/${saved.id}/actions`
+    const action = (body: unknown) =>
+      connectionAction(request(path, 'POST', body), params)
+
+    const endBody = {
+      action: 'end_model_revision',
+      modelRevisionId: revision.id,
+      revisionToken: revision.revisionToken,
+    }
+    expect(
+      (await action({ ...endBody, revisionToken: randomUUID() })).status,
+    ).toBe(409)
+    const ended = await action(endBody)
+    expect(ended.status).toBe(200)
+    const endedModel = await ended.json()
+    expect(endedModel).toMatchObject({ status: 'ended' })
+
+    const deleteBody = { ...endBody, action: 'delete_model_revision' }
+    expect((await action(deleteBody)).status).toBe(409)
+    expect(
+      (await action({ ...deleteBody, revisionToken: endedModel.revisionToken }))
+        .status,
+    ).toBe(204)
+
+    const discardBody = {
+      action: 'discard_attestation_draft',
+      currentAttestationRevisionToken: current.revisionToken,
+      draftAttestationId: draft.id,
+      draftAttestationRevisionToken: draft.revisionToken,
+    }
+    expect(
+      (
+        await action({
+          ...discardBody,
+          draftAttestationRevisionToken: randomUUID(),
+        })
+      ).status,
+    ).toBe(409)
+    expect((await action(discardBody)).status).toBe(204)
+    expect(await store.getConnection(saved.id)).toMatchObject({
+      attestation: { id: current.id, status: 'valid' },
+      attestationDraft: null,
+      models: [],
+    })
+    expect(
+      await db.query(
+        'SELECT [action] FROM [action_audit_events] ORDER BY [id]',
+      ),
+    ).toEqual([
+      { action: 'admin.ai_connection_model_revision.retire' },
+      { action: 'admin.ai_connection_model_revision.delete' },
+      { action: 'admin.ai_connection_attestation.discard' },
+    ])
+    expect(
+      record.mock.calls.map(([entry]) => [
+        entry.operation,
+        entry.response_outcome,
+        entry.write_outcome,
+      ]),
+    ).toEqual([
+      ['administration.ai_model_revision.end', 'rejected', 'not_started'],
+      ['administration.ai_model_revision.end', 'success', 'committed'],
+      ['administration.ai_model_revision.delete', 'rejected', 'not_started'],
+      ['administration.ai_model_revision.delete', 'success', 'committed'],
+      [
+        'administration.ai_attestation.discard_draft',
+        'rejected',
+        'not_started',
+      ],
+      ['administration.ai_attestation.discard_draft', 'success', 'committed'],
+    ])
+    for (const index of [1, 3, 5]) {
+      expect(record.mock.calls[index][1]).toEqual(
+        expect.arrayContaining(
+          ['authorization', 'validation', 'write', 'audit'].map(stage =>
+            expect.objectContaining({ stage }),
+          ),
+        ),
+      )
+    }
+    expect(record.mock.calls[1][1]).toContainEqual(
+      expect.objectContaining({ stage: 'readback' }),
+    )
+    const shared = JSON.stringify(record.mock.calls)
+    for (const privateValue of [
+      attestation.decisionReference,
+      draft.id,
+      revision.id,
+    ]) {
+      expect(shared).not.toContain(privateValue)
+    }
+  })
+
   it.each([
-    { failure: 'audit', writeOutcome: 'rolled_back', saved: 0 },
-    { failure: 'acknowledgement', writeOutcome: 'unknown', saved: 1 },
+    {
+      failure: 'audit',
+      writeOutcome: 'rolled_back',
+      saved: 0,
+      lifecycle: false,
+    },
+    {
+      failure: 'acknowledgement',
+      writeOutcome: 'unknown',
+      saved: 1,
+      lifecycle: false,
+    },
+    {
+      failure: 'audit',
+      writeOutcome: 'rolled_back',
+      saved: 0,
+      lifecycle: true,
+    },
+    {
+      failure: 'acknowledgement',
+      writeOutcome: 'unknown',
+      saved: 1,
+      lifecycle: true,
+    },
   ])(
-    'reports $writeOutcome after a save loses its $failure',
-    async ({ failure, writeOutcome, saved }) => {
+    'reports $writeOutcome after losing $failure with lifecycle action $lifecycle',
+    async ({ failure, writeOutcome, saved, lifecycle }) => {
       const db = database()
+      const storedConnection = lifecycle
+        ? await createSqlServerAiAdminStore(
+            db,
+            async () => {},
+          ).createConnection(createAiConnectionSchema.parse(connection))
+        : undefined
       const runner = db.createQueryRunner()
       vi.spyOn(db, 'createQueryRunner').mockReturnValueOnce(runner)
       if (failure === 'audit') {
@@ -385,9 +560,20 @@ describe('AI configuration observations with SQL Server', () => {
           },
         )
       }
-      const response = await createConnection(
-        request(connectionPath, 'POST', connection),
-      )
+      const response = storedConnection
+        ? await connectionAction(
+            request(
+              `${connectionPath}/${storedConnection.id}/actions`,
+              'POST',
+              {
+                action: 'set_lifecycle',
+                revisionToken: storedConnection.revisionToken,
+                status: 'suspended',
+              },
+            ),
+            { params: Promise.resolve({ connectionId: storedConnection.id }) },
+          )
+        : await createConnection(request(connectionPath, 'POST', connection))
       expect(response.status).toBe(500)
       expect(await response.json()).toMatchObject({
         code: 'write_failure',
@@ -396,16 +582,22 @@ describe('AI configuration observations with SQL Server', () => {
       })
       expect(record.mock.calls.map(([entry]) => entry)).toMatchObject([
         {
-          operation: 'administration.ai_connection.create',
+          operation: lifecycle
+            ? 'administration.ai_connection.set_lifecycle'
+            : 'administration.ai_connection.create',
           response_outcome: 'technical_error',
           write_outcome: writeOutcome,
         },
       ])
       const connections = await db.query(
-        'SELECT [id] FROM [ai_connections] WHERE [administration_name] = @0',
-        [connection.administrationName],
+        `SELECT [id] FROM [ai_connections]
+         WHERE [administration_name] = @0 AND [lifecycle_status] = @1`,
+        [connection.administrationName, lifecycle ? 'suspended' : 'draft'],
       )
       expect(connections).toHaveLength(saved)
+      expect(
+        await db.query('SELECT [id] FROM [action_audit_events]'),
+      ).toHaveLength(saved)
     },
   )
 })
