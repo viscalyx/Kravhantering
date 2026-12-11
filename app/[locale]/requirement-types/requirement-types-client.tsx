@@ -179,6 +179,10 @@ export default function RequirementTypesClient() {
     getErrorMessage: getCatalogErrorMessage,
     key: 'quality-characteristics',
   })
+  const resources = {
+    types: typesResource,
+    'quality-characteristics': qualityCharacteristicsResource,
+  }
 
   const getName = (cat: TypeCategory) =>
     locale === 'sv' ? cat.nameSv : cat.nameEn
@@ -209,11 +213,8 @@ export default function RequirementTypesClient() {
     failedSources.length > 0
       ? failedSources
       : retryingSources.filter(source => {
-          const resource =
-            source.source === 'types'
-              ? typesResource
-              : qualityCharacteristicsResource
-          return resource.loading || resource.refreshing
+          const { loading, refreshing } = resources[source.source]
+          return loading || refreshing
         })
 
   async function retryFailedSources() {
@@ -225,11 +226,7 @@ export default function RequirementTypesClient() {
     setRetrying(true)
     try {
       const results = await Promise.all(
-        failedSources.map(source =>
-          source.source === 'types'
-            ? typesResource.reload()
-            : qualityCharacteristicsResource.reload(),
-        ),
+        failedSources.map(source => resources[source.source].reload()),
       )
       if (results.every(result => result !== undefined)) {
         setRecovered(true)

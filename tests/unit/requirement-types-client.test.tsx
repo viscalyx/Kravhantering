@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next-intl', () => ({
@@ -276,7 +277,7 @@ describe('RequirementTypesClient', () => {
       message: 'Databasåtgärden kunde inte bekräftas.',
     },
   ])(
-    'shows the $source SQL reference and UTC time in $locale',
+    'keeps database details private while showing the $source SQL reference and UTC time in $locale',
     async scenario => {
       document.documentElement.lang = scenario.locale
       fetchMock.mockImplementation((url: string) => {
@@ -468,7 +469,7 @@ describe('RequirementTypesClient', () => {
 
     const alert = await screen.findByRole('alert')
     expect(within(alert).getAllByRole('listitem')).toHaveLength(2)
-    fireEvent.click(screen.getByRole('button', { name: 'common.retry' }))
+    await userEvent.click(screen.getByRole('button', { name: 'common.retry' }))
 
     await act(async () => {
       typesRetry.resolve(jsonResponse({}, 401))
