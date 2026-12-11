@@ -1807,7 +1807,9 @@ export function createKravhanteringMcpServer(
   receivedAt?: number,
 ): McpServer {
   class RequirementsMcpServer extends McpServer {
-    override connect(transport: Parameters<McpServer['connect']>[0]) {
+    override connect(
+      transport: Parameters<McpServer['connect']>[0],
+    ): Promise<void> {
       return super.connect(
         observeMcpToolTransport(transport, request, receivedAt),
       )

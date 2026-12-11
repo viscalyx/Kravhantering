@@ -64,7 +64,7 @@ function stableImportError(
 export async function readRequirementImportRequest<T>(
   request: Request,
   options: ReadRequirementImportRequestOptions<T>,
-) {
+): Promise<import('@/lib/http/validation').BoundedValidationResult<T>> {
   const bounded = await readBoundedJsonRequest(request, {
     maxBytes: REQUIREMENT_IMPORT_TRANSPORT_MAX_BYTES,
   })

@@ -121,6 +121,99 @@ interface VersionContent {
   versionNumber: number
 }
 
+interface AgreementSummaryRow {
+  activatedAt: Date | null
+  agreementReference: string
+  cancellationReason: string | null
+  cancelledAt: Date | null
+  cancelledBy: string | null
+  confirmedAt: Date | null
+  confirmedBy: string | null
+  createdAt: Date
+  createdBy: string | null
+  description: string | null
+  effectiveDate: string
+  endDate: string | null
+  endedAt: Date | null
+  endedBy: string | null
+  endReason: string | null
+  id: number
+  replacedAt: Date | null
+}
+
+interface AgreementSummary extends AgreementSummaryRow {
+  state: string
+}
+
+type AgreementCorrectionResult = Awaited<ReturnType<typeof correctAgreement>>
+
+type AgreementCorrection = NonNullable<AgreementCorrectionResult['correction']>
+
+interface AgreementCorrectionRow extends AgreementCorrection {
+  agreementId: number
+  correctedAt: Date
+  correctedBy: string | null
+  id: number
+}
+
+interface AgreementReadOptions {
+  agreementId?: number
+  itemRefs?: readonly string[]
+}
+
+type AgreementCases = Awaited<ReturnType<typeof readAgreementCases>>
+
+interface AgreementReadResult extends AgreementCases {
+  agreements: AgreementSummary[]
+  canAuthor: boolean
+  canDecide: boolean
+  canEditContent: boolean
+  canFollowUp: boolean
+  canReviewDeviations: boolean
+  confirmationDeviations: Awaited<ReturnType<typeof readConfirmationDeviations>>
+  corrections: AgreementCorrectionRow[]
+  items: AgreementItem[]
+  selectedAgreement: AgreementSummary | null
+}
+
+type AgreementMutationResult =
+  | Awaited<ReturnType<typeof endCurrentAgreement>>
+  | { agreementId: number; correction?: undefined }
+  | AgreementCorrectionResult
+  | { itemRef: string }
+
+interface SpecificationAgreementWorkflow {
+  compare(
+    context: RequestContext,
+    specificationId: number,
+    itemRef: string,
+    options?: { agreementId?: number },
+  ): Promise<{ pinned: VersionContent; published: VersionContent }>
+  endPreview(
+    context: RequestContext,
+    specificationId: number,
+    agreementId: number,
+  ): ReturnType<typeof readAgreementEndPreview>
+  history(
+    context: RequestContext,
+    specificationId: number,
+    agreementId: number,
+    itemRef: string,
+  ): Promise<
+    Awaited<ReturnType<typeof readAgreementRequirementHistory>> & AgreementCases
+  >
+  mutate(
+    context: RequestContext,
+    specificationId: number,
+    input: AgreementMutationInput,
+  ): Promise<AgreementMutationResult>
+  read(
+    context: RequestContext,
+    specificationId: number,
+    options?: AgreementReadOptions,
+  ): Promise<AgreementReadResult>
+}
+
 async function agreementRecord(
   db: SqlExecutor,
   id: number,
@@ -368,12 +461,12 @@ async function adopt(
 export function createSpecificationAgreementWorkflow(
   db: SqlServerDatabase,
   clock: { now: () => Date } = { now: () => new Date() },
-) {
+): SpecificationAgreementWorkflow {
   return {
     async read(
       context: RequestContext,
       specificationId: number,
-      options: { agreementId?: number; itemRefs?: readonly string[] } = {},
+      options: AgreementReadOptions = {},
     ) {
       return db.transaction(async manager => {
         const record = await agreementRecord(manager, specificationId)
@@ -386,27 +479,7 @@ export function createSpecificationAgreementWorkflow(
         await activateDueAgreements(manager, specificationId, clock.now())
         const items = await allItems(manager, specificationId, options.itemRefs)
         const now = clock.now()
-        const agreements = await manager.query<
-          Array<{
-            id: number
-            agreementReference: string
-            effectiveDate: string
-            description: string | null
-            createdAt: Date
-            createdBy: string | null
-            confirmedBy: string | null
-            cancelledBy: string | null
-            endedBy: string | null
-            cancellationReason: string | null
-            endReason: string | null
-            endDate: string | null
-            confirmedAt: Date | null
-            activatedAt: Date | null
-            cancelledAt: Date | null
-            endedAt: Date | null
-            replacedAt: Date | null
-          }>
-        >(
+        const agreements = await manager.query<AgreementSummaryRow[]>(
           `SELECT id, agreement_reference AS agreementReference,
           CONVERT(varchar(10), effective_date, 23) AS effectiveDate, description, created_at AS createdAt,
           created_by_display_name AS createdBy, confirmed_by_display_name AS confirmedBy,
@@ -521,20 +594,7 @@ export function createSpecificationAgreementWorkflow(
                 )
               : [],
           corrections: selectedAgreement
-            ? await manager.query<
-                Array<{
-                  id: number
-                  agreementId: number
-                  oldAgreementReference: string
-                  newAgreementReference: string
-                  oldEffectiveDate: string
-                  newEffectiveDate: string
-                  oldDescription: string | null
-                  newDescription: string | null
-                  correctedAt: Date
-                  correctedBy: string | null
-                }>
-              >(
+            ? await manager.query<AgreementCorrectionRow[]>(
                 `SELECT id, agreement_id AS agreementId, old_agreement_reference AS oldAgreementReference,
               new_agreement_reference AS newAgreementReference, CONVERT(varchar(10), old_effective_date, 23) AS oldEffectiveDate,
               CONVERT(varchar(10), new_effective_date, 23) AS newEffectiveDate, old_description AS oldDescription,

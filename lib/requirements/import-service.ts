@@ -107,6 +107,7 @@ import {
   type McpSearchMatch,
 } from '@/lib/requirements/mcp-search'
 import { withSensitiveMutationAudit } from '@/lib/requirements/security-audit'
+import type { RequirementsService } from '@/lib/requirements/service'
 import { authorize, withLogging } from '@/lib/requirements/service-shared'
 
 export type RequirementsImportMode = 'library' | 'specification-local'
@@ -488,6 +489,20 @@ export interface ImportWorkflowOptions {
     executor: Pick<SqlServerDatabase, 'query'>,
   ) => AuthorizationService
 }
+
+type RequirementsImportWorkflow = Pick<
+  RequirementsService,
+  | 'buildImportInstruction'
+  | 'executeLibraryImport'
+  | 'executeSpecificationLocalImport'
+  | 'getImportAiRequestTemplate'
+  | 'getImportInstruction'
+  | 'getImportReferenceDataFile'
+  | 'getImportSchema'
+  | 'manageImport'
+  | 'previewLibraryImport'
+  | 'previewSpecificationLocalImport'
+>
 
 function compactText(value: string | null | undefined): string | null {
   if (value == null) return null
@@ -2675,7 +2690,7 @@ export function createRequirementsImportWorkflow({
   db,
   logger = createRequirementsLogger(),
   transactionalAuthorizationFactory = () => authorization,
-}: ImportWorkflowOptions) {
+}: ImportWorkflowOptions): RequirementsImportWorkflow {
   const workflow = {
     async manageImport(
       context: RequestContext,

@@ -557,7 +557,9 @@ async function readRequirementsSpecificationsInitialData(
   }
 }
 
-export function loadRequirementsSpecificationsInitialData(locale: 'en' | 'sv') {
+export function loadRequirementsSpecificationsInitialData(
+  locale: 'en' | 'sv',
+): Promise<RequirementsSpecificationsInitialData> {
   return observeSpecificationPageRead(
     specificationOperations.list,
     () => readRequirementsSpecificationsInitialData(locale),
@@ -567,7 +569,7 @@ export function loadRequirementsSpecificationsInitialData(locale: 'en' | 'sv') {
 
 export function loadRequirementsSpecificationDetailInitialData(
   options: Parameters<typeof readRequirementsSpecificationDetailInitialData>[0],
-) {
+): Promise<RequirementsSpecificationDetailInitialData> {
   return observeSpecificationPageRead(
     specificationOperations.detail,
     () => readRequirementsSpecificationDetailInitialData(options),

@@ -1404,7 +1404,7 @@ export async function updateSpecificationResponsible(
     responsiblePerson?: RequirementResponsibilityPersonRecord | null
   },
   actor: AssignmentActor,
-) {
+): Promise<SpecificationRecord | null> {
   const transaction = specificationTransaction(db, 'SERIALIZABLE')
   return transaction(async (manager, markWriteStarted) => {
     const responsibleHsaId = normalizeRequiredResponsibleHsaId(
@@ -2442,7 +2442,7 @@ export async function createSpecificationLocalRequirement(
   db: SqlServerDatabase,
   specificationId: number,
   data: SpecificationLocalRequirementMutationInput,
-) {
+): Promise<SpecificationLocalRequirementDetail> {
   const normalized = await normalizeSpecificationLocalRequirementInput(
     db,
     specificationId,
@@ -2726,7 +2726,7 @@ export async function updateSpecificationLocalRequirement(
   data: SpecificationLocalRequirementMutationInput,
   actorHsaId: string | null = null,
   options: { authorizeDeviationEndings?: boolean } = {},
-) {
+): Promise<SpecificationLocalRequirementDetail> {
   const updatedAt = new Date()
   const transaction = specificationTransaction(db)
   const successorId = await transaction(async (manager, markWriteStarted) => {

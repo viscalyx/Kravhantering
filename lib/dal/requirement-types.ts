@@ -178,7 +178,7 @@ export async function updateQualityCharacteristic(
     requirementTypeId?: number
     parentId?: number | null
   },
-) {
+): Promise<QualityCharacteristicRow | null> {
   const sets: string[] = []
   const params: Array<string | number | null> = []
 
@@ -204,7 +204,7 @@ export async function updateQualityCharacteristic(
   }
 
   if (sets.length === 0) {
-    const rows = await db.query(
+    const rows = await db.query<QualityCharacteristicRow[]>(
       `
         SELECT
           id,
@@ -223,7 +223,7 @@ export async function updateQualityCharacteristic(
 
   params.push(id)
   markAdministrationWrite()
-  const rows = await db.query(
+  const rows = await db.query<QualityCharacteristicRow[]>(
     `
       UPDATE quality_characteristics
       SET ${sets.join(', ')}
@@ -244,7 +244,7 @@ export async function updateQualityCharacteristic(
 export async function deleteQualityCharacteristic(
   db: SqlServerExecutor,
   id: number,
-) {
+): Promise<boolean> {
   markAdministrationWrite()
   const rows = await db.query(
     `

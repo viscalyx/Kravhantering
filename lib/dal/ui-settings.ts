@@ -330,7 +330,7 @@ export async function updateRequirementListColumnDefaults(
   db: SqlServerDatabase,
   values: readonly Partial<RequirementListColumnDefault>[],
   options: UiSettingsWriteOptions = {},
-) {
+): Promise<RequirementListColumnDefault[]> {
   const normalized = normalizeRequirementListColumnDefaults(values)
   const updatedAt = new Date().toISOString()
 
@@ -362,7 +362,7 @@ export async function updateHsaIdPrefixes(
   db: SqlServerDatabase,
   values: readonly HsaIdPrefixInput[],
   options: UiSettingsWriteOptions = {},
-) {
+): Promise<HsaIdPrefixAdminRow[]> {
   const normalized = normalizeHsaIdPrefixInputs(values)
   const existing = await listStoredHsaIdPrefixes(db)
   const existingById = new Map(existing.map(row => [row.id, row]))

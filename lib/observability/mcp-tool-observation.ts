@@ -95,7 +95,7 @@ export class McpToolAttempt {
     private readonly transportStartedAt?: number,
   ) {}
 
-  trackCancellation(signal: AbortSignal) {
+  trackCancellation(signal: AbortSignal): void {
     if (this.finished) return
     const onAbort = () =>
       this.finish(
@@ -159,7 +159,7 @@ export class McpToolAttempt {
     }
   }
 
-  recordFailure(error: unknown, stage: Stage = this.stage) {
+  recordFailure(error: unknown, stage: Stage = this.stage): void {
     this.failure ??= {
       outcome: timeout(error)
         ? 'timeout'
@@ -170,11 +170,11 @@ export class McpToolAttempt {
     }
   }
 
-  rejectResult() {
+  rejectResult(): void {
     this.failure = { outcome: 'rejected', stage: 'result' }
   }
 
-  finishResult(isError: boolean, protocolError?: number) {
+  finishResult(isError: boolean, protocolError?: number): void {
     if (protocolError !== undefined) {
       this.finish(
         protocolError === ErrorCode.RequestTimeout
