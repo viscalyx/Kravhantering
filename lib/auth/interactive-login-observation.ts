@@ -170,7 +170,7 @@ function finish(
   })
 }
 
-export function observeLoginCallbackFailure(
+export function observeUnvalidatedLoginCallbackFailure(
   key: LoginObservationKey | undefined,
   callbackAt: number,
   outcome: 'provider_rejected' | 'technical_error',
@@ -184,6 +184,20 @@ export function observeLoginCallbackFailure(
     exchangeMs,
   )
   finish(key, key.statePreparedAt + validityMs, outcome, sample)
+}
+
+export function observeValidatedLoginCallbackFailure(
+  key: LoginObservationKey | undefined,
+  callbackAt: number,
+  exchangeMs: number,
+): void {
+  if (!key) return
+  finish(
+    key,
+    key.statePreparedAt + validityMs,
+    'technical_error',
+    loginCallbackSample(key, callbackAt, exchangeMs),
+  )
 }
 
 function markerCookie() {

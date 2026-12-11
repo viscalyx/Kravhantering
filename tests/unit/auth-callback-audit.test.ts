@@ -1,6 +1,20 @@
 import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetAuthConfigForTests } from '@/lib/auth/config'
+import { setLoginRecorder } from '@/lib/observability/interactive-login'
+
+const { after, query } = vi.hoisted(() => ({
+  after: vi.fn<(task: () => Promise<void>) => void>(),
+  query: vi.fn(),
+}))
+
+vi.mock('next/server', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after,
+}))
+vi.mock('@/lib/db', () => ({
+  getSqlServerDataSource: async () => ({ query }),
+}))
 
 const COOKIE_PASSWORD =
   'test-cookie-password-must-be-at-least-32-characters-long'
@@ -138,6 +152,148 @@ describe('auth callback security audit events', () => {
     const mod = await import('@/app/api/auth/callback/route')
     return mod.GET
   }
+
+  describe('terminal observations', () => {
+    const startedAt = Date.parse('2026-01-23T14:10:00Z')
+    const record = vi.fn()
+    let now: number
+
+    beforeEach(() => {
+      after.mockReset()
+      query.mockReset()
+      record.mockClear()
+      setLoginRecorder(record)
+      now = startedAt + 100
+      vi.spyOn(Date, 'now').mockImplementation(() => now)
+      getLoginStateMock.mockResolvedValue({
+        ...freshLoginState(),
+        observation: {
+          id: '00000000-0000-4000-8000-000000009999',
+          startedAt,
+          statePreparedAt: startedAt + 10,
+        },
+      })
+      getSessionMock.mockResolvedValue(freshPriorSession())
+      query.mockImplementation(async (_sql, parameters: unknown[]) => [
+        {
+          phase: 2,
+          redirectedAt: new Date(startedAt + 20),
+          sample: parameters[3],
+        },
+      ])
+    })
+
+    afterEach(() => setLoginRecorder(undefined))
+
+    async function publishObservation(): Promise<void> {
+      for (const [task] of after.mock.calls) await task()
+    }
+
+    function grantValidatedCode(claims: Partial<typeof SUCCESS_CLAIMS>) {
+      authorizationCodeGrantMock.mockImplementation(async () => {
+        now = startedAt + 135
+        return {
+          claims: () => claims,
+          expiresIn: () => 3600,
+          id_token: 'idt',
+        }
+      })
+    }
+
+    it.each([
+      { claims: { ...SUCCESS_CLAIMS, sub: '' }, code: 'sub_claim_missing' },
+      {
+        claims: { ...SUCCESS_CLAIMS, given_name: '' },
+        code: 'required_name_claim_missing',
+      },
+      {
+        claims: { ...SUCCESS_CLAIMS, employeeHsaId: undefined },
+        code: 'hsa_id_missing',
+      },
+    ])('keeps the provider round trip for $code', async ({ claims, code }) => {
+      grantValidatedCode(claims)
+      const GET = await importGet()
+
+      const response = await GET(buildCallbackRequest())
+      await expect(response.json()).resolves.toMatchObject({ code })
+      await publishObservation()
+
+      expect(record).toHaveBeenCalledExactlyOnceWith({
+        outcome: 'technical_error',
+        loginMs: 20,
+        providerMs: 80,
+        exchangeMs: 35,
+        callbackMs: 35,
+      })
+    })
+
+    it('keeps the provider round trip when the local session save fails', async () => {
+      grantValidatedCode(SUCCESS_CLAIMS)
+      const error = new Error('session store unavailable')
+      getSessionMock.mockResolvedValueOnce(freshPriorSession())
+      getSessionMock.mockResolvedValueOnce(
+        freshPriorSession({
+          save: async () => {
+            now = startedAt + 155
+            throw error
+          },
+        }),
+      )
+      const GET = await importGet()
+
+      await expect(GET(buildCallbackRequest())).rejects.toBe(error)
+      await publishObservation()
+
+      expect(record).toHaveBeenCalledExactlyOnceWith({
+        outcome: 'technical_error',
+        loginMs: 20,
+        providerMs: 80,
+        exchangeMs: 35,
+        callbackMs: 55,
+      })
+    })
+
+    it('records the available stages when the code exchange fails', async () => {
+      authorizationCodeGrantMock.mockImplementation(async () => {
+        now = startedAt + 135
+        throw new Error('code exchange unavailable')
+      })
+      const GET = await importGet()
+
+      const response = await GET(buildCallbackRequest())
+      await expect(response.json()).resolves.toMatchObject({
+        code: 'token_exchange_failed',
+      })
+      await publishObservation()
+
+      expect(record).toHaveBeenCalledExactlyOnceWith({
+        outcome: 'technical_error',
+        loginMs: 20,
+        exchangeMs: 35,
+        callbackMs: 35,
+      })
+    })
+
+    it('records a provider rejection without a validated round trip', async () => {
+      const GET = await importGet()
+
+      const response = await GET(
+        buildCallbackRequest(
+          'http://localhost/api/auth/callback?error=access_denied&state=state',
+        ),
+      )
+      await expect(response.json()).resolves.toMatchObject({
+        code: 'oidc_error',
+      })
+      await publishObservation()
+
+      expect(record).toHaveBeenCalledExactlyOnceWith({
+        outcome: 'provider_rejected',
+        loginMs: 20,
+        callbackMs: 0,
+      })
+    })
+  })
 
   it('rejects callbacks without code or error before login state lookup', async () => {
     const GET = await importGet()

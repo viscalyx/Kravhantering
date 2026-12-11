@@ -12,9 +12,12 @@ login adds one attempt.
   redirect. **Provider round trip** ends when the callback arrives. The
   application uses this interval only after the ordinary OIDC validation.
   It includes network time, identity-provider work, and user interaction.
+  The interval is still available when a required application claim is
+  rejected or the application fails to save the session.
 - **Callback request** includes the authorization code exchange and saving
-  the encrypted application session. The dashboard shows both timings
-  individually. The saved session enables the next access check.
+  the encrypted application session. The dashboard shows the exchange
+  separately and records the session-save duration on a successful save.
+  The saved session enables the next access check.
 - **Access check** ends at the requested page or resource's applicable
   authorization decision. The session gate decides for pages that only
   require sign-in.

@@ -7,8 +7,9 @@ import { HsaIdFormatError, isHsaId } from '@/lib/auth/hsa-id'
 import {
   isBoundLoginCallback,
   loginCallbackSample,
-  observeLoginCallbackFailure,
   observeLoginSessionSaved,
+  observeUnvalidatedLoginCallbackFailure,
+  observeValidatedLoginCallbackFailure,
 } from '@/lib/auth/interactive-login-observation'
 import { getLoginState } from '@/lib/auth/login-state'
 import { getOidcConfiguration, oidcClient } from '@/lib/auth/oidc'
@@ -343,15 +344,15 @@ export async function GET(request: NextRequest) {
   )
     ? loginState.observation
     : undefined
-  const callbackFailed = (exchangeMs?: number) =>
-    observeLoginCallbackFailure(
+  const unvalidatedCallbackFailed = (exchangeMs?: number) =>
+    observeUnvalidatedLoginCallbackFailure(
       observation,
       callbackAt,
       'technical_error',
       exchangeMs,
     )
   if (parsedQuery.data.error !== undefined) {
-    observeLoginCallbackFailure(
+    observeUnvalidatedLoginCallbackFailure(
       observation,
       callbackAt,
       parsedQuery.data.error === 'access_denied'
@@ -371,7 +372,7 @@ export async function GET(request: NextRequest) {
   }
 
   const config = await getOidcConfiguration().catch(error => {
-    callbackFailed()
+    unvalidatedCallbackFailed()
     throw error
   })
 
@@ -400,7 +401,7 @@ export async function GET(request: NextRequest) {
       idTokenExpected: true,
     })
   } catch (error) {
-    callbackFailed(Date.now() - exchangeStartedAt)
+    unvalidatedCallbackFailed(Date.now() - exchangeStartedAt)
     loginState.destroy()
     recordLoginFailure(request, 'token_exchange_failed', {
       errorName: error instanceof Error ? error.name : 'Error',
@@ -418,9 +419,11 @@ export async function GET(request: NextRequest) {
   }
 
   const exchangeMs = Date.now() - exchangeStartedAt
+  const validatedCallbackFailed = () =>
+    observeValidatedLoginCallbackFailure(observation, callbackAt, exchangeMs)
   const claims = tokens.claims()
   if (!claims || typeof claims.sub !== 'string' || claims.sub === '') {
-    callbackFailed(exchangeMs)
+    validatedCallbackFailed()
     loginState.destroy()
     recordLoginFailure(request, 'sub_claim_missing')
     return createAuthCallbackFailureResponse(request, {
@@ -438,7 +441,7 @@ export async function GET(request: NextRequest) {
   const familyNameMissing =
     typeof familyNameRaw !== 'string' || familyNameRaw.trim() === ''
   if (givenNameMissing || familyNameMissing) {
-    callbackFailed(exchangeMs)
+    validatedCallbackFailed()
     loginState.destroy()
     const missingNameReason = buildMissingNameReason(
       givenNameMissing,
@@ -458,7 +461,7 @@ export async function GET(request: NextRequest) {
 
   const hsaIdRaw = claimRecord.employeeHsaId
   if (!isHsaId(hsaIdRaw)) {
-    callbackFailed(exchangeMs)
+    validatedCallbackFailed()
     loginState.destroy()
     const detail =
       hsaIdRaw === undefined
@@ -530,7 +533,7 @@ export async function GET(request: NextRequest) {
   try {
     await session.save()
   } catch (error) {
-    callbackFailed(exchangeMs)
+    validatedCallbackFailed()
     throw error
   }
   const sessionSaveMs = Date.now() - sessionSaveStartedAt
