@@ -120,10 +120,12 @@ const receipt = z.object({
   id: z.string().regex(/^[a-f0-9]{64}$/u),
 })
 
+export type SecurityProbeLookup = 'unknown' | 'absent' | 'found'
+
 export async function checkSecurityProbe(
   reference: string,
   receiver: 'security-log' | 'protected-journal',
-): Promise<'unknown' | 'absent' | 'found'> {
+): Promise<SecurityProbeLookup> {
   const path = `/delivery/${receiver}/${reference}`
   const token =
     receiver === 'security-log'
@@ -135,6 +137,7 @@ export async function checkSecurityProbe(
     'GET',
     undefined,
     token,
+    'Probe unavailable',
   )
   if (status === 404) return 'absent'
   return status === 200 && receipt.safeParse(data).success ? 'found' : 'unknown'

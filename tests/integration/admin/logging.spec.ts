@@ -284,6 +284,20 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
             },
             current: 'unknown',
           },
+          {
+            signal: 'security-log',
+            receiver: 'security-log',
+            handoff: {
+              outcome: 'acknowledged',
+              at: sentAt,
+              receiver: 'protected-journal',
+            },
+            current: receipt && checks < 4 ? 'confirmed' : 'unknown',
+            probeReceipt: receipt,
+            lastReceipt: receipt
+              ? { reference, sentAt, receivedAt }
+              : undefined,
+          },
         ],
       },
     })
@@ -308,6 +322,9 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     has: page.getByRole('rowheader', {
       name: 'Skyddad styrning · Mått',
     }),
+  })
+  const securityLog = panel.getByRole('row').filter({
+    has: page.getByRole('rowheader', { name: 'Säkerhetslogg' }),
   })
 
   await test.step('wait for the initial delivery check and then open the reference help', async () => {
@@ -378,6 +395,8 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     await expect(check).toBeFocused()
     await expect(metric.getByText('Bekräftad')).toHaveCount(1)
     await expect(metric.getByText(/18:01:00 UTC/)).toHaveCount(2)
+    await expect(securityLog.getByText('Bekräftad')).toHaveCount(1)
+    await expect(securityLog.getByText(/18:01:00 UTC/)).toHaveCount(2)
     await expect(privateMetric.getByText(/Kvitterad/)).toHaveCount(1)
     await expect(
       privateMetric.getByRole('cell', { name: 'Okänd' }),
@@ -390,5 +409,15 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     await check.click()
     await expect(metric.getByRole('cell', { name: 'Okänd' })).toHaveCount(1)
     await expect(metric.getByText(/18:01:00 UTC/)).toHaveCount(2)
+    await expect(securityLog.getByText('Bekräftad')).toHaveCount(1)
+  })
+
+  await test.step('keep the Security log receipt when the current lookup is unavailable', async () => {
+    await check.click()
+    await expect(securityLog.getByRole('cell', { name: 'Okänd' })).toHaveCount(
+      1,
+    )
+    await expect(securityLog.getByText(/Kvitterad/)).toHaveCount(1)
+    await expect(securityLog.getByText(/18:01:00 UTC/)).toHaveCount(2)
   })
 })

@@ -3029,7 +3029,9 @@ GET-svaren när du öppnar **Test** och när du sedan väljer att kontrollera
 mottagningen. Låt den automatiska kontrollen direkt efter sändningen gå
 igenom. Ta bort fördröjningen efter
 provet. För bytet av läsare, förbered en annan godkänd gemensam mottagare där
-provet inte finns. Återställ den ursprungliga läskonfigurationen efter provet.
+provet inte finns. Förbered också ett tillfälligt byte av token för
+provuppslag på loggtjänsten så att applikationens uppslag i säkerhetsloggen
+nekas. Återställ de ursprungliga inställningarna efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 [logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-58.
@@ -3045,14 +3047,15 @@ Provet använder kontrollerade mottagarsvar.
     "spec": "tests/integration/admin/logging.spec.ts",
     "caseId": "ADMIN-58"
   },
-  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaren vid första laddningen, sändning och manuell kontroll hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Efter byte av den gemensamma läsaren finns endast historiskt mottagningsbevis kvar för det valda provet.",
+  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaren vid första laddningen, sändning och manuell kontroll hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Byte av gemensam läsare och nekad läsning i säkerhetsloggen provas i tur och ordning.",
   "outcomes": [
     "Hjälpen för Testreferens beskriver hur en tidigare referens används.",
     "Statusen visar Kontrollerar leverans…, Skickar testobservationer… och Kontrollerar mottagning… vid respektive väntan. Testreferensen är skrivskyddad tills svaret kommer.",
     "Den aktiva knappen behåller fokus vid sändning och kontroll. Enter startar ingen ny begäran medan den första pågår.",
     "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse.",
     "Den skyddade raden visar sitt överlämningsfel och har okänd mottagning även efter kvitterad överlämning och bekräftad gemensam mottagning.",
-    "Efter bytet av gemensam läsare visas okänd aktuell mottagning med den tidigare UTC-tiden kvar."
+    "Efter bytet av gemensam läsare visas okänd aktuell mottagning med den tidigare UTC-tiden kvar.",
+    "När uppslaget i säkerhetsloggen nekas visas okänd aktuell mottagning med skyddad journal kvitterad och den tidigare UTC-tiden kvar."
   ]
 }
 ```
@@ -3090,7 +3093,12 @@ Provet använder kontrollerade mottagarsvar.
    provet är färskt. Öppna **Test**, fyll i den sparade testreferensen och
    välj **Kontrollera mottagning**. På **Gemensam · Mått** visas aktuell
    mottagning som **Okänd** och den tidigare UTC-tiden finns kvar.
-5. **Kräver mänsklig observation.** Sök med testreferensen och dess
+5. Medan provet fortfarande är färskt, byt token för provuppslag på
+   loggtjänsten. Välj **Kontrollera mottagning** för samma testreferens.
+   Kontrollera att **Säkerhetslogg** visar **Okänd** aktuell mottagning,
+   att den tidigare UTC-tiden finns kvar och att den skyddade journalen
+   fortfarande visas som **Kvitterad**.
+6. **Kräver mänsklig observation.** Sök med testreferensen och dess
    signaluppgifter med läsrätt hos slutmottagarna. Prova också ett konto utan
    motsvarande läsrätt. Vid ett bekräftat avbrott för Säkerhetsloggen,
    kontrollera att plattformsjouren fick larmet i sin jourkanal.

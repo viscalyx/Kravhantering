@@ -20,6 +20,7 @@ import {
 import {
   checkOtlpProbe,
   checkSecurityProbe,
+  type SecurityProbeLookup,
 } from './telemetry-delivery-receivers'
 import {
   emitSecurityDeliveryProbe,
@@ -153,12 +154,16 @@ async function confirmOtlpProbe(
   return readable
 }
 
-async function confirmSecurityProbe(entry: ProbeEntry): Promise<void> {
-  if (
-    (await checkSecurityProbe(entry.probe.reference, 'security-log')) ===
-    'found'
+async function confirmSecurityProbe(
+  entry: ProbeEntry,
+): Promise<SecurityProbeLookup> {
+  const received = await checkSecurityProbe(
+    entry.probe.reference,
+    'security-log',
   )
+  if (received === 'found' && !entry.receipts['security-log'])
     await saveReceipts(entry, { 'security-log': new Date().toISOString() })
+  return received
 }
 
 function latestReceipt(entries: ProbeEntry[], signal: DeliveryKey) {
@@ -213,10 +218,10 @@ export async function deliveryStatus(
     : entries.find(entry => entry.kind === 'manual')
   if (reference && !selected) return null
   const privateEnabled = Boolean(getTelemetryDeliverySignals('private'))
-  const [sharedScopes, privateScopes] = await Promise.all([
+  const [sharedScopes, privateScopes, security] = await Promise.all([
     confirmOtlpProbe(entries, selected, 'shared'),
     privateEnabled ? confirmOtlpProbe(entries, selected, 'private') : undefined,
-    selected ? confirmSecurityProbe(selected) : undefined,
+    securityRow(entries, selected, Date.now()),
   ])
   const now = Date.now()
 
@@ -245,7 +250,6 @@ export async function deliveryStatus(
     }
   }
 
-  const security = await securityRow(entries, selected, now)
   return {
     environment,
     probe: selected?.probe,
@@ -263,36 +267,40 @@ async function securityRow(
   now: number,
 ): Promise<TelemetryDeliveryRow> {
   const latest = entries[0]
-  const local = latest
-    ? await checkSecurityProbe(latest.probe.reference, 'protected-journal')
-    : undefined
   const grace = securityGraceMs()
-  let current: TelemetryDeliveryRow['current'] = latest
-    ? await resolveSecurityDelivery(latest, now, grace)
-    : 'unknown'
-  if (current === 'unknown' && local === 'found') {
-    const settled = entries.find(
-      entry => now - Date.parse(entry.probe.sentAt) >= grace,
-    )
-    if (
-      settled &&
-      settled !== latest &&
-      (await resolveSecurityDelivery(settled, now, grace)) === 'failed'
-    )
-      current = 'failed'
-  }
+  const evidence = latest
+    ? await resolveSecurityDelivery(latest, now, grace, selected === latest)
+    : undefined
+  const settled =
+    evidence?.current === 'unknown' &&
+    evidence.local === 'found' &&
+    evidence.received === 'absent'
+      ? entries.find(entry => now - Date.parse(entry.probe.sentAt) >= grace)
+      : undefined
+  const fallback = settled === latest ? undefined : settled
+  const [previous] = await Promise.all([
+    fallback
+      ? resolveSecurityDelivery(fallback, now, grace, selected === fallback)
+      : undefined,
+    selected && selected !== latest && selected !== fallback
+      ? confirmSecurityProbe(selected)
+      : undefined,
+  ])
   return {
     signal: 'security-log',
     receiver: receivers['security-log'],
     handoff:
-      latest && local === 'found'
+      latest && evidence?.local === 'found'
         ? {
             at: latest.probe.sentAt,
             receiver: 'protected-journal',
             outcome: 'acknowledged',
           }
         : undefined,
-    current,
+    current:
+      previous?.current === 'failed'
+        ? 'failed'
+        : (evidence?.current ?? 'unknown'),
     lastReceipt: latestReceipt(entries, 'security-log'),
     probeReceipt: selected?.receipts['security-log'],
   }
@@ -313,26 +321,34 @@ function secondsSetting(
 const securityGraceMs = () =>
   secondsSetting('PLATFORM_LOG_PROBE_GRACE_SECONDS', 90, 5, 600) * 1000
 
+interface SecurityDeliveryEvidence {
+  current: TelemetryDeliveryRow['current']
+  local: SecurityProbeLookup
+  received: SecurityProbeLookup
+}
+
 async function resolveSecurityDelivery(
   entry: ProbeEntry,
   now: number,
   grace: number,
-) {
+  verifyHistoricalReceipt = false,
+): Promise<SecurityDeliveryEvidence> {
   const age = now - Date.parse(entry.probe.sentAt)
-  if (age > grace * 2 + 120_000) return 'unknown'
-  if (entry.receipts['security-log'] && age <= receiptAgeMs) return 'confirmed'
+  const fresh = age <= grace * 2 + 120_000
   const [local, received] = await Promise.all([
     checkSecurityProbe(entry.probe.reference, 'protected-journal'),
-    checkSecurityProbe(entry.probe.reference, 'security-log'),
+    fresh || verifyHistoricalReceipt
+      ? confirmSecurityProbe(entry)
+      : ('unknown' as const),
   ])
-  if (received === 'found') {
-    const receipts = { 'security-log': new Date(now).toISOString() }
-    await saveReceipts(entry, receipts)
-    return age <= Math.max(receiptAgeMs, grace) ? 'confirmed' : 'unknown'
+  let current: SecurityDeliveryEvidence['current'] = 'unknown'
+  if (fresh) {
+    if (received === 'found' && age <= Math.max(receiptAgeMs, grace))
+      current = 'confirmed'
+    if (local === 'found' && received === 'absent' && age >= grace)
+      current = 'failed'
   }
-  return local === 'found' && age >= grace && received === 'absent'
-    ? 'failed'
-    : 'unknown'
+  return { current, local, received }
 }
 
 export function startSecurityDeliveryWatch(): NodeJS.Timeout | undefined {
@@ -361,7 +377,8 @@ export function startSecurityDeliveryWatch(): NodeJS.Timeout | undefined {
       const settled = entries.findLast(
         entry => now - Date.parse(entry.probe.sentAt) >= grace,
       )
-      if (settled) result = await resolveSecurityDelivery(settled, now, grace)
+      if (settled)
+        result = (await resolveSecurityDelivery(settled, now, grace)).current
     } catch {
       // The next independent probe can recover from a platform interruption.
     } finally {

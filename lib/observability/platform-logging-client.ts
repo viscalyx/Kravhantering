@@ -5,6 +5,7 @@ export async function requestPlatformLogging(
   method = 'GET',
   body?: unknown,
   token = process.env.PLATFORM_LOG_OPERATOR_TOKEN,
+  expectedNotFoundError?: string,
 ): Promise<{ data: unknown; status: number }> {
   try {
     const configured = process.env.PLATFORM_LOG_URL
@@ -34,6 +35,16 @@ export async function requestPlatformLogging(
       signal: AbortSignal.timeout(10_000),
     })
     if (response.ok) return { data: await response.json(), status: 200 }
+    if (response.status === 404 && expectedNotFoundError) {
+      const problem: unknown = await response.json()
+      if (
+        !problem ||
+        typeof problem !== 'object' ||
+        !('error' in problem) ||
+        problem.error !== expectedNotFoundError
+      )
+        return { data: { error: 'logging_unavailable' }, status: 503 }
+    }
     if ([400, 403, 404, 409].includes(response.status)) {
       return {
         data: { error: 'logging_request_rejected' },

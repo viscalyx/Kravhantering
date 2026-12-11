@@ -214,6 +214,12 @@ Send a fresh probe after repointing a data source behind the same Grafana
 reader configuration. Check its receipt to verify delivery to the new
 destination.
 
+A confirmed Security log receipt remains in the delivery history. Current
+reception requires an authorized lookup that finds a recent probe at the
+configured Security log receiver. If its probe credential is missing or
+the lookup fails, current reception is unknown. The protected journal
+handoff is checked independently.
+
 ### Route the Security log delivery alert
 
 Provision the [Security log delivery rule](../../dev/grafana/provisioning/alerting/security-log-delivery.yml).
