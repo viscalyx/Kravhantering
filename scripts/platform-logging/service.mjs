@@ -1,61 +1,17 @@
 import { spawn } from 'node:child_process'
-import { createHash, timingSafeEqual } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
+import { createPlatformLogAccess } from './access.mjs'
 import { probeReference, probeService } from './delivery.mjs'
-import { parseSourceRecord, privateJournal } from './rules.mjs'
+import { parseSourceRecord } from './rules.mjs'
 import { createPlatformLogStore } from './store.mjs'
 
-const logReaders = new Map([
-  ['operations', 'PLATFORM_LOG_OPERATIONS_TOKEN'],
-  ['security-log', 'PLATFORM_LOG_SECURITY_TOKEN'],
-  ['service-journal', 'PLATFORM_LOG_SERVICE_JOURNAL_TOKEN'],
-])
-const securityProbeTokenKey = 'PLATFORM_LOG_SECURITY_PROBE_TOKEN'
-const operatorTokenKey = 'PLATFORM_LOG_OPERATOR_TOKEN'
-const privateOperatorTokenKey = 'PLATFORM_LOG_PRIVATE_JOURNAL_TOKEN'
-const managesRetention = new Set([
-  '/settings',
-  '/retention/preview',
-  '/retention',
-])
 const cutoffCursor = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z~[a-f0-9]{64}$/u
 
 function fail(status, message) {
   return Object.assign(new Error(message), { status })
-}
-
-function digest(secret) {
-  return createHash('sha256').update(secret).digest()
-}
-
-function readTokens(env) {
-  const tokens = new Map()
-  for (const key of [
-    operatorTokenKey,
-    privateOperatorTokenKey,
-    securityProbeTokenKey,
-    ...logReaders.values(),
-  ]) {
-    if (!env[key] && key !== operatorTokenKey) continue
-    if (!/^[A-Za-z0-9_-]{32,256}$/u.test(env[key] ?? '')) {
-      throw new Error(
-        'Platform logging access requires a strong, distinct token per receiver',
-      )
-    }
-    const token = digest(env[key])
-    if (
-      [...tokens.values()].some(existing => timingSafeEqual(existing, token))
-    ) {
-      throw new Error(
-        'Platform logging access requires a strong, distinct token per receiver',
-      )
-    }
-    tokens.set(key, token)
-  }
-  return tokens
 }
 
 async function readJson(request) {
@@ -81,7 +37,7 @@ function respond(response, status, data) {
 }
 
 export function createPlatformLoggingServer(store, env) {
-  const tokens = readTokens(env)
+  const authorize = createPlatformLogAccess(env)
   return createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost')
@@ -96,30 +52,14 @@ export function createPlatformLoggingServer(store, env) {
       const cspReceiver =
         csp && (csp === 'edge' ? 'operations' : 'security-log')
       const receiver = match?.[1] ?? proof?.[1] ?? cspReceiver
-      const given = request.headers.authorization?.match(
-        /^Bearer ([A-Za-z0-9_-]{32,256})$/u,
-      )?.[1]
-      if (!given) throw fail(401, 'Authentication required')
-      const provided = digest(given)
-      const operator = timingSafeEqual(tokens.get(operatorTokenKey), provided)
-      const privateToken = tokens.get(privateOperatorTokenKey)
-      const privateOperator =
-        privateToken && timingSafeEqual(privateToken, provided)
-      const reader = receiver && tokens.get(logReaders.get(receiver))
-      const probeToken = tokens.get(securityProbeTokenKey)
-      const mayCheckProbe =
-        proof?.[1] === 'security-log' &&
-        probeToken &&
-        timingSafeEqual(probeToken, provided)
-      const privateManagement = privateOperator && managesRetention.has(path)
-      const allowed =
-        receiver === privateJournal
-          ? privateOperator
-          : operator ||
-            privateManagement ||
-            mayCheckProbe ||
-            (reader && timingSafeEqual(reader, provided))
-      if (!allowed) throw fail(403, 'Access denied')
+      const { privateOperator } = authorize(request.headers.authorization, {
+        path,
+        receiver,
+        readable: Boolean(
+          match || (request.method === 'GET' && (proof || csp)),
+        ),
+        securityProbe: proof?.[1] === 'security-log',
+      })
 
       if (request.method === 'GET' && proof) {
         if (!probeReference.test(proof[2]))
@@ -139,8 +79,6 @@ export function createPlatformLoggingServer(store, env) {
         response.end(metrics)
         return
       }
-      if (!match && !operator && !privateManagement)
-        throw fail(403, 'Access denied')
       if (
         request.method === 'GET' &&
         ['/delivery/probes', '/delivery/handoffs'].includes(path) &&

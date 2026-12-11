@@ -423,6 +423,26 @@ describe('platform log collection', () => {
     expect(second.next).toBeNull()
   })
 
+  it('requires a strong private credential distinct from the ordinary operator credential', async () => {
+    const store = await openStore()
+    const operator = 'o'.repeat(32)
+    for (const credentials of [
+      { PLATFORM_LOG_PRIVATE_JOURNAL_TOKEN: 'r'.repeat(32) },
+      {
+        PLATFORM_LOG_OPERATOR_TOKEN: operator,
+        PLATFORM_LOG_PRIVATE_JOURNAL_TOKEN: 'short',
+      },
+      {
+        PLATFORM_LOG_OPERATOR_TOKEN: operator,
+        PLATFORM_LOG_PRIVATE_JOURNAL_TOKEN: operator,
+      },
+    ]) {
+      expect(() => createPlatformLoggingServer(store, credentials)).toThrow(
+        'Platform logging access requires a strong, distinct token per receiver',
+      )
+    }
+  })
+
   it.each([true, false])(
     'isolates all private metadata and retention with private access configured = %s',
     async provisioned => {
@@ -521,6 +541,10 @@ describe('platform log collection', () => {
           (await request('/retention', operator, 'PATCH', retention)).status,
         ).toBe(404)
 
+        expect((await request(privatePath, 'invalid')).status).toBe(401)
+        expect(
+          (await request('/metrics/csp-edge', privateOperator)).status,
+        ).toBe(403)
         const privatePage = await request(privatePath, privateOperator)
         if (!provisioned) {
           expect(privatePage.status).toBe(403)
