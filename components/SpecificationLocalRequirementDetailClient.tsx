@@ -1,11 +1,12 @@
 'use client'
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { AlertTriangle, LibraryBig, Pencil, Trash2, X } from 'lucide-react'
+import { LibraryBig, Pencil, Trash2, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useConfirmModal } from '@/components/ConfirmModal'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 import RequirementDetailCard from '@/components/RequirementDetailCard'
 import RequirementDetailSections from '@/components/RequirementDetailSections'
 import RequirementRemovalButton from '@/components/RequirementRemovalButton'
@@ -127,18 +128,6 @@ interface SpecificationLocalRequirementEditModalProps {
   requirement: SpecificationLocalRequirementDetail | null
 }
 
-function GraduationErrorAlert({ message }: { message: string }) {
-  return (
-    <p
-      className="flex items-start gap-2 text-sm text-red-600 dark:text-red-400"
-      role="alert"
-    >
-      <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-      <span className="min-w-0 wrap-anywhere">{message}</span>
-    </p>
-  )
-}
-
 function GraduationTargetAreaModal({
   areas,
   error,
@@ -241,7 +230,7 @@ function GraduationTargetAreaModal({
                 </p>
               </div>
 
-              {error ? <GraduationErrorAlert message={error} /> : null}
+              {error ? <InlineErrorNotice>{error}</InlineErrorNotice> : null}
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
@@ -1146,9 +1135,9 @@ export default function SpecificationLocalRequirementDetailClient({
                         </span>
                       ) : null}
                       {graduationCatalogError ? (
-                        <GraduationErrorAlert
-                          message={graduationCatalogError}
-                        />
+                        <InlineErrorNotice>
+                          {graduationCatalogError}
+                        </InlineErrorNotice>
                       ) : null}
                     </div>
                   ) : null}

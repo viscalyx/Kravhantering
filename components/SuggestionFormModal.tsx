@@ -1,13 +1,13 @@
 'use client'
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { AlertTriangle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import AnimatedHelpPanel from '@/components/AnimatedHelpPanel'
 import DirtyStateButton from '@/components/DirtyStateButton'
 import FieldHelpButton from '@/components/FieldHelpButton'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 import { modalResizableTextareaRows4ClassName } from '@/components/modal-textarea-class'
 import SuggestionActorContext from '@/components/SuggestionActorContext'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
@@ -178,18 +178,7 @@ export default function SuggestionFormModal({
                 recordedName={initialCreatedBy}
               />
 
-              {error && (
-                <p
-                  className="flex items-start gap-2 text-sm text-red-600 dark:text-red-400"
-                  role="alert"
-                >
-                  <AlertTriangle
-                    aria-hidden="true"
-                    className="mt-0.5 h-4 w-4 shrink-0"
-                  />
-                  <span className="min-w-0 wrap-anywhere">{error}</span>
-                </p>
-              )}
+              {error && <InlineErrorNotice>{error}</InlineErrorNotice>}
 
               <div className="flex gap-2 justify-end">
                 <button

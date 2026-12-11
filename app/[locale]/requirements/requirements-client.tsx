@@ -21,6 +21,7 @@ import {
 } from 'react'
 import { useGeneratedOutputDownload } from '@/components/generated-output/useGeneratedOutputDownload'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 import LazyAiRequirementGenerator from '@/components/LazyAiRequirementGenerator'
 import LazyRequirementsImportDialog, {
   type InitialRequirementsImport,
@@ -1278,20 +1279,11 @@ export default function RequirementsClient({
       <div className="section-padding">
         <ListWorkspace reserveActions>
           {(filterSqlFailure || normFilterSqlFailure) && (
-            <p
-              className="mb-3 flex items-start gap-2 text-sm text-red-700 dark:text-red-300"
-              role="alert"
-            >
-              <AlertTriangle
-                aria-hidden="true"
-                className="mt-0.5 h-4 w-4 shrink-0"
-              />
-              <span className="min-w-0 wrap-anywhere">
-                {[filterSqlFailure, normFilterSqlFailure]
-                  .filter(Boolean)
-                  .join(' ')}
-              </span>
-            </p>
+            <InlineErrorNotice className="mb-3 text-red-700 dark:text-red-300">
+              {[filterSqlFailure, normFilterSqlFailure]
+                .filter(Boolean)
+                .join(' ')}
+            </InlineErrorNotice>
           )}
           {pinnedSqlFailure && (
             <div className="mb-3" role="alert">

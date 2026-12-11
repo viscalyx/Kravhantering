@@ -10,6 +10,7 @@ import FieldHelpButton from '@/components/FieldHelpButton'
 import FormActionRow from '@/components/FormActionRow'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
 import IconPicker from '@/components/IconPicker'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 import LibraryDetailLink from '@/components/LibraryDetailLink'
 import ListWorkspace from '@/components/ListWorkspace'
 import RequiredFieldMarker from '@/components/RequiredFieldMarker'
@@ -667,18 +668,9 @@ export default function PriorityLevelsClient() {
                         {tc('loading')}
                       </p>
                     ) : linkedRequirementsError ? (
-                      <p
-                        className="flex items-start gap-2 text-sm text-red-600 dark:text-red-400"
-                        role="alert"
-                      >
-                        <AlertTriangle
-                          aria-hidden="true"
-                          className="mt-0.5 h-4 w-4 shrink-0"
-                        />
-                        <span className="min-w-0 wrap-anywhere">
-                          {linkedRequirementsError}
-                        </span>
-                      </p>
+                      <InlineErrorNotice>
+                        {linkedRequirementsError}
+                      </InlineErrorNotice>
                     ) : linkedRequirements.length === 0 ? (
                       <p className="text-sm text-secondary-500 dark:text-secondary-400">
                         {tc('noneAvailable')}

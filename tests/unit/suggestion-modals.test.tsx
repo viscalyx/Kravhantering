@@ -25,14 +25,17 @@ it.each([
   async (_kind, Modal) => {
     const props = { onClose: vi.fn(), onSubmit: vi.fn(), open: true }
     const { rerender } = render(<Modal {...props} />)
-    const field = screen.getByRole('textbox')
+    const dialog = screen.getByRole('dialog')
+    const field = within(dialog).getByRole('textbox')
     await waitFor(() => expect(field).toHaveFocus())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
-    const message =
-      'The change could not be saved. Reference: suggestion-error. UTC: 2026-12-10T12:00:00.000Z.'
+    const reference = 'suggestion-error-'.repeat(12)
+    const message = `The change could not be saved. Reference: ${reference}. UTC: 2026-12-10T12:00:00.000Z.`
     rerender(<Modal {...props} error={message} />)
 
     const alert = screen.getByRole('alert')
+    expect(dialog).toContainElement(alert)
     expect(alert).toHaveTextContent(message)
     expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(field).toHaveFocus()

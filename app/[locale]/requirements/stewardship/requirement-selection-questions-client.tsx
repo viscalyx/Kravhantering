@@ -29,6 +29,7 @@ import FloatingActionRail from '@/components/FloatingActionRail'
 import FormActionRow from '@/components/FormActionRow'
 import FormModal from '@/components/FormModal'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 import ListWorkspace from '@/components/ListWorkspace'
 import { modalResizableTextareaResizeClassName } from '@/components/modal-textarea-class'
 import RequirementAreaInfo from '@/components/RequirementAreaInfo'
@@ -733,15 +734,9 @@ function CompactRequirementDetail({
 
   if (loadError || !detail) {
     return (
-      <p
-        className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300"
-        role="alert"
-      >
-        <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-        <span className="min-w-0 wrap-anywhere">
-          {loadError ?? loadFallback}
-        </span>
-      </p>
+      <InlineErrorNotice className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-4 text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300">
+        {loadError ?? loadFallback}
+      </InlineErrorNotice>
     )
   }
 
@@ -3122,19 +3117,10 @@ export default function RequirementSelectionQuestionsClient() {
                           {copy.loading}
                         </p>
                       ) : requirementSearchStatus === 'error' ? (
-                        <p
-                          className="flex items-start gap-2 px-3 py-3 text-sm text-red-700 dark:text-red-300"
-                          role="alert"
-                        >
-                          <AlertTriangle
-                            aria-hidden="true"
-                            className="mt-0.5 h-4 w-4 shrink-0"
-                          />
-                          <span className="min-w-0 wrap-anywhere">
-                            {requirementSearchSqlFailure ??
-                              copy.requirementsInSelectionError}
-                          </span>
-                        </p>
+                        <InlineErrorNotice className="px-3 py-3 text-red-700 dark:text-red-300">
+                          {requirementSearchSqlFailure ??
+                            copy.requirementsInSelectionError}
+                        </InlineErrorNotice>
                       ) : selectableRequirementSearchResults.length === 0 ? (
                         <p className="px-3 py-3 text-sm text-secondary-500 dark:text-secondary-400">
                           {copy.noRequirementSearchResults}
@@ -3254,19 +3240,10 @@ export default function RequirementSelectionQuestionsClient() {
                     {copy.loading}
                   </p>
                 ) : matchedRequirementPreviewStatus === 'error' ? (
-                  <p
-                    className="flex items-start gap-2 px-3 py-4 text-sm text-red-700 dark:text-red-300"
-                    role="alert"
-                  >
-                    <AlertTriangle
-                      aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0"
-                    />
-                    <span className="min-w-0 wrap-anywhere">
-                      {matchedRequirementSqlFailure ??
-                        copy.requirementsInSelectionError}
-                    </span>
-                  </p>
+                  <InlineErrorNotice className="px-3 py-4 text-red-700 dark:text-red-300">
+                    {matchedRequirementSqlFailure ??
+                      copy.requirementsInSelectionError}
+                  </InlineErrorNotice>
                 ) : !hasPreviewInputs ? (
                   <p className="px-3 py-4 text-sm text-secondary-500 dark:text-secondary-400">
                     {copy.requirementsInSelectionPrompt}
