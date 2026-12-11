@@ -3059,8 +3059,9 @@ Inaktivera webbläsarens cache. När **Loggning → Inställningar** har laddats
 ställ in testproxyn så att den håller tillbaka svar för JavaScript-filer
 under `/_next/static/chunks/` på applikationens adress. Öppna **Rendering**
 i Chromes utvecklarverktyg och leta upp emuleringen av
-`prefers-reduced-motion`. Börja med `no-preference` och återställ de
-ursprungliga webbläsarinställningarna efter provet.
+`prefers-reduced-motion`. Stäng av minskad rörelse i operativsystemet och
+välj **No emulation** i Chrome. Återställ de ursprungliga inställningarna i
+operativsystemet och webbläsaren efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 [logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-58.
@@ -3103,10 +3104,10 @@ Provet använder kontrollerade mottagarsvar.
    Kontrollera att bara **Inställningar** har en bock. Fokusera knappen
    **Test** och tryck på Enter. Kontrollera att bocken flyttar till
    **Test** och att knappen behåller fokus. Medan filerna hålls tillbaka
-   ska **Laddar Test…** visas med en roterande laddningssymbol. Byt till
-   `reduce` i utvecklarverktygen utan att ladda om sidan. Kontrollera att
+   ska **Laddar Test…** visas med en roterande laddningssymbol. Välj
+   `prefers-reduced-motion: reduce` utan att ladda om sidan. Kontrollera att
    samma meddelande visas och att symbolen står still. Byt tillbaka till
-   `no-preference` och släpp igenom filerna. Medan det första API-svaret
+   **No emulation** och släpp igenom filerna. Medan det första API-svaret
    hålls tillbaka ska **Kontrollerar leverans…** visas,
    **Testreferens** vara skrivskyddad och båda åtgärderna vara inaktiverade.
    Släpp igenom svaret och kontrollera att fältet kan redigeras. Öppna
