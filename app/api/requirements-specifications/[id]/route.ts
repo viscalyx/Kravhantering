@@ -16,13 +16,10 @@ import {
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema, parseRouteParams } from '@/lib/http/validation'
 import { specificationOperations } from '@/lib/observability/specification-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import {
-  getWriteAttempt,
-  observeWriteAttempt,
-} from '@/lib/observability/write-attempt'
-import {
+  observeRestWrite,
   observeSpecificationRead,
-  readWriteIngressStart,
   specificationSaveOperation,
 } from '@/lib/observability/write-ingress'
 import {
@@ -86,13 +83,7 @@ async function read(request: NextRequest, { params }: { params: Params }) {
 export const PUT = secureMutationRoute({
   bodySchema: updateSpecificationSchema,
   paramsSchema: specificationParamSchema,
-  observe: (request, invoke) =>
-    observeWriteAttempt(
-      request,
-      specificationSaveOperation,
-      invoke,
-      readWriteIngressStart(request),
-    ),
+  observe: observeRestWrite(specificationSaveOperation),
   policy: contextMutationPolicy(
     'specification.update',
     async ({ context, params }) => {
