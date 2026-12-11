@@ -671,6 +671,18 @@ function localizedName(
     : (obj.nameEn ?? obj.nameSv)
 }
 
+async function readSqlFailureFromResponses(
+  responses: readonly Response[],
+): Promise<{ message: string | null } | null> {
+  const failedResponses = responses.filter(response => !response.ok)
+  if (failedResponses.length === 0) return null
+
+  const messages = await Promise.all(
+    failedResponses.map(response => readSqlFailureMessage(response)),
+  )
+  return { message: messages.filter(Boolean).join(' ') || null }
+}
+
 interface CompactRequirementDetailProps {
   requirementId: number
 }
@@ -1379,15 +1391,10 @@ export default function RequirementSelectionQuestionsClient() {
       }),
     ])
       .then(async responses => {
-        const failed = responses.filter(response => !response.ok)
-        if (failed.length > 0) {
-          const details = await Promise.all(
-            failed.map(response => readSqlFailureMessage(response)),
-          )
+        const failure = await readSqlFailureFromResponses(responses)
+        if (failure) {
           if (!controller.signal.aborted) {
-            setRequirementSearchSqlFailure(
-              details.filter(Boolean).join(' ') || null,
-            )
+            setRequirementSearchSqlFailure(failure.message)
             setRequirementSearchResults([])
             setRequirementSearchStatus('error')
           }
@@ -1779,16 +1786,13 @@ export default function RequirementSelectionQuestionsClient() {
           apiFetch('/api/requirement-packages'),
           apiFetch('/api/requirement-selection-questions?includeArchived=true'),
         ])
-      const failed = [
+      const failure = await readSqlFailureFromResponses([
         areasResponse,
         packagesResponse,
         questionsResponse,
-      ].filter(response => !response.ok)
-      if (failed.length > 0) {
-        const details = await Promise.all(
-          failed.map(response => readSqlFailureMessage(response)),
-        )
-        setError(details.filter(Boolean).join(' ') || copy.error)
+      ])
+      if (failure) {
+        setError(failure.message ?? copy.error)
         return
       }
       const areasData = (await areasResponse.json()) as {
