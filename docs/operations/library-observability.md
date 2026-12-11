@@ -52,7 +52,10 @@ visits and in-app navigations can record technical errors, including a
 render failure in a streamed HTTP 200 response. A server render failure
 keeps the browser outcome unknown when the browser sends no observation.
 The server records prefetches under `source=prefetch` and genuine
-navigations under `source=requested`.
+navigations under `source=requested`. When Next.js retries a failed
+navigation fetch as a full document request, the server panel includes both
+requests. Check `opening_failure=true` in the approved library observations
+to identify server failures that qualify for the opening alert.
 
 Shared observations include a fixed view, operation, population, source,
 reason, outcome, environment, release, UTC time and optional duration. Browser
@@ -77,10 +80,13 @@ Use the release-matched dashboard and alert rule from the
 [monitoring provisioning guide](observability-provisioning.md#provision-grafana).
 The provisioned **Requirements Library opening failures** rule is active by
 default. It counts browser read and render errors during main-library
-openings, and technical failures of requested server navigations to that
-page. Each failed server page response supplies one observation even if
-Next.js reports multiple render errors. The site uses the server observation
-for these failures, including when the main library fails before it mounts.
+openings and terminal failures of requested server navigations to that
+page. A direct or retried document that fails qualifies once, as does a
+streamed React Server Component response that renders the error boundary.
+A failed navigation fetch followed by a successful document adds no
+opening failure. Each server response supplies one diagnostic observation
+even if Next.js reports multiple render errors. Earlier releases that
+lack the terminal failure marker remain visible in server diagnostics.
 Prefetches, background cache refreshes, API reads, detail and history
 openings, and errors after a browser opening has already succeeded are
 outside the alert population. The alert groups failures by environment and

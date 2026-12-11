@@ -133,12 +133,15 @@ readers can access the Security audit log. Follow
 ### Requirements Library monitoring
 
 Provision the Requirements Library dashboard and its enabled opening
-failure rule. Route the rule to application on-call. Set the threshold
-and window for the environment and replace overlapping opening failure
-rules. Confirm receipt with failed openings in development and compare
-browser and server outcomes for the affected release. Browser reports from
-tabs loaded before release attribution was available appear under the
-`unknown` release during the rollout. Follow
+failure rule with the matching application release. Route the rule to
+application on-call. Set the threshold and window for the environment and
+replace overlapping opening failure rules. During rollout, use the
+dashboard to review server failures from earlier releases. The updated
+rule uses the terminal server failure marker from the matching release.
+Confirm receipt with failed openings in development and compare browser
+and server outcomes for the affected release. Browser reports from tabs
+loaded before release attribution was available appear under the `unknown`
+release during the rollout. Follow
 [Requirements Library monitoring](library-observability.md).
 
 ### Platform logging settings

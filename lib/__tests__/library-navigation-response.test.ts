@@ -177,6 +177,7 @@ it.each([
     await onRequestError(new Error('Private error'), failedRequest, context)
     await onRequestError(new Error('Retry failed'), failedRequest, context)
     expect(log).toHaveBeenCalledTimes(0)
+    response.setHeader('content-type', 'text/x-component')
     response.emit('finish')
     response.emit('close')
 
@@ -191,9 +192,72 @@ it.each([
         view: 'requirements_library',
       }),
     ])
+    expect(JSON.parse(log.mock.calls[0][0]).opening_failure).toBe(
+      source === 'requested' ? true : undefined,
+    )
     expect(log.mock.calls[0][0]).not.toMatch(/Private error|private-marker/)
   },
 )
+
+it.each([200, 500])(
+  'counts each HTTP response and qualifies only a failed document retry (HTTP %i)',
+  status => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const flight = startRequest('/en/requirements?_rsc=private-marker', {
+      rsc: '1',
+    })
+    flight.response.statusCode = 500
+    flight.response.setHeader('content-type', 'text/x-component')
+    flight.response.emit('finish')
+
+    const document = startRequest('/en/requirements')
+    document.response.statusCode = status
+    document.response.emit('finish')
+
+    const events = log.mock.calls.map(([event]) => JSON.parse(event))
+    expect(events).toEqual([
+      expect.objectContaining({
+        outcome: 'technical_error',
+        operation: 'navigation',
+        source: 'requested',
+        view: 'requirements_library',
+      }),
+      expect.objectContaining({
+        outcome: status === 500 ? 'technical_error' : 'success',
+        operation: 'navigation',
+        source: 'requested',
+        view: 'requirements_library',
+      }),
+    ])
+    expect(events.map(event => event.opening_failure)).toEqual([
+      undefined,
+      status === 500 ? true : undefined,
+    ])
+  },
+)
+
+it('keeps a marked non-Flight HTTP 200 response in server diagnostics', async () => {
+  const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+  const path = '/sv/requirements'
+  const { request, response } = startRequest(path, { rsc: '1' })
+  response.setHeader('content-type', 'text/html; charset=utf-8')
+  await onRequestError(
+    new Error('Private render failure'),
+    { path, method: 'GET', headers: request.headers },
+    {
+      routerKind: 'App Router',
+      routePath: '/[locale]/requirements',
+      routeType: 'render',
+      revalidateReason: undefined,
+    },
+  )
+  response.emit('finish')
+
+  expect(log).toHaveBeenCalledTimes(1)
+  const event = JSON.parse(log.mock.calls[0][0])
+  expect(event.outcome).toBe('technical_error')
+  expect(event.opening_failure).toBeUndefined()
+})
 
 it.each([
   { status: 200, finished: true, outcome: 'success' },
@@ -216,6 +280,9 @@ it.each([
         view: 'requirements_library',
       }),
     ])
+    expect(JSON.parse(log.mock.calls[0][0]).opening_failure).toBe(
+      outcome === 'technical_error' ? true : undefined,
+    )
   },
 )
 

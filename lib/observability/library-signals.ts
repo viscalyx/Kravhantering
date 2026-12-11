@@ -44,6 +44,7 @@ export function createLibraryOtelRecorder(
   type Dimensions = Pick<
     LibraryEvent,
     | 'environment'
+    | 'opening_failure'
     | 'operation'
     | 'outcome'
     | 'population'
@@ -67,6 +68,7 @@ export function createLibraryOtelRecorder(
   return (event: LibraryEvent) => {
     const {
       environment,
+      opening_failure,
       operation,
       outcome,
       population,
@@ -76,6 +78,7 @@ export function createLibraryOtelRecorder(
     } = event
     const dimensions = {
       environment,
+      opening_failure,
       operation,
       outcome,
       population,

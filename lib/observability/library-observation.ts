@@ -46,6 +46,7 @@ export function libraryNavigationSource(
 
 export interface LibraryObservation {
   duration_ms?: number
+  opening_failure?: true
   operation: ReadOperation | 'open'
   outcome: LibraryBrowserOutcome | ServerOutcome
   population: 'server' | 'browser'

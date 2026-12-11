@@ -44,6 +44,7 @@ function observeNavigationResponse(
   )
     return
   const source = libraryNavigationSource(headers)
+  const flightRequest = headers.rsc === '1'
   const attempt = { renderFailed: false, view }
   pending.set(headers, attempt)
 
@@ -63,8 +64,21 @@ function observeNavigationResponse(
         : status >= 400 || loginRedirect
           ? 'rejected'
           : 'success'
+    const contentType = response.getHeader('content-type')
+    // Next.js retries an unsuccessful or non-Flight fetch with a document
+    // navigation. A streamed Flight render error reaches the error boundary.
+    const openingFailure =
+      view === 'requirements_library' &&
+      source === 'requested' &&
+      outcome === 'technical_error' &&
+      (!flightRequest ||
+        (status >= 200 &&
+          status < 300 &&
+          typeof contentType === 'string' &&
+          contentType.startsWith('text/x-component')))
     recordLibraryObservation({
       duration_ms: Math.round(performance.now() - started),
+      opening_failure: openingFailure ? true : undefined,
       operation: 'navigation',
       outcome,
       population: 'server',
