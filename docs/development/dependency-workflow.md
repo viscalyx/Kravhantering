@@ -117,6 +117,11 @@ npm toolchain, Lychee toolchain, devcontainer base image, and production image
 drift creates issues labeled `automation:dependency-drift`, `dependencies`,
 and `ready-for-agent`.
 
+The workflow also checks Schemathesis and Hypothesis against stable PyPI
+releases. The Security API workflow installs both from
+`scripts/security/schemathesis-requirements.in`. Verify that the two versions
+work together against the full API contract before merging an update.
+
 ### Dependency Drift Issue Lifecycle
 
 Each actionable available target has its own Dependency Drift issue. A new

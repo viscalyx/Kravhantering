@@ -9,7 +9,9 @@ import {
   DEVCONTAINER_BASE_TAG_PATTERN,
   discoverDockerfileInputs,
   parseUbiNodeTag,
+  readPypiPin,
   readUbiSelection,
+  STABLE_PYPI_VERSION_PATTERN,
   UBI_NODE_IMAGES,
   ubiProvisionerToolchainLockPath,
   validateDependencyMaintenance,
@@ -596,6 +598,33 @@ export async function detectNpmDrift(unit, root = process.cwd(), dependencies) {
   }
 }
 
+async function detectPypiDrift(unit, root, dependencies) {
+  const current = readPypiPin(unit, root)
+  const fetchProject = dependencies.fetchPypiProject ?? fetchJson
+  const project = await fetchProject(`https://pypi.org/pypi/${unit.id}/json`)
+  const available = project?.info?.version
+  if (
+    !STABLE_PYPI_VERSION_PATTERN.test(available ?? '') ||
+    !project.urls?.some(file => file.yanked === false)
+  ) {
+    throw new Error(
+      `PyPI returned no stable, non-yanked release for ${unit.id}.`,
+    )
+  }
+  return {
+    current: { package: unit.id, version: current },
+    available: { package: unit.id, version: available },
+    drift:
+      compareArrays(
+        available.split('.').map(Number),
+        current.split('.').map(Number),
+      ) > 0,
+    paths: unit.paths,
+    skill: unit.skill,
+    unit: unit.id,
+  }
+}
+
 function singleLycheeVersion(source, pattern, context) {
   const versions = [...source.matchAll(pattern)].map(
     match => match.groups.version,
@@ -807,6 +836,9 @@ function dependencyState(state) {
       version: state.version,
     }
   }
+  if (state.package) {
+    return { kind: 'pypi', package: state.package, version: state.version }
+  }
   if (state.version) return { kind: 'npm', version: state.version }
   return {
     imageId: state.imageId ?? null,
@@ -874,7 +906,7 @@ export function formatState(state) {
       ),
     ].join('; ')
   }
-  if (state.version) return `npm ${state.version}`
+  if (state.version) return `${state.package ?? 'npm'} ${state.version}`
   const parts = [`tag ${state.tag}`, `manifest ${state.manifestDigest}`]
   if (state.imageId) parts.push(`image ${state.imageId}`)
   return parts.join('; ')
@@ -901,6 +933,11 @@ export function renderIssueBody(detection, detectedAt) {
       '- [ ] Update AMD64 and ARM64 asset checksums in both installers.',
       '- [ ] Keep the Lychee action on a compatible full commit SHA and release-tag comment.',
       '- [ ] Keep the version and checksum alignment test relational.',
+    )
+  } else if (detection.current.package) {
+    lines.push(
+      '- [ ] Update the package pin and check compatibility with the other API scanner dependency.',
+      '- [ ] Verify the Security API workflow against the full API contract.',
     )
   } else {
     lines.push(
@@ -1370,6 +1407,8 @@ export async function detectUnits(units, root, dependencies = {}) {
           dependencies,
         ),
       )
+    } else if (unit.kind === 'pypi-package') {
+      detections.push(await detectPypiDrift(unit, root, dependencies))
     } else {
       detections.push(
         await (dependencies.detectImageDrift ?? detectImageDrift)(

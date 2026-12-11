@@ -32,8 +32,6 @@ jobs:
       AUTH_SESSION_COOKIE_NAME: __Host-kravhantering_session
       KEYCLOAK_USERNAME: ada.admin
       KEYCLOAK_PASSWORD: devpass
-      SCHEMATHESIS_VERSION: 4.35.3
-      HYPOTHESIS_VERSION: 6.173.0
 
     steps:
       - name: Checkout code
@@ -65,9 +63,7 @@ jobs:
         run: npm ci
 
       - name: Install Schemathesis
-        run: >-
-          python -m pip install "schemathesis==${SCHEMATHESIS_VERSION}"
-          "hypothesis==${HYPOTHESIS_VERSION}"
+        run: python -m pip install -r scripts/security/schemathesis-requirements.in
 
       - name: Start prodlike stack
         uses: ./.github/actions/prodlike-stack
