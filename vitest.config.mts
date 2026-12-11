@@ -87,6 +87,9 @@ export default defineConfig({
         // systemd, journal and OTLP orchestration. Observation parsing and
         // metric registration live in covered companion modules.
         'scripts/observability/cleanup-monitor.mjs',
+        // Process, probe scheduling, and OTLP orchestration. Observation and
+        // signal mapping live in covered companion modules.
+        'scripts/observability/readiness-monitor.mjs',
         // Cleanup artifact/filesystem orchestration; deterministic validation
         // lives in the covered cleanup-source and compatibility-contract helpers.
         'scripts/release/prepare-cleanup-source.mjs',

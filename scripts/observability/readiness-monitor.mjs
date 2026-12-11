@@ -14,17 +14,12 @@ import {
 } from '@opentelemetry/sdk-metrics'
 
 import { observeReadiness, parseMonitorConfig } from './readiness-probe.mjs'
+import {
+  createReadinessAttemptRecorder,
+  registerReadinessMetrics,
+} from './readiness-signals.mjs'
 
 const PROBE_INTERVAL_MS = 15_000
-const READINESS_VALUES = {
-  disabled: -2,
-  edge_limited: -1,
-  dependency_failure: 0,
-  ready: 1,
-  transport_error: -3,
-  unexpected_response: -4,
-}
-const TRAFFIC_VALUES = { unknown: -1, out_of_traffic: 0, in_traffic: 1 }
 
 function createSignals(config, snapshot) {
   const resource = resourceFromAttributes({
@@ -48,42 +43,9 @@ function createSignals(config, snapshot) {
   })
   const meter = metrics.getMeter('kravhantering.readiness')
   const logger = logs.getLogger('kravhantering.readiness')
-  const labels = target => ({
-    environment: config.environment,
-    readiness_pool: config.pool,
-    readiness_target: target.name,
-  })
-  const gauge = (name, value) => {
-    meter.createObservableGauge(name).addCallback(result => {
-      for (const [target, observation] of snapshot) {
-        const sample = value(observation)
-        if (sample !== undefined) result.observe(sample, labels(target))
-      }
-    })
-  }
-  gauge(
-    'kravhantering_readiness_result',
-    observation => READINESS_VALUES[observation.outcome],
-  )
-  gauge('kravhantering_readiness_observed_at_seconds', observation =>
-    observation.observedAt === null ? undefined : observation.observedAt / 1000,
-  )
-  gauge(
-    'kravhantering_readiness_traffic_state',
-    observation => TRAFFIC_VALUES[observation.traffic],
-  )
-  gauge(
-    'kravhantering_readiness_checked_at_seconds',
-    observation => observation.checkedAt / 1000,
-  )
+  registerReadinessMetrics(meter, config, snapshot)
   return {
-    onAttempt(target, outcome, observedAt) {
-      logger.emit({
-        attributes: { ...labels(target), operation: 'readiness', outcome },
-        body: 'Readiness probe completed',
-        timestamp: observedAt,
-      })
-    },
+    onAttempt: createReadinessAttemptRecorder(logger, config),
     shutdown() {
       return Promise.all([metrics.shutdown(), logs.shutdown()])
     },
