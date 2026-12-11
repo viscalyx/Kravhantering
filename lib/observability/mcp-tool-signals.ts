@@ -101,49 +101,50 @@ export function createMcpToolRecorder(
     }
     const technical = outcome === 'technical_error' || outcome === 'timeout'
     const priority = technical || elapsed >= 1000
-    if (samples >= (priority ? 60 : 20) || (!priority && Math.random() >= 0.1))
-      return
-    samples += 1
+    let logContext = ROOT_CONTEXT
+    if (samples < (priority ? 60 : 20) && (priority || Math.random() < 0.1)) {
+      samples += 1
 
-    const transport = tracer.startSpan(
-      'mcp.transport',
-      {
-        attributes: { environment, stage: 'transport' },
-        startTime: transportStartedAt ?? startedAt,
-      },
-      ROOT_CONTEXT,
-    )
-    const toolSpan = tracer.startSpan(
-      'mcp.tool',
-      { attributes, startTime: startedAt },
-      trace.setSpan(ROOT_CONTEXT, transport),
-    )
-    const toolContext = trace.setSpan(ROOT_CONTEXT, toolSpan)
-    for (const interval of intervals) {
-      tracer
-        .startSpan(
-          `mcp.tool.${interval.stage}`,
-          {
-            attributes: {
-              stage: interval.stage,
-              ...(interval.operation === undefined
-                ? {}
-                : { operation: interval.operation }),
+      const transport = tracer.startSpan(
+        'mcp.transport',
+        {
+          attributes: { environment, stage: 'transport' },
+          startTime: transportStartedAt ?? startedAt,
+        },
+        ROOT_CONTEXT,
+      )
+      const toolSpan = tracer.startSpan(
+        'mcp.tool',
+        { attributes, startTime: startedAt },
+        trace.setSpan(ROOT_CONTEXT, transport),
+      )
+      logContext = trace.setSpan(ROOT_CONTEXT, toolSpan)
+      for (const interval of intervals) {
+        tracer
+          .startSpan(
+            `mcp.tool.${interval.stage}`,
+            {
+              attributes: {
+                stage: interval.stage,
+                ...(interval.operation === undefined
+                  ? {}
+                  : { operation: interval.operation }),
+              },
+              startTime: interval.startedAt,
             },
-            startTime: interval.startedAt,
-          },
-          toolContext,
-        )
-        .end(interval.endedAt)
+            logContext,
+          )
+          .end(interval.endedAt)
+      }
+      toolSpan.setStatus({
+        code: technical ? SpanStatusCode.ERROR : SpanStatusCode.OK,
+      })
+      toolSpan.end(endedAt)
+      transport.end(endedAt)
     }
-    toolSpan.setStatus({
-      code: technical ? SpanStatusCode.ERROR : SpanStatusCode.OK,
-    })
-    toolSpan.end(endedAt)
-    transport.end(endedAt)
     logger.emit({
       body: 'mcp.tool.observed',
-      context: toolContext,
+      context: logContext,
       attributes: { ...attributes, duration_ms: elapsed },
       timestamp: endedAt,
       severityNumber: technical ? SeverityNumber.ERROR : SeverityNumber.INFO,

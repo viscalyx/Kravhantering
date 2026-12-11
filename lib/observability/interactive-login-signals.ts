@@ -124,34 +124,37 @@ export function createInteractiveLoginSignals(
       sampledInWindow = 0
       windowStartedAt = end
     }
-    // Preserve a bounded sample of sign-ins, including slow and incomplete ones.
+    // Reserve trace capacity for slow and incomplete sign-ins.
     const priority =
       outcome !== 'allowed' || (observation.providerMs ?? 0) >= 20_000
-    if (sampledInWindow >= (priority ? 10 : 3)) return
-    sampledInWindow += 1
-    const elapsed =
-      observation.durationMs ??
-      (observation.loginMs ?? 0) +
-        (observation.providerMs ?? 0) +
-        (observation.callbackMs ?? 0)
-    const span = tracer.startSpan(
-      'interactive_login',
-      {
-        attributes,
-        startTime: end - elapsed,
-      },
-      ROOT_CONTEXT,
-    )
-    for (const { stage, durationMs } of stages) {
-      span.addEvent(stage, { duration_ms: durationMs })
+    let logContext = ROOT_CONTEXT
+    if (sampledInWindow < (priority ? 10 : 3)) {
+      sampledInWindow += 1
+      const elapsed =
+        observation.durationMs ??
+        (observation.loginMs ?? 0) +
+          (observation.providerMs ?? 0) +
+          (observation.callbackMs ?? 0)
+      const span = tracer.startSpan(
+        'interactive_login',
+        {
+          attributes,
+          startTime: end - elapsed,
+        },
+        ROOT_CONTEXT,
+      )
+      for (const { stage, durationMs } of stages) {
+        span.addEvent(stage, { duration_ms: durationMs })
+      }
+      if (outcome === 'technical_error')
+        span.setStatus({ code: SpanStatusCode.ERROR })
+      span.end(end)
+      logContext = trace.setSpan(ROOT_CONTEXT, span)
     }
-    if (outcome === 'technical_error')
-      span.setStatus({ code: SpanStatusCode.ERROR })
-    span.end(end)
 
     logger.emit({
       body: 'auth.interactive_login.observed',
-      context: trace.setSpan(ROOT_CONTEXT, span),
+      context: logContext,
       severityNumber: SeverityNumber.INFO,
       attributes: { ...attributes, mfa: observation.mfa ?? 'unknown' },
     })

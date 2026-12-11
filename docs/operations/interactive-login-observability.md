@@ -35,7 +35,8 @@ remain unknown.
 The technical failure percentage divides technical errors by all terminal
 observed attempts in the selected window. The dashboard shows unknown when
 the receiver or the observation store lacks recent evidence. Terminal
-observations are counted before selecting a bounded set of traces.
+observations are counted and logged once per attempt. Only a bounded set of
+attempts has a trace.
 
 ## Check MFA coverage and assign follow-up
 
@@ -54,7 +55,7 @@ Ask the identity-provider owner to investigate changes in their measured
 intervals. Use the application request stages and a selected trace when the
 application work is slow. Use the protected Security log and UTC window when
 an authorized reader must confirm session creation or an authentication
-failure. Application observation metrics, sampled logs, and traces exclude
+failure. Application observation metrics, terminal logs, and traces exclude
 identities, resource paths, and authentication values.
 
 ## Verify in development
@@ -77,6 +78,10 @@ identities, resource paths, and authentication values.
    Verify that normal sign-in still gives the same allowed or denied access
    decision. Check the dashboard freshness, restore the observation store,
    and verify a fresh attempt.
+6. Complete more than three successful sign-ins within one minute on the
+   same development instance. Check that the approved application log
+   receiver has one `auth.interactive_login.observed` record per attempt.
+   Open a trace from a record that has a trace reference.
 
 Use the dedicated protected reader for individual Security log records.
 The approved read credentials, routing, and verification procedure are in

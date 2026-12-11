@@ -26,8 +26,9 @@ their own populations.
 1. Compare the current and previous periods for attempts, median, p95 and
    timeouts. Check **Observation age** for the selected service.
 2. With access to the protected application log receiver, find
-   `mcp.tool.observed` by environment, tool and UTC time. Open its sampled
-   trace in Tempo. The parent span shows HTTP ingress through result
+   `mcp.tool.observed` by environment, tool and UTC time. Each terminal
+   attempt has one record. When a record has a trace reference, open it in
+   Tempo. The parent span shows HTTP ingress through result
    interpretation. The tool span shows input validation, callback execution,
    individual service operations and result validation.
 3. If SQL Server returned a diagnostic reference, use that reference and UTC
