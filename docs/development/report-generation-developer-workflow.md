@@ -190,10 +190,10 @@ to the client.
 
 1. Create a template in `lib/reports/templates/` that returns a `ReportModel`.
 2. Add a route handler under `app/.../reports/pdf/`.
-3. Authorize the base report scope, then use `runSynchronousPdfGeneration()`
-   for direct rendering. It applies actor admission and process capacity;
-   enforce the supplied item limit before collecting broad data. Worker routes
-   must wrap their spool workflow with `runWithExportActorQuota()`.
+3. Register and wrap the route as described in
+   [Route admission and observation](#route-admission-and-observation).
+   Authorize the base report scope before entering the generation runner and
+   enforce its item limit before broad collection.
 4. Add menu items in the detail view or list view to open the report. PDF menu
    item labels must be the report name only.
 5. Add translations to both `messages/en.json` and `messages/sv.json`.
@@ -205,18 +205,54 @@ to the client.
    [project checks](testing.md#kontrollera-ändringen-inför-en-pull-request).
    Use the production endpoint gate above when changing worker packaging.
 
-## Shared actor admission
+## Route admission and observation
 
-See [export and report admission](../operations/export-report-admission.md) for
-covered routes, shared actor limits, distinct 429/503 reasons, English and
-Swedish messages, privacy handling and coordinated operational tuning.
+Register a fixed operation for each supported family and format in the
+[generated output registry](../../lib/generated-output/observation-contract.ts).
+Match the normalized method, path, and allowlisted query values in the
+[ingress selectors](../../lib/generated-output/ingress.ts). The proxy records
+authentication and CSRF failures for recognized operations. On forwarded
+requests it passes the start time to the route observer. A protected POST whose
+format is selected in the body receives the start time for later use by the
+route.
 
-`runSynchronousPdfGeneration()` already wraps direct PDF work in
-`runWithExportActorQuota()`; do not add another actor admission around it.
-List and privacy worker outputs use that wrapper around their spool workflow.
-Return the wrapper's response so the actor slot remains held until response
-delivery completes, fails, or is cancelled. The process PDF capacity slot has
-a separate lifetime tied to generation.
+Wrap page handlers with `observeGeneratedOutputRequest()` so that validation and
+base authorization are part of the admission phase. For REST GET handlers,
+place `withRestResponsePolicy()` outside the observer. On routes with several
+formats or uses, invoke the observer only for a supported, unambiguous output
+operation. Use the `generatedOutput` option of `secureMutationRoute()` for POST
+handlers. Pass the fixed operation when known at ingress, or supply a selector
+that resolves a supported format from the decoded body after authentication
+and pre-body checks. Use the same operation when calling the generation runner.
+
+After base authorization, use `runSynchronousPdfGeneration()` for direct PDF,
+`runBoundedCsvOutput()` for bounded row-by-row CSV, and
+`runBoundedStructuredOutput()` for bounded structured files. These helpers call
+`runObservedGeneratedOutput()` internally. Custom spool workflows call it
+directly, as the list PDF and data subject access export do. It reuses the
+route observation and applies the export and report actor quota once before
+generation. Return the runner's response so the actor slot stays held until
+delivery completes, fails, or is cancelled. Process capacity covers generation.
+See [export and report admission](../operations/export-report-admission.md)
+for operational limits and response codes.
+
+Use `observeGeneratedOutputStage()` around data collection and any generation
+work the runner leaves to the route. The PDF worker helper records `pdf_worker`
+inside the generation span. In bounded CSV collectors, pass a serialization
+callback to `writeRow()` so the runner attributes serialization and writes to
+generation and measures active data time separately. It emits at most one span
+for each phase and records the active time as `active_duration_ms`.
+
+The proxy owns the terminal observation for a known request rejected there.
+The route observer owns the single terminal observation for a request it
+handles, through response completion, failure, or cancellation. JSON and OTLP
+representations of that terminal share one `event_id`, independent of trace
+sampling. Preserve typed causes with `observeGeneratedOutputError()` when
+mapping them to HTTP errors. The server records file readiness and transfer
+outcomes, and leaves client receipt unknown. Use bounded metric labels and keep
+identifiers and content out of them. Access review, archive, and data subject
+access export observations are restricted to
+[private telemetry](../operations/governance-observability.md).
 
 HTTP limit messages import the small `messages/service-limits.en.json` and
 `messages/service-limits.sv.json` catalogs. Keep their copy aligned with
