@@ -209,7 +209,7 @@ describe('AI run observability', () => {
     const spans = new BasicTracerProvider()
     const exporter = new InMemoryLogRecordExporter()
     const logs = new LoggerProvider({
-      processors: [new SimpleLogRecordProcessor(exporter)],
+      processors: [new SimpleLogRecordProcessor({ exporter })],
     })
     const record = createAiRunOtelRecorder(
       spans.getTracer('test'),
