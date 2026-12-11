@@ -2899,7 +2899,9 @@ describe('RequirementsClient', () => {
       await waitFor(() =>
         expect(screen.getByText('detail-refresh-9')).toBeInTheDocument(),
       )
-      expect(screen.getByTestId('row-ids').textContent).toContain('PWT0009')
+      expect(
+        screen.getByRole('row', { name: 'requirement PWT0009' }),
+      ).toBeInTheDocument()
       await waitFor(() => expect(window.location.search).toBe(''))
     },
   )
