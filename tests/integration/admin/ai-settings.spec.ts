@@ -2008,8 +2008,10 @@ test('ADMIN-22: provider financial scopes, management lifecycle and stale refres
     )
     await expect(connectionToggle).toHaveAttribute('aria-expanded', 'true')
     const chevronBox = await connectionToggle.locator('svg').boundingBox()
+    // The public name on the second line may repeat the administration name.
     const nameBox = await connectionToggle
       .getByText(connection.administrationName, { exact: true })
+      .first()
       .boundingBox()
     if (!chevronBox || !nameBox)
       throw new Error('Expected connection name and chevron')
