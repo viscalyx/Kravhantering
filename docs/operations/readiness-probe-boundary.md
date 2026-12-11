@@ -221,14 +221,21 @@ terminal probe counts. Divide dependency, transport, and unexpected-response
 failures by all completed probe attempts. A limit at the edge counts as one
 completed attempt with its own outcome.
 
-Route the enabled alert to application on-call. The default alerts when a
-monitored pool has fewer than one ready instance for two minutes. Choose the
-minimum, freshness limit, and pending duration for the environment. Match the
-dashboard freshness to the alert freshness, and replace overlapping rules for
-the same pool. An administrator or operator can pause the rule. Pause it for
-planned pool retirement. A known pool can still alert when its latest
-readiness becomes unknown. A pool without any monitor data has no health
-count.
+Route the enabled alert to application on-call. By default, it alerts if a
+pool has fewer than one ready instance in traffic for two minutes. It counts
+an instance when a fresh readiness result is ready and a fresh management
+observation shows that the same instance is in traffic. Fresh observations
+that show ready instances held out of traffic can therefore establish zero
+ready instances serving traffic. If the pool has no known fresh membership,
+or a ready instance has unknown, missing, or stale membership, the count is
+unknown and this rule has no result for the pool. Use the traffic and
+readiness panels to investigate missing observations. A pool with known
+membership can still alert if readiness becomes unavailable.
+
+Choose the minimum, freshness limit, and pending duration for the environment.
+Match the dashboard freshness to the alert freshness, and replace overlapping
+rules for the same pool. An administrator or operator can pause the rule.
+Pause it for planned pool retirement.
 
 When the rule fires, check actual traffic membership, the readiness timeline,
 and the affected instance's protected runtime warning at the observation time.

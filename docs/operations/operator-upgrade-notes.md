@@ -18,8 +18,9 @@ changes.
 Configure one readiness monitor per traffic pool from the approved probe
 network. Connect each instance to the load balancer's management status
 source. Provision the readiness dashboard and its enabled alert. Set the
-environment's freshness and healthy instance thresholds, and confirm the
-application on-call destination. Follow the
+environment's freshness limit and minimum number of ready instances in
+traffic. Verify that the alert reaches application on-call when the load
+balancer holds all ready instances out of traffic. Follow the
 [readiness monitoring procedure](readiness-probe-boundary.md#monitor-readiness-and-traffic).
 
 ### CSP collector and edge monitoring

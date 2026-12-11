@@ -18,7 +18,7 @@ groups:
           receiver: application_on_call
           severity: page
         annotations:
-          summary: 'Too few ready instances in {{ $labels.readiness_pool }}'
+          summary: 'Too few ready instances serving traffic in {{ $labels.readiness_pool }}'
           description: 'Check actual load-balancer traffic membership, then the last readiness result for the affected instances. For a dependency failure, inspect the protected application warning at the observation time.'
           __dashboardUid__: kravhantering-readiness
           __panelId__: '1'
@@ -34,15 +34,42 @@ groups:
                 uid: Prometheus
               editorMode: code
               expr: |
-                count by (environment, readiness_pool) (
-                  (kravhantering_readiness_result == 1)
-                  and on (environment, readiness_pool, readiness_target) (
-                    time() - kravhantering_readiness_observed_at_seconds < 120
+                (
+                  count by (environment, readiness_pool) (
+                    (kravhantering_readiness_result == 1)
+                    and on (job, instance, environment, readiness_pool, readiness_target) (
+                      time() - kravhantering_readiness_observed_at_seconds < 120
+                    )
+                    and on (job, instance, environment, readiness_pool, readiness_target) (
+                      (kravhantering_readiness_traffic_state == 1)
+                      and on (job, instance, environment, readiness_pool, readiness_target) (
+                        time() - kravhantering_readiness_checked_at_seconds < 120
+                      )
+                    )
+                  )
+                  or
+                  # A fresh, known traffic observation provides a zero when no instance qualifies.
+                  0 * count by (environment, readiness_pool) (
+                    (kravhantering_readiness_traffic_state >= 0)
+                    and on (job, instance, environment, readiness_pool, readiness_target) (
+                      time() - kravhantering_readiness_checked_at_seconds < 120
+                    )
                   )
                 )
-                or
-                0 * count by (environment, readiness_pool) (
-                  last_over_time(kravhantering_readiness_checked_at_seconds[24h])
+                unless on (environment, readiness_pool) (
+                  # A fresh ready result with unconfirmed membership leaves the pool count unknown.
+                  (
+                    (kravhantering_readiness_result == 1)
+                    and on (job, instance, environment, readiness_pool, readiness_target) (
+                      time() - kravhantering_readiness_observed_at_seconds < 120
+                    )
+                  )
+                  unless on (job, instance, environment, readiness_pool, readiness_target) (
+                    (kravhantering_readiness_traffic_state >= 0)
+                    and on (job, instance, environment, readiness_pool, readiness_target) (
+                      time() - kravhantering_readiness_checked_at_seconds < 120
+                    )
+                  )
                 )
               instant: true
               range: false
