@@ -59,7 +59,9 @@ Follow [administration monitoring](write-observability.md#monitor-administration
 
 Provision the MCP tool dashboard and active alert in Grafana. Set the
 threshold and window for the environment, route alerts to the integration
-on-call destination and confirm actual receipt. Check the dashboard's
+on-call destination and confirm receipt for latency and technical failures.
+Match any notification policy on environment, service and tool. The alert
+description carries the stage to check first. Check the dashboard's
 observation age and give authorized support access to the approved log and
 trace receivers. Follow [MCP tool monitoring](mcp-tool-observability.md).
 

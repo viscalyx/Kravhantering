@@ -39,11 +39,15 @@ their own populations.
 
 Provision the MCP tool rule in Grafana and route it to the integration
 on-call destination. The default rule is enabled. Its initial thresholds are
-three combined timeouts or successful responses longer than 2.5 seconds
-in a 15-minute window, sustained for five minutes. The alert names the tool
-and the stage that contributes the most observations. A Grafana
-administrator or operator can pause the rule or adjust these settings for
-the environment. A duration threshold uses a published histogram bucket.
+three combined technical failures, timeouts or successful responses longer
+than 2.5 seconds in a 15-minute window, sustained for five minutes. A
+technical failure counts even when the HTTP response is 200 and the tool
+responds quickly. Expected rejections and cancellations contribute zero
+attempts to this threshold. One alert per environment, service and tool
+names the stage that contributes the most affected attempts. A Grafana
+administrator or operator can pause the rule or adjust these thresholds for
+the environment. When changing the duration, select a published histogram
+bucket in both parts of the query.
 
 Start with the named stage. Check the linked service operation and its
 dependency for the `service` stage. Check SDK validation or result handling
@@ -55,5 +59,7 @@ one on-call destination with a shared notification policy.
 In development, use two ordinary registered tools and compare adjacent equal
 periods. Delay a dependency for one tool in the second period. Check data
 at the approved receivers, confirm an allowed read and verify the recorded
-alert receipt in the development destination. Restore the regular
+alert receipt in the development destination. Verify again with a controlled
+dependency failure that returns promptly. Confirm its terminal outcome is
+technical error and the destination receives the alert. Restore the regular
 evaluation settings after the exercise.
