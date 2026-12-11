@@ -186,7 +186,7 @@ Install and run the pinned scanner from the repository root:
 <!-- markdownlint-disable MD013 -->
 
 ```bash
-python -m pip install "schemathesis==4.15.2" "hypothesis==6.170.40"
+python -m pip install "schemathesis==4.35.3" "hypothesis==6.173.0"
 mkdir -p test-results/schemathesis
 COOKIE="$(APP_BASE_URL=http://localhost:3001 node scripts/security/get-session-cookie.mjs ada.admin)"
 schemathesis run openapi/requirements-api.yaml \

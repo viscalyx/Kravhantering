@@ -32,9 +32,8 @@ jobs:
       AUTH_SESSION_COOKIE_NAME: __Host-kravhantering_session
       KEYCLOAK_USERNAME: ada.admin
       KEYCLOAK_PASSWORD: devpass
-      SCHEMATHESIS_VERSION: 4.15.2
-      # Schemathesis 4.15.2 needs Hypothesis internals removed in 6.173.0.
-      HYPOTHESIS_VERSION: 6.170.40
+      SCHEMATHESIS_VERSION: 4.35.3
+      HYPOTHESIS_VERSION: 6.173.0
 
     steps:
       - name: Checkout code
