@@ -151,13 +151,14 @@ Stoppa provtjänsten när provet är klart.
 
 ## Verify delivery
 
-Open **Admin Center → Logging → Tests** to send one synthetic probe through
-the application's configured OTLP metrics, traces and logs and the standard
-Security audit log. Shared and private governance OTLP appear on separate
-rows. The private rows show the startup and recurring synthetic handoffs from
-the protected journal. Final reception comes from an authenticated search at
-each configured receiver. Search the reference again after the exporters and
-receivers have run.
+Open **Admin Center → Logging → Tests** and choose an **Observation type**.
+**OTLP and Security audit log** follows the configured OTLP metrics, traces
+and logs and the ordinary Security audit log. Choose **Security audit log**
+or **Capacity log** to send one ordinary log probe and get its own reference.
+Shared and private governance OTLP appear on separate rows. The private
+rows show the startup and recurring synthetic handoffs from the protected
+journal. Final reception comes from an authenticated search at the configured
+receiver. Search the reference again after the exporters and receivers have run.
 
 Configure these private settings for the application and the platform.
 
@@ -198,6 +199,15 @@ credential returns only a synthetic timestamp and record identifier.
 - At the Security log receiver, use
   `GET /delivery/security-log/<test-reference>` with the Security log reader.
   Use the returned ID to read `/records/security-log/<id>` at that receiver.
+- At the operations receiver, use `GET /delivery/operations/<test-reference>`
+  with the Operations log reader. Open `/records/operations/<id>` to verify
+  `capacity.delivery.probe` on `capacity-observability`. Its approved
+  `event_id` contains the test reference. The probe contributes only a log.
+- With the Platform log operator, locate the Security log probe at
+  `GET /delivery/protected-journal/<test-reference>`. For a Capacity log
+  probe, add `?type=capacity-log` to that URL. The returned protected record
+  ID and UTC time identify the row under **Logging → Settings**. Open the row
+  and compare source, channel, event type and time with the approved receiver.
 
 After an exporter failure, send a fresh probe to verify final reception.
 For the private route, collect actual batch handoff records only under the

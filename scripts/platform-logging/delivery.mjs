@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { deliveryKeys } from '../../lib/observability/telemetry-delivery-contract.ts'
+import {
+  deliveryKeys,
+  telemetryLogProbeTypes,
+} from '../../lib/observability/telemetry-delivery-contract.ts'
 import { timestamp } from './rules.mjs'
 
 export const probeReference =
@@ -70,7 +73,9 @@ export async function createDeliveryBook(directory, environment, write) {
       !probeService.test(probe.service ?? '') ||
       !sentAt ||
       Math.abs(Date.parse(sentAt) - Date.now()) > 60_000 ||
-      (kind !== 'manual' && kind !== 'automatic')
+      (kind !== 'manual' && kind !== 'automatic') ||
+      (probe.type !== undefined &&
+        (kind !== 'manual' || !telemetryLogProbeTypes.includes(probe.type)))
     )
       throw failure(400)
 
@@ -81,10 +86,13 @@ export async function createDeliveryBook(directory, environment, write) {
       receipts: {},
     }
     if (kind === 'manual') {
-      if (probe.instance !== undefined)
-        Object.assign(entry.probe, readTarget(probe))
-      if (probe.private !== undefined)
-        entry.probe.private = readTarget(probe.private)
+      if (probe.type !== undefined) entry.probe.type = probe.type
+      else {
+        if (probe.instance !== undefined)
+          Object.assign(entry.probe, readTarget(probe))
+        if (probe.private !== undefined)
+          entry.probe.private = readTarget(probe.private)
+      }
     }
     return update(entries => {
       if (entries.some(item => item.probe.reference === reference))
@@ -109,6 +117,10 @@ export async function createDeliveryBook(directory, environment, write) {
       const verified = { ...entry.receipts }
       const scopes = { ...entry.receiverScopes }
       for (const signal of deliveryKeys) {
+        if (telemetryLogProbeTypes.includes(signal)) {
+          const expected = entry.probe.type ?? 'security-log'
+          if (signal !== expected) continue
+        }
         const isPrivate = signal.startsWith('private-')
         if (isPrivate && !entry.probe.private) continue
         const receivedAt = timestamp(receipts[signal])
@@ -116,7 +128,7 @@ export async function createDeliveryBook(directory, environment, write) {
         verified[signal] ??= receivedAt
         const scope = receiverScopes?.[signal]
         if (
-          signal !== 'security-log' &&
+          !telemetryLogProbeTypes.includes(signal) &&
           (isPrivate || entry.probe.instance) &&
           typeof scope === 'string' &&
           receiverScope.test(scope)

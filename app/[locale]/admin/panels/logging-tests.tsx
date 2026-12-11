@@ -14,7 +14,9 @@ import { useLoggingDateFormatter } from '@/app/[locale]/admin/panels/use-logging
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
   type TelemetryDeliveryStatus,
+  type TelemetryLogProbeType,
   type TelemetryProbe,
+  telemetryLogProbeTypes,
   telemetryTestPath,
 } from '@/lib/observability/telemetry-delivery-contract'
 
@@ -32,9 +34,11 @@ export default function LoggingTests() {
   const t = useTranslations('adminLoggingTests')
   const dates = useLoggingDateFormatter()
   const referenceId = useId()
+  const probeTypeId = useId()
   const request = useRef<AbortController | null>(null)
   const [status, setStatus] = useState<TelemetryDeliveryStatus>()
   const [reference, setReference] = useState('')
+  const [probeType, setProbeType] = useState<TelemetryLogProbeType>()
   const [pending, setPending] = useState<
     'initial' | 'load' | 'send' | 'check' | null
   >('initial')
@@ -54,7 +58,11 @@ export default function LoggingTests() {
       : '')
 
   const update = useCallback(
-    async (action: 'load' | 'send' | 'check', selectedReference?: string) => {
+    async (
+      action: 'load' | 'send' | 'check',
+      selectedReference?: string,
+      type?: TelemetryLogProbeType,
+    ) => {
       if (request.current) return
       const controller = new AbortController()
       request.current = controller
@@ -67,7 +75,7 @@ export default function LoggingTests() {
           const response = await apiFetch(telemetryTestPath, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: '{}',
+            body: JSON.stringify({ type }),
             signal,
           })
           if (signal.aborted) return
@@ -115,16 +123,42 @@ export default function LoggingTests() {
     <div className="space-y-4">
       <h2 className="text-lg font-semibold">{t('title')}</h2>
       <p>{t('description')}</p>
-      <button
-        aria-disabled={pending === 'send' || undefined}
-        className={buttonClass}
-        disabled={pending !== null && pending !== 'send'}
-        onClick={() => void update('send')}
-        title={pendingLabel}
-        type="button"
-      >
-        {t(pending === 'send' ? 'sending' : 'send')}
-      </button>
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label className="block text-sm font-medium" htmlFor={probeTypeId}>
+            {t('probeType')}
+          </label>
+          <select
+            className="min-h-11 max-w-full rounded border border-gray-300 px-3 py-2 disabled:opacity-50 dark:border-gray-600"
+            disabled={pending !== null}
+            id={probeTypeId}
+            onChange={({ target }) => {
+              setProbeType(
+                telemetryLogProbeTypes.find(type => type === target.value),
+              )
+            }}
+            title={pending === 'initial' ? t('loading') : pendingLabel}
+            value={probeType ?? ''}
+          >
+            <option value="">{t('fullProbe')}</option>
+            {telemetryLogProbeTypes.map(type => (
+              <option key={type} value={type}>
+                {t(type)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button
+          aria-disabled={pending === 'send' || undefined}
+          className={buttonClass}
+          disabled={pending !== null && pending !== 'send'}
+          onClick={() => void update('send', undefined, probeType)}
+          title={pendingLabel}
+          type="button"
+        >
+          {t(pending === 'send' ? 'sending' : 'send')}
+        </button>
+      </div>
       <form className="flex flex-wrap items-end gap-3" onSubmit={search}>
         <div className="min-w-0">
           <LoggingFieldLabel
@@ -214,7 +248,7 @@ export default function LoggingTests() {
                   return (
                     <tr
                       className="border-t border-gray-200 dark:border-gray-700"
-                      key={`${row.route ?? 'security'}:${row.signal}`}
+                      key={`${row.route ?? 'platform'}:${row.signal}`}
                     >
                       <th className="p-2 font-medium" scope="row">
                         {row.route

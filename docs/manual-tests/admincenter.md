@@ -3060,7 +3060,8 @@ Provet använder kontrollerade mottagarsvar.
     "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse.",
     "Den skyddade raden visar sitt överlämningsfel och har okänd mottagning även efter kvitterad överlämning och bekräftad gemensam mottagning.",
     "Efter bytet av gemensam läsare visas okänd aktuell mottagning med den tidigare UTC-tiden kvar.",
-    "När uppslaget i säkerhetsloggen nekas visas okänd aktuell mottagning med skyddad journal kvitterad och den tidigare UTC-tiden kvar."
+    "När uppslaget i säkerhetsloggen nekas visas okänd aktuell mottagning med skyddad journal kvitterad och den tidigare UTC-tiden kvar.",
+    "Säkerhetslogg och Kapacitetslogg kan väljas och skickas var för sig. Varje prov har en egen referens och en tidsatt bekräftelse från sin slutmottagare."
   ]
 }
 ```
@@ -3074,7 +3075,8 @@ Provet använder kontrollerade mottagarsvar.
    inaktiverade. Släpp igenom svaret och kontrollera att fältet kan
    redigeras. Öppna hjälpen vid **Testreferens** och kontrollera att den
    beskriver hur du använder en tidigare referens.
-2. Fokusera **Skicka testobservationer** och tryck på Enter. Medan svaret
+2. Välj **OTLP och säkerhetslogg** under **Typ av observation**.
+   Fokusera **Skicka testobservationer** och tryck på Enter. Medan svaret
    hålls tillbaka ska knappen ha fokus och visa
    **Skickar testobservationer…**. **Testreferens** ska vara skrivskyddad och
    **Kontrollera mottagning** inaktiverad. Tryck på Enter igen och
@@ -3103,7 +3105,18 @@ Provet använder kontrollerade mottagarsvar.
    Kontrollera att **Säkerhetslogg** visar **Okänd** aktuell mottagning,
    att den tidigare UTC-tiden finns kvar och att den skyddade journalen
    fortfarande visas som **Kvitterad**.
-6. **Kräver mänsklig observation.** Sök med testreferensen och dess
-   signaluppgifter med läsrätt hos slutmottagarna. Prova också ett konto utan
-   motsvarande läsrätt. Vid ett bekräftat avbrott för Säkerhetsloggen,
-   kontrollera att plattformsjouren fick larmet i sin jourkanal.
+6. Återställ token för provuppslag. Välj **Säkerhetslogg** och skicka ett
+   nytt prov. Spara den nya testreferensen. Kontrollera att raden
+   **Säkerhetslogg** visar **Bekräftad** och mottagningstiden för provet.
+   Välj sedan **Kapacitetslogg** och upprepa. Kontrollera att raden
+   **Kapacitetslogg** visar slutmottagaren **operations**, **Bekräftad** och
+   sin egen mottagningstid. Kontrollera mottagningen igen om insamlingen
+   fortfarande pågår.
+7. **Kräver mänsklig observation.** Sök upp respektive testreferens med
+   läsrätt hos slutmottagarna. Öppna också båda posterna i den skyddade
+   journalen under **Inställningar** och jämför källa, kanal, tid och
+   händelsetyp. Följ uppslagsstegen i
+   [Verifiera leverans](../operations/platform-logging.md#verify-delivery).
+   Kontrollera med en driftläsare att säkerhetsposten inte kan läsas.
+   Vid ett bekräftat avbrott för Säkerhetsloggen kontrollerar du att
+   plattformsjouren fick larmet i sin jourkanal.

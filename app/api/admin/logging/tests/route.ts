@@ -9,6 +9,7 @@ import {
   deliveryStatus,
   sendDeliveryProbe,
 } from '@/lib/observability/telemetry-delivery'
+import { telemetryLogProbeTypes } from '@/lib/observability/telemetry-delivery-contract'
 import { createRequestContext } from '@/lib/requirements/auth'
 
 const query = z
@@ -48,15 +49,20 @@ export const GET = withRestResponsePolicy(async (request: Request) => {
 })
 
 export const POST = secureMutationRoute({
-  bodySchema: z.object({}).strict(),
+  bodySchema: z
+    .object({ type: z.enum(telemetryLogProbeTypes).optional() })
+    .strict(),
   maxBodyBytes: 128,
   policy: adminMutationPolicy(),
-  handler: async () => {
+  handler: async ({ body }) => {
     if (starting.kravSendingDeliveryProbe)
       return NextResponse.json({ error: 'probe_in_progress' }, { status: 409 })
     starting.kravSendingDeliveryProbe = true
     try {
-      return NextResponse.json(await sendDeliveryProbe('manual'), {
+      const probe = body.type
+        ? await sendDeliveryProbe('manual', body.type)
+        : await sendDeliveryProbe('manual')
+      return NextResponse.json(probe, {
         status: 202,
       })
     } catch {

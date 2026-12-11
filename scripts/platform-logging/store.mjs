@@ -16,6 +16,10 @@ import {
   DEFAULT_LOG_RETENTION_DAYS,
   MAX_LOG_RETENTION_DAYS,
 } from '../../lib/observability/platform-logging-contract.ts'
+import {
+  capacityDeliveryProbeEvent,
+  securityDeliveryProbeEvent,
+} from '../../lib/observability/telemetry-delivery-contract.ts'
 import { cspMetrics, cspWindowMs } from './csp-observations.mjs'
 import {
   createDeliveryBook,
@@ -354,27 +358,41 @@ export async function createPlatformLogStore(directory, config) {
     }
   }
 
-  function lookupSecurityProbe(receiver, reference, now = new Date()) {
-    if (!probeReference.test(reference)) return Promise.resolve(null)
+  function lookupProbe(receiver, channel, matches, now) {
     return serialized(async () => {
-      for await (const row of recentChannelRows(
-        receiver,
-        'security-audit',
-        0,
-        now,
-      )) {
+      for await (const row of recentChannelRows(receiver, channel, 0, now)) {
         const message =
           typeof row.payload === 'string'
             ? parseSourceRecord(row.payload)
             : row.payload
-        if (
-          message?.event === 'security.delivery.probe' &&
-          message.request?.requestId === reference
-        )
-          return { at: row.time, id: row.id }
+        if (message && matches(message)) return { at: row.time, id: row.id }
       }
       return null
     })
+  }
+
+  function lookupSecurityProbe(receiver, reference, now = new Date()) {
+    if (!probeReference.test(reference)) return Promise.resolve(null)
+    return lookupProbe(
+      receiver,
+      'security-audit',
+      message =>
+        message.event === securityDeliveryProbeEvent &&
+        message.request?.requestId === reference,
+      now,
+    )
+  }
+
+  function lookupCapacityProbe(receiver, reference, now = new Date()) {
+    if (!probeReference.test(reference)) return Promise.resolve(null)
+    return lookupProbe(
+      receiver,
+      'capacity-observability',
+      message =>
+        message.event === capacityDeliveryProbeEvent &&
+        message.event_id === reference,
+      now,
+    )
   }
 
   async function* cspRows(kind, now) {
@@ -475,6 +493,7 @@ export async function createPlatformLogStore(directory, config) {
     delivery,
     deliveryHandoffs,
     lookupSecurityProbe,
+    lookupCapacityProbe,
     ingest,
     list,
     previewRetention,

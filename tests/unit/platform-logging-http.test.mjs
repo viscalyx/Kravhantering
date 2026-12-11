@@ -20,7 +20,10 @@ const operator = 'o'.repeat(40)
 const operations = 'p'.repeat(40)
 const config = {
   environment: 'development',
-  sources: { app: ['otlp-export', 'security-audit'], edge: ['csp-edge'] },
+  sources: {
+    app: ['otlp-export', 'security-audit', 'capacity-observability'],
+    edge: ['csp-edge'],
+  },
 }
 
 let directory
@@ -189,6 +192,79 @@ describe('platform logging HTTP interface', () => {
     )
     await expectError(
       await request(`/delivery/protected-journal/${target.reference}`),
+      404,
+      'Probe unavailable',
+    )
+  })
+
+  it('finds a capacity probe in both authorized views by its approved event ID', async () => {
+    const { reference } = target
+    const channel = 'capacity-observability'
+    await store.ingest(
+      'app',
+      JSON.stringify({
+        channel,
+        event: 'capacity.operation.completed',
+        event_id: reference,
+        ts: now,
+      }),
+      new Date(now),
+      'normal-operation',
+    )
+    await expectError(
+      await request(`/delivery/operations/${reference}`),
+      404,
+      'Probe unavailable',
+    )
+    const payload = {
+      event: 'capacity.delivery.probe',
+      event_id: reference,
+      level: 'info',
+      outcome: 'success',
+      source: 'server',
+    }
+    await store.ingest(
+      'app',
+      JSON.stringify({
+        ...payload,
+        channel,
+        ts: now,
+        secret: 'private-marker',
+      }),
+      new Date(now),
+      'capacity-probe',
+    )
+    const protectedPath = `/delivery/protected-journal/${reference}?type=capacity-log`
+    await expectError(
+      await request(protectedPath, { token: operations }),
+      403,
+      'Access denied',
+    )
+    const journal = await request(protectedPath)
+    const destination = await request(`/delivery/operations/${reference}`, {
+      token: operations,
+    })
+    expect(journal.status).toBe(200)
+    expect(destination.status).toBe(200)
+    const proof = await journal.json()
+    expect(proof).toEqual({
+      at: now,
+      id: expect.stringMatching(/^[a-f0-9]{64}$/u),
+    })
+    expect(await destination.json()).toEqual(proof)
+    const record = await request(`/records/operations/${proof.id}`, {
+      token: operations,
+    })
+    expect(await record.json()).toEqual({
+      id: proof.id,
+      source: 'app',
+      channel,
+      time: now,
+      timeSource: 'event',
+      payload,
+    })
+    await expectError(
+      await request(`/delivery/security-log/${reference}`),
       404,
       'Probe unavailable',
     )

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   currentDeliveryStatus,
   deliveryStatus,
+  sendDeliveryProbe,
   startSecurityDeliveryWatch,
 } from '@/lib/observability/telemetry-delivery'
 import type {
@@ -172,7 +173,12 @@ function stubSecurityDelivery(kind: 'manual' | 'automatic' = 'manual') {
   vi.stubEnv('PLATFORM_LOG_PROBE_INTERVAL_SECONDS', '60')
   const entries = [
     {
-      probe: { reference, sentAt: sent, environment: 'test', service: 'test' },
+      probe: {
+        reference,
+        sentAt: sent,
+        environment: 'test',
+        service: 'test',
+      } as TelemetryProbe,
       kind,
       receipts: {} as TelemetryReceipts,
     },
@@ -180,9 +186,11 @@ function stubSecurityDelivery(kind: 'manual' | 'automatic' = 'manual') {
   const lookup: {
     journal: (reference: string) => Response
     receiver: (reference: string) => Response
+    capacity: (reference: string) => Response
   } = {
     journal: () => Response.json(proof),
     receiver: () => Response.json(proof),
+    capacity: () => Response.json(proof),
   }
   const fetchPlatform = vi.fn(async (url: URL, options?: RequestInit) => {
     const authorization = new Headers(options?.headers).get('Authorization')
@@ -201,6 +209,8 @@ function stubSecurityDelivery(kind: 'manual' | 'automatic' = 'manual') {
       return lookup.journal(
         url.pathname.slice('/delivery/protected-journal/'.length),
       )
+    if (url.pathname.startsWith('/delivery/operations/'))
+      return lookup.capacity(url.pathname.slice('/delivery/operations/'.length))
     if (url.pathname === '/delivery/probes' && options?.method === 'POST') {
       const posted = JSON.parse(String(options.body)) as (typeof entries)[0]
       entries.push({ ...posted, receipts: {} })
@@ -218,6 +228,7 @@ function stubSecurityDelivery(kind: 'manual' | 'automatic' = 'manual') {
       )
       if (!entry) return new Response(null, { status: 404 })
       entry.receipts['security-log'] ??= posted.receipts['security-log']
+      entry.receipts['capacity-log'] ??= posted.receipts['capacity-log']
       return Response.json({})
     }
     throw new Error('Unexpected platform request')
@@ -396,6 +407,69 @@ describe('Security log delivery evidence', () => {
 })
 
 describe('telemetry delivery evidence', () => {
+  it('registers a capacity-only test and checks its reception independently of Security log tests', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(latest))
+    const { fetchPlatform, lookup } = stubSecurityDelivery()
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const prepare = vi.fn()
+    setTelemetryDeliverySignals({ prepare, recordSecurityStatus() {} })
+    try {
+      const probe = await sendDeliveryProbe('manual', 'capacity-log')
+      expect(probe.type).toBe('capacity-log')
+      expect(prepare).not.toHaveBeenCalled()
+      expect(info).toHaveBeenCalledOnce()
+      expect(JSON.parse(String(info.mock.calls[0][0]))).toMatchObject({
+        event: 'capacity.delivery.probe',
+        event_id: probe.reference,
+      })
+
+      const rows = async () => (await deliveryStatus(probe.reference))?.rows
+      expect(
+        (await rows())?.find(row => row.signal === 'capacity-log'),
+      ).toEqual({
+        signal: 'capacity-log',
+        receiver: 'operations',
+        handoff: {
+          at: latest,
+          receiver: 'protected-journal',
+          outcome: 'acknowledged',
+        },
+        lastReceipt: {
+          sentAt: latest,
+          reference: probe.reference,
+          receivedAt: latest,
+        },
+        probeReceipt: latest,
+        current: 'confirmed',
+      })
+      expect(
+        (await rows())?.find(row => row.signal === 'security-log'),
+      ).toMatchObject({
+        current: 'confirmed',
+        lastReceipt: { reference },
+        probeReceipt: undefined,
+      })
+      expect(
+        fetchPlatform.mock.calls.some(
+          ([url]) =>
+            url.pathname === `/delivery/security-log/${probe.reference}`,
+        ),
+      ).toBe(false)
+
+      lookup.capacity = () => new Response(null, { status: 403 })
+      expect(
+        (await rows())?.find(row => row.signal === 'capacity-log'),
+      ).toMatchObject({
+        current: 'unknown',
+        handoff: { outcome: 'acknowledged' },
+        probeReceipt: latest,
+      })
+    } finally {
+      info.mockRestore()
+    }
+  })
+
   it.each([
     ['shared', 'OTEL_DELIVERY_GRAFANA_URL', sharedOrigin, 'private'],
     [

@@ -41,7 +41,9 @@ export function createPlatformLoggingServer(store, env) {
           path,
         )
       const proof =
-        /^\/delivery\/(security-log|protected-journal)\/([^/]+)$/u.exec(path)
+        /^\/delivery\/(security-log|protected-journal|operations)\/([^/]+)$/u.exec(
+          path,
+        )
       const csp = /^\/metrics\/csp-(edge|security)$/u.exec(path)?.[1]
       const cspReceiver =
         csp && (csp === 'edge' ? 'operations' : 'security-log')
@@ -58,7 +60,15 @@ export function createPlatformLoggingServer(store, env) {
       if (request.method === 'GET' && proof) {
         if (!probeReference.test(proof[2]))
           throw fail(400, 'Invalid probe reference')
-        const result = await store.lookupSecurityProbe(receiver, proof[2])
+        const type = url.searchParams.get('type')
+        const capacity =
+          receiver === 'operations' ||
+          (receiver === 'protected-journal' && type === 'capacity-log')
+        if (type !== null && (type !== 'capacity-log' || !capacity))
+          throw fail(400, 'Invalid probe type')
+        const result = capacity
+          ? await store.lookupCapacityProbe(receiver, proof[2])
+          : await store.lookupSecurityProbe(receiver, proof[2])
         if (!result) throw fail(404, 'Probe unavailable')
         respond(response, 200, result)
         return

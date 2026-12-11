@@ -59,8 +59,9 @@ exercise their main risks:
 - HSA person verification: upstream lookup, shared quotas and evidence bound to
   caller, target, purpose, scope and expiry. The capability read is covered;
   verification and final assignment need focused tests.
-- Platform logging retention and protected journal reads use focused tests for
-  platform credentials, cutoff confirmation and recipient access. The optional
+- Platform logging retention, protected journal reads and synthetic delivery
+  probes use focused tests for platform credentials, cutoff confirmation,
+  bounded probe types and recipient access. The optional
   logging platform has its own retained records and receives no generated scan traffic.
 - Library browser observations use a bounded, same-origin authenticated report.
   Focused tests cover the allowed views, outcomes and durations.

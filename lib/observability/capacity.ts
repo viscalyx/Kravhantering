@@ -10,6 +10,7 @@ import {
   type RequestCorrelationIds,
   resolveRequestCorrelationIds,
 } from '@/lib/observability/request-ids'
+import { capacityDeliveryProbeEvent } from './telemetry-delivery-contract'
 
 export type CapacityEventName =
   | 'capacity.operation.completed'
@@ -147,6 +148,23 @@ function writeCapacityLog(
 
   // eslint-disable-next-line no-console
   console.info(serialized)
+}
+
+export function recordCapacityDeliveryProbe(
+  reference: string,
+  sentAt: string,
+): void {
+  const payload: CapacityOtelPayload = {
+    channel: 'capacity-observability',
+    event: capacityDeliveryProbeEvent,
+    event_id: reference,
+    level: 'info',
+    outcome: 'success',
+    source: 'server',
+    ts: sentAt,
+  }
+  recordCapacityOtelEvent(payload)
+  writeCapacityLog('info', payload)
 }
 
 export function recordCapacityEvent(input: CapacityEventInput): void {

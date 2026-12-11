@@ -1,15 +1,16 @@
 import type { Meter, Tracer } from '@opentelemetry/api'
 import type { Logger } from '@opentelemetry/api-logs'
 import { recordSecurityEvent } from '@/lib/auth/audit'
-import type {
-  OtlpRoute,
-  TelemetryDeliveryRow,
-  TelemetryProbe,
-  TelemetryProbeTarget,
+import {
+  type OtlpRoute,
+  securityDeliveryProbeEvent,
+  type TelemetryDeliveryRow,
+  type TelemetryProbe,
+  type TelemetryProbeTarget,
+  telemetryTestPath,
 } from './telemetry-delivery-contract'
 
 export const deliveryProbeEvent = 'telemetry.delivery.probe'
-export const securityDeliveryProbeEvent = 'security.delivery.probe'
 
 interface PreparedDeliveryProbe {
   send: () => Promise<unknown>
@@ -116,7 +117,7 @@ export function emitSecurityDeliveryProbe(
     outcome: 'success',
     request: {
       method: 'POST',
-      path: '/api/admin/logging/tests',
+      path: telemetryTestPath,
       requestId: reference,
     },
     ts: sentAt,

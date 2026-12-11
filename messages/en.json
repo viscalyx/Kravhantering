@@ -1684,7 +1684,9 @@
   },
   "adminLoggingTests": {
     "title": "Tests",
-    "description": "Send a synthetic observation through each configured path. The private handoff shows the latest synthetic check. Check the test reference again after the receivers process the observations.",
+    "description": "Choose which path to test. Check the test reference again after the receivers process the observations.",
+    "probeType": "Observation type",
+    "fullProbe": "OTLP and Security audit log",
     "send": "Send test observations",
     "sending": "Sending test observations…",
     "reference": "Test reference",
@@ -1713,7 +1715,8 @@
     "metrics": "Metrics",
     "logs": "Logs",
     "traces": "Traces",
-    "security-log": "Security audit log"
+    "security-log": "Security audit log",
+    "capacity-log": "Capacity log"
   },
   "admin": {
     "logging": "Logging",

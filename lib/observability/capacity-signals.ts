@@ -19,6 +19,7 @@ import type {
   CapacityOtelValue,
 } from './capacity-otel'
 import { getOpenTelemetryEnvironment } from './otel-config'
+import { capacityDeliveryProbeEvent } from './telemetry-delivery-contract'
 
 function asNumber(value: CapacityOtelValue | undefined): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
@@ -386,6 +387,10 @@ export function createCapacityOtelRecorder(
   return (payload, traceParent, traceContext) => {
     const attributes = getSignalAttributes(payload)
     const active = traceContext ?? context.active()
+    if (payload.event === capacityDeliveryProbeEvent) {
+      recordLog(payload, attributes, active)
+      return
+    }
     const remote = traceParent ? parseTraceParent(traceParent) : null
     const parent = remote
       ? trace.setSpanContext(active, { ...remote, isRemote: true })

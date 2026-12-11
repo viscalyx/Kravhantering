@@ -122,6 +122,34 @@ const receipt = z.object({
 
 export type SecurityProbeLookup = 'unknown' | 'absent' | 'found'
 
+async function readPlatformProbe(
+  path: string,
+  token?: string,
+): Promise<{ state: 'found'; at: string } | { state: 'absent' | 'unknown' }> {
+  const { status, data } = await requestPlatformLogging(
+    path,
+    'GET',
+    undefined,
+    token,
+    'Probe unavailable',
+  )
+  if (status === 404) return { state: 'absent' }
+  const parsed = receipt.safeParse(data)
+  return status === 200 && parsed.success
+    ? { state: 'found', at: parsed.data.at }
+    : { state: 'unknown' }
+}
+
+export async function findCapacityProbe(
+  reference: string,
+  receiver: 'operations' | 'protected-journal',
+): Promise<string | undefined> {
+  const result = await readPlatformProbe(
+    `/delivery/${receiver}/${reference}?type=capacity-log`,
+  )
+  return result.state === 'found' ? result.at : undefined
+}
+
 export async function checkSecurityProbe(
   reference: string,
   receiver: 'security-log' | 'protected-journal',
@@ -132,15 +160,7 @@ export async function checkSecurityProbe(
       ? process.env.PLATFORM_LOG_SECURITY_PROBE_TOKEN
       : undefined
   if (receiver === 'security-log' && !token) return 'unknown'
-  const { status, data } = await requestPlatformLogging(
-    path,
-    'GET',
-    undefined,
-    token,
-    'Probe unavailable',
-  )
-  if (status === 404) return 'absent'
-  return status === 200 && receipt.safeParse(data).success ? 'found' : 'unknown'
+  return (await readPlatformProbe(path, token)).state
 }
 
 interface OtlpProbeCheck {

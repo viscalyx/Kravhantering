@@ -259,6 +259,10 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     service: 'test-application',
     sentAt,
   }
+  const logReferences = {
+    'security-log': '435de709-b1ad-49ab-b33a-5bad14b3230e',
+    'capacity-log': '09bb6fe3-98ca-451c-8435-1989c0951984',
+  } as const
   let posts = 0
   let checks = 0
   const loadResponse = Promise.withResolvers<void>()
@@ -266,12 +270,51 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
   const checkResponse = Promise.withResolvers<void>()
   await page.route('**/api/admin/logging/tests**', async route => {
     if (route.request().method() === 'POST') {
+      const { type } = route.request().postDataJSON() as {
+        type?: keyof typeof logReferences
+      }
+      if (type) {
+        await route.fulfill({
+          status: 202,
+          json: { ...probe, type, reference: logReferences[type] },
+        })
+        return
+      }
       posts++
       await sendResponse.promise
       await route.fulfill({ status: 202, json: probe })
       return
     }
     const view = new URL(route.request().url())
+    const logProbe = Object.entries(logReferences).find(
+      ([, testReference]) =>
+        view.searchParams.get('reference') === testReference,
+    )
+    if (logProbe) {
+      const [type, testReference] = logProbe
+      const receiver = type === 'capacity-log' ? 'operations' : 'security-log'
+      await route.fulfill({
+        json: {
+          environment: 'development',
+          probe: { ...probe, type, reference: testReference },
+          rows: [
+            {
+              signal: type,
+              receiver,
+              handoff: {
+                outcome: 'acknowledged',
+                at: sentAt,
+                receiver: 'protected-journal',
+              },
+              current: 'confirmed',
+              probeReceipt: receivedAt,
+              lastReceipt: { reference: testReference, sentAt, receivedAt },
+            },
+          ],
+        },
+      })
+      return
+    }
     const selected = view.searchParams.get('reference') === reference
     if (selected) checks++
     else await loadResponse.promise
@@ -443,5 +486,29 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     )
     await expect(securityLog.getByText(/Kvitterad/)).toHaveCount(1)
     await expect(securityLog.getByText(/18:01:00 UTC/)).toHaveCount(2)
+  })
+
+  await test.step('send separate Security log and Capacity log observations', async () => {
+    const observationType = panel.getByRole('combobox', {
+      name: 'Typ av observation',
+    })
+    for (const [type, signalLabel, receiver] of [
+      ['security-log', 'Säkerhetslogg', 'security-log'],
+      ['capacity-log', 'Kapacitetslogg', 'operations'],
+    ] as const) {
+      await observationType.selectOption({ label: signalLabel })
+      await send.click()
+      await expect(referenceInput).toHaveValue(logReferences[type])
+      const row = panel.getByRole('row').filter({
+        has: page.getByRole('rowheader', { name: signalLabel }),
+      })
+      await expect(
+        row.getByRole('cell', { name: receiver, exact: true }),
+      ).toBeVisible()
+      await expect(
+        row.getByRole('cell', { name: 'Bekräftad', exact: true }),
+      ).toBeVisible()
+      await expect(row.getByText(/18:01:00 UTC/)).toHaveCount(2)
+    }
   })
 })

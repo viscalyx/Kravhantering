@@ -1684,7 +1684,9 @@
   },
   "adminLoggingTests": {
     "title": "Test",
-    "description": "Skicka en syntetisk observation längs varje konfigurerad väg. Den skyddade överlämningen visar den senaste syntetiska kontrollen. Kontrollera testreferensen igen efter att mottagarna har bearbetat observationerna.",
+    "description": "Välj vilken väg du vill testa. Kontrollera testreferensen igen efter att mottagarna har bearbetat observationerna.",
+    "probeType": "Typ av observation",
+    "fullProbe": "OTLP och säkerhetslogg",
     "send": "Skicka testobservationer",
     "sending": "Skickar testobservationer…",
     "reference": "Testreferens",
@@ -1713,7 +1715,8 @@
     "metrics": "Mått",
     "logs": "Loggar",
     "traces": "Spår",
-    "security-log": "Säkerhetslogg"
+    "security-log": "Säkerhetslogg",
+    "capacity-log": "Kapacitetslogg"
   },
   "admin": {
     "logging": "Loggning",

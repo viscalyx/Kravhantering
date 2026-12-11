@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { recordCapacityDeliveryProbe } from './capacity'
 import {
   getOpenTelemetryEnvironment,
   getOpenTelemetryServiceName,
@@ -13,6 +14,7 @@ import {
   type TelemetryDeliveryRow,
   type TelemetryDeliveryStatus,
   type TelemetryHandoff,
+  type TelemetryLogProbeType,
   type TelemetryProbe,
   type TelemetryReceipts,
   type TelemetryReceiverScopes,
@@ -20,6 +22,7 @@ import {
 import {
   checkOtlpProbe,
   checkSecurityProbe,
+  findCapacityProbe,
   type SecurityProbeLookup,
 } from './telemetry-delivery-receivers'
 import {
@@ -78,18 +81,20 @@ function listProbes(service: string) {
 
 export async function sendDeliveryProbe(
   kind: ProbeEntry['kind'],
+  type?: TelemetryLogProbeType,
 ): Promise<TelemetryProbe> {
-  const probe = {
+  const probe: TelemetryProbe = {
     ...identity(),
     reference: randomUUID(),
     sentAt: new Date().toISOString(),
   }
+  if (type) probe.type = type
   const shared =
-    kind === 'manual'
+    kind === 'manual' && !type
       ? getTelemetryDeliverySignals()?.prepare(probe)
       : undefined
   const privateRoute =
-    kind === 'manual'
+    kind === 'manual' && !type
       ? getTelemetryDeliverySignals('private')?.prepare(probe)
       : undefined
   const selection: TelemetryProbe = {
@@ -98,7 +103,9 @@ export async function sendDeliveryProbe(
     private: privateRoute?.target,
   }
   await platformData('/delivery/probes', 'POST', { probe: selection, kind })
-  emitSecurityDeliveryProbe(selection.reference, selection.sentAt)
+  if (type === 'capacity-log')
+    recordCapacityDeliveryProbe(selection.reference, selection.sentAt)
+  else emitSecurityDeliveryProbe(selection.reference, selection.sentAt)
   await Promise.allSettled(
     [shared, privateRoute].map(async route => route?.send()),
   )
@@ -218,10 +225,22 @@ export async function deliveryStatus(
     : entries.find(entry => entry.kind === 'manual')
   if (reference && !selected) return null
   const privateEnabled = Boolean(getTelemetryDeliverySignals('private'))
-  const [sharedScopes, privateScopes, security] = await Promise.all([
+  const capacityEntries = entries.filter(
+    entry => entry.probe.type === 'capacity-log',
+  )
+  const securityEntries = entries.filter(
+    entry => entry.probe.type !== 'capacity-log',
+  )
+  const selectedCapacity = selected?.probe.type === 'capacity-log'
+  const [sharedScopes, privateScopes, security, capacity] = await Promise.all([
     confirmOtlpProbe(entries, selected, 'shared'),
     privateEnabled ? confirmOtlpProbe(entries, selected, 'private') : undefined,
-    securityRow(entries, selected, Date.now()),
+    securityRow(
+      securityEntries,
+      selectedCapacity ? undefined : selected,
+      Date.now(),
+    ),
+    capacityRow(capacityEntries, selectedCapacity ? selected : undefined),
   ])
   const now = Date.now()
 
@@ -257,7 +276,44 @@ export async function deliveryStatus(
       ...otlpSignals.map(signal => otlpRow(signal, 'shared')),
       ...otlpSignals.map(signal => otlpRow(signal, 'private')),
       security,
+      ...(capacity ? [capacity] : []),
     ],
+  }
+}
+
+async function confirmCapacityProbe(entry: ProbeEntry): Promise<boolean> {
+  const found = await findCapacityProbe(entry.probe.reference, 'operations')
+  if (found && !entry.receipts['capacity-log'])
+    await saveReceipts(entry, { 'capacity-log': new Date().toISOString() })
+  return Boolean(found)
+}
+
+async function capacityRow(
+  entries: ProbeEntry[],
+  selected: ProbeEntry | undefined,
+): Promise<TelemetryDeliveryRow | undefined> {
+  const latest = entries[0]
+  if (!latest) return
+  const [local, delivered] = await Promise.all([
+    findCapacityProbe(latest.probe.reference, 'protected-journal'),
+    confirmCapacityProbe(latest),
+    selected && selected !== latest
+      ? confirmCapacityProbe(selected)
+      : undefined,
+  ])
+  return {
+    signal: 'capacity-log',
+    receiver: 'operations',
+    handoff: local
+      ? { at: local, receiver: 'protected-journal', outcome: 'acknowledged' }
+      : undefined,
+    lastReceipt: latestReceipt(entries, 'capacity-log'),
+    probeReceipt: selected?.receipts['capacity-log'],
+    current: currentDeliveryStatus(
+      undefined,
+      delivered ? latest.probe.sentAt : undefined,
+      Date.now(),
+    ),
   }
 }
 

@@ -8,6 +8,7 @@ import {
   PeriodicExportingMetricReader,
 } from '@opentelemetry/sdk-metrics'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { recordCapacityDeliveryProbe } from '@/lib/observability/capacity'
 import { setCapacityOtelRecorder } from '@/lib/observability/capacity-otel'
 import { createCapacityOtelRecorder } from '@/lib/observability/capacity-signals'
 
@@ -152,6 +153,39 @@ describe('capacity OpenTelemetry export', () => {
     expect(eventCounterAdd).toHaveBeenCalledOnce()
     expect(histogramRecord).not.toHaveBeenCalled()
     expect(trace.getSpanContext(startSpan.mock.calls[0][2])).toBeUndefined()
+  })
+
+  it('sends a capacity probe to both ordinary log sinks without measuring workload', () => {
+    vi.stubEnv('OTEL_SDK_ENABLED', 'true')
+    vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://localhost:4318')
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    try {
+      const reference = '66992a02-ad3a-4bdd-9eac-f51bdb8bfddb'
+      const sentAt = '2026-12-11T08:42:00.000Z'
+      recordCapacityDeliveryProbe(reference, sentAt)
+      expect(info).toHaveBeenCalledOnce()
+      const record = JSON.parse(String(info.mock.calls[0][0]))
+      expect(record).toEqual({
+        channel: 'capacity-observability',
+        event: 'capacity.delivery.probe',
+        event_id: reference,
+        level: 'info',
+        outcome: 'success',
+        source: 'server',
+        ts: sentAt,
+      })
+      expect(logEmit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          body: 'capacity.delivery.probe',
+          attributes: record,
+        }),
+      )
+      expect(eventCounterAdd).not.toHaveBeenCalled()
+      expect(histogramRecord).not.toHaveBeenCalled()
+      expect(startSpan).not.toHaveBeenCalled()
+    } finally {
+      info.mockRestore()
+    }
   })
 
   it('isolates exporter failures even when the diagnostic sink is unavailable', async () => {

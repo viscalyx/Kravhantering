@@ -71,7 +71,7 @@ describe('Admin telemetry tests routes', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
-  it('requires same-origin empty requests and returns only an accepted probe', async () => {
+  it('requires same-origin requests and preserves the default probe', async () => {
     expect((await POST(mutation('https://outside.example'))).status).toBe(403)
     expect(
       (await POST(mutation(undefined, '{"receiver":"invalid"}'))).status,
@@ -82,6 +82,27 @@ describe('Admin telemetry tests routes', () => {
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(await response.json()).toEqual({ reference: manualReference })
     expect(send).toHaveBeenCalledExactlyOnceWith('manual')
+  })
+
+  it.each(['security-log', 'capacity-log'])(
+    'accepts the %s choice',
+    async type => {
+      send.mockResolvedValue({ reference: manualReference, type })
+      const response = await POST(mutation(undefined, JSON.stringify({ type })))
+      expect(response.status).toBe(202)
+      expect(await response.json()).toEqual({
+        reference: manualReference,
+        type,
+      })
+      expect(send).toHaveBeenCalledExactlyOnceWith('manual', type)
+    },
+  )
+
+  it('rejects unknown probe types', async () => {
+    expect((await POST(mutation(undefined, '{"type":"custom"}'))).status).toBe(
+      400,
+    )
+    expect(send).not.toHaveBeenCalled()
   })
 
   it('validates references and reports missing and unavailable evidence', async () => {
