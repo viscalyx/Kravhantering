@@ -6,6 +6,7 @@ import DeviationDecisionModal from '@/components/DeviationDecisionModal'
 import DeviationFormModal, {
   type DeviationPriorityLevel,
 } from '@/components/DeviationFormModal'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 
 import RequirementReportMenu from './RequirementReportMenu'
 import type { UseDeviationWorkflowResult } from './use-deviation-workflow'
@@ -62,9 +63,7 @@ export default function SpecificationDeviationRail({
         variant="specification"
       />
       {workflow.deviationError && !dialogOpen && (
-        <p className="text-sm text-red-600 dark:text-red-400" role="alert">
-          {workflow.deviationError}
-        </p>
+        <InlineErrorNotice>{workflow.deviationError}</InlineErrorNotice>
       )}
       {hasApproval && (
         <a

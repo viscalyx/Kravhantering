@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 import SuggestionFormModal from '@/components/SuggestionFormModal'
 import SuggestionPill from '@/components/SuggestionPill'
 import SuggestionResolutionModal from '@/components/SuggestionResolutionModal'
@@ -65,12 +66,9 @@ export default function ImprovementSuggestionsSection({
         </div>
 
         {workflow.suggestionError && !dialogOpen && (
-          <p
-            className="mt-2 text-sm text-red-600 dark:text-red-400"
-            role="alert"
-          >
+          <InlineErrorNotice className="mt-2 text-red-600 dark:text-red-400">
             {workflow.suggestionError}
-          </p>
+          </InlineErrorNotice>
         )}
 
         {!isEmpty ? (

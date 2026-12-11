@@ -8,6 +8,7 @@ import AnimatedHelpPanel from '@/components/AnimatedHelpPanel'
 import DirtyStateButton from '@/components/DirtyStateButton'
 import FieldHelpButton from '@/components/FieldHelpButton'
 import FieldLabelWithHelp from '@/components/FieldLabelWithHelp'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 import { modalResizableTextareaRows3ClassName } from '@/components/modal-textarea-class'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
 import { useModalFocus } from '@/hooks/useModalFocus'
@@ -289,12 +290,9 @@ export default function DeviationDecisionModal({
                 </section>
               )}
               {error && (
-                <p
-                  className="text-sm text-red-700 dark:text-red-300"
-                  role="alert"
-                >
+                <InlineErrorNotice className="text-red-700 dark:text-red-300">
                   {error}
-                </p>
+                </InlineErrorNotice>
               )}
               <div className="flex gap-2 justify-end">
                 <button

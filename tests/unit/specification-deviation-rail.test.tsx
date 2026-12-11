@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import SpecificationDeviationRail from '@/app/[locale]/requirements/[id]/_detail/SpecificationDeviationRail'
@@ -13,10 +13,9 @@ vi.mock(
   '@/app/[locale]/requirements/[id]/_detail/RequirementReportMenu',
   () => ({ default: () => null }),
 )
-vi.mock('@/components/DeviationDecisionModal', () => ({
-  default: () => null,
+vi.mock('@/hooks/useDiscardChangesConfirmation', () => ({
+  useDiscardChangesConfirmation: () => vi.fn(async () => true),
 }))
-vi.mock('@/components/DeviationFormModal', () => ({ default: () => null }))
 
 function workflow(deviationSaving: boolean): UseDeviationWorkflowResult {
   return {
@@ -87,7 +86,8 @@ describe('SpecificationDeviationRail', () => {
 
   it('shows workflow errors and opens the create dialog for eligible authors', async () => {
     const current = workflow(false)
-    current.deviationError = 'Deviation failed'
+    current.deviationError =
+      'Deviation failed. Reference: deviation-test-reference'
 
     render(
       <SpecificationDeviationRail
@@ -102,12 +102,43 @@ describe('SpecificationDeviationRail', () => {
       />,
     )
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Deviation failed')
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent(current.deviationError)
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     await userEvent.click(
       screen.getByRole('button', { name: 'deviation.requestDeviation' }),
     )
     expect(current.openCreateDialog).toHaveBeenCalled()
   })
+
+  it.each([
+    ['showDeviationForm', 'deviation.requestDeviation'],
+    ['showEditDeviationForm', 'deviation.editDeviation'],
+    ['showDecisionForm', 'deviation.recordDecision'],
+  ] as const)(
+    'announces the error only in the active %s dialog',
+    (flag, name) => {
+      const error = 'Deviation failed. Reference: deviation-test-reference'
+      render(
+        <SpecificationDeviationRail
+          canManageDeviationDrafts
+          canReviewDeviationDecisions
+          locale="en"
+          priorityLevel={null}
+          requirementId={7}
+          specificationId={5}
+          specificationItemId={31}
+          workflow={{ ...workflow(false), deviationError: error, [flag]: true }}
+        />,
+      )
+
+      const dialogAlert = within(
+        screen.getByRole('dialog', { name }),
+      ).getByRole('alert')
+      expect(screen.getByRole('alert')).toBe(dialogAlert)
+      expect(dialogAlert).toHaveTextContent(error)
+    },
+  )
 
   it('offers edit, cancellation navigation, and review actions for a draft deviation', async () => {
     const current = workflow(false)

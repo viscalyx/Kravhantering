@@ -21,15 +21,15 @@ efter det i mappen `docs/manual-tests/`.
   Skapa och redigera krav, läs felreferenser och följ en version från utkast
   till granskning, publicering och arkivering.
 - [Samarbete i kravdetalj](./samarbete.md)
-  Lägg till krav i ett underlag, följ förbättringsförslag och jämför samtidiga
-  ändringar.
+  Lägg till krav i ett underlag, följ förbättringsförslag, läs felreferenser
+  och jämför samtidiga ändringar.
 - [Kravunderlag](./kravunderlag.md)
   Hantera krav, urval, avtal, RFI, rapporter och arbetsytans paneler.
   Läs felbesked när ett unikt krav ska lyftas och kontrollera sparat tillstånd
   efter ett fel vid redigering.
 - [Avsteg](./avsteg.md)
   Begär, granska, besluta och följ upp avsteg för bibliotekskrav och lokala
-  krav.
+  krav. Läs felreferenser och försök igen med den bevarade inmatningen.
 - [Admincenter](./admincenter.md)
   Prova administrativa inställningar, referensdata, plattformsloggar,
   val mellan Inställningar och Test under Loggning, väntetillstånd vid

@@ -369,13 +369,49 @@ test.describe('Requirement collaboration', () => {
     const suggestionMock = await mockSuggestions(page, [
       suggestion(11, { content: 'Playwright förslag till granskning' }),
     ])
+    const reference = 's'.repeat(128)
+    await page.route(
+      '**/api/improvement-suggestions/11/request-review',
+      route =>
+        fulfillJson(
+          route,
+          {
+            code: 'sql_failure',
+            correlationId: reference,
+            timestamp: '2026-12-10T12:00:00.000Z',
+            error: 'Private database fixture detail',
+          },
+          500,
+        ),
+      { times: 1 },
+    )
     const detailPane = await openRequirementDetail(page)
-
-    await detailPane.getByRole('button', { name: 'Granskning ↗' }).click()
-
-    const suggestionStatus = detailPane
+    const section = detailPane.getByRole('region', {
+      name: /Förbättringsförslag/,
+    })
+    const requestReview = section.getByRole('button', { name: 'Granskning ↗' })
+    const suggestionStatus = section
       .getByRole('status')
       .filter({ hasText: 'Playwright förslag till granskning' })
+
+    await test.step('Show a complete error reference beside the draft', async () => {
+      await requestReview.press('Enter')
+      const alert = section.getByRole('alert')
+      await expect(alert).toContainText(reference)
+      await expect(alert).toContainText('sql_failure')
+      await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+      await expect(alert).not.toContainText('Private database fixture detail')
+      await expect(alert.locator('svg')).toHaveAttribute('aria-hidden', 'true')
+      await expect
+        .poll(() =>
+          alert.evaluate(node => node.scrollWidth <= node.clientWidth),
+        )
+        .toBe(true)
+      await expect(suggestionStatus).toContainText('Utkast')
+    })
+
+    await requestReview.press('Enter')
+    await expect(section.getByRole('alert')).toHaveCount(0)
     await expect(suggestionStatus).toContainText('Väntande')
     await expect(
       detailPane.getByRole('button', { name: 'Åtgärdad ↗' }),
