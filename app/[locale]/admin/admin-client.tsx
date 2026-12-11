@@ -20,216 +20,66 @@ import {
   type TabFallbackReason,
 } from './admin-tabs'
 
-const ADMIN_HELP: HelpContent = {
-  sections: [
-    {
+function adminTextHelp(namespace: string, sections: string[]): HelpContent {
+  return {
+    titleKey: `${namespace}.title`,
+    sections: sections.map(section => ({
       kind: 'text',
-      bodyKey: 'admin.columns.body',
-      headingKey: 'admin.columns.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'admin.identity.body',
-      headingKey: 'admin.identity.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'admin.taxonomy.body',
-      headingKey: 'admin.taxonomy.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'admin.statusesAndWorkflows.body',
-      headingKey: 'admin.statusesAndWorkflows.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'admin.privacy.body',
-      headingKey: 'admin.privacy.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'admin.accessReview.body',
-      headingKey: 'admin.accessReview.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'admin.archiving.body',
-      headingKey: 'admin.archiving.heading',
-    },
-  ],
-  titleKey: 'admin.title',
+      headingKey: `${namespace}.${section}.heading`,
+      bodyKey: `${namespace}.${section}.body`,
+    })),
+  }
 }
 
-const ADMIN_PRIVACY_HELP: HelpContent = {
-  sections: [
-    {
-      kind: 'text',
-      bodyKey: 'adminPrivacy.overview.body',
-      headingKey: 'adminPrivacy.overview.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminPrivacy.permissions.body',
-      headingKey: 'adminPrivacy.permissions.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminPrivacy.search.body',
-      headingKey: 'adminPrivacy.search.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminPrivacy.replacement.body',
-      headingKey: 'adminPrivacy.replacement.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminPrivacy.preview.body',
-      headingKey: 'adminPrivacy.preview.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminPrivacy.actions.body',
-      headingKey: 'adminPrivacy.actions.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminPrivacy.execution.body',
-      headingKey: 'adminPrivacy.execution.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminPrivacy.audit.body',
-      headingKey: 'adminPrivacy.audit.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminPrivacy.caveats.body',
-      headingKey: 'adminPrivacy.caveats.heading',
-    },
-  ],
-  titleKey: 'adminPrivacy.title',
-}
+const ADMIN_HELP = adminTextHelp('admin', [
+  'columns',
+  'identity',
+  'taxonomy',
+  'statusesAndWorkflows',
+  'privacy',
+  'accessReview',
+  'archiving',
+])
 
-const ADMIN_IDENTITY_HELP: HelpContent = {
-  sections: [
-    {
-      kind: 'text',
-      bodyKey: 'adminIdentity.overview.body',
-      headingKey: 'adminIdentity.overview.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminIdentity.prefixes.body',
-      headingKey: 'adminIdentity.prefixes.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminIdentity.visibility.body',
-      headingKey: 'adminIdentity.visibility.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminIdentity.defaultPrefix.body',
-      headingKey: 'adminIdentity.defaultPrefix.heading',
-    },
-  ],
-  titleKey: 'adminIdentity.title',
-}
+const ADMIN_PRIVACY_HELP = adminTextHelp('adminPrivacy', [
+  'overview',
+  'permissions',
+  'search',
+  'replacement',
+  'preview',
+  'actions',
+  'execution',
+  'audit',
+  'caveats',
+])
 
-const ADMIN_AI_HELP: HelpContent = {
-  sections: [
-    {
-      kind: 'text',
-      headingKey: 'adminAi.security.heading',
-      bodyKey: 'adminAi.security.body',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminAi.overview.body',
-      headingKey: 'adminAi.overview.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminAi.settings.body',
-      headingKey: 'adminAi.settings.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminAi.precedence.body',
-      headingKey: 'adminAi.precedence.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminAi.safetyRules.body',
-      headingKey: 'adminAi.safetyRules.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminAi.ruleTypes.body',
-      headingKey: 'adminAi.ruleTypes.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminAi.termGroups.body',
-      headingKey: 'adminAi.termGroups.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminAi.termColumns.body',
-      headingKey: 'adminAi.termColumns.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminAi.saving.body',
-      headingKey: 'adminAi.saving.heading',
-    },
-  ],
-  titleKey: 'adminAi.title',
-}
+const ADMIN_IDENTITY_HELP = adminTextHelp('adminIdentity', [
+  'overview',
+  'prefixes',
+  'visibility',
+  'defaultPrefix',
+])
 
-const ADMIN_ACCESS_REVIEW_HELP: HelpContent = {
-  sections: [
-    {
-      kind: 'text',
-      bodyKey: 'adminAccessReview.overview.body',
-      headingKey: 'adminAccessReview.overview.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminAccessReview.scope.body',
-      headingKey: 'adminAccessReview.scope.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminAccessReview.decisions.body',
-      headingKey: 'adminAccessReview.decisions.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminAccessReview.evidence.body',
-      headingKey: 'adminAccessReview.evidence.heading',
-    },
-  ],
-  titleKey: 'adminAccessReview.title',
-}
+const ADMIN_AI_HELP = adminTextHelp('adminAi', [
+  'security',
+  'overview',
+  'settings',
+  'precedence',
+  'safetyRules',
+  'ruleTypes',
+  'termGroups',
+  'termColumns',
+  'saving',
+])
 
-const ADMIN_LOGGING_HELP: HelpContent = {
-  sections: [
-    {
-      kind: 'text',
-      bodyKey: 'adminLogging.settings.body',
-      headingKey: 'adminLogging.settings.heading',
-    },
-    {
-      kind: 'text',
-      bodyKey: 'adminLogging.tests.body',
-      headingKey: 'adminLogging.tests.heading',
-    },
-  ],
-  titleKey: 'adminLogging.title',
-}
+const ADMIN_ACCESS_REVIEW_HELP = adminTextHelp('adminAccessReview', [
+  'overview',
+  'scope',
+  'decisions',
+  'evidence',
+])
+
+const ADMIN_LOGGING_HELP = adminTextHelp('adminLogging', ['settings', 'tests'])
 
 const EMPTY_USER_ROLES: string[] = []
 
