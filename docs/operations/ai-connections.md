@@ -653,10 +653,12 @@ durations, counts, bounded categories and usage distributions.
 Route `area=ai_runtime` and
 `recipient=ai_service_owner_and_credential_owner` to both named owners and
 `recipient=ai_service_owner` to the AI service owner. Keep the existing
-profile-blocked route. Migrate overlapping authentication and breaker rules
-to these routes to avoid duplicate pages. Pause a rule in provisioning and
-reload it to suspend delivery. Choose the evaluation interval and query
-window for the environment and keep the immediate rules at zero pending time.
+profile-blocked route. An authentication failure that opens the breaker
+uses the authentication route for both owners. The breaker rule still pages
+for independent openings during the same evaluation window. Pause a rule in
+provisioning and reload it to suspend delivery. Choose the evaluation interval
+and query window for the environment and keep the immediate rules at zero
+pending time.
 
 ### Protected operational records
 
@@ -668,7 +670,7 @@ The three binding alarm events use error severity:
 | Event | Binding action |
 | --- | --- |
 | `ai_alarm_authentication_failed` | Page the AI service owner and credential owner immediately. |
-| `ai_alarm_breaker_opened` | Page the AI service owner immediately. |
+| `ai_alarm_breaker_opened` | Page the AI service owner immediately for independent openings. Openings caused by an authentication failure use the authentication route. |
 | `ai_alarm_active_profile_blocked` | Alert the product administrator and service owner immediately. |
 
 <!-- markdownlint-enable MD013 -->

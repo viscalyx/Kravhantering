@@ -484,6 +484,27 @@ export function createAiRunCoordinator(
     }
   }
 
+  const emitConnectionAlarms = async (
+    telemetryBase: Omit<AiRunTelemetryEvent, 'name'>,
+    failureCategory: AiRunFailure['category'] | undefined,
+    transition: AiOperationalStateTransition | undefined,
+  ): Promise<void> => {
+    if (failureCategory === 'authentication_failed') {
+      await emit({
+        ...telemetryBase,
+        failureCategory,
+        name: 'ai_alarm_authentication_failed',
+      })
+    }
+    if (transition?.breakerOpened) {
+      await emit({
+        ...telemetryBase,
+        failureCategory,
+        name: 'ai_alarm_breaker_opened',
+      })
+    }
+  }
+
   const runDueRecoveryProbes: AiRunCoordinator['runDueRecoveryProbes'] =
     async executeProbe => {
       const targets = await options.coordination.listDueRecoveryProbes(10)
@@ -569,9 +590,11 @@ export function createAiRunCoordinator(
             usage: result.usage,
           })
         }
-        if (transition?.breakerOpened) {
-          await emit({ ...telemetryBase, name: 'ai_alarm_breaker_opened' })
-        }
+        await emitConnectionAlarms(
+          telemetryBase,
+          result.failure?.category,
+          transition,
+        )
         if (transition?.healthStateChanged) {
           await emit({
             ...telemetryBase,
@@ -663,9 +686,11 @@ export function createAiRunCoordinator(
       outcome: result.succeeded ? 'completed' : 'failed',
       usage: result.usage,
     })
-    if (transition?.breakerOpened) {
-      await emit({ ...telemetryBase, name: 'ai_alarm_breaker_opened' })
-    }
+    await emitConnectionAlarms(
+      telemetryBase,
+      result.failure?.category,
+      transition,
+    )
     if (transition?.healthStateChanged) {
       await emit({
         ...telemetryBase,
@@ -1237,18 +1262,13 @@ export function createAiRunCoordinator(
             // Cleanup failure must not replace the application terminal.
           }
         }
-        if (
-          finalEvent.type === 'failed' &&
-          finalEvent.failure.category === 'authentication_failed'
-        ) {
-          await emit({
-            ...telemetryBase,
-            name: 'ai_alarm_authentication_failed',
-          })
-        }
-        if (coordinationResult?.breakerOpened) {
-          await emit({ ...telemetryBase, name: 'ai_alarm_breaker_opened' })
-        }
+        await emitConnectionAlarms(
+          telemetryBase,
+          finalEvent.type === 'failed'
+            ? finalEvent.failure.category
+            : undefined,
+          coordinationResult,
+        )
         if (coordinationResult?.healthStateChanged) {
           await emit({
             ...telemetryBase,

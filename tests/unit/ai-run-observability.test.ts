@@ -204,6 +204,79 @@ describe('AI run observability', () => {
     expect(error).toHaveBeenCalledTimes(1)
   })
 
+  it('preserves both alarm records with a bounded failure reason', async () => {
+    const meters = new MeterProvider()
+    const spans = new BasicTracerProvider()
+    const exporter = new InMemoryLogRecordExporter()
+    const logs = new LoggerProvider({
+      processors: [new SimpleLogRecordProcessor(exporter)],
+    })
+    const record = createAiRunOtelRecorder(
+      spans.getTracer('test'),
+      meters.getMeter('test'),
+      logs.getLogger('test'),
+    )
+    try {
+      record(
+        event({
+          name: 'ai_alarm_authentication_failed',
+          failureCategory: 'authentication_failed',
+        }),
+        'event-1',
+      )
+      record(
+        event({
+          name: 'ai_alarm_breaker_opened',
+          failureCategory: 'authentication_failed',
+        }),
+        'event-2',
+      )
+      record(
+        event({
+          name: 'ai_alarm_breaker_opened',
+          failureCategory: 'connection_unavailable',
+        }),
+        'event-3',
+      )
+      await logs.forceFlush()
+
+      const records = exporter.getFinishedLogRecords()
+      expect(records.map(entry => entry.body)).toEqual([
+        'ai_alarm_authentication_failed',
+        'ai_alarm_breaker_opened',
+        'ai_alarm_breaker_opened',
+      ])
+      expect(records.map(entry => entry.attributes)).toEqual([
+        {
+          adapter_type: 'openrouter',
+          alert: 'authentication_failed',
+          environment: expect.any(String),
+          event_id: 'event-1',
+          reason: 'authentication_failed',
+          run_type: 'generate_without_images',
+        },
+        {
+          adapter_type: 'openrouter',
+          alert: 'breaker_opened',
+          environment: expect.any(String),
+          event_id: 'event-2',
+          reason: 'authentication_failed',
+          run_type: 'generate_without_images',
+        },
+        {
+          adapter_type: 'openrouter',
+          alert: 'breaker_opened',
+          environment: expect.any(String),
+          event_id: 'event-3',
+          reason: 'connection_unavailable',
+          run_type: 'generate_without_images',
+        },
+      ])
+    } finally {
+      await Promise.all([meters.shutdown(), spans.shutdown(), logs.shutdown()])
+    }
+  })
+
   it('counts every terminal and records reported cost once per run and currency', async () => {
     const metricExporter = new InMemoryMetricExporter(
       AggregationTemporality.CUMULATIVE,

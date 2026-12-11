@@ -19,7 +19,7 @@ groups:
           recipient: ai_service_owner_and_credential_owner
         annotations:
           summary: 'AI provider authentication failed for {{ $labels.adapter_type }}'
-          description: 'The AI service owner and credential owner should verify the active connection authentication in the authorized operational source.'
+          description: 'The AI service owner and credential owner should verify the connection authentication and check its circuit breaker state in the authorized operational source.'
           __dashboardUid__: kravhantering-ai-runs
           __panelId__: '6'
         data:
@@ -75,7 +75,7 @@ groups:
               editorMode: code
               expr: |
                 sum by (environment, service_name, adapter_type) (
-                  count_over_time({service_name=~".+"} |= "ai_alarm_breaker_opened" | alert="breaker_opened" [5m])
+                  count_over_time({service_name=~".+"} |= "ai_alarm_breaker_opened" | alert="breaker_opened" | reason!="authentication_failed" [5m])
                 )
               queryType: instant
               refId: A

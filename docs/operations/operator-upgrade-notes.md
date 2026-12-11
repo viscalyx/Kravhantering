@@ -75,10 +75,12 @@ trace receivers. Follow [MCP tool monitoring](mcp-tool-observability.md).
 
 ### AI run monitoring
 
-Provision the AI runs dashboard and its two enabled runtime rules. Route
-authentication failures to the AI service owner and credential owner and
-breaker openings to the AI service owner. Replace overlapping rules and
-verify receipt in the deployment's configured channels. Follow
+Provision the AI runs dashboard and its two enabled runtime rules. Deploy
+the rules with the matching application version. Verify that an authentication
+failure that opens the breaker sends one notice to both owners. Verify that
+an independent breaker opening reaches the AI service owner. Replace
+overlapping rules and verify receipt in the deployment's configured channels.
+Follow
 [AI run monitoring](ai-connections.md#ai-run-dashboard).
 
 ### Interactive login monitoring

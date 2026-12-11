@@ -109,6 +109,7 @@ export function createAiRunOtelRecorder(
         attributes: {
           ...population,
           alert: alarms[event.name as keyof typeof alarms],
+          reason: approved(failureCategories, event.failureCategory),
           event_id: eventId,
         },
         body: event.name,

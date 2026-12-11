@@ -210,9 +210,14 @@ describe('AI run coordinator', () => {
     })
   })
 
-  it.each(['automatic', 'manual'] as const)(
-    'emits the breaker-open alarm for a %s probe transition',
-    async kind => {
+  it.each([
+    ['automatic', 'deadline_exceeded'],
+    ['manual', 'deadline_exceeded'],
+    ['automatic', 'authentication_failed'],
+    ['manual', 'authentication_failed'],
+  ] as const)(
+    'records a %s breaker transition after %s with the applicable alarm diagnostics',
+    async (kind, category) => {
       const target = {
         adapterType: 'controlled_test',
         adapterVersion: '1',
@@ -242,19 +247,25 @@ describe('AI run coordinator', () => {
         },
       })
 
+      const execute = async (): Promise<AiHealthProbeResult> => ({
+        failure: { category, retryable: false },
+        succeeded: false,
+      })
       if (kind === 'automatic') {
-        await coordinator.runDueRecoveryProbes(async () => ({
-          succeeded: false,
-        }))
+        await coordinator.runDueRecoveryProbes(execute)
       } else {
-        await coordinator.runManualHealthProbe(target, 'actor', async () => ({
-          succeeded: false,
-        }))
+        await coordinator.runManualHealthProbe(target, 'actor', execute)
       }
 
-      expect(telemetry.map(event => event.name)).toContain(
-        'ai_alarm_breaker_opened',
+      const alarms = telemetry.filter(event =>
+        event.name.startsWith('ai_alarm_'),
       )
+      expect(alarms.map(event => event.name)).toEqual(
+        category === 'authentication_failed'
+          ? ['ai_alarm_authentication_failed', 'ai_alarm_breaker_opened']
+          : ['ai_alarm_breaker_opened'],
+      )
+      expect(alarms.at(-1)).toMatchObject({ failureCategory: category })
     },
   )
 
@@ -1544,9 +1555,16 @@ describe('AI run coordinator', () => {
     expect(coordination.finish).not.toHaveBeenCalled()
   })
 
-  it('emits content-free telemetry and binding alarm categories', async () => {
+  it('records both diagnostics when authentication opens the breaker', async () => {
     const telemetry: AiRunTelemetryEvent[] = []
-    const coordination = store()
+    const coordination = store({
+      finish: vi.fn(async () => ({
+        breakerOpened: true,
+        breakerStatus: 'open' as const,
+        healthStateChanged: false,
+        healthStatus: 'unavailable' as const,
+      })),
+    })
     const coordinator = createAiRunCoordinator({
       coordination,
       leaseOwnerId: 'worker-1',
@@ -1574,8 +1592,12 @@ describe('AI run coordinator', () => {
       'ai_run_started',
       'ai_attempt_terminal',
       'ai_alarm_authentication_failed',
+      'ai_alarm_breaker_opened',
       'ai_run_terminal',
     ])
+    expect(telemetry[3]).toMatchObject({
+      failureCategory: 'authentication_failed',
+    })
     expect(telemetry.at(-1)).toMatchObject({
       adapterType: 'controlled_test',
       adapterVersion: '1',
