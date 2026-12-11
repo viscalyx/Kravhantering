@@ -1344,7 +1344,7 @@ retries unavailable quality characteristics”.
   },
   "reference": "Använd lokala testdata. Skriv upp ursprungliga inställningar och använd tillfälliga poster när du sparar ändringar.",
   "outcomes": [
-    "Felsvaret för kvalitetsegenskaper visas med felreferens och UTC-tid.",
+    "Felrutan beskriver databasfelet på svenska och visar felreferensen och UTC-tiden.",
     "Rubriken och de svenska kravtypskorten ligger kvar. Ett felmeddelande identifierar bara kvalitetsegenskaperna och deras säkra felorsak. Kvalitetssektionerna visar att data inte är tillgängliga, aldrig `Inga resultat hittades`. Försök igen är inaktiverad under omladdningen. Efter återställning visas de lokaliserade kvalitetsegenskaperna och en synlig statusbekräftelse."
   ]
 }
@@ -1357,12 +1357,14 @@ retries unavailable quality characteristics”.
 1. Öppna `/sv/requirement-types` som Admin och simulera att den första
    inläsningen av kvalitetsegenskaper ger ett SQL-felsvar medan kravtyperna
    läses in. Ge felsvaret `sql_failure`, felreferens och UTC-tid.
-1. Kontrollera felreferensen, UTC-tiden och kravtypskorten.
+1. Läs felmeddelandet och kontrollera felreferensen, UTC-tiden och
+   kravtypskorten.
 1. Välj `Försök igen` och låt kvalitetsegenskaperna läsas in.
 
 **Förväntat resultat:**
 
-- Felrutan visar felreferensen och UTC-tiden.
+- Felrutan beskriver databasfelet på svenska och visar felreferensen och
+  UTC-tiden.
 - Rubriken och de svenska kravtypskorten ligger kvar.
   Ett felmeddelande identifierar bara kvalitetsegenskaperna och deras säkra
   felorsak. Kvalitetssektionerna visar att data inte är tillgängliga, aldrig

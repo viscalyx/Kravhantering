@@ -48,6 +48,7 @@ test.describe('Requirement types catalog recovery', () => {
         page.getByRole('heading', { level: 2, name: 'Funktionellt' }).first(),
       ).toHaveText('Funktionellt')
       await expect(alert).toContainText('Kvalitetsegenskaper')
+      await expect(alert).toContainText('Databasåtgärden kunde inte bekräftas.')
       await expect(alert).toContainText('quality-catalog-reference')
       await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
       await expect(alert).not.toContainText('simulated upstream detail')
