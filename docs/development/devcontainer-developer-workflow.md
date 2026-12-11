@@ -239,7 +239,17 @@ For a standalone personal development host, use
 `docker compose -f docker-compose.otel.yml up -d`.
 
 Open [Grafana](http://localhost:3300) or use its forwarded address in the
-VS Code **Ports** view. On a new volume, complete administrator setup.
+VS Code **Ports** view. Sign in with username `ada.admin` and password
+`devpass`. Both devcontainer profiles and standalone development Compose
+create this local Grafana administrator on a new volume. The login matches
+the application's development login, but Grafana manages the account separately.
+Use these public credentials only in development. Test and production
+environments require their own credentials.
+
+Grafana keeps existing accounts when a volume is reused. If you have an older
+volume, sign in with its existing administrator and update the login in
+**Profile** and the password under **Change password**.
+
 Open **Dashboards → Kravhantering** for the development dashboards and
 **Alerting → Alert rules** for active rules. These are provisioned before
 application traffic arrives. Metrics, logs and traces appear as the app

@@ -3,6 +3,8 @@ name: kravhantering-otel-dev
 services:
   grafana:
     image: docker.io/grafana/grafana:13.4.0-distroless
+    env_file:
+      - ./dev/otel/grafana-development.env
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_PLUGINS_PREINSTALL_DISABLED: "true"

@@ -1186,10 +1186,16 @@ curl -fo /dev/null --retry 45 --retry-delay 2 --retry-all-errors \
 ```
 
 With the managed SSH connection open, browse to [Grafana](http://localhost:3300).
-On a new Grafana volume, complete administrator setup. Choose
-**Dashboards → Kravhantering** or **Alerting → Alert rules**. Developers can
-read alert state there and optionally configure a personal notification
-channel. Application telemetry appears after you start the app and use it.
+Sign in with username `ada.admin` and password `devpass`. Azure VM
+provisioning creates this Grafana administrator on a new volume. The account
+persists across VM restarts and reprovisioning that retains the volume.
+Use these public credentials only in development, never in test or production.
+For an older volume, follow the
+[existing account instructions](devcontainer-developer-workflow.md#local-capacity-dashboard).
+
+Open **Dashboards → Kravhantering** or **Alerting → Alert rules**. You can
+read alert state there and optionally configure a personal notification channel.
+Application telemetry appears after you start the app and use it.
 The Collector routes metrics to Prometheus, logs to Loki and traces to Tempo.
 The host app defaults to `http://127.0.0.1:14318` for OTLP.
 

@@ -7,6 +7,7 @@ ContainerName=krav-otel-grafana
 Image=docker.io/grafana/grafana:13.4.0-distroless
 Network=krav-otel.network
 PodmanArgs=--network-alias=grafana
+EnvironmentFile=/workspace/dev/otel/grafana-development.env
 Environment=GF_AUTH_ANONYMOUS_ENABLED=false
 Environment=GF_PLUGINS_PREINSTALL_DISABLED=true
 Environment=GF_PATHS_PLUGINS=/tmp/grafana-plugins
