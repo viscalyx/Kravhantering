@@ -74,6 +74,8 @@ function Journal() {
   })
   const busy = pending !== null
   const pendingLabel = pending ? t(pending.kind) : undefined
+  const showEmpty = page?.rows.length === 0
+  const showStatus = pending?.kind === 'journalLoading' || showEmpty
   const openingRecordId = pending?.kind === 'openingRecord' && pending.recordId
   const journalButtonClass = `${buttonClass} aria-disabled:opacity-50`
 
@@ -152,12 +154,15 @@ function Journal() {
       </h3>
       {error && <p role="alert">{t('journalFailed')}</p>}
       <p
-        className={pending?.kind === 'journalLoading' ? undefined : 'sr-only'}
+        aria-atomic={false}
+        className={showStatus ? undefined : 'sr-only'}
         role="status"
       >
-        {pendingLabel}
+        <span className={showEmpty ? 'sr-only' : undefined}>
+          {pendingLabel}
+        </span>
+        {showEmpty && <span key={page.cursor}>{t('journalEmpty')}</span>}
       </p>
-      {page && !page.rows.length && <p>{t('journalEmpty')}</p>}
       {!!page?.rows.length && (
         <div className="overflow-x-auto">
           <table className="w-full table-fixed wrap-break-word text-left text-sm">

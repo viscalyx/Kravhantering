@@ -3168,3 +3168,60 @@ Provet använder kontrollerade mottagarsvar.
    och att samma resultat inte läses upp flera gånger per kontroll.
 
 [private-delivery]: ../operations/governance-observability.md#verify-private-delivery
+
+<a id="admin-59"></a>
+
+### ADMIN-59: Läs statusen när den skyddade journalen är tom
+
+**Syfte:** Se att journalen har lästs in och saknar bevarade poster.
+
+**Användare:** Ada Admin med läsbehörighet i plattformsjournalen.
+
+**Förutsättningar:** Använd en isolerad utvecklingsmiljö med minst en
+loggström. Använd en skärmläsare för att kontrollera uppläsningen.
+
+**Separat förberedelse:** Använd en lokal testproxy för att hålla tillbaka
+svaret på GET till `/api/admin/logging?view=journal`. Förbered ett HTTP
+200-svar med `{"rows":[],"next":null}`. Låt övriga anrop gå igenom och ta
+bort ersättningssvaret efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+[logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-59.
+Provet använder ett kontrollerat journalsvar.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "spec": "tests/integration/admin/logging.spec.ts",
+    "caseId": "ADMIN-59"
+  },
+  "reference": "Utvecklingsmiljö vid 1440 × 1200 med ett kontrollerat tomt journalsvar som hålls tillbaka under inläsningen.",
+  "outcomes": [
+    "Läser in journalen… visas medan svaret hålls tillbaka.",
+    "Journalen har inga bevarade poster. visas en gång som status, utan tabell eller felmeddelande. Fokus ligger kvar på fliken Loggning."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Administrationscenter** och välj fliken **Loggning**. Kontrollera
+   journalen medan svaret hålls tillbaka.
+2. Släpp igenom det tomma svaret och kontrollera journalens status. Låt
+   fokus ligga kvar på fliken **Loggning**.
+3. **Kräver mänsklig observation.** Upprepa med skärmläsaren aktiv. Lyssna
+   när det tomma svaret kommer och håll kvar fokus på fliken **Loggning**.
+
+**Förväntat resultat:**
+
+- **Läser in journalen…** visas medan svaret hålls tillbaka.
+- **Journalen har inga bevarade poster.** visas en gång i journalen, utan
+  tabell eller felmeddelande. Fokus ligger kvar på fliken **Loggning**.
+- Skärmläsaren läser upp **Journalen har inga bevarade poster.** en gång
+  när inläsningen är klar, utan att fokus behöver flyttas till journalen.

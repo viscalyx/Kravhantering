@@ -187,6 +187,74 @@ describe('LoggingPanel', () => {
     )
   })
 
+  it('reports an empty journal in the same visible status as loading', async () => {
+    const response = Promise.withResolvers<Response>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string) => {
+        if (input.includes('view=journal')) return response.promise
+        return Response.json({ environment: 'development', rules: [rule] })
+      }),
+    )
+    renderAdminPanel(<LoggingPanel />, { confirmModal: true })
+    const journal = within(
+      await screen.findByRole('region', { name: 'adminLogging.journal' }),
+    )
+    const status = journal.getByRole('status')
+    expect(status).toHaveTextContent('adminLogging.journalLoading')
+
+    await act(() => response.resolve(Response.json({ rows: [], next: null })))
+
+    expect(journal.getByRole('status')).toBe(status)
+    expect(status).toHaveTextContent('adminLogging.journalEmpty')
+    expect(status).not.toHaveClass('sr-only')
+    expect(status).toContainElement(
+      journal.getByText('adminLogging.journalEmpty'),
+    )
+  })
+
+  it('keeps an empty older page visible if loading the newest page is denied', async () => {
+    const denied = Promise.withResolvers<Response>()
+    let newestRequests = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string) => {
+        const query = new URL(input, window.location.origin).searchParams
+        if (query.has('before')) return Response.json({ rows: [], next: null })
+        if (query.has('view')) {
+          newestRequests++
+          return newestRequests === 1
+            ? Response.json({ rows: [row], next })
+            : denied.promise
+        }
+        return Response.json({ environment: 'development', rules: [rule] })
+      }),
+    )
+    renderAdminPanel(<LoggingPanel />, { confirmModal: true })
+    const user = userEvent.setup()
+    const journal = within(
+      await screen.findByRole('region', { name: 'adminLogging.journal' }),
+    )
+    await user.click(
+      await journal.findByRole('button', { name: 'adminLogging.older' }),
+    )
+    const empty = await journal.findByText('adminLogging.journalEmpty')
+    const status = journal.getByRole('status')
+    const newest = journal.getByRole('button', { name: 'adminLogging.newest' })
+    await user.click(newest)
+
+    expect(status).toHaveAttribute('aria-atomic', 'false')
+    expect(status).toHaveTextContent('adminLogging.loadingNewest')
+    expect(status).toContainElement(empty)
+    await act(() => denied.resolve(new Response(null, { status: 403 })))
+
+    expect(journal.getByRole('alert')).toHaveTextContent(
+      'adminLogging.journalFailed',
+    )
+    expect(status).toContainElement(empty)
+    expect(newest).toHaveFocus()
+  })
+
   it('locks journal actions while opening a record and retains the keyboard position on failure', async () => {
     const record = Promise.withResolvers<Response>()
     let recordRequests = 0

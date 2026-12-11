@@ -651,3 +651,62 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     )
   })
 })
+
+test('ADMIN-59: reports a successfully loaded empty protected journal', async ({
+  page,
+}) => {
+  const response = Promise.withResolvers<void>()
+  await page.route('**/api/admin/logging**', async route => {
+    const query = new URL(route.request().url()).searchParams
+    if (query.get('view') === 'journal') {
+      await response.promise
+      await route.fulfill({ json: { rows: [], next: null } })
+      return
+    }
+    await route.fulfill({
+      json: {
+        environment: 'development',
+        rules: [
+          {
+            id: 'app-probe~security-audit',
+            source: 'app-probe',
+            channel: 'security-audit',
+            destinations: ['protected-journal'],
+            allowedFields: ['time', 'event'],
+            readerRoles: ['Platform log operator'],
+            retentionDays: 30,
+          },
+        ],
+      },
+    })
+  })
+
+  const logging = page.getByRole('tab', { name: 'Loggning' })
+  const journal = page.getByRole('region', {
+    name: 'Skyddad plattformsjournal',
+  })
+  const status = journal.getByRole('status')
+  await test.step('open Logging and wait for the journal', async () => {
+    try {
+      await page.goto('/sv/admin')
+      await logging.click()
+      await expect(status).toHaveText('Läser in journalen…')
+      await expect(status).toBeVisible()
+      await expect(logging).toBeFocused()
+    } finally {
+      response.resolve()
+    }
+  })
+
+  await test.step('read a single empty status without changing focus', async () => {
+    const emptyMessage = 'Journalen har inga bevarade poster.'
+    await expect(status).toMatchAriaSnapshot(`- status: "${emptyMessage}"`)
+    await expect(status).toBeVisible()
+    await expect(journal.getByText(emptyMessage, { exact: true })).toHaveCount(
+      1,
+    )
+    await expect(journal.getByRole('table')).toHaveCount(0)
+    await expect(journal.getByRole('alert')).toHaveCount(0)
+    await expect(logging).toBeFocused()
+  })
+})
