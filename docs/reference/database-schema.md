@@ -4456,6 +4456,7 @@ graph LR
     MIVS -- "idx_..._destination_expires_at\n(destination_kind, destination_id, expires_at)" --> MIVS
     MIVR -- "uq_..._principal_window\n(principal_fingerprint, window_started_at)" --> MIVR
     MIVR -- "idx_..._expires_at\n(expires_at)" --> MIVR
+    ILO -- "idx_interactive_login_observations_phase_expires_at\n(phase, expires_at)" --> ILO
 
     RA -- "uq_requirement_areas_prefix\n(prefix)" --> RA
     RA -- "FK owner_hsa_id" --> RRP

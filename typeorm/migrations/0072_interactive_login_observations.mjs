@@ -20,6 +20,8 @@ const UP_STATEMENTS = [
     `,
 ]
 
+const DOWN_STATEMENTS = ['DROP TABLE [interactive_login_observations];']
+
 export class InteractiveLoginObservations1789689600000 {
   name = 'InteractiveLoginObservations1789689600000'
 
@@ -30,7 +32,9 @@ export class InteractiveLoginObservations1789689600000 {
   }
 
   async down(queryRunner) {
-    await queryRunner.query('DROP TABLE [interactive_login_observations];')
+    for (const statement of DOWN_STATEMENTS) {
+      await queryRunner.query(statement)
+    }
   }
 }
 
