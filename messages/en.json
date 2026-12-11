@@ -1637,6 +1637,7 @@
     "tests": "Tests",
     "settings": "Settings",
     "stream": "Log stream",
+    "streamHelp": "Choose a log stream to see its source, channel, receivers, allowed fields, reader roles, and retention.",
     "environment": "Environment",
     "source": "Source",
     "channel": "Channel",
@@ -1644,7 +1645,10 @@
     "allowedFields": "Approved fields",
     "readerRoles": "Reader roles",
     "retentionDays": "Retention in days",
+    "retentionHelp": "Enter a whole number between 1 and {max}. When you shorten retention, confirm the cutoff before saving.",
     "save": "Save retention",
+    "saving": "Saving retention…",
+    "previewing": "Calculating cutoff…",
     "cancel": "Cancel",
     "confirmTitle": "Shorten retention",
     "confirmCutoff": "Records dated before {cutoff} UTC become eligible for deletion. Save the shorter retention?",
@@ -1668,10 +1672,14 @@
     "title": "Tests",
     "description": "Send a synthetic observation through each configured path. Check the reference again after the receivers process the observations.",
     "send": "Send test observations",
+    "sending": "Sending test observations…",
     "reference": "Test reference",
+    "referenceHelp": "Paste the reference from an earlier test, or leave the field empty to check the latest test in this environment.",
     "check": "Check reception",
+    "checking": "Checking reception…",
     "loading": "Checking delivery…",
     "checked": "Delivery check complete.",
+    "noProbe": "No recent test observations found.",
     "unavailable": "The delivery check could not be completed. Check the reference and try again.",
     "environment": "Environment",
     "sent": "Test sent at",
@@ -3553,6 +3561,17 @@
       "caveats": {
         "heading": "Important limits",
         "body": "The officer must confirm that erasure is allowed and that no stronger legal basis or retention duty prevents the action. Security logs and external logs are handled by a separate retention or deletion policy. Anonymizing handler identity in those logs can reduce traceability."
+      }
+    },
+    "adminLogging": {
+      "title": "Logging",
+      "settings": {
+        "heading": "Settings",
+        "body": "Choose a log stream to inspect its routing, access, and retention. Review the UTC cutoff before saving a shorter retention period. Open a record in the protected platform journal to inspect its source details."
+      },
+      "tests": {
+        "heading": "Tests",
+        "body": "Send test observations and keep the reference. Use Check reception to look for that test again. To verify the receipt at the final receiver, use an account with permission to read there."
       }
     },
     "adminAccessReview": {

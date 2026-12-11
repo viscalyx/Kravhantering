@@ -1637,6 +1637,7 @@
     "tests": "Test",
     "settings": "Inställningar",
     "stream": "Loggström",
+    "streamHelp": "Välj en loggström för att se dess källa, kanal, mottagare, tillåtna fält, läsroller och lagringstid.",
     "environment": "Miljö",
     "source": "Källa",
     "channel": "Kanal",
@@ -1644,7 +1645,10 @@
     "allowedFields": "Tillåtna fält",
     "readerRoles": "Läsroller",
     "retentionDays": "Lagringstid i dagar",
+    "retentionHelp": "Ange ett heltal mellan 1 och {max}. När du förkortar lagringstiden behöver du bekräfta brytdatumet innan du sparar.",
     "save": "Spara lagringstid",
+    "saving": "Sparar lagringstid…",
+    "previewing": "Beräknar brytdatum…",
     "cancel": "Avbryt",
     "confirmTitle": "Förkorta lagringstiden",
     "confirmCutoff": "Poster daterade före {cutoff} UTC kan gallras. Vill du spara den kortare lagringstiden?",
@@ -1668,10 +1672,14 @@
     "title": "Test",
     "description": "Skicka en syntetisk observation genom varje konfigurerad väg. Sök på referensen igen när mottagarna har bearbetat observationerna.",
     "send": "Skicka testobservationer",
+    "sending": "Skickar testobservationer…",
     "reference": "Testreferens",
+    "referenceHelp": "Klistra in referensen från ett tidigare test eller lämna fältet tomt för att kontrollera det senaste testet i den här miljön.",
     "check": "Kontrollera mottagning",
+    "checking": "Kontrollerar mottagning…",
     "loading": "Kontrollerar leverans…",
     "checked": "Leveransen har kontrollerats.",
+    "noProbe": "Inga aktuella testobservationer hittades.",
     "unavailable": "Leveransen kunde inte kontrolleras. Kontrollera referensen och försök igen.",
     "environment": "Miljö",
     "sent": "Testet skickades",
@@ -3553,6 +3561,17 @@
       "caveats": {
         "heading": "Viktiga begränsningar",
         "body": "Handläggaren måste bedöma att radering får göras och att ingen starkare rättslig grund eller bevarandeskyldighet hindrar åtgärden. Säkerhetsloggar och externa loggar hanteras enligt separat gallrings- eller anonymiseringspolicy. Att anonymisera handläggaridentitet i sådana loggar kan försämra spårbarheten."
+      }
+    },
+    "adminLogging": {
+      "title": "Loggning",
+      "settings": {
+        "heading": "Inställningar",
+        "body": "Välj en loggström för att se dess routning, läsroller och lagringstid. Granska brytdatumet i UTC innan du sparar en kortare lagringstid. Öppna en post i den skyddade plattformsjournalen för att läsa uppgifter från källan."
+      },
+      "tests": {
+        "heading": "Test",
+        "body": "Skicka testobservationer och spara referensen. Använd Kontrollera mottagning för att söka efter samma prov igen. För att verifiera mottagningen hos slutmottagaren behöver du ett konto med läsbehörighet där."
       }
     },
     "adminAccessReview": {

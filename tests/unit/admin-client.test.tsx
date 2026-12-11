@@ -1670,6 +1670,27 @@ describe('AdminClient', () => {
     )
   })
 
+  it('switches the header help content when the logging tab is selected', async () => {
+    fetchMock.mockResolvedValue(
+      okJson({ environment: 'development', rules: [] }),
+    )
+
+    renderWithConfirmModal(
+      <HelpProvider>
+        <AdminClient currentUserRoles={['Admin']} />
+        <HelpContentProbe />
+      </HelpProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: 'admin.logging' }))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('help-title')).toHaveTextContent(
+        'adminLogging.title',
+      ),
+    )
+  })
+
   it('displays access review item details', async () => {
     renderAdminAccessReview()
     const principalCell = await screen.findByText('Kalle Svensson')

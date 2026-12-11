@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import LoggingPanel from '@/app/[locale]/admin/panels/logging-panel'
+import LoggingTests from '@/app/[locale]/admin/panels/logging-tests'
 import {
   expectAdminPanelContract,
   renderAdminPanel,
@@ -10,8 +11,9 @@ import {
 vi.mock('next-intl', () => ({
   useLocale: () => 'en',
   useTranslations:
-    (namespace: string) => (key: string, values?: { cutoff: string }) =>
-      `${namespace}.${key}${values ? ` ${values.cutoff}` : ''}`,
+    (namespace: string) =>
+    (key: string, values: Record<string, number | string> = {}) =>
+      [`${namespace}.${key}`, ...Object.values(values)].join(' '),
 }))
 
 const rule = {
@@ -35,6 +37,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('LoggingPanel', () => {
   it('requires confirmation with the platform cutoff and opens a protected record on request', async () => {
+    const saved = Promise.withResolvers<Response>()
     const fetcher = vi.fn(async (input: string, request?: RequestInit) => {
       if (request?.method === 'POST') {
         return Response.json({
@@ -43,10 +46,7 @@ describe('LoggingPanel', () => {
         })
       }
       if (request?.method === 'PATCH') {
-        return Response.json({
-          environment: 'development',
-          rules: [{ ...rule, retentionDays: 5 }],
-        })
+        return saved.promise
       }
       if (input.includes('view=journal'))
         return Response.json({ rows: [row], next: null })
@@ -62,6 +62,26 @@ describe('LoggingPanel', () => {
       name: 'adminLogging.retentionDays',
     })
     expect(days).toHaveValue(30)
+    const streamHelp = screen.getByRole('button', {
+      name: 'common.help: adminLogging.stream',
+    })
+    expect(streamHelp).toHaveAttribute('aria-expanded', 'false')
+    await user.click(streamHelp)
+    expect(streamHelp).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      screen.getByRole('combobox', { name: 'adminLogging.stream' }),
+    ).toHaveAccessibleDescription('adminLogging.streamHelp')
+    await user.click(
+      screen.getByRole('button', {
+        name: 'common.help: adminLogging.retentionDays',
+      }),
+    )
+    expect(days).toHaveAccessibleDescription(/adminLogging.retentionHelp/)
+    const retention = screen.getByRole('form', {
+      name: 'adminLogging.retentionDays',
+    })
+    const status = within(retention).getByRole('status')
+    expect(status).toBeEmptyDOMElement()
     expect(
       await screen.findByText('adminLogging.receivedTime'),
     ).toBeInTheDocument()
@@ -86,7 +106,18 @@ describe('LoggingPanel', () => {
     await user.click(
       within(dialog).getByRole('button', { name: 'adminLogging.save' }),
     )
-    expect(await screen.findByText('adminLogging.saved')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'adminLogging.saving' }),
+    ).toBeDisabled()
+    await act(() =>
+      saved.resolve(
+        Response.json({
+          environment: 'development',
+          rules: [{ ...rule, retentionDays: 5 }],
+        }),
+      ),
+    )
+    expect(status).toHaveTextContent('adminLogging.saved')
     expect(fetcher).toHaveBeenCalledWith(
       '/api/admin/logging',
       expect.objectContaining({
@@ -94,5 +125,56 @@ describe('LoggingPanel', () => {
         body: JSON.stringify({ id: rule.id, days: 5, confirmation: 'preview' }),
       }),
     )
+  })
+
+  it('discloses reference help and announces the outcome of a test observation', async () => {
+    const sent = Promise.withResolvers<Response>()
+    const checked = Promise.withResolvers<Response>()
+    const probe = {
+      environment: 'development',
+      reference: '66992a02-ad3a-4bdd-9eac-f51bdb8bfddb',
+      sentAt: '2026-12-10T18:00:00Z',
+      service: 'test-application',
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, request?: RequestInit) => {
+        if (request?.method === 'POST') return sent.promise
+        if (input.includes('reference=')) return checked.promise
+        return Response.json({ environment: 'development', rows: [] })
+      }),
+    )
+    renderAdminPanel(<LoggingTests />)
+    const user = userEvent.setup()
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
+    expect(await screen.findByText('adminLoggingTests.noProbe')).toBe(status)
+    await user.click(
+      screen.getByRole('button', {
+        name: 'common.help: adminLoggingTests.reference',
+      }),
+    )
+    const reference = screen.getByRole('textbox', {
+      name: 'adminLoggingTests.reference',
+    })
+    expect(reference).toHaveAccessibleDescription(
+      'adminLoggingTests.referenceHelp',
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'adminLoggingTests.send' }),
+    )
+    expect(
+      screen.getByRole('button', { name: 'adminLoggingTests.sending' }),
+    ).toBeDisabled()
+    expect(status).toBeEmptyDOMElement()
+    await act(async () => {
+      sent.resolve(Response.json(probe, { status: 202 }))
+      checked.resolve(
+        Response.json({ environment: 'development', probe, rows: [] }),
+      )
+    })
+    expect(reference).toHaveValue(probe.reference)
+    expect(status).toHaveTextContent('adminLoggingTests.checked')
+    expect(screen.getByText(/Dec 10, 2026.*6:00:00 PM UTC/)).toBeInTheDocument()
   })
 })

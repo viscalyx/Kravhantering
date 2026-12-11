@@ -1,8 +1,10 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import LoggingFieldLabel from '@/app/[locale]/admin/panels/logging-field-label'
+import { useLoggingDateFormatter } from '@/app/[locale]/admin/panels/use-logging-date-formatter'
 import { useConfirmModal } from '@/components/ConfirmModal'
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
@@ -32,16 +34,6 @@ function platformLoggingRequest<T>(
   })
 }
 
-function useUtcFormatter() {
-  const locale = useLocale()
-  return (time: string) =>
-    new Intl.DateTimeFormat(locale, {
-      dateStyle: 'medium',
-      timeStyle: 'medium',
-      timeZone: 'UTC',
-    }).format(new Date(time))
-}
-
 function RetentionForm({
   onChanged,
   rule,
@@ -50,10 +42,12 @@ function RetentionForm({
   rule: PlatformLogRule
 }) {
   const t = useTranslations('adminLogging')
-  const date = useUtcFormatter()
+  const dates = useLoggingDateFormatter()
   const { confirm } = useConfirmModal()
   const fieldId = useId()
-  const [saving, setSaving] = useState(false)
+  const [pending, setPending] = useState<
+    'previewing' | 'confirming' | 'saving' | null
+  >(null)
   const [status, setStatus] = useState<'saved' | 'failed' | null>(null)
   const [days, setDays] = useState(String(rule.retentionDays))
 
@@ -63,22 +57,25 @@ function RetentionForm({
       event.currentTarget.querySelector<HTMLButtonElement>(
         'button[type=submit]',
       ) ?? undefined
-    setSaving(true)
     setStatus(null)
     try {
       const retention = { id: rule.id, days: Number(days) }
       const headers = { 'Content-Type': 'application/json' }
       let confirmation: string | undefined
       if (retention.days < rule.retentionDays) {
+        setPending('previewing')
         const preview =
           await platformLoggingRequest<PlatformLogRetentionPreview>('', {
             method: 'POST',
             body: JSON.stringify(retention),
             headers,
           })
+        setPending('confirming')
         const approved = await confirm({
           title: t('confirmTitle'),
-          message: t('confirmCutoff', { cutoff: date(preview.cutoff) }),
+          message: t('confirmCutoff', {
+            cutoff: dates.format(new Date(preview.cutoff)),
+          }),
           confirmText: t('save'),
           cancelText: t('cancel'),
           variant: 'danger',
@@ -88,6 +85,7 @@ function RetentionForm({
         if (!approved) return
         confirmation = preview.confirmation
       }
+      setPending('saving')
       const settings = await platformLoggingRequest<PlatformLogSettings>('', {
         method: 'PATCH',
         body: JSON.stringify({ ...retention, confirmation }),
@@ -98,29 +96,29 @@ function RetentionForm({
     } catch {
       setStatus('failed')
     } finally {
-      setSaving(false)
+      setPending(null)
     }
   }
 
   return (
     <form
       action={PLATFORM_LOGGING_API}
-      aria-labelledby={fieldId}
+      aria-labelledby={`${fieldId}-label`}
       className="space-y-2"
       method="post"
       onSubmit={submit}
     >
-      <label
-        className="block font-medium"
-        htmlFor={`${fieldId}-days`}
-        id={fieldId}
-      >
-        {t('retentionDays')}
-      </label>
+      <LoggingFieldLabel
+        fieldId={fieldId}
+        help={t('retentionHelp', { max: MAX_LOG_RETENTION_DAYS })}
+        label={t('retentionDays')}
+      />
       <div className="flex flex-wrap items-baseline gap-2">
         <input
+          aria-describedby={`${fieldId}-help`}
           className={`${controlClass} w-32`}
-          id={`${fieldId}-days`}
+          disabled={pending !== null}
+          id={fieldId}
           max={MAX_LOG_RETENTION_DAYS}
           min={1}
           name="days"
@@ -134,21 +132,25 @@ function RetentionForm({
         />
         <button
           className={buttonClass}
-          disabled={saving || Number(days) === rule.retentionDays}
+          disabled={pending !== null || Number(days) === rule.retentionDays}
           type="submit"
         >
-          {t('save')}
+          {t(
+            pending === 'previewing' || pending === 'saving' ? pending : 'save',
+          )}
         </button>
       </div>
       {status === 'failed' && <p role="alert">{t('saveFailed')}</p>}
-      <p role="status">{status === 'saved' ? t('saved') : ''}</p>
+      <p className={status === 'saved' ? undefined : 'sr-only'} role="status">
+        {status === 'saved' ? t('saved') : ''}
+      </p>
     </form>
   )
 }
 
 function Journal() {
   const t = useTranslations('adminLogging')
-  const format = useUtcFormatter()
+  const dates = useLoggingDateFormatter()
   const captionId = useId()
   const detailsId = useId()
   const detailRef = useRef<HTMLHeadingElement>(null)
@@ -239,7 +241,9 @@ function Journal() {
                   key={row.id}
                 >
                   <th className="p-2 font-normal" scope="row">
-                    <time dateTime={row.time}>{format(row.time)}</time>
+                    <time dateTime={row.time}>
+                      {dates.format(new Date(row.time))}
+                    </time>
                     {row.timeSource === 'received' && (
                       <span className="ms-2">{t('receivedTime')}</span>
                     )}
@@ -342,10 +346,13 @@ function LoggingSettings() {
       {settings && selected && (
         <>
           <div className="space-y-2">
-            <label className="block font-medium" htmlFor={streamId}>
-              {t('stream')}
-            </label>
+            <LoggingFieldLabel
+              fieldId={streamId}
+              help={t('streamHelp')}
+              label={t('stream')}
+            />
             <select
+              aria-describedby={`${streamId}-help`}
               className={`${controlClass} max-w-full`}
               id={streamId}
               onChange={event => setSelectedId(event.target.value)}

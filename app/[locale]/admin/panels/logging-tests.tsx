@@ -1,7 +1,9 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { type FormEvent, useEffect, useId, useState } from 'react'
+import LoggingFieldLabel from '@/app/[locale]/admin/panels/logging-field-label'
+import { useLoggingDateFormatter } from '@/app/[locale]/admin/panels/use-logging-date-formatter'
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
   type TelemetryDeliveryStatus,
@@ -21,12 +23,16 @@ async function readStatus(reference?: string, signal?: AbortSignal) {
 
 export default function LoggingTests() {
   const t = useTranslations('adminLoggingTests')
-  const locale = useLocale()
+  const dates = useLoggingDateFormatter()
   const referenceId = useId()
   const [status, setStatus] = useState<TelemetryDeliveryStatus>()
   const [reference, setReference] = useState('')
-  const [busy, setBusy] = useState(true)
+  const [pending, setPending] = useState<'load' | 'send' | 'check' | null>(
+    'load',
+  )
   const [error, setError] = useState(false)
+  const statusText =
+    !pending && !error && status ? t(status.probe ? 'checked' : 'noProbe') : ''
 
   useEffect(() => {
     const controller = new AbortController()
@@ -41,25 +47,28 @@ export default function LoggingTests() {
         if (!controller.signal.aborted) setError(true)
       })
       .finally(() => {
-        if (!controller.signal.aborted) setBusy(false)
+        if (!controller.signal.aborted) setPending(null)
       })
     return () => controller.abort()
   }, [])
 
-  async function update(action: () => Promise<TelemetryDeliveryStatus>) {
+  async function update(
+    pendingAction: 'send' | 'check',
+    action: () => Promise<TelemetryDeliveryStatus>,
+  ) {
     setError(false)
-    setBusy(true)
+    setPending(pendingAction)
     try {
       setStatus(await action())
     } catch {
       setError(true)
     } finally {
-      setBusy(false)
+      setPending(null)
     }
   }
 
   function send() {
-    void update(async () => {
+    void update('send', async () => {
       const response = await apiFetch(telemetryTestPath, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -74,21 +83,12 @@ export default function LoggingTests() {
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    void update(() => readStatus(reference.trim() || undefined))
+    void update('check', () => readStatus(reference.trim() || undefined))
   }
 
   function time(value?: string) {
     if (!value) return t('unknown')
-    return (
-      <time dateTime={value}>
-        {new Intl.DateTimeFormat(locale, {
-          dateStyle: 'medium',
-          timeStyle: 'medium',
-          timeZone: 'UTC',
-        }).format(new Date(value))}{' '}
-        UTC
-      </time>
-    )
+    return <time dateTime={value}>{dates.format(new Date(value))} UTC</time>
   }
 
   return (
@@ -97,31 +97,43 @@ export default function LoggingTests() {
       <p>{t('description')}</p>
       <button
         className={buttonClass}
-        disabled={busy}
+        disabled={pending !== null}
         onClick={send}
         type="button"
       >
-        {t('send')}
+        {t(pending === 'send' ? 'sending' : 'send')}
       </button>
       <form className="flex flex-wrap items-end gap-3" onSubmit={search}>
         <div className="min-w-0">
-          <label className="block font-medium" htmlFor={referenceId}>
-            {t('reference')}
-          </label>
+          <LoggingFieldLabel
+            fieldId={referenceId}
+            help={t('referenceHelp')}
+            label={t('reference')}
+          />
           <input
+            aria-describedby={`${referenceId}-help`}
+            autoCapitalize="none"
+            autoCorrect="off"
             className="min-h-11 w-80 max-w-full rounded border border-gray-300 px-3 py-2 dark:border-gray-600"
             id={referenceId}
             maxLength={36}
+            name="reference"
             onChange={event => setReference(event.target.value)}
+            spellCheck={false}
             value={reference}
           />
         </div>
-        <button className={buttonClass} disabled={busy} type="submit">
-          {t('check')}
+        <button
+          className={buttonClass}
+          disabled={pending !== null}
+          type="submit"
+        >
+          {t(pending === 'check' ? 'checking' : 'check')}
         </button>
       </form>
-      <p role="status">
-        {busy ? t('loading') : status?.probe ? t('checked') : ''}
+      {pending === 'load' && <p>{t('loading')}</p>}
+      <p className={statusText ? undefined : 'sr-only'} role="status">
+        {statusText}
       </p>
       {error && <p role="alert">{t('unavailable')}</p>}
       {status && (

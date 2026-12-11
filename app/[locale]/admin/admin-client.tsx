@@ -215,6 +215,22 @@ const ADMIN_ACCESS_REVIEW_HELP: HelpContent = {
   titleKey: 'adminAccessReview.title',
 }
 
+const ADMIN_LOGGING_HELP: HelpContent = {
+  sections: [
+    {
+      kind: 'text',
+      bodyKey: 'adminLogging.settings.body',
+      headingKey: 'adminLogging.settings.heading',
+    },
+    {
+      kind: 'text',
+      bodyKey: 'adminLogging.tests.body',
+      headingKey: 'adminLogging.tests.heading',
+    },
+  ],
+  titleKey: 'adminLogging.title',
+}
+
 const EMPTY_USER_ROLES: string[] = []
 
 function adminTabLabel(
@@ -234,6 +250,7 @@ function panelHelp(activeTab: AdminTab): HelpContent {
   if (activeTab === 'privacy') return ADMIN_PRIVACY_HELP
   if (activeTab === 'accessReview') return ADMIN_ACCESS_REVIEW_HELP
   if (activeTab === 'identity') return ADMIN_IDENTITY_HELP
+  if (activeTab === 'logging') return ADMIN_LOGGING_HELP
   if (activeTab === 'settings') return ADMIN_AI_HELP
   return ADMIN_HELP
 }
