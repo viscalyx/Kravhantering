@@ -822,6 +822,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '431':
+          $ref: '#/components/responses/RequestHeaderFieldsTooLarge'
         '500': { $ref: '#/components/responses/InternalServerError' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"

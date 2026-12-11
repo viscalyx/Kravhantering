@@ -243,7 +243,8 @@ Swedish messages, privacy handling and coordinated operational tuning.
 The library CSV and data-subject JSON/PDF exports are covered by Schemathesis.
 Their contract includes actor and service-capacity `429` responses,
 bounded-output `422` responses and temporary `503` failures. The library CSV
-contract also allows Node's `431` response for an oversized request target.
+export and the specification-scoped requirement-package list document Node's
+`431` response for an oversized request target.
 Keep these expected failures route-specific; do not relax status conformance
 for unrelated operations. Other export/report and admin setting operations
 retain focused coverage outside Schemathesis.
