@@ -26,7 +26,7 @@ sources remains in the operator's protected journal.
   "directory": "/var/lib/kravhantering-logging",
   "journalSources": {
     "_SYSTEMD_USER_UNIT=kravhantering-app-runtime.service": "application",
-    "_SYSTEMD_USER_UNIT=kravhantering-transient-cleanup.service": "cleanup"
+    "_SYSTEMD_USER_UNIT=kravhantering-host-cleanup.service": "cleanup"
   },
   "sources": {
     "application": [
@@ -40,6 +40,10 @@ sources remains in the operator's protected journal.
   }
 }
 ```
+
+Use the older cleanup unit name only on hosts that still run that unit.
+The service journal receiver exposes approved cleanup target summaries,
+including the remaining count and oldest age when the runner supplies them.
 
 Set `PLATFORM_LOG_OPERATOR_TOKEN` from a private service secret. For each
 independent reader you provision, set the corresponding secret. Use a

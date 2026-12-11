@@ -352,8 +352,10 @@ describe('platform log collection', () => {
       'app',
       JSON.stringify({
         channel: 'transient-cleanup',
-        event: 'transient_cleanup.run.completed',
+        event: 'transient_cleanup.target.completed',
         deleted_rows: 42,
+        remaining_expired_row_count: 2,
+        remaining_oldest_expired_age_ms: 126_000,
       }),
       receivedAt,
       'cleanup-fixture',
@@ -406,9 +408,18 @@ describe('platform log collection', () => {
         serviceToken,
       )
       expect(protectedCleanup.status).toBe(200)
-      expect((await protectedCleanup.json()).rows).toEqual([
+      const { rows: cleanupRows } = await protectedCleanup.json()
+      expect(cleanupRows).toEqual([
         expect.objectContaining({ channel: 'transient-cleanup' }),
       ])
+      const cleanupDetail = await get(
+        `/records/service-journal/${cleanupRows[0].id}`,
+        serviceToken,
+      )
+      expect(cleanupDetail.status).toBe(200)
+      expect(await cleanupDetail.json()).toMatchObject({
+        payload: { remaining_oldest_expired_age_ms: 126_000 },
+      })
       expect(
         (await get('/records/protected-journal', securityToken)).status,
       ).toBe(403)

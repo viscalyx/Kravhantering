@@ -144,6 +144,7 @@ const rules = {
       'expired_stored_bytes',
       'oldest_expired_age_ms',
       'remaining_expired_row_count',
+      'remaining_oldest_expired_age_ms',
       'reporting_outcome',
     ],
   },
