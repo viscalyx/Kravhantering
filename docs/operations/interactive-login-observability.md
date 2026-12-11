@@ -15,10 +15,13 @@ login adds one attempt.
 - **Callback request** includes the authorization code exchange and saving
   the encrypted application session. The dashboard shows both timings
   individually. The saved session enables the next access check.
-- **Access check** ends at the requested page's applicable authorization
-  decision. The session gate decides for pages that require sign-in.
+- **Access check** ends at the requested page or resource's applicable
+  authorization decision. The session gate decides for pages that only
+  require sign-in.
   Administration and specification pages can have a separate permission
   gate. The initial resource read decides for a requirement detail page.
+  A bookmarked PDF report uses the report's permission check. If the report
+  covers several items, all required checks must pass for access to be allowed.
 - **First access decision** includes both allowed and denied outcomes.
   Technical errors and incomplete attempts have separate terminal outcomes
   and contribute no duration to this distribution.
@@ -64,21 +67,27 @@ identities, resource paths, and authentication values.
    the requirements library. Sign in again for a protected page the same
    account is denied. Verify the resulting pages and one count per access
    outcome in the same environment and time window.
-2. Use a development identity provider with MFA enabled. Repeat the sign-in
+2. In two fresh browser sessions, open the same bookmarked requirement
+   history PDF. Sign in first with a development account that can read the
+   history and then with an account that lacks that permission. Verify the
+   PDF download, the HTTP 403 denial, and one terminal outcome per sign-in
+   in the same environment and time window. Both outcomes should contribute
+   to the first-access duration.
+3. Use a development identity provider with MFA enabled. Repeat the sign-in
    with an additional 20 seconds at the same challenge. Compare sampled
    provider round-trip and first-access durations. Examine the application
    stages independently.
-3. Start a new sign-in using the existing identity-provider session. Confirm
+4. Start a new sign-in using the existing identity-provider session. Confirm
    whether a challenge was shown. Check the MFA coverage panel for the
    available provider evidence.
-4. Close a new sign-in at the identity provider before the callback. After
+5. Close a new sign-in at the identity provider before the callback. After
    the login-state validity and the observation sweep, verify that the
    missing callback counted once and added no first-access duration sample.
-5. Interrupt only the observation store in an isolated development database.
+6. Interrupt only the observation store in an isolated development database.
    Verify that normal sign-in still gives the same allowed or denied access
    decision. Check the dashboard freshness, restore the observation store,
    and verify a fresh attempt.
-6. Complete more than three successful sign-ins within one minute on the
+7. Complete more than three successful sign-ins within one minute on the
    same development instance. Check that the approved application log
    receiver has one `auth.interactive_login.observed` record per attempt.
    Open a trace from a record that has a trace reference.

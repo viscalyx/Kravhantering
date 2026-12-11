@@ -160,9 +160,10 @@ when unavailable; the cookie TTL can end the session earlier.
 
 Kravhantering sets this first-party operational diagnostics cookie after a
 successful callback when interactive login monitoring is enabled. It carries
-an encrypted observation key, timings, expiry, and the requested path to
-measure the first access decision for that sign-in. The regular session and
-authorization checks control access.
+an encrypted observation key, timings, expiry, the requested path, and a
+fingerprint of any query string. For report bookmarks, the application uses
+the path and fingerprint to match the requested report. The regular session
+and authorization checks control access.
 
 - The cookie defaults to `kravhantering_session_login_access` in HTTP
   development and `__Host-kravhantering_session_login_access` in secure HTTPS
