@@ -205,6 +205,7 @@ describe('authenticated library reports', () => {
     { durationMs: 600_001 },
     { view: '/requirements/PRIVATE-ID' },
     { afterOpening: true },
+    { opening_failure: true },
     { outcome: 'custom' },
     { outcome: 'server_render_error' },
     {
