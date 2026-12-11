@@ -887,6 +887,8 @@ test.describe('Admin settings', () => {
             }
       const connectionId = '00000000-0000-4000-8000-000000000091'
       const attemptId = '00000000-0000-4000-8000-000000000092'
+      const supportReference = '00000000-0000-4000-8000-000000000094'
+      const failureTime = '2026-12-11T08:00:00.000Z'
       const attempt = {
         id: attemptId,
         connectionId,
@@ -968,13 +970,22 @@ test.describe('Admin settings', () => {
             expect(body.modelRevision.attemptId).toBe(attemptId)
             saveCount++
             if (saveCount === 1) await route.abort('failed')
-            else if (saveCount >= 5)
+            else if (saveCount === 2)
+              await route.fulfill({
+                status: 500,
+                json: {
+                  code: 'write_failure',
+                  correlationId: supportReference,
+                  timestamp: failureTime,
+                },
+              })
+            else if (saveCount >= 6)
               await route.fulfill({
                 status: 409,
                 json: {
                   code: 'conflict',
                   error:
-                    saveCount === 5
+                    saveCount === 6
                       ? 'A model with this name already exists.'
                       : 'The model verification is incomplete.',
                 },
@@ -986,9 +997,9 @@ test.describe('Admin settings', () => {
                   code: 'conflict',
                   details: {
                     blocker:
-                      saveCount === 3
+                      saveCount === 4
                         ? 'attempt_expired'
-                        : saveCount === 4
+                        : saveCount === 5
                           ? 'attempt_mismatch'
                           : 'attempt_unavailable',
                   },
@@ -1026,6 +1037,9 @@ test.describe('Admin settings', () => {
       await test.step('uncertain-save recovery', async () => {
         await dialog.getByRole('button', { name: copy.save }).click()
         await expect(dialog.getByRole('alert')).toHaveText(copy.uncertain)
+        await dialog.getByRole('button', { name: copy.save }).click()
+        await expect(dialog.getByRole('alert')).toContainText(supportReference)
+        await expect(dialog.getByRole('alert')).toContainText(failureTime)
         await dialog.getByRole('button', { name: copy.save }).click()
         await expect(dialog.getByRole('alert')).toHaveText(copy.uncertain)
         const refreshed = page.waitForResponse(response =>

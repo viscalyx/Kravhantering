@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { observeAdministrationReadback } from '@/lib/dal/observed-administration-write'
 import type { SqlServerEntityManager } from '@/lib/db'
 import { reportSqlFailure } from '@/lib/http/safe-errors'
 import {
@@ -913,9 +914,8 @@ export class AiConnectionAdministrationService {
   async createConnection(
     input: CreateAiConnection,
   ): Promise<AiAdminConnectionDetail> {
-    return this.#withSecretAvailability(
-      await this.#store.createConnection(input),
-    )
+    const saved = await this.#store.createConnection(input)
+    return this.#presentSavedConnection(saved)
   }
 
   async updateConnection(input: {
@@ -925,7 +925,14 @@ export class AiConnectionAdministrationService {
   }): Promise<AiAdminConnectionDetail> {
     const stored = await this.#store.updateConnection(input)
     if (!stored) activationConflict()
-    return this.#withSecretAvailability(stored)
+    return this.#presentSavedConnection(stored)
+  }
+
+  #presentSavedConnection(
+    saved: AiAdminStoredConnectionDetail,
+  ): Promise<AiAdminConnectionDetail> {
+    if (saved.authenticationType !== 'none') observeAdministrationReadback()
+    return this.#withSecretAvailability(saved)
   }
 
   async saveAttestation(input: {

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import {
+  type AiConnectionAction,
   aiConnectionActionSchema,
   aiConnectionParamsSchema,
 } from '@/lib/ai/admin-contracts'
@@ -11,17 +12,25 @@ import {
   adminMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
+import { aiAdministrationActionOperations } from '@/lib/observability/administration-operations'
 import {
   aiControlFailure,
   recordAiControl,
 } from '@/lib/observability/ai-control-observation'
+import type { WriteOperation } from '@/lib/observability/write-attempt'
+
+const observedActions: Partial<
+  Record<AiConnectionAction['action'], WriteOperation>
+> = aiAdministrationActionOperations
 
 export const POST = secureMutationRoute({
   bodySchema: aiConnectionActionSchema,
   errorMessage: 'Failed to perform AI connection action.',
   handlerErrorDetails: 'ai_admin_model_dependencies',
+  observeBody: body => observedActions[body.action],
   paramsSchema: aiConnectionParamsSchema,
   policy: adminMutationPolicy(),
+  protectedSqlErrors: true,
   handler: async ({ body, context, params, request }) => {
     if (body.action === 'verify_live_path') {
       assertAiStagingLiveVerificationAllowed(body.expectedEnvironmentId)

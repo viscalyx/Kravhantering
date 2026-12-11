@@ -1,6 +1,22 @@
 import { resolveRestPolicy } from '@/lib/http/route-security-policy'
 
+export const aiAdministrationActionOperations = {
+  attest: 'administration.ai_attestation.approve',
+  save_attestation: 'administration.ai_attestation.save',
+  save_model_revision: 'administration.ai_model_revision.save',
+} as const
+
 const settings = {
+  '/api/admin/ai-connections': { POST: 'administration.ai_connection.create' },
+  '/api/admin/ai-connections/[connectionId]': {
+    PATCH: 'administration.ai_connection.update',
+  },
+  '/api/admin/ai-run-profiles/[profileKey]': {
+    PATCH: 'administration.ai_run_profile.save',
+  },
+  '/api/admin/ai-run-profiles/[profileKey]/actions': {
+    POST: 'administration.ai_run_profile.set_status',
+  },
   '/api/admin/ai-settings': {
     PATCH: 'administration.ai_settings.save',
     PUT: 'administration.ai_settings.save',
@@ -71,6 +87,7 @@ const routeOperations: Record<
 > = operations
 
 export const administrationOperationNames = [
+  ...Object.values(aiAdministrationActionOperations),
   ...new Set(
     Object.values(operations).flatMap(methods => Object.values(methods)),
   ),

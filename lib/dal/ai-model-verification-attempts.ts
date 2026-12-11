@@ -8,6 +8,7 @@ import { withCommittedAudit } from '@/lib/audit/committed-mutation'
 import type { SqlServerDatabase, SqlServerEntityManager } from '@/lib/db'
 import { reportSqlFailure } from '@/lib/http/safe-errors'
 import { internalError } from '@/lib/requirements/errors'
+import { markAdministrationWrite } from './observed-administration-write'
 
 export const AI_VERIFICATION_PAYLOAD_MAX_BYTES = 65_536
 const AI_VERIFICATION_MAX_PENDING_ATTEMPTS = 512
@@ -122,6 +123,7 @@ export function createSqlServerAiModelVerificationAttemptStore<TResult>(
       if (row.expired)
         throw new AiModelVerificationAttemptError('attempt_expired')
       const attempt = decode(row)
+      markAdministrationWrite()
       await manager.query(
         'DELETE FROM [ai_model_verification_attempts] WHERE [id] = @0',
         [input.attemptId],

@@ -42,6 +42,13 @@ Import the **Received CSP reports** and **Protected governance** dashboards
 only into the Grafana instances approved for those signals. Use their private
 data sources and verify access with each approved reader role.
 
+Use **Administration** to verify saves for AI connections, attestations,
+model revisions and run profiles. Select the matching operation and time
+window. Compare the response and write outcomes. For a failed save, use the
+support reference and UTC time to inspect the protected write diagnostic,
+then check the saved configuration and the Action log before retrying.
+Use **AI controls** for model verification and health probes.
+
 ## Prepare host tools
 
 Use the release source for the host readiness monitor, cleanup monitor and

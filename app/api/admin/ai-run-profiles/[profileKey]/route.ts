@@ -16,6 +16,7 @@ export const PATCH = secureMutationRoute({
   handlerErrorDetails: 'ai_admin_blockers',
   paramsSchema: aiRunProfileParamsSchema,
   policy: adminMutationPolicy(),
+  protectedSqlErrors: true,
   handler: async ({ body, context, params }) => {
     const db = await getRequestSqlServerDataSource()
     const service = createAiConnectionAdministrationRuntime(db, context)

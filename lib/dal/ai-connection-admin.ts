@@ -24,6 +24,12 @@ import { AI_ADMIN_FUNCTIONAL_PROBE_VERSION } from '@/lib/ai/verification-contrac
 import { withCommittedAudit } from '@/lib/audit/committed-mutation'
 import type { SqlServerDatabase, SqlServerEntityManager } from '@/lib/db'
 import { conflictError } from '@/lib/requirements/errors'
+import {
+  markAdministrationWrite,
+  markAdministrationWriteSkipped,
+  observeAdministrationReadback,
+  observedAdministrationTransaction,
+} from './observed-administration-write'
 
 interface ConnectionRow {
   activeSecretId: string | null
@@ -734,7 +740,11 @@ export function createSqlServerAiAdminStore(
     ) => Promise<T>,
   ): Promise<T> {
     return withCommittedAudit(audit, writeAudit =>
-      db.transaction('SERIALIZABLE', manager => mutation(manager, writeAudit)),
+      observedAdministrationTransaction(
+        db,
+        manager => mutation(manager, writeAudit),
+        'SERIALIZABLE',
+      ),
     )
   }
 
@@ -756,6 +766,7 @@ export function createSqlServerAiAdminStore(
     async createConnection(input) {
       const id = randomUUID()
       return mutateWithAudit(async (manager, writeAudit) => {
+        markAdministrationWrite()
         await manager.query(
           `INSERT INTO [ai_connections] (
            [id], [administration_name], [public_name], [description],
@@ -770,6 +781,7 @@ export function createSqlServerAiAdminStore(
          )`,
           [id, ...connectionParameters(input)],
         )
+        observeAdministrationReadback()
         const created = requireLoaded(
           await loadConnection(manager, id),
           'AI connection was not created.',
@@ -789,6 +801,7 @@ export function createSqlServerAiAdminStore(
     async updateConnection(input) {
       return mutateWithAudit(async (manager, writeAudit) => {
         const parameters = connectionParameters(input.connection)
+        markAdministrationWrite()
         const rows = await manager.query<Array<{ technicalChanged: boolean }>>(
           `DECLARE @technical_changed bit = 0;
            SELECT @technical_changed = CASE WHEN
@@ -836,9 +849,13 @@ export function createSqlServerAiAdminStore(
            SELECT @technical_changed AS [technicalChanged];`,
           [input.connectionId, ...parameters, input.revisionToken],
         )
-        if (!rows?.[0]) return null
+        if (!rows?.[0]) {
+          markAdministrationWriteSkipped()
+          return null
+        }
+        observeAdministrationReadback()
         const updated = await loadConnection(manager, input.connectionId)
-        if (!updated) return null
+        if (!updated) throw new Error('AI connection was not updated.')
         await writeAudit(
           {
             changedFields: Object.keys(input.connection),
@@ -892,6 +909,7 @@ export function createSqlServerAiAdminStore(
             )
           }
         }
+        markAdministrationWrite()
         if (value.revisionToken) {
           const updated = await manager.query<Array<{ id: string }>>(
             `UPDATE [ai_connection_attestations] WITH (UPDLOCK, HOLDLOCK)
@@ -909,6 +927,7 @@ export function createSqlServerAiAdminStore(
             [input.connectionId, value.revisionToken, ...parameters],
           )
           if (!updated[0]) {
+            markAdministrationWriteSkipped()
             throw conflictError(
               'AI attestation revision changed. Reload and try again.',
             )
@@ -947,6 +966,7 @@ export function createSqlServerAiAdminStore(
             [input.connectionId, targetId],
           )
         }
+        observeAdministrationReadback()
         const rows = await manager.query<AttestationRow[]>(
           `SELECT [id], [revision_number] AS [revisionNumber], [status],
              [responsible_organization_unit_reference]
@@ -1100,6 +1120,7 @@ export function createSqlServerAiAdminStore(
         }
         const modelRevisionId = randomUUID()
         let modelId = value.modelId
+        markAdministrationWrite()
         if (!modelId) {
           modelId = randomUUID()
           await manager.query(
@@ -1221,6 +1242,7 @@ export function createSqlServerAiAdminStore(
             JSON.stringify(value.reasoning),
           ],
         )
+        observeAdministrationReadback()
         const loaded = await loadConnection(manager, input.connectionId)
         const model = loaded?.models.find(candidate =>
           sameId(candidate.id, modelId),
@@ -1582,6 +1604,7 @@ export function createSqlServerAiAdminStore(
             )
           }
         }
+        markAdministrationWrite()
         const rows = await manager.query<
           Array<{ id: string; previousModelRevisionId: string | null }>
         >(
@@ -1615,8 +1638,10 @@ export function createSqlServerAiAdminStore(
           ],
         )
         if (!rows[0]) {
+          markAdministrationWriteSkipped()
           throw conflictError('AI run profile changed. Reload and try again.')
         }
+        observeAdministrationReadback()
         const profile = (await loadProfiles(manager, input.profileKey))[0]
         if (!profile) throw new Error('AI run profile was not saved.')
         await writeAudit(
@@ -1768,6 +1793,7 @@ export function createSqlServerAiAdminStore(
 
     async setRunProfileOperationalStatus(input) {
       return mutateWithAudit(async (manager, writeAudit) => {
+        markAdministrationWrite()
         const rows = await manager.query<Array<{ id: string }>>(
           `UPDATE [ai_run_profiles] WITH (UPDLOCK, HOLDLOCK)
            SET [operational_status] = @2, [updated_at] = SYSUTCDATETIME(),
@@ -1778,7 +1804,10 @@ export function createSqlServerAiAdminStore(
                OR [ai_connection_model_revision_id] IS NOT NULL)`,
           [input.profileKey, input.revisionToken, input.status],
         )
-        if (!rows?.[0]) return null
+        if (!rows?.[0]) {
+          markAdministrationWriteSkipped()
+          return null
+        }
         if (input.status === 'suspended') {
           await manager.query(
             `UPDATE [entry]
@@ -1794,9 +1823,10 @@ export function createSqlServerAiAdminStore(
             [input.profileKey],
           )
         }
+        observeAdministrationReadback()
         const profile =
           (await loadProfiles(manager, input.profileKey))[0] ?? null
-        if (!profile) return null
+        if (!profile) throw new Error('AI run profile status was not saved.')
         await writeAudit(
           {
             operation: input.status === 'suspended' ? 'suspend' : 'activate',

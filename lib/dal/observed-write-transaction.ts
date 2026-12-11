@@ -4,7 +4,10 @@ import type { WriteAttempt } from '@/lib/observability/write-attempt'
 
 export async function observedWriteTransaction<T>(
   db: SqlServerDatabase,
-  work: (manager: EntityManager, markWriteStarted: () => void) => Promise<T>,
+  work: (
+    manager: EntityManager,
+    markWriteStarted: (started?: boolean) => void,
+  ) => Promise<T>,
   options: {
     attempt?: WriteAttempt
     isolation?: Parameters<QueryRunner['startTransaction']>[0]
@@ -20,11 +23,11 @@ export async function observedWriteTransaction<T>(
   let writeStarted = false
   let commitAttempted = false
   let operationFailed = false
-  const markWriteStarted = () => {
-    if (writeStarted) return
-    writeStarted = true
-    attempt.setStage('write')
-    attempt.setWriteOutcome('unknown')
+  const markWriteStarted = (started = true): void => {
+    if (writeStarted === started) return
+    writeStarted = started
+    if (started) attempt.setStage('write')
+    attempt.setWriteOutcome(started ? 'unknown' : 'not_started')
   }
 
   try {

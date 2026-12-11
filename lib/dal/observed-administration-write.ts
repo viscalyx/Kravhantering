@@ -4,10 +4,15 @@ import type { SqlServerDatabase } from '@/lib/db'
 import { getAdministrationAttempt } from '@/lib/observability/write-attempt'
 import { observedWriteTransaction } from './observed-write-transaction'
 
-const currentWrite = new AsyncLocalStorage<() => void>()
+const currentWrite = new AsyncLocalStorage<(started?: boolean) => void>()
 
 export function markAdministrationWrite(): void {
   currentWrite.getStore()?.()
+}
+
+/** The first guarded write matched no rows and made no database changes. */
+export function markAdministrationWriteSkipped(): void {
+  currentWrite.getStore()?.(false)
 }
 
 export function observeAdministrationReadback(): void {

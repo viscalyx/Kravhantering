@@ -31,7 +31,11 @@ import {
 } from '@/lib/observability/rest-access'
 import { getReviewRestOperation } from '@/lib/observability/review-operations'
 import { getStewardshipRestOperation } from '@/lib/observability/stewardship-operations'
-import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import {
+  getWriteAttempt,
+  observeWriteAttempt,
+  type WriteOperation,
+} from '@/lib/observability/write-attempt'
 import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { scheduleActorResponsibilityPersonRefresh } from '@/lib/requirements/actor-responsibility-refresh'
 import {
@@ -148,11 +152,13 @@ export interface SecureMutationRouteOptions<TBody, TParams> {
     request: Request,
     invoke: () => Promise<Response>,
   ) => Promise<Response>
+  observeBody?: (body: TBody) => WriteOperation | undefined
   paramsSchema?: ZodType<TParams>
   policy: MutationPolicy<NoInferMutation<TBody>, NoInferMutation<TParams>>
   preParse?: (
     args: SecureMutationPreParseArgs<TParams>,
   ) => Promise<Response | undefined> | Response | undefined
+  protectedSqlErrors?: boolean
 }
 
 async function createMutationContext<TBody, TParams>(
@@ -361,6 +367,9 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
 ): MutationRouteHandler {
   const route: MutationRouteHandler = async (request, routeContext) => {
     const errorMessage = options.errorMessage ?? 'Failed to process mutation'
+    const bodyObservationStartedAt = options.observeBody
+      ? readAccessIngressStart(request)
+      : undefined
     let context: RequestContext
     const attempt = getWriteAttempt()
 
@@ -474,37 +483,56 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
       if (denial) return denial
     }
 
-    if (attempt?.isAdministrationOperation()) attempt.setStage('read')
-    try {
-      if (attempt?.isGovernanceOperation()) attempt.setStage('read')
-      const response = await options.handler(args)
-      if (response.ok) {
+    async function invokeHandler(): Promise<Response> {
+      const writeAttempt = getWriteAttempt()
+      try {
         if (
-          attempt?.isStewardshipOperation() ||
-          attempt?.isReviewOperation() ||
-          attempt?.isAdministrationOperation() ||
-          attempt?.isGovernanceOperation()
+          writeAttempt?.isAdministrationOperation() ||
+          writeAttempt?.isGovernanceOperation()
         ) {
-          attempt.setStage('response')
+          writeAttempt.setStage('read')
         }
-        scheduleActorResponsibilityPersonRefresh(
-          () => args.db ?? getRequestSqlServerDataSource(),
-          context,
+        const response = await options.handler(args)
+        if (response.ok) {
+          if (
+            writeAttempt?.isStewardshipOperation() ||
+            writeAttempt?.isReviewOperation() ||
+            writeAttempt?.isAdministrationOperation() ||
+            writeAttempt?.isGovernanceOperation()
+          ) {
+            writeAttempt.setStage('response')
+          }
+          scheduleActorResponsibilityPersonRefresh(
+            () => args.db ?? getRequestSqlServerDataSource(),
+            context,
+          )
+        }
+        return decorateResponse(options, request, response)
+      } catch (error) {
+        return decorateErrorResponse(
+          options,
+          request,
+          errorResponse(
+            errorMessage,
+            error,
+            options.handlerErrorDetails,
+            options.protectedSqlErrors
+              ? { ...context, protectedContent: true }
+              : context,
+          ),
         )
       }
-      return decorateResponse(options, request, response)
-    } catch (error) {
-      return decorateErrorResponse(
-        options,
-        request,
-        errorResponse(
-          errorMessage,
-          error,
-          options.handlerErrorDetails,
-          context,
-        ),
-      )
     }
+    // Actions sharing a route are identified from validated, authorized data.
+    const bodyOperation = attempt ? undefined : options.observeBody?.(args.body)
+    return bodyOperation
+      ? observeWriteAttempt(
+          request,
+          bodyOperation,
+          invokeHandler,
+          bodyObservationStartedAt,
+        )
+      : invokeHandler()
   }
   return brandRouteHandler(
     (request, routeContext) =>

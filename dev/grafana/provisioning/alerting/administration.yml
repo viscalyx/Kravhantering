@@ -36,11 +36,11 @@ groups:
               expr: |
                 sum by (environment, operation, job) (
                   (
-                    last_over_time(kravhantering_write_attempts_total{operation=~"administration[.](application_settings|ai_settings|hsa_id_prefix|log_retention|requirement_status|specification_item_status|specification_lifecycle_status)[.].+",response_outcome="technical_error"}[15m])
-                    - last_over_time(kravhantering_write_attempts_total{operation=~"administration[.](application_settings|ai_settings|hsa_id_prefix|log_retention|requirement_status|specification_item_status|specification_lifecycle_status)[.].+",response_outcome="technical_error"}[3m] offset 15m)
+                    last_over_time(kravhantering_write_attempts_total{operation=~"administration[.](application_settings|ai_(settings|connection|attestation|model_revision|run_profile)|hsa_id_prefix|log_retention|requirement_status|specification_item_status|specification_lifecycle_status)[.].+",response_outcome="technical_error"}[15m])
+                    - last_over_time(kravhantering_write_attempts_total{operation=~"administration[.](application_settings|ai_(settings|connection|attestation|model_revision|run_profile)|hsa_id_prefix|log_retention|requirement_status|specification_item_status|specification_lifecycle_status)[.].+",response_outcome="technical_error"}[3m] offset 15m)
                   )
                   or (
-                    last_over_time(kravhantering_write_attempts_total{operation=~"administration[.](application_settings|ai_settings|hsa_id_prefix|log_retention|requirement_status|specification_item_status|specification_lifecycle_status)[.].+",response_outcome="technical_error"}[15m])
+                    last_over_time(kravhantering_write_attempts_total{operation=~"administration[.](application_settings|ai_(settings|connection|attestation|model_revision|run_profile)|hsa_id_prefix|log_retention|requirement_status|specification_item_status|specification_lifecycle_status)[.].+",response_outcome="technical_error"}[15m])
                     and on (job, instance, environment) (
                       max_over_time(kravhantering_write_started_seconds[15m]) >= time() - 900
                     )

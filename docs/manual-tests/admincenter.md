@@ -2297,7 +2297,7 @@ verification and recovers uncertain saves”.
   "reference": "Använd en lokal AI-testanslutning med en delad verifiering från testadaptern. Använd inga externa leverantörer. Återställ felregeln och rensa testanslutningen efter provet.",
   "outcomes": [
     "En ändring i extern version kräver ny verifiering. Efter ett osäkert sparande leder varningen till den uppdaterade modellistan. En bekräftad kassering tar bort det delade granskningsunderlaget.",
-    "Ett osäkert sparande uppmanar till kontroll av modellistan före nytt försök. Dubblettnamn eller ofullständig verifiering visar det vanliga felet. En avvisning för ett utgånget eller ändrat försök kräver ny verifiering."
+    "Ett osäkert sparande uppmanar till kontroll av modellistan före nytt försök. Om servern returnerar en felreferens visar dialogen referensen och UTC-tiden. Dubblettnamn eller ofullständig verifiering visar det vanliga felet. En avvisning för ett utgånget eller ändrat försök kräver ny verifiering."
   ]
 }
 ```
@@ -2328,6 +2328,9 @@ verification and recovers uncertain saves”.
    och gör om med `attempt_mismatch`.
 4. Prova även testets svar för redan upptaget modellnamn och ofullständig
    verifiering. Anteckna när **Spara modellrevision** kan användas igen.
+5. Låt ett sparförsök returnera HTTP 500 med en `write_failure`, en
+   `correlationId` och en UTC-tid i `timestamp`. Kontrollera uppgifterna i
+   dialogen.
 
 **Förväntat resultat:**
 
@@ -2335,6 +2338,7 @@ verification and recovers uncertain saves”.
   sparande leder varningen till den uppdaterade modellistan. En bekräftad
   kassering tar bort det delade granskningsunderlaget.
 - Ett osäkert sparande uppmanar till kontroll av modellistan före nytt försök.
+  Om servern returnerar en felreferens visar dialogen referensen och UTC-tiden.
   Dubblettnamn eller ofullständig verifiering visar det vanliga felet. En
   avvisning för ett utgånget eller ändrat försök kräver ny verifiering.
 
