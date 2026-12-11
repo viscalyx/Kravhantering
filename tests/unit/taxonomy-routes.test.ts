@@ -4059,6 +4059,36 @@ describe('norm-references routes', () => {
       1,
     )
   })
+
+  it.each([
+    {
+      route: '/api/norm-reference-actions/1/archive',
+      handler: archiveNormReference,
+      failMutation: mockArchiveNormReference,
+    },
+    {
+      route: '/api/norm-references/1/reactivate',
+      handler: reactivateNormReference,
+      failMutation: mockReactivateNormReference,
+    },
+  ])(
+    'returns a support reference for a failed POST $route',
+    async ({ route, handler, failMutation }) => {
+      failMutation.mockRejectedValueOnce(new Error('SQL driver diagnostics'))
+      const response = await handler(
+        new NextRequest(`http://localhost${route}`, { method: 'POST' }),
+        makeParams('1'),
+      )
+      expect(response.status).toBe(500)
+      expect(await response.json()).toEqual({
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
+        timestamp: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.+Z$/u),
+      })
+    },
+  )
 })
 
 describe('read-only taxonomy routes', () => {

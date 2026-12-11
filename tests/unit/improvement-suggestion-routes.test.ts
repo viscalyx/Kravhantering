@@ -161,6 +161,18 @@ const suggestionMutationFailureCases = [
       ),
     label: 'resolving',
   },
+  {
+    invoke: () =>
+      attachImplementation(
+        jsonRequest(
+          'POST',
+          { implementingRequirementVersionId: 31 },
+          '/api/improvement-suggestions/9/implementation',
+        ),
+        makeParams('9'),
+      ),
+    label: 'attaching implementation evidence to',
+  },
 ]
 
 describe('improvement suggestion REST service boundary', () => {

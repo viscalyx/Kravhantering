@@ -124,6 +124,22 @@ describe('specification agreement REST contract', () => {
     expect((await POST(mutation(body), params())).status).toBe(400)
     expect(boundary.mutate).not.toHaveBeenCalled()
   })
+  it('returns a support reference without caching when a mutation fails', async () => {
+    boundary.mutate.mockRejectedValueOnce(new Error('SQL driver diagnostics'))
+    const response = await POST(
+      mutation({ operation: 'confirm', agreementId: 17 }),
+      params(),
+    )
+    expect(response.status).toBe(500)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(await response.json()).toEqual({
+      code: 'write_failure',
+      correlationId: expect.any(String),
+      error:
+        'The operation could not be confirmed. Check saved state before repeating the operation.',
+      timestamp: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.+Z$/u),
+    })
+  })
   it.each([
     [conflictError, 'agreement_identity_conflict', 409],
     [validationError, 'agreement_date_order', 400],

@@ -103,11 +103,12 @@ MCP is outside the REST registry. See
 [REST Route Authoring](../development/rest-route-authoring.md) for the required
 wrappers and registry/OpenAPI synchronization checklist.
 
-Authorization denials requiring action-log evidence block handler work. If
-that evidence cannot be persisted, the route returns a generic `500` rather
-than proceeding without it. Investigate database/audit failures when this
-appears during a scan; do not add successful mutation behavior to the contract
-for that condition.
+Authorization denials requiring Action log evidence block handler work. If
+saving that evidence fails, the route returns `500`. An observed write failure
+returns `sql_failure` or `write_failure` with `error`, `correlationId` and
+`timestamp`. Use the reference and UTC time to check saved state before retrying.
+Privacy operations can also return a generic `500` during processing. These
+responses use `Cache-Control: no-store` for privacy and agreement operations.
 
 ## Workflow
 

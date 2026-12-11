@@ -82,7 +82,7 @@ describe('REST registry and OpenAPI contract', () => {
           method
         ].responses
       const statuses = ['200', '400', '401', '403', '409']
-      if (method === 'post') statuses.push('413')
+      if (method === 'post') statuses.push('413', '500')
       expect(Object.keys(responses ?? {}).sort()).toEqual(
         [...statuses, '404'].sort(),
       )
@@ -99,6 +99,45 @@ describe('REST registry and OpenAPI contract', () => {
       }
     },
   )
+
+  it('documents support references for covered observed write failures', async () => {
+    const document = await openApiDocument()
+    const failures = document.components?.responses
+    const schema = document.components?.schemas?.ObservedWriteError
+    const writeOperations = [
+      ['post', '/api/requirements'],
+      ['put', '/api/requirements/{id}'],
+      ['delete', '/api/requirements/{id}'],
+      ['post', '/api/requirements/{id}/delete-draft'],
+      ['post', '/api/requirements/{id}/restore'],
+      ['post', '/api/requirements/{id}/reactivate'],
+      ['post', '/api/requirement-transitions/{id}'],
+      ['post', '/api/requirements-specifications/{id}/agreement'],
+      ['post', '/api/improvement-suggestions/{id}/implementation'],
+      ['post', '/api/norm-reference-actions/{id}/archive'],
+      ['post', '/api/norm-references/{id}/reactivate'],
+    ] as const
+    expect(schema).toEqual({
+      type: 'object',
+      additionalProperties: false,
+      required: ['code', 'correlationId', 'error', 'timestamp'],
+      properties: {
+        code: { type: 'string', enum: ['sql_failure', 'write_failure'] },
+        correlationId: { type: 'string' },
+        error: { type: 'string' },
+        timestamp: { type: 'string', format: 'date-time' },
+      },
+    })
+    for (const [method, route] of writeOperations) {
+      const response = document.paths[route]?.[method]?.responses?.['500']
+      const component = response?.$ref?.split('/').at(-1) ?? ''
+      expect(failures?.[component]?.content, `${method} ${route}`).toEqual({
+        'application/json': {
+          schema: { $ref: '#/components/schemas/ObservedWriteError' },
+        },
+      })
+    }
+  })
 
   it('keeps the 33-operation OpenAPI scope exactly synchronized', async () => {
     const document = await openApiDocument()
