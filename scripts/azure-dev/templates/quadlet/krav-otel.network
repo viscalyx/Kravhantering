@@ -1,2 +1,5 @@
 [Network]
 NetworkName=krav-otel
+
+[Service]
+ExecStartPre=/bin/bash %h/.config/containers/systemd/krav-otel-prepare-network.sh

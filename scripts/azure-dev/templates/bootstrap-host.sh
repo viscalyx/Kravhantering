@@ -784,6 +784,7 @@ stop_user_quadlet_services_before_storage_change() {
       krav-db.service \
       krav-idp.service \
       krav-otel-collector.service \
+      krav-otel-network.service \
       krav-hsa-mtls-provisioner.service \
       krav-support-network.service || true
 }

@@ -1211,6 +1211,21 @@ use `journalctl --user -u 'krav-otel-*.service'`. If Loki reports throttled
 writes, check free space on the Podman data disk. Loki pauses ingestion at
 90% usage and resumes after space becomes available.
 
+If several dashboards show a plugin error, run these checks in the VM terminal.
+The first checks Prometheus through Grafana and prompts for the Grafana
+password. The second checks DNS and query execution on the telemetry network.
+
+```sh
+curl --fail --user ada.admin \
+  http://127.0.0.1:3300/api/datasources/uid/Prometheus/health
+podman exec krav-otel-prometheus /bin/promtool query instant \
+  http://prometheus:9090 'vector(1)'
+```
+
+The expected results are `"status":"OK"` and a value of 1, even before
+the application sends telemetry. At that point,
+an idle dashboard can display **Unknown** or **No data** without a panel error.
+
 ## Step 9: Add Another Workstation
 
 Each workstation receives a distinct SSH key. The private key is generated and

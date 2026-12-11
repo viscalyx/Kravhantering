@@ -566,6 +566,18 @@ require_loopback_port 'OTLP gRPC' 14317
 require_loopback_port 'OTLP HTTP' 14318
 curl --fail --silent --show-error --output /dev/null --retry 30 --retry-connrefused \
   http://127.0.0.1:3300/api/health
+# Exercise the service name and query endpoint used by the dashboards.
+for attempt in $(seq 1 30); do
+  if timeout 5 podman exec krav-otel-prometheus /bin/promtool query instant \
+    http://prometheus:9090 'vector(1)' >/dev/null; then
+    break
+  fi
+  if [ "${attempt}" -eq 30 ]; then
+    printf 'Cannot query Prometheus by its telemetry network name.\n' >&2
+    exit 1
+  fi
+  sleep 2
+done
 require_loopback_port 'Kong HSA proxy' 18443
 if ! grep -Fq 'HSA_PERSON_LOOKUP_URL=https://127.0.0.1:18443/hsa/person-records/lookup' /workspace/.env.development.local; then
   printf 'Missing managed HSA_PERSON_LOOKUP_URL in /workspace/.env.development.local\n'
