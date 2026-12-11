@@ -191,8 +191,14 @@ const eventTimestamp =
 
 export function timestamp(value) {
   if (typeof value !== 'string' || !eventTimestamp.test(value)) return
-  const valueMs = Date.parse(value)
-  if (Number.isFinite(valueMs)) return new Date(valueMs).toISOString()
+  const day = value.slice(0, 10)
+  // Check the source calendar day before applying the offset. Date rolls some
+  // impossible dates into the next month.
+  const calendarDay = new Date(`${day}T00:00:00Z`).toJSON()
+  if (calendarDay?.slice(0, day.length) !== day) return
+  const normalized = new Date(value).toJSON()
+  // Retention and cursors use fixed-width UTC timestamps.
+  if (normalized?.length === 24) return normalized
 }
 
 export const privateJournal = 'private-journal'

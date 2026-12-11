@@ -120,7 +120,7 @@ describe('platform telemetry delivery book', () => {
     await book.receive({
       reference: probe.reference,
       receipts: {
-        metrics: 'invalid',
+        metrics: '2027-02-30T12:00:00Z',
         logs: '2026-12-10T17:59:59.999Z',
         traces: sentAt,
         'private-metrics': seenAt,

@@ -26,6 +26,77 @@ afterEach(async () => {
 })
 
 describe('platform log store', () => {
+  it('uses receipt time for impossible event dates when ordering and applying retention', async () => {
+    const store = await createPlatformLogStore(directory, config)
+    const { confirmation } = store.previewRetention(security, 1, now)
+    await store.changeRetention(security, 1, confirmation, now)
+    const records = [
+      { ts: '2026-11-30T18:00:00.000Z' },
+      { ts: '2026-11-31T17:00:00Z' },
+      { timestamp: '2026-02-30T18:00:00.000+02:00' },
+      { ts: '2026-12-09T19:00:00.123456789-01:00' },
+    ]
+    for (const [index, record] of records.entries()) {
+      await store.ingest(
+        'app',
+        JSON.stringify({ channel: 'security-audit', ...record }),
+        new Date(now.getTime() + index),
+        `calendar-${index}`,
+      )
+    }
+
+    const { rows } = await store.list('protected-journal', null, now)
+    expect(rows.map(({ time, timeSource }) => [time, timeSource])).toEqual([
+      ['2026-12-10T18:00:00.002Z', 'received'],
+      ['2026-12-10T18:00:00.001Z', 'received'],
+      ['2026-12-09T20:00:00.123Z', 'event'],
+    ])
+  })
+
+  it.each([
+    [
+      'leap day crossing into March in UTC',
+      {
+        ts: '2024-02-30T12:00:00Z',
+        timestamp: '2024-02-29T23:30:00-02:00',
+      },
+      '2024-03-01T01:30:00.000Z',
+      'event',
+    ],
+    [
+      'invalid UTC offset',
+      { ts: '2024-02-29T23:30:00+24:00' },
+      '2024-03-01T03:00:00.000Z',
+      'received',
+    ],
+    [
+      'offset crossing outside the four-digit UTC year range',
+      { ts: '9999-12-31T23:30:00-02:00' },
+      '2024-03-01T03:00:00.000Z',
+      'received',
+    ],
+    [
+      'day out of range',
+      { ts: '2024-02-00T23:30:00Z' },
+      '2024-03-01T03:00:00.000Z',
+      'received',
+    ],
+  ])(
+    'assigns the right time source for %s',
+    async (_, record, time, timeSource) => {
+      const received = new Date('2024-03-01T03:00:00.000Z')
+      const store = await createPlatformLogStore(directory, config)
+      await store.ingest(
+        'app',
+        JSON.stringify({ channel: 'security-audit', ...record }),
+        received,
+        'calendar-boundary',
+      )
+      const { rows } = await store.list('protected-journal', null, received)
+      expect(rows).toEqual([expect.objectContaining({ time, timeSource })])
+    },
+  )
+
   it('loads only known retention policies with valid whole-day periods on startup', async () => {
     const policy = join(directory, 'retention.json')
     await writeFile(

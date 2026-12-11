@@ -133,9 +133,11 @@ identifierare när du skriver testposten. Exemplet använder
 ```sh
 printf '%s\n' 'SYSLOG_IDENTIFIER=kravhantering-logging-fixture' \
   'MESSAGE=Oläsbar testpost' | logger --journald
+printf '%s\n' 'SYSLOG_IDENTIFIER=kravhantering-logging-fixture' \
+  'MESSAGE={"timestamp":"2026-02-30T12:00:00Z"}' | logger --journald
 ```
 
-Kontrollera att testposten har rätt källa och märkt mottagningstid i
+Kontrollera att båda testposterna har rätt källa och märkt mottagningstid i
 **Loggning → Inställningar**. Skriv sedan en syntetisk post med kanalen
 `restricted-report-observability` från samma provkälla utan att lägga till
 kanalen i `sources`. Kontrollera att den privata läsaren ser både den och den
