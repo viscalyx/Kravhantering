@@ -163,10 +163,13 @@ receiver aliases and check the latest handoff for each signal in the journal.
 ### Requirement import monitoring
 
 Provision the import dashboard and active import rule in Grafana. Route the
-rule to the application on-call destination, set the window and threshold
-for the environment, and verify receipt with a controlled failure. Check
-access to the Action log and protected import diagnostics before advising
-support to investigate an uncertain import. Follow
+rule to the application on-call destination and set the window and threshold
+for the environment. The rule combines technical failures at different
+stages for each operation and entry point. Route and group by environment,
+operation and entry point where needed. Verify receipt with controlled
+failures at different stages of an import. Check access to the Action log
+and protected import diagnostics before advising support to investigate an
+uncertain import. Follow
 [requirement import monitoring](import-observability.md).
 
 ### Review decision monitoring

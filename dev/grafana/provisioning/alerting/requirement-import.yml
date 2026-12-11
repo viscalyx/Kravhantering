@@ -18,7 +18,24 @@ groups:
           severity: page
         annotations:
           summary: Repeated technical failures during requirement import
-          description: 'Check {{ $labels.operation }} via {{ $labels.source }} at stage {{ $labels.stage }} with reason {{ $labels.reason }}. For validation or read, inspect SQL availability and lock wait. For write, verify destination rows and the batch Action log before retrying. For receipt or response, check the committed batch and MCP validation inspection when applicable.'
+          description: >-
+            Check {{ $labels.operation }} via {{ $labels.source }} in {{ $labels.environment }}.
+            {{ with $values.B -}}
+            The most frequent observed failure was at {{ .Labels.stage }} with reason {{ .Labels.reason }}.
+            {{ if eq .Labels.reason "import_lock_timeout" -}}
+            Check SQL Server lock waits first.
+            {{ else if or (eq .Labels.reason "response_after_write") (eq .Labels.stage "receipt" "response") -}}
+            Check the committed batch and use MCP validation inspection when applicable.
+            {{ else if eq .Labels.stage "write" "readback" -}}
+            Verify the destination rows and the batch record in the Action log before retrying.
+            {{ else if eq .Labels.stage "validation" "read" -}}
+            Check SQL Server availability and the validation session or reference data lookup.
+            {{ else -}}
+            Check the matching protected import diagnostics.
+            {{ end -}}
+            {{ else -}}
+            Check the protected import diagnostics for the failing stage and reason.
+            {{ end }}
           observed_attempts: '{{ $values.A.Value }}'
           __dashboardUid__: kravhantering-imports
           __panelId__: '8'
@@ -34,20 +51,42 @@ groups:
                 uid: Prometheus
               editorMode: code
               expr: |
-                topk by (environment) (1,
-                  sum by (environment, operation, source, stage, reason) (
-                    (last_over_time(kravhantering_write_attempts_total{operation=~"import[.].+",response_outcome="technical_error"}[15m])
-                      - last_over_time(kravhantering_write_attempts_total{operation=~"import[.].+",response_outcome="technical_error"}[3m] offset 15m))
-                    or (last_over_time(kravhantering_write_attempts_total{operation=~"import[.].+",response_outcome="technical_error"}[15m])
-                      and on (job,instance,environment) (max_over_time(kravhantering_write_started_seconds[15m]) >= time() - 900))
-                  )
-                ) >= 3
+                sum by (environment, operation, source) (
+                  (last_over_time(kravhantering_write_attempts_total{operation=~"import[.](library|specification|unknown)[.](preview|execute)",source=~"rest|mcp",response_outcome="technical_error"}[15m])
+                    - last_over_time(kravhantering_write_attempts_total{operation=~"import[.](library|specification|unknown)[.](preview|execute)",source=~"rest|mcp",response_outcome="technical_error"}[3m] offset 15m))
+                  or (last_over_time(kravhantering_write_attempts_total{operation=~"import[.](library|specification|unknown)[.](preview|execute)",source=~"rest|mcp",response_outcome="technical_error"}[15m])
+                    and on (job,instance,environment) (max_over_time(kravhantering_write_started_seconds[15m]) >= time() - 900))
+                )
                 and on (environment) (
                   time() - max by (environment) (kravhantering_write_observation_seconds) < 180
                 )
               instant: true
               range: false
               refId: A
+          - refId: B
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                # Keep the lookback and population aligned with A. Grafana matches this
+                # extra context using environment, operation and source.
+                topk by (environment, operation, source) (1,
+                  sum by (environment, operation, source, stage, reason) (
+                    (last_over_time(kravhantering_write_attempts_total{operation=~"import[.](library|specification|unknown)[.](preview|execute)",source=~"rest|mcp",response_outcome="technical_error"}[15m])
+                      - last_over_time(kravhantering_write_attempts_total{operation=~"import[.](library|specification|unknown)[.](preview|execute)",source=~"rest|mcp",response_outcome="technical_error"}[3m] offset 15m))
+                    or (last_over_time(kravhantering_write_attempts_total{operation=~"import[.](library|specification|unknown)[.](preview|execute)",source=~"rest|mcp",response_outcome="technical_error"}[15m])
+                      and on (job,instance,environment) (max_over_time(kravhantering_write_started_seconds[15m]) >= time() - 900))
+                  ) > 0
+                )
+              instant: true
+              range: false
+              refId: B
           - refId: C
             datasourceUid: __expr__
             relativeTimeRange:
@@ -56,7 +95,7 @@ groups:
             model:
               conditions:
                 - evaluator:
-                    params: [0]
+                    params: [2]
                     type: gt
                   operator: and
                   query:

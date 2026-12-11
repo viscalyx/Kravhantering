@@ -50,26 +50,33 @@ for access and time filters.
 
 Route the **Requirement import impact** rule, labeled
 `area=requirement_import`, to the application on-call destination. The rule
-starts active with a 15-minute window, at least three technical failures in
-the same operation, entry point, stage and reason, and a five-minute pending
-period. Administrators and operators can adjust the threshold and window
-for the environment or set `isPaused` and reload alert rules.
+starts active and pages after at least three technical failures in a
+15-minute window for the same environment, operation and entry point.
+Failures at different stages and with different reasons contribute to the
+same total. The count must stay at or above the threshold for five minutes.
+Administrators and operators can change the threshold and pending period for
+the environment. Apply the same window to the count and failure detail
+queries. Set `isPaused: true` and reload alert rules to disable it.
 
-Check the operation, entry point and stage in the notification. For a SQL
-lock timeout, check lock waits first. For other validation or read errors,
-check SQL availability and the session or reference data lookup. For a
-write error or a failure after commit, verify the destination and batch
-record before recommending retry.
+Check the total count, operation, entry point and most frequent observed
+stage and reason in the notification. The pending period continues when
+those details change and the count stays at or above the threshold. Follow
+the first check in the notification. For a SQL lock timeout, check lock
+waits first. For a write error or a failure after commit, verify the
+destination and batch record before recommending retry.
 
 Review the notification policy with owners of the general MCP and
-dependency rules. Route sustained import tool failures through the import
-rule when it already covers the operation. Keep coordination or delivery
-incidents on their applicable dependency rules and group notifications for
-a shared incident.
+dependency rules. Match notification policies on the environment, operation
+and entry point when separate routing is needed. Route sustained import
+tool failures through the import rule when it already covers the operation.
+Keep coordination or delivery incidents on their applicable dependency
+rules and group notifications for a shared incident.
 
 Verify delivery in the target environment through the approved test
 destination. Use synthetic data in an isolated development database and
-induce a controlled blocking failure. Compare attempts, stage and known
-write outcome in Grafana and the protected journal. Confirm that the
-notification arrived with the affected stage and first check. Restore the
-environment's provisioned settings and retain the receipt time.
+induce blocking failures at different stages of the same operation. Compare
+attempts, stage and known write outcome in Grafana and the protected journal.
+Confirm the receiver gets one notification for the operation and entry point
+with the total count, observed stage and reason, and first check. Verify that
+an isolated failure or routine rejection stays below the paging threshold.
+Restore the environment's provisioned settings and retain the receipt time.
