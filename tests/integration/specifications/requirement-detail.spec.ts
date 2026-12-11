@@ -2558,67 +2558,80 @@ test.describe('Requirements specification deterministic manual cases', () => {
             panel.getByRole('checkbox', { name: `Markera ${item.uniqueId}` }),
           ).toBeChecked()
       } else {
-        await panel
-          .getByRole('button', { name: 'Begär avsteg för valda (3)' })
-          .click()
         const dialog = page.getByRole('dialog', {
           name: 'Begär ett avsteg',
           exact: true,
         })
-        await dialog
-          .getByRole('textbox', { name: /^Motivering/u })
-          .fill('A reviewed common reason')
+        await test.step('Enter the common reason for the selected requirements', async () => {
+          await panel
+            .getByRole('button', { name: 'Begär avsteg för valda (3)' })
+            .click()
+          await dialog
+            .getByRole('textbox', { name: /^Motivering/u })
+            .fill('A reviewed common reason')
+        })
+
         const observation = page.waitForResponse(
           response =>
             new URL(response.url()).pathname ===
             '/api/telemetry/specification-deviations',
         )
-        await dialog
-          .getByRole('button', { name: 'Registrera avsteg', exact: true })
-          .click()
         const results = page
           .getByRole('status')
           .filter({ hasText: 'Resultat av sparandet' })
-        await expect(results).toContainText('vyn kunde inte uppdateras')
 
-        await expect(results).toContainText(
-          scenario.mode === 'mixed'
-            ? 'Sparade: PWT-BULK-1.'
-            : 'Sparade: PWT-BULK-1, PWT-BULK-2, PWT-BULK-3.',
-        )
-        if (scenario.mode === 'mixed') {
-          await expect(results).toContainText('Inte sparade: PWT-BULK-2.')
-          await expect(results).toContainText('Okänt resultat: PWT-BULK-3.')
-          await expect(results).toContainText('PWT-BULK-3:')
-          await expect(results).toContainText('bulk-save-reference')
-          await expect(results).toContainText('sql_failure')
-          await expect(results).toContainText('2026-11-17T12:00:00.000Z')
-          await expect(
-            panel.getByRole('checkbox', { name: 'Markera PWT-BULK-2' }),
-          ).toBeChecked()
-        }
-        expect(deviationCalls.sort()).toEqual(items.map(item => item.itemRef))
-        const observed = await observation
-        expect(observed.status()).toBe(204)
-        expect(observed.request().postDataJSON()).toMatchObject({
-          coverage: 'complete',
-          sent: 3,
-          confirmed: scenario.mode === 'mixed' ? 1 : 3,
-          rejected: scenario.mode === 'mixed' ? 1 : 0,
-          uncertain: scenario.mode === 'mixed' ? 1 : 0,
-          refresh: 'failed',
+        await test.step('Save the deviations and inspect the results after the failed refresh', async () => {
+          await dialog
+            .getByRole('button', { name: 'Registrera avsteg', exact: true })
+            .click()
+          await expect(results).toContainText('vyn kunde inte uppdateras')
+          await expect(results).toContainText(
+            scenario.mode === 'mixed'
+              ? 'Sparade: PWT-BULK-1.'
+              : 'Sparade: PWT-BULK-1, PWT-BULK-2, PWT-BULK-3.',
+          )
+          if (scenario.mode === 'mixed') {
+            await expect(results).toContainText('Inte sparade: PWT-BULK-2.')
+            await expect(results).toContainText('Okänt resultat: PWT-BULK-3.')
+            await expect(results).toContainText('PWT-BULK-3:')
+            await expect(results).toContainText('bulk-save-reference')
+            await expect(results).toContainText('sql_failure')
+            await expect(results).toContainText('2026-11-17T12:00:00.000Z')
+            await expect(
+              panel.getByRole('checkbox', { name: 'Markera PWT-BULK-2' }),
+            ).toBeChecked()
+          }
         })
-        const traceParent = await observed.request().headerValue('traceparent')
-        expect(traceParent).toMatch(/^00-[a-f0-9]{32}-[a-f0-9]{16}-01$/)
-        expect([...deviationTraceParents]).toEqual([traceParent])
-        refreshFails = false
-        await results
-          .getByRole('button', { name: 'Läs in sparat tillstånd' })
-          .click()
-        await expect(
-          panel.getByRole('checkbox', { name: 'Markera PWT-BULK-1' }),
-        ).not.toBeChecked()
-        expect(deviationCalls).toHaveLength(3)
+
+        await test.step('Verify the reported outcomes and trace across all deviation requests', async () => {
+          expect(deviationCalls.sort()).toEqual(items.map(item => item.itemRef))
+          const observed = await observation
+          expect(observed.status()).toBe(204)
+          expect(observed.request().postDataJSON()).toMatchObject({
+            coverage: 'complete',
+            sent: 3,
+            confirmed: scenario.mode === 'mixed' ? 1 : 3,
+            rejected: scenario.mode === 'mixed' ? 1 : 0,
+            uncertain: scenario.mode === 'mixed' ? 1 : 0,
+            refresh: 'failed',
+          })
+          const traceParent = await observed
+            .request()
+            .headerValue('traceparent')
+          expect(traceParent).toMatch(/^00-[a-f0-9]{32}-[a-f0-9]{16}-01$/)
+          expect([...deviationTraceParents]).toEqual([traceParent])
+        })
+
+        await test.step('Reload the saved state without making more deviation requests', async () => {
+          refreshFails = false
+          await results
+            .getByRole('button', { name: 'Läs in sparat tillstånd' })
+            .click()
+          await expect(
+            panel.getByRole('checkbox', { name: 'Markera PWT-BULK-1' }),
+          ).not.toBeChecked()
+          expect(deviationCalls).toHaveLength(3)
+        })
       }
     })
   }

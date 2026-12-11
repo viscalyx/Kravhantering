@@ -34,43 +34,49 @@ test.describe('Requirement types catalog recovery', () => {
       await route.continue()
     })
 
-    await page.goto('/sv/requirement-types')
-
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Typer' }),
-    ).toHaveCount(1)
-    await expect(
-      page.getByRole('heading', { level: 2, name: 'Funktionellt' }).first(),
-    ).toHaveText('Funktionellt')
     const alert = page.getByRole('alert').filter({
       hasText: 'Vissa katalogdata kunde inte läsas in',
     })
-    await expect(alert).toContainText('Kvalitetsegenskaper')
-    await expect(alert).toContainText('quality-catalog-reference')
-    await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
-    await expect(alert).not.toContainText('simulated upstream detail')
-    await expect(page.getByText('Inga resultat hittades')).toHaveCount(0)
-    await expect(
-      page.getByText('Kvalitetsegenskaper är inte tillgängliga.'),
-    ).toHaveCount(2)
-
     const retry = alert.getByRole('button')
-    await expect(retry).toHaveText('Försök igen')
-    recoveryRequested = true
-    await retry.click()
-    await recoveryRequestStarted
-    await expect(retry).toBeDisabled()
-    await expect(retry).toHaveText('Försöker igen…')
-    releaseRecoveryRequest()
 
-    await expect(page.getByText('Funktionell lämplighet')).toHaveCount(1)
-    await expect(
-      page.getByRole('status').filter({
-        hasText: 'Katalogdata är tillgängliga igen.',
-      }),
-    ).toHaveCount(1)
-    await expect(alert).toHaveCount(0)
-    expect(recoveryRequests).toBe(1)
-    expect(qualityCharacteristicsRequests).toBeGreaterThanOrEqual(2)
+    await test.step('Open the types and read the quality catalog failure reference', async () => {
+      await page.goto('/sv/requirement-types')
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Typer' }),
+      ).toHaveCount(1)
+      await expect(
+        page.getByRole('heading', { level: 2, name: 'Funktionellt' }).first(),
+      ).toHaveText('Funktionellt')
+      await expect(alert).toContainText('Kvalitetsegenskaper')
+      await expect(alert).toContainText('quality-catalog-reference')
+      await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+      await expect(alert).not.toContainText('simulated upstream detail')
+      await expect(page.getByText('Inga resultat hittades')).toHaveCount(0)
+      await expect(
+        page.getByText('Kvalitetsegenskaper är inte tillgängliga.'),
+      ).toHaveCount(2)
+    })
+
+    await test.step('Retry and inspect the pending state', async () => {
+      await expect(retry).toHaveText('Försök igen')
+      recoveryRequested = true
+      await retry.click()
+      await recoveryRequestStarted
+      await expect(retry).toBeDisabled()
+      await expect(retry).toHaveText('Försöker igen…')
+      releaseRecoveryRequest()
+    })
+
+    await test.step('Verify the quality characteristics are available again', async () => {
+      await expect(page.getByText('Funktionell lämplighet')).toHaveCount(1)
+      await expect(
+        page.getByRole('status').filter({
+          hasText: 'Katalogdata är tillgängliga igen.',
+        }),
+      ).toHaveCount(1)
+      await expect(alert).toHaveCount(0)
+      expect(recoveryRequests).toBe(1)
+      expect(qualityCharacteristicsRequests).toBeGreaterThanOrEqual(2)
+    })
   })
 })

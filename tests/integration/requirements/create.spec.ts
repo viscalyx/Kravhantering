@@ -96,22 +96,33 @@ test('LIFE-25: creating and editing requirements displays the SQL failure refere
             },
           })
         })
-        await page.goto(`/sv/requirements${variant.form}`)
-        if (variant.method === 'POST')
-          await page.locator('#areaId').selectOption({ index: 1 })
         const description = page.getByRole('textbox', { name: /^Kravtext/ })
-        await description.fill('Behåll den inmatade kravtexten')
-        await page.getByRole('button', { name: 'Spara', exact: true }).click()
+        await test.step('Open the requirement form and enter the new text', async () => {
+          await page.goto(`/sv/requirements${variant.form}`)
+          if (variant.method === 'POST')
+            await page.locator('#areaId').selectOption({ index: 1 })
+          await description.fill('Behåll den inmatade kravtexten')
+        })
 
-        const alert = page.getByRole('alert').filter({ hasText: correlationId })
-        await expect(alert).toContainText(
-          'Databasåtgärden kunde inte bekräftas. Kontrollera sparat tillstånd',
-        )
-        await expect(alert).toContainText(timestamp)
-        await expect(alert).toContainText('sql_failure')
-        await expect(alert).not.toContainText('Private database fixture detail')
-        await expect(description).toHaveValue('Behåll den inmatade kravtexten')
-        expect(attempts).toBe(1)
+        await test.step('Save and verify the error reference and retained text', async () => {
+          await page.getByRole('button', { name: 'Spara', exact: true }).click()
+
+          const alert = page
+            .getByRole('alert')
+            .filter({ hasText: correlationId })
+          await expect(alert).toContainText(
+            'Databasåtgärden kunde inte bekräftas. Kontrollera sparat tillstånd',
+          )
+          await expect(alert).toContainText(timestamp)
+          await expect(alert).toContainText('sql_failure')
+          await expect(alert).not.toContainText(
+            'Private database fixture detail',
+          )
+          await expect(description).toHaveValue(
+            'Behåll den inmatade kravtexten',
+          )
+          expect(attempts).toBe(1)
+        })
       })
     }
   } finally {

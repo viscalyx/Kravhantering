@@ -288,55 +288,48 @@ test.describe('Requirement collaboration', () => {
     })
     const detailPane = await openRequirementDetail(page)
 
-    await detailPane.getByRole('button', { name: 'Registrera förslag' }).click()
     const dialog = page.getByRole('dialog', { name: 'Registrera förslag' })
-    await dialog
-      .getByLabel('Innehåll *')
-      .fill('Playwright föreslår tydligare verifiering.')
-    await expect(
-      dialog.getByRole('status', { name: 'Inskickad av' }),
-    ).toHaveText(suggestionMock.actorName)
-
+    const content = 'Playwright föreslår tydligare verifiering.'
     const save = dialog.getByRole('button', { name: 'Spara' })
-    await save.click()
-    await expect(dialog.getByRole('alert')).toContainText(
-      'suggestion-test-reference',
-    )
-    await expect(dialog.getByRole('alert')).toContainText(
-      '2026-12-10T12:00:00.000Z',
-    )
-    await expect(dialog.getByRole('alert')).not.toContainText(
-      'Private database fixture detail',
-    )
-    await expect(dialog.getByLabel('Innehåll *')).toHaveValue(
-      'Playwright föreslår tydligare verifiering.',
-    )
 
-    sqlFailure = false
-    await save.click()
-    await expect(
-      detailPane.getByText('Playwright föreslår tydligare verifiering.'),
-    ).toHaveCount(1)
-    await expect(
-      detailPane
+    await test.step('Enter the improvement suggestion and check the submitter', async () => {
+      await detailPane
+        .getByRole('button', { name: 'Registrera förslag' })
+        .click()
+      await dialog.getByLabel('Innehåll *').fill(content)
+      await expect(
+        dialog.getByRole('status', { name: 'Inskickad av' }),
+      ).toHaveText(suggestionMock.actorName)
+    })
+
+    await test.step('Save and verify the error reference and retained suggestion', async () => {
+      await save.click()
+      const alert = dialog.getByRole('alert')
+      await expect(alert).toContainText('suggestion-test-reference')
+      await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+      await expect(alert).not.toContainText('Private database fixture detail')
+      await expect(dialog.getByLabel('Innehåll *')).toHaveValue(content)
+    })
+
+    await test.step('Retry saving and verify the suggestion is listed as a draft', async () => {
+      sqlFailure = false
+      await save.click()
+      await expect(detailPane.getByText(content)).toHaveCount(1)
+      const suggestion = detailPane
         .getByRole('status')
-        .filter({ hasText: 'Playwright föreslår tydligare verifiering.' })
-        .getByText('Utkast'),
-    ).toHaveCount(1)
-    await expect(
-      detailPane.getByRole('button', { name: 'Åtgärdad ↗' }),
-    ).toHaveCount(0)
-    await expect(
-      detailPane
-        .getByRole('status')
-        .filter({ hasText: 'Playwright föreslår tydligare verifiering.' }),
-    ).toContainText(suggestionMock.actorName)
-    expect(suggestionMock.requests).toContainEqual({
-      type: 'create',
-      body: {
-        content: 'Playwright föreslår tydligare verifiering.',
-        requirementVersionId: SELECTED_INT0001_VERSION_ID,
-      },
+        .filter({ hasText: content })
+      await expect(suggestion.getByText('Utkast')).toHaveCount(1)
+      await expect(
+        detailPane.getByRole('button', { name: 'Åtgärdad ↗' }),
+      ).toHaveCount(0)
+      await expect(suggestion).toContainText(suggestionMock.actorName)
+      expect(suggestionMock.requests).toContainEqual({
+        type: 'create',
+        body: {
+          content,
+          requirementVersionId: SELECTED_INT0001_VERSION_ID,
+        },
+      })
     })
   })
 
