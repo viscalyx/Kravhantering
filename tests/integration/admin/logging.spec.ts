@@ -501,16 +501,56 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     await expect(tests).toHaveAttribute('aria-pressed', 'true')
     await expect(tests.locator(checkmark)).toBeVisible()
     await expect(tests).toBeFocused()
+    return tests
   }
 
   await test.step('switch to the Tests view in light mode and check its initial loading state', async () => {
     await page.addInitScript(() => localStorage.setItem('theme', 'system'))
-    await page.emulateMedia({ colorScheme: 'light' })
+    await page.emulateMedia({
+      colorScheme: 'light',
+      reducedMotion: 'no-preference',
+    })
     await page.goto('/sv/admin')
     await expect(page.locator('html')).toHaveClass(/\blight\b/)
     await page.getByRole('tab', { name: 'Loggning' }).click()
+    await expect(
+      panel.getByRole('button', { name: 'Test', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'false')
+
     try {
-      await selectTests(panel, 'Inställningar', 'Test')
+      await test.step('announce that the selected Test view is loading while its scripts are pending', async () => {
+        const scriptResponse = Promise.withResolvers<void>()
+        const origin = new URL(page.url()).origin
+        // Chunk names differ between the dev server and packaged builds.
+        const isChunk = (url: URL) =>
+          url.origin === origin &&
+          url.pathname.startsWith('/_next/static/chunks/') &&
+          url.pathname.endsWith('.js')
+        let chunkRequested = false
+        await page.route(isChunk, async route => {
+          chunkRequested = true
+          await scriptResponse.promise
+          await route.continue()
+        })
+        try {
+          const tests = await selectTests(panel, 'Inställningar', 'Test')
+          await expect.poll(() => chunkRequested).toBe(true)
+          await expect(status).toHaveText('Laddar Test…')
+          await expect(status).toBeVisible()
+          await expect(tests).toBeFocused()
+
+          const spinner = status.locator('svg')
+          await expect(spinner).toBeVisible()
+          await expect(spinner).toHaveAttribute('aria-hidden', 'true')
+          await expect(spinner).toHaveCSS('animation-name', 'spin')
+          await page.emulateMedia({ reducedMotion: 'reduce' })
+          await expect(spinner).toHaveCSS('animation-name', 'none')
+          await page.emulateMedia({ reducedMotion: 'no-preference' })
+        } finally {
+          scriptResponse.resolve()
+          await page.unroute(isChunk)
+        }
+      })
       await expect(status).toHaveText('Kontrollerar leverans…')
       await expect(referenceInput).toHaveAttribute('readonly', '')
       await expect(send).toBeDisabled()
