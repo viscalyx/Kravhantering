@@ -83,9 +83,27 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
     exact: true,
   })
 
-  await test.step('inspect the approved log stream and field help', async () => {
+  await test.step('open Logging help from the main navigation', async () => {
     await page.goto('/sv/admin')
     await page.getByRole('tab', { name: 'Loggning' }).click()
+    await page.getByRole('button', { name: 'Hjälp', exact: true }).click()
+
+    const help = page.getByRole('dialog', { name: 'Loggning' })
+    await expect(
+      help.getByRole('heading', { name: 'Inställningar' }),
+    ).toHaveCount(1)
+    await expect(help).toContainText('Granska brytdatumet i UTC')
+    await expect(
+      help.getByRole('heading', { name: 'Test', exact: true }),
+    ).toHaveCount(1)
+    await expect(help).toContainText(
+      'Skicka testobservationer och spara referensen.',
+    )
+    await help.getByRole('button', { name: 'Stäng' }).click()
+    await expect(help).toHaveCount(0)
+  })
+
+  await test.step('inspect the approved log stream and field help', async () => {
     await expect(
       panel.getByRole('heading', { name: 'Inställningar' }),
     ).toHaveCount(1)

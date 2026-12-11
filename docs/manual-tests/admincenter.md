@@ -2964,7 +2964,7 @@ Provet använder kontrollerade svar från loggtjänsten.
   },
   "reference": "Administratör vid 1440 × 1200 med en skyddad källa och kontrollerade plattformssvar. Svaren för förhandsgranskning, sparning, öppning av posten och hämtning av äldre poster hålls tillbaka tillfälligt.",
   "outcomes": [
-    "Hjälpen för loggström och lagringstid förklarar vad fälten styr.",
+    "Hjälp i huvudnavigeringen visar hur operatören granskar brytdatumet i UTC och sparar referensen för ett testprov. Fälthjälpen för loggström och lagringstid förklarar vad fälten styr.",
     "Spara lagringstid visar att lagringstiden måste ändras. Knappen kan fokuseras med Tab och Enter startar ingen begäran före en ändring.",
     "Dialogen visar brytdatumet i UTC och fokuserar Avbryt. Enter lämnar den sparade tiden oförändrad.",
     "Under beräkning och sparning går det inte att byta ström, redigera lagringstiden eller starta en ny begäran med Enter. Sparknappen behåller fokus och statusen visar förloppet.",
@@ -2981,8 +2981,12 @@ Provet använder kontrollerade svar från loggtjänsten.
 1. Öppna **Administrationscenter → Loggning → Inställningar**. Välj
    säkerhetsloggen och kontrollera miljö, källa, destinationsuppgifter,
    tillåtna fält, läsroller och att lagringstiden är 30 dagar.
-2. Öppna hjälpen vid **Loggström** och **Lagringstid i dagar**. Kontrollera
-   att den förklarar vad strömvalet visar och hur lagringstiden anges.
+2. Öppna **Hjälp** i huvudnavigeringen. Under **Loggning** ska
+   **Inställningar** förklara att brytdatumet granskas i UTC och **Test**
+   beskriva hur du skickar ett prov och sparar testreferensen. Stäng
+   hjälpdialogen. Öppna hjälpen vid **Loggström** och **Lagringstid i
+   dagar** och kontrollera att den förklarar vad strömvalet visar och hur
+   lagringstiden anges.
 3. Gå från lagringstiden till **Spara lagringstid** med Tab innan du
    ändrar värdet. Läs **Ändra lagringstiden innan du sparar.** och prova
    Enter. Ingen begäran ska starta.
