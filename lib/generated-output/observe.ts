@@ -63,6 +63,7 @@ export function observeGeneratedOutputRequest<
         return handler(request, ...args)
       },
       startedAt,
+      request.method === 'HEAD',
     )
   }
 }
@@ -115,6 +116,7 @@ async function observeGeneratedOutput<T extends OutputResult>(
   requestSignal: AbortSignal | undefined,
   work: (attempt: GeneratedOutputAttempt) => Promise<T>,
   startedAt?: number,
+  head = false,
 ): Promise<T> {
   const { attempt, span, terminal } = createGeneratedOutputAttempt(
     requestContext,
@@ -154,6 +156,25 @@ async function observeGeneratedOutput<T extends OutputResult>(
     if (!response.body) {
       fail(new Error('Generated output response has no body'))
       return result
+    }
+
+    if (head) {
+      // Next.js ends HEAD responses without reading or cancelling the body.
+      // Dispose of it here so the spool and actor admission are released.
+      state.stage = 'generation'
+      await response.body.cancel()
+      if (requestSignal?.aborted) {
+        fail(new ClientCancelledGeneratedOutputError())
+      } else {
+        terminal.completed({ ...attempt.metrics(), byteCount: generatedBytes })
+        span?.end()
+      }
+      const metadata = new Response(null, response)
+      return (
+        result instanceof Response
+          ? metadata
+          : { ...result, response: metadata }
+      ) as T
     }
 
     state.stage = 'transfer'

@@ -254,6 +254,11 @@ identifiers and content out of them. Access review, archive, and data subject
 access export observations are restricted to
 [private telemetry](../operations/governance-observability.md).
 
+The route observer settles a successful `HEAD` after releasing the response
+body and its resources. The terminal reports a ready file, a server transfer
+of `not_started`, and unknown client receipt. Failed requests retain their
+normal status and error headers. Next.js sends those responses without a body.
+
 HTTP limit messages import the small `messages/service-limits.en.json` and
 `messages/service-limits.sv.json` catalogs. Keep their copy aligned with
 `generatedOutput.limits` in the main catalogs; the service-limit message tests

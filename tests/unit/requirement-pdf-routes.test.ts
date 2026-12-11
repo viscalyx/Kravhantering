@@ -165,11 +165,14 @@ vi.mock('@/components/reports/pdf/report-response', () => ({
 }))
 
 function pdfResponse(filename: string): Response {
-  return new Response('%PDF', {
+  const file = '%PDF'
+  markGeneratedOutputFileReady(file.length)
+  return new Response(file, {
     headers: {
       'Cache-Control': 'no-store',
       'Content-Disposition': `attachment; filename="${filename}"`,
       'Content-Type': 'application/pdf',
+      'X-Generated-Output-Bytes': String(file.length),
     },
   })
 }
@@ -1291,6 +1294,45 @@ describe('requirement PDF routes', () => {
       }),
       'procurement',
       'en',
+    )
+  })
+
+  it('returns specification PDF metadata for HEAD and records one completed generation', async () => {
+    const { GET } = await import(
+      '@/app/[locale]/specifications/[specificationId]/reports/pdf/[profile]/route'
+    )
+
+    const response = await GET(
+      new NextRequest(
+        'http://localhost/en/specifications/42/reports/pdf/procurement',
+        { method: 'HEAD' },
+      ),
+      {
+        params: Promise.resolve({
+          locale: 'en',
+          profile: 'procurement',
+          specificationId: '42',
+        }),
+      },
+    )
+
+    expect(response.status).toBe(200)
+    expect(response.body).toBeNull()
+    expect(response.headers.get('Content-Type')).toBe('application/pdf')
+    expect(response.headers.get('Content-Disposition')).toContain('.pdf')
+    expect(response.headers.get('X-Generated-Output-Bytes')).toBe('4')
+    expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        statusCode: 200,
+        operation: 'requirements.specification_procurement_pdf',
+        generatedOutput: expect.objectContaining({
+          client_receipt: 'unknown',
+          generated_file: 'ready',
+          output_outcome: 'success',
+          output_stage: 'generation',
+          server_transfer: 'not_started',
+        }),
+      }),
     )
   })
 
