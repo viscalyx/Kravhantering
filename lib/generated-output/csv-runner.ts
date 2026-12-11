@@ -1,8 +1,8 @@
 import type { SqlServerDatabase } from '@/lib/db'
 import { escapeCsvField } from '@/lib/export-csv'
+import { synchronousGeneratedOutputErrorResponse } from '@/lib/generated-output/error-response'
 import {
   GeneratedOutputError,
-  generatedOutputErrorResponse,
   isGeneratedOutputError,
 } from '@/lib/generated-output/errors'
 import { createGeneratedOutputStageTotals } from '@/lib/generated-output/observation-context'
@@ -12,11 +12,8 @@ import {
   setGeneratedOutputMetrics,
 } from '@/lib/generated-output/observe'
 import {
-  ClientCancelledGeneratedOutputError,
   createGenerationDeadline,
   type GeneratedOutputOperation,
-  GeneratedOutputTimeoutError,
-  generatedOutputErrorFromTimeout,
   throwIfGenerationAborted,
 } from '@/lib/generated-output/operation'
 import {
@@ -194,28 +191,8 @@ export async function runBoundedCsvOutput(
       signal => generateBoundedCsvOutput({ ...options, requestSignal: signal }),
     )
   } catch (error) {
-    if (error instanceof GeneratedOutputTimeoutError) {
-      return observeGeneratedOutputError(
-        error,
-        generatedOutputErrorResponse(
-          generatedOutputErrorFromTimeout('csv', error),
-        ),
-      )
-    }
-    if (isGeneratedOutputError(error))
-      return observeGeneratedOutputError(
-        error,
-        generatedOutputErrorResponse(error),
-      )
-    if (error instanceof ClientCancelledGeneratedOutputError) {
-      return observeGeneratedOutputError(
-        error,
-        new Response(null, {
-          headers: { 'Cache-Control': 'no-store' },
-          status: 499,
-        }),
-      )
-    }
+    const response = synchronousGeneratedOutputErrorResponse('csv', error)
+    if (response) return observeGeneratedOutputError(error, response)
     throw error
   }
 }

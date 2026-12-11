@@ -623,6 +623,38 @@ describe('requirement PDF routes', () => {
     })
   })
 
+  it('serves localized HTML for a navigated PDF admission failure', async () => {
+    const { GeneratedOutputError } = await import(
+      '@/lib/generated-output/errors'
+    )
+    routeState.renderReportInWorker.mockRejectedValueOnce(
+      new GeneratedOutputError('capacity_busy', 'concurrency_limit', {
+        output: 'pdf',
+        retryAfterSeconds: 7,
+      }),
+    )
+    const { GET } = await import(
+      '@/app/[locale]/requirements/reports/pdf/list/route'
+    )
+
+    const response = await GET(
+      new NextRequest(
+        'http://localhost/sv/requirements/reports/pdf/list?ids=REQ-1',
+        { headers: { Accept: 'text/html' } },
+      ),
+      { params: Promise.resolve({ locale: 'sv' }) },
+    )
+
+    expect(response.status).toBe(429)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(response.headers.get('Content-Type')).toBe(
+      'text/html; charset=utf-8',
+    )
+    expect(response.headers.get('Retry-After')).toBe('7')
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
+    expect(await response.text()).toContain('<html lang="sv">')
+  })
+
   it('resolves list PDFs from the complete active filter and sort query', async () => {
     routeState.traverseCompleteRequirementList.mockImplementationOnce(
       async (
@@ -811,11 +843,13 @@ describe('requirement PDF routes', () => {
     const response = await GET(
       new NextRequest(
         'http://localhost/en/requirements/reports/pdf/list?ids=REQ-1',
+        { headers: { Accept: 'text/html' } },
       ),
       { params: Promise.resolve({ locale: 'en' }) },
     )
 
     expect(response.status).toBe(503)
+    expect(response.headers.get('Content-Type')).toBe('application/json')
     await expect(response.json()).resolves.toMatchObject({
       code: 'generation_timeout',
       details: { output: 'pdf', timeoutSeconds: 180 },

@@ -4,26 +4,21 @@ import {
   type GeneratedOutputCapacity,
   runWithGeneratedOutputCapacity,
 } from '@/lib/generated-output/capacity'
-import {
-  GeneratedOutputError,
-  type GeneratedOutputKind,
-  generatedOutputErrorResponse,
-  isGeneratedOutputError,
-} from '@/lib/generated-output/errors'
+import { synchronousGeneratedOutputErrorResponse } from '@/lib/generated-output/error-response'
+import { GeneratedOutputError } from '@/lib/generated-output/errors'
 import {
   observeGeneratedOutputStage,
   runObservedGeneratedOutput,
   setGeneratedOutputMetrics,
 } from '@/lib/generated-output/observe'
 import {
-  ClientCancelledGeneratedOutputError,
   createGenerationDeadline,
   type GeneratedOutputOperation,
-  GeneratedOutputTimeoutError,
-  generatedOutputErrorFromTimeout,
   throwIfGenerationAborted,
 } from '@/lib/generated-output/operation'
 import type { RequestContext } from '@/lib/requirements/auth'
+
+export { synchronousGeneratedOutputErrorResponse } from '@/lib/generated-output/error-response'
 
 export interface SynchronousPdfGenerationContext {
   capacity: GeneratedOutputCapacity
@@ -88,28 +83,6 @@ export function synchronousPdfErrorResponse(
   request?: Request,
 ): Response | undefined {
   return synchronousGeneratedOutputErrorResponse('pdf', error, request)
-}
-
-export function synchronousGeneratedOutputErrorResponse(
-  output: GeneratedOutputKind,
-  error: unknown,
-  request?: Request,
-): Response | undefined {
-  if (error instanceof GeneratedOutputTimeoutError) {
-    return generatedOutputErrorResponse(
-      generatedOutputErrorFromTimeout(output, error),
-    )
-  }
-  if (isGeneratedOutputError(error)) {
-    return generatedOutputErrorResponse(error, request)
-  }
-  if (error instanceof ClientCancelledGeneratedOutputError) {
-    return new Response(null, {
-      headers: { 'Cache-Control': 'no-store' },
-      status: 499,
-    })
-  }
-  return undefined
 }
 
 export async function runSynchronousPdfGeneration(

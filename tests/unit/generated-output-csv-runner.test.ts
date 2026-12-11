@@ -369,28 +369,50 @@ describe('bounded CSV runner', () => {
     expect(response.headers.get('Cache-Control')).toBe('no-store')
   })
 
-  it('maps the generation deadline to the stable timeout envelope', async () => {
-    mocks.getApplicationSettings.mockResolvedValueOnce({
-      csvExportConcurrencyPerNode: 2,
-      csvExportMaxFileBytes: 1024,
-      csvExportMaxItems: 2,
-      csvExportTimeoutSeconds: 0,
-    })
+  it('maps the generation deadline and records the timeout reason', async () => {
+    const capacity = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      mocks.getApplicationSettings.mockResolvedValueOnce({
+        csvExportConcurrencyPerNode: 2,
+        csvExportMaxFileBytes: 1024,
+        csvExportMaxItems: 2,
+        csvExportTimeoutSeconds: 0,
+      })
 
-    const response = await run(
-      ({ signal }) =>
-        new Promise((_, reject) => {
-          const rejectFromAbort = () => reject(signal.reason)
-          signal.addEventListener('abort', rejectFromAbort, { once: true })
-          if (signal.aborted) rejectFromAbort()
+      const handler = observeGeneratedOutputRequest(
+        'requirements.specification_csv_export',
+        request =>
+          run(
+            ({ signal }) =>
+              new Promise((_, reject) => {
+                const rejectFromAbort = () => reject(signal.reason)
+                signal.addEventListener('abort', rejectFromAbort, {
+                  once: true,
+                })
+                if (signal.aborted) rejectFromAbort()
+              }),
+            request.signal,
+          ),
+      )
+      const response = await handler(new Request('http://localhost/exports'))
+
+      expect(response.status).toBe(503)
+      expect(response.headers.get('Cache-Control')).toBe('no-store')
+      await expect(response.json()).resolves.toMatchObject({
+        code: 'generation_timeout',
+        details: { output: 'csv', timeoutSeconds: 0 },
+      })
+      expect(parseCapacityEvents(capacity)).toEqual([
+        expect.objectContaining({
+          event: 'capacity.operation.failed',
+          output_reason: 'generation_timeout',
+          server_transfer: 'not_started',
+          status_code: 503,
         }),
-    )
-
-    expect(response.status).toBe(503)
-    await expect(response.json()).resolves.toMatchObject({
-      code: 'generation_timeout',
-      details: { output: 'csv' },
-    })
+      ])
+    } finally {
+      capacity.mockRestore()
+    }
   })
 
   it('cleans the spool and rethrows unexpected generation failures', async () => {
