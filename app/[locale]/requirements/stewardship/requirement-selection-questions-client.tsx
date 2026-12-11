@@ -41,6 +41,7 @@ import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirma
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
+  readFailedResponseSqlMessages,
   readResponseMessage,
   readSqlFailureMessage,
 } from '@/lib/http/response-message'
@@ -669,18 +670,6 @@ function localizedName(
   return locale === 'sv'
     ? (obj.nameSv ?? obj.nameEn)
     : (obj.nameEn ?? obj.nameSv)
-}
-
-async function readFailedResponseSqlMessages(
-  responses: readonly Response[],
-): Promise<{ sqlMessage: string | null } | null> {
-  const failedResponses = responses.filter(response => !response.ok)
-  if (failedResponses.length === 0) return null
-
-  const messages = await Promise.all(
-    failedResponses.map(response => readSqlFailureMessage(response)),
-  )
-  return { sqlMessage: messages.filter(Boolean).join(' ') || null }
 }
 
 interface CompactRequirementDetailProps {

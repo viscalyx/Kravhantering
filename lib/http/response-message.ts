@@ -56,6 +56,20 @@ export async function readSqlFailureMessage(
     : null
 }
 
+/** Returns null when every response succeeded. A failure may have no SQL message. */
+export async function readFailedResponseSqlMessages(
+  responses: readonly Response[],
+  locale = responseLocale(),
+): Promise<{ sqlMessage: string | null } | null> {
+  const failedResponses = responses.filter(response => !response.ok)
+  if (failedResponses.length === 0) return null
+
+  const messages = await Promise.all(
+    failedResponses.map(response => readSqlFailureMessage(response, locale)),
+  )
+  return { sqlMessage: messages.filter(Boolean).join(' ') || null }
+}
+
 export function getResponseMessage(
   body: unknown,
   locale = responseLocale(),

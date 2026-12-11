@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   getResponseMessage,
+  readFailedResponseSqlMessages,
   readResponseMessage,
   readSqlFailureMessage,
 } from '@/lib/http/response-message'
@@ -199,5 +200,59 @@ describe('readSqlFailureMessage', () => {
     await expect(
       readSqlFailureMessage(new Response('Non-JSON error')),
     ).resolves.toBeNull()
+  })
+})
+
+describe('readFailedResponseSqlMessages', () => {
+  it('joins localized SQL references in response order and keeps raw errors private', async () => {
+    const first = Response.json(
+      {
+        code: 'sql_failure',
+        correlationId: 'first-reference',
+        timestamp: '2026-12-10T11:00:00.000Z',
+      },
+      { status: 500 },
+    )
+    const raw = new Response('Restricted database detail', { status: 502 })
+    const second = Response.json(
+      {
+        code: 'sql_failure',
+        correlationId: 'second-reference',
+        timestamp: '2026-12-10T12:00:00.000Z',
+      },
+      { status: 500 },
+    )
+    const successful = Response.json({ items: [] })
+    const failures = [first, raw, second]
+    const jsonReaders = failures.map(response => vi.spyOn(response, 'json'))
+    const rawTextReader = vi.spyOn(raw, 'text')
+
+    const failure = await readFailedResponseSqlMessages(
+      [first, raw, successful, second],
+      'sv',
+    )
+
+    const guidance =
+      'Databasåtgärden kunde inte bekräftas. Kontrollera sparat tillstånd innan du upprepar åtgärden.'
+    expect(failure?.sqlMessage).toBe(
+      `${guidance} Referens: first-reference. Kod: sql_failure. Tidpunkt: 2026-12-10T11:00:00.000Z. ` +
+        `${guidance} Referens: second-reference. Kod: sql_failure. Tidpunkt: 2026-12-10T12:00:00.000Z.`,
+    )
+    expect(failure?.sqlMessage).not.toContain('Restricted database detail')
+    for (const reader of jsonReaders) expect(reader).toHaveBeenCalledOnce()
+    expect(rawTextReader).not.toHaveBeenCalled()
+    await expect(successful.json()).resolves.toEqual({ items: [] })
+  })
+
+  it('distinguishes successful responses from failures that need a caller fallback', async () => {
+    const successful = Response.json([])
+    const failed = Response.json({ error: 'Internal detail' }, { status: 500 })
+
+    await expect(
+      readFailedResponseSqlMessages([successful]),
+    ).resolves.toBeNull()
+    await expect(readFailedResponseSqlMessages([failed])).resolves.toEqual({
+      sqlMessage: null,
+    })
   })
 })

@@ -34,7 +34,10 @@ import {
 } from '@/lib/ai/generation-availability'
 
 import { apiFetch } from '@/lib/http/api-fetch'
-import { readSqlFailureMessage } from '@/lib/http/response-message'
+import {
+  readFailedResponseSqlMessages,
+  readSqlFailureMessage,
+} from '@/lib/http/response-message'
 import { registerLocaleChangeQuery } from '@/lib/locale-change-href'
 import {
   type InlineDetailOpening,
@@ -1001,7 +1004,7 @@ export default function RequirementsClient({
       ])
       if (controller.signal.aborted) return
 
-      const failed = [
+      const filterResponses = [
         areasRes,
         categoriesRes,
         typesRes,
@@ -1009,14 +1012,10 @@ export default function RequirementsClient({
         statusesRes,
         requirementPackagesRes,
         priorityLevelsRes,
-      ].flatMap(result =>
-        result.status === 'fulfilled' && !result.value.ok ? [result.value] : [],
-      )
-      const details = await Promise.all(
-        failed.map(response => readSqlFailureMessage(response)),
-      )
+      ].flatMap(result => (result.status === 'fulfilled' ? [result.value] : []))
+      const failure = await readFailedResponseSqlMessages(filterResponses)
       if (controller.signal.aborted) return
-      setFilterSqlFailure(details.filter(Boolean).join(' ') || null)
+      setFilterSqlFailure(failure?.sqlMessage ?? null)
 
       const areasData = await readFilterResponse<{ areas?: AreaOption[] }>(
         areasRes,

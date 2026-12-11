@@ -18,6 +18,7 @@ import {
 } from '@/lib/ai/profile-resolver'
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
+  readFailedResponseSqlMessages,
   readResponseMessage,
   readSqlFailureMessage,
 } from '@/lib/http/response-message'
@@ -134,14 +135,12 @@ export function useRegistryRequestState() {
         apiFetch('/api/admin/ai-connections'),
         apiFetch('/api/admin/ai-run-profiles'),
       ])
-      const failed = [connectionResponse, profileResponse].filter(
-        response => !response.ok,
-      )
-      if (failed.length > 0) {
-        const details = await Promise.all(
-          failed.map(response => readSqlFailureMessage(response)),
-        )
-        throw new Error(details.filter(Boolean).join(' ') || loadErrorMessage)
+      const failure = await readFailedResponseSqlMessages([
+        connectionResponse,
+        profileResponse,
+      ])
+      if (failure) {
+        throw new Error(failure.sqlMessage ?? loadErrorMessage)
       }
       const summaries =
         (await connectionResponse.json()) as AiAdminConnectionSummary[]
