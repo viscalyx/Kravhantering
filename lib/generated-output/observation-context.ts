@@ -16,20 +16,32 @@ export interface GeneratedOutputAttempt {
   metrics: (error?: unknown) => GeneratedOutputTerminalMetrics
   state: GeneratedOutputState
   traceContext?: Context
+  tracer?: Tracer
 }
 
 export const generatedOutputAttempts =
   new AsyncLocalStorage<GeneratedOutputAttempt>()
 const runtime = globalThis as typeof globalThis & {
   kravGeneratedOutputTracer?: Tracer
+  kravPrivateGeneratedOutputTracer?: Tracer
 }
 
 export function setGeneratedOutputTracer(tracer: Tracer | undefined): void {
   runtime.kravGeneratedOutputTracer = tracer
 }
 
-export function getGeneratedOutputTracer(): Tracer | undefined {
-  return runtime.kravGeneratedOutputTracer
+export function setPrivateGeneratedOutputTracer(
+  tracer: Tracer | undefined,
+): void {
+  runtime.kravPrivateGeneratedOutputTracer = tracer
+}
+
+export function getGeneratedOutputTracer(
+  restricted: boolean,
+): Tracer | undefined {
+  return restricted
+    ? runtime.kravPrivateGeneratedOutputTracer
+    : runtime.kravGeneratedOutputTracer
 }
 
 export function setGeneratedOutputMetrics(
@@ -57,11 +69,7 @@ export async function observeGeneratedOutputStage<T>(
   const previousContext = attempt.traceContext
   const span =
     previousContext &&
-    getGeneratedOutputTracer()?.startSpan(
-      `generated_output.${stage}`,
-      {},
-      previousContext,
-    )
+    attempt.tracer?.startSpan(`generated_output.${stage}`, {}, previousContext)
   const previousStage = attempt.state.stage
   if (span && previousContext)
     attempt.traceContext = trace.setSpan(previousContext, span)

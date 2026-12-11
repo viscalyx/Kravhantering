@@ -20,6 +20,7 @@ import {
   requiredSession,
   unavailableSession,
 } from '@/lib/observability/access-observation'
+import { isGovernanceOperation } from '@/lib/observability/governance-operations'
 import { libraryReadSourceHeader } from '@/lib/observability/library-contract'
 import {
   libraryServerRead,
@@ -349,6 +350,7 @@ async function enforceAuth(
   request: NextRequest,
   ids: RequestCorrelationIds,
   startedAt: number,
+  governance: boolean,
 ): Promise<NextResponse | null> {
   const { pathname, search } = request.nextUrl
 
@@ -361,7 +363,7 @@ async function enforceAuth(
   if (isAllowedWithoutAuth(request)) return null
 
   // Cookie-based session check for everything else.
-  const attempt = new AccessAttempt('session', startedAt)
+  const attempt = new AccessAttempt('session', startedAt, !governance)
   const { session, rejected, reason } = await attempt
     .during('session_validation', () =>
       getSessionFromRequestWithDiagnostics(request, new Response()),
@@ -521,11 +523,18 @@ export default async function proxy(request: NextRequest) {
     isApiPath(request.nextUrl.pathname) && !isMcpPath(request.nextUrl.pathname)
       ? resolveRestPolicy(request)
       : undefined
-  const restAccess = policy?.auth === 'session' && policy.registered
+  const governance = isGovernanceOperation(writeOperation)
+  const restAccess =
+    !governance && policy?.auth === 'session' && policy.registered
   const logout =
     policy?.template === '/api/auth/logout' && request.method === 'POST'
   try {
-    const signInRequired = await enforceAuth(request, ids, startedAt)
+    const signInRequired = await enforceAuth(
+      request,
+      ids,
+      startedAt,
+      governance,
+    )
     const denied = signInRequired ?? enforceRestCsrf(request)
     if (denied && (restAccess || logout)) {
       new AccessAttempt(logout ? 'logout' : 'rest', startedAt).finish(

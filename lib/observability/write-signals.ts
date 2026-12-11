@@ -1,12 +1,17 @@
 import {
   context,
   type Meter,
+  ROOT_CONTEXT,
   SpanStatusCode,
   type Tracer,
   trace,
 } from '@opentelemetry/api'
 import { type Logger, SeverityNumber } from '@opentelemetry/api-logs'
 import { parseTraceParent } from '@opentelemetry/core'
+import {
+  governanceOperations,
+  isGovernanceOperation,
+} from './governance-operations'
 import { getOpenTelemetryEnvironment } from './otel-config'
 import {
   type TerminalWriteObservation,
@@ -19,6 +24,7 @@ export function createWriteOtelRecorder(
   tracer: Tracer,
   meter: Meter,
   logger: Logger,
+  restricted = false,
 ) {
   const environment = getOpenTelemetryEnvironment()
   const attempts = meter.createCounter('kravhantering.write.attempts', {
@@ -112,7 +118,10 @@ export function createWriteOtelRecorder(
 
   // Initialize the bounded attempted/failed totals when each process starts.
   // An empty population then remains distinguishable from a stale receiver.
-  for (const operation of writeOperations) {
+  const operations = restricted
+    ? governanceOperations
+    : writeOperations.filter(operation => !isGovernanceOperation(operation))
+  for (const operation of operations) {
     for (const response_outcome of ['success', 'rejected', 'technical_error']) {
       const attributes = { environment, operation, response_outcome }
       if (operation.startsWith('import.')) {
@@ -157,6 +166,7 @@ export function createWriteOtelRecorder(
     intervals: readonly WriteStageInterval[],
     traceParent?: string | null,
   ): void => {
+    if (restricted !== isGovernanceOperation(event.operation)) return
     const {
       environment,
       operation,
@@ -235,12 +245,27 @@ export function createWriteOtelRecorder(
         return
       }
     }
-    const active = context.active()
+    const endTime = new Date(event.timestamp)
+    const technicalFailure = event.response_outcome === 'technical_error'
+    if (
+      restricted &&
+      response_outcome === 'success' &&
+      event.duration_ms < 2000 &&
+      Math.random() >= 0.1
+    ) {
+      logger.emit({
+        attributes,
+        body: event.event,
+        context: ROOT_CONTEXT,
+        timestamp: endTime,
+      })
+      return
+    }
+    const active = restricted ? ROOT_CONTEXT : context.active()
     const remote = traceParent ? parseTraceParent(traceParent) : null
     const parent = remote
       ? trace.setSpanContext(active, { ...remote, isRemote: true })
       : active
-    const endTime = new Date(event.timestamp)
     const span = tracer.startSpan(
       event.operation,
       {
@@ -261,7 +286,6 @@ export function createWriteOtelRecorder(
       )
       stage.end(new Date(interval.endedAt))
     }
-    const technicalFailure = event.response_outcome === 'technical_error'
     span.setStatus({
       code: technicalFailure ? SpanStatusCode.ERROR : SpanStatusCode.OK,
     })

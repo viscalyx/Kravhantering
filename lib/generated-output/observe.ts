@@ -41,7 +41,7 @@ export async function runObservedGeneratedOutput<T extends OutputResult>(
   }
 
   const restricted = isRestrictedReportFamily(family)
-  const tracer = restricted ? undefined : getGeneratedOutputTracer()
+  const tracer = getGeneratedOutputTracer(restricted)
   const span = tracer?.startSpan(
     'generated_output.request',
     {
@@ -58,6 +58,7 @@ export async function runObservedGeneratedOutput<T extends OutputResult>(
   )
   const attempt: GeneratedOutputAttempt = {
     state,
+    tracer,
     metrics: () => ({}),
     traceContext: spanContext,
   }

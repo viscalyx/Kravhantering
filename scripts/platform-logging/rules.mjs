@@ -51,6 +51,20 @@ const rules = {
       'throttled',
     ],
   },
+  'restricted-governance-diagnostics': {
+    fields: [
+      'event',
+      'level',
+      'operation',
+      'stage',
+      'code',
+      'correlation_id',
+      'write_outcome',
+      'error.message',
+      'error.sql.code',
+      'error.sql.number',
+    ],
+  },
   'restricted-report-observability': {
     fields: [
       ...operationFields,

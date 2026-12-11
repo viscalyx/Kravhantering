@@ -96,6 +96,14 @@ source selectors, a private state directory, and dedicated reader credentials.
 Configure the app server connection and verify access and the default retention
 for each source. Follow the [platform logging guide](platform-logging.md).
 
+### Protected governance monitoring
+
+Provision a private receiver and Grafana data sources before enabling governance
+monitoring. Give access only to readers approved for access review, privacy,
+archive, and retention. Verify an approved reader can open each source and a
+common operations reader is denied. Follow
+[protected governance monitoring](governance-observability.md).
+
 ### Report and export monitoring
 
 Provision the report dashboard and enable application on-call routing for

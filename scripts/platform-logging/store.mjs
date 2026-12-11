@@ -233,7 +233,11 @@ export async function createPlatformLogStore(directory, config) {
           ? byId.get(`${source}~${parsed.channel}`)
           : undefined
       const approved = candidate?.channel ? candidate : undefined
-      if (channel === 'restricted-report-observability' && !approved) {
+      if (
+        (channel === 'restricted-report-observability' ||
+          channel === 'restricted-governance-diagnostics') &&
+        !approved
+      ) {
         await atomicFile(cursorPath, journalCursor)
         return
       }

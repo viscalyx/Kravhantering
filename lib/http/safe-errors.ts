@@ -1,3 +1,4 @@
+import { hasGovernanceDiagnostics } from '@/lib/observability/governance-diagnostics'
 import { HSA_ID_PATTERN_SOURCE } from '../auth/hsa-id'
 import {
   BEARER_TOKEN_PATTERN,
@@ -149,6 +150,7 @@ export interface SqlFailureReference {
 
 export interface SqlFailureContext {
   correlationId?: string
+  governance?: boolean
   operation?: string
   protectedContent?: boolean
   requestId?: string
@@ -201,7 +203,8 @@ export function reportSqlFailure(
 ): SqlFailureReference | undefined {
   const sqlError = findSqlError(error)
   if (!sqlError) return undefined
-  if (context.protectedContent) protectedSqlFailures.add(sqlError)
+  const governance = context.governance || hasGovernanceDiagnostics()
+  if (context.protectedContent || governance) protectedSqlFailures.add(sqlError)
   const existing = sqlFailures.get(sqlError)
   if (existing) return existing
   const reference: SqlFailureReference = {
@@ -214,6 +217,7 @@ export function reportSqlFailure(
   sqlFailures.set(sqlError, reference)
   console.error(
     JSON.stringify({
+      ...(governance && { channel: 'restricted-governance-diagnostics' }),
       event: 'sql.operation.failed',
       level: 'error',
       code: reference.code,
@@ -268,6 +272,19 @@ export function logSanitizedError(
     ...(detail ? { detail: sanitizeLogDetailValue(detail) } : {}),
   }
 
+  if (hasGovernanceDiagnostics()) {
+    if (!failure) {
+      console.error(
+        JSON.stringify({
+          channel: 'restricted-governance-diagnostics',
+          event: 'governance.operation.failed',
+          level: 'error',
+          error: message,
+        }),
+      )
+    }
+    return
+  }
   // eslint-disable-next-line no-console
   console.error(message, payload)
 }

@@ -3,7 +3,12 @@ import { toSafeErrorLogValue } from './lib/http/safe-errors'
 import { isOpenTelemetryEnabled } from './lib/observability/otel-config'
 
 export async function register(): Promise<void> {
-  if (process.env.NEXT_RUNTIME === 'nodejs' && isOpenTelemetryEnabled()) {
+  if (
+    process.env.NEXT_RUNTIME !== 'nodejs' ||
+    process.env.OTEL_SDK_ENABLED !== 'true'
+  )
+    return
+  if (isOpenTelemetryEnabled()) {
     try {
       const { registerCapacityProviders } = await import(
         './lib/observability/capacity-providers'
@@ -13,6 +18,18 @@ export async function register(): Promise<void> {
       console.error(
         '[capacity-observability] failed to initialize OpenTelemetry',
         toSafeErrorLogValue(error),
+      )
+    }
+  }
+  if (process.env.OTEL_GOVERNANCE_OTLP_ENDPOINT?.trim()) {
+    try {
+      const { registerGovernanceProviders } = await import(
+        './lib/observability/governance-providers'
+      )
+      registerGovernanceProviders()
+    } catch {
+      console.error(
+        '[governance-observability] private OTLP configuration unavailable',
       )
     }
   }

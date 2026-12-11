@@ -82,13 +82,15 @@ export function readAccessIngressStart(request: Request): number {
 
 export class AccessAttempt {
   private completed = false
-  private readonly intervals: AccessInterval[] | undefined =
-    runtime.recordKravAccessOtel ? [] : undefined
+  private readonly intervals: AccessInterval[] | undefined
 
   constructor(
     private readonly operation: AccessOperation,
     private readonly startedAt = accessNow(),
-  ) {}
+    enabled = true,
+  ) {
+    if (enabled && runtime.recordKravAccessOtel) this.intervals = []
+  }
 
   async during<T>(stage: AccessStage, run: () => Promise<T>): Promise<T> {
     if (!this.intervals) return run()
@@ -101,7 +103,7 @@ export class AccessAttempt {
   }
 
   finish(result: AccessResult): void {
-    if (this.completed) return
+    if (this.completed || !this.intervals) return
     this.completed = true
     try {
       const endedAt = accessNow()
@@ -112,7 +114,7 @@ export class AccessAttempt {
           duration: endedAt - this.startedAt,
           endedAt,
         },
-        this.intervals ?? [],
+        this.intervals,
       )
     } catch {
       // Telemetry must never affect the access decision.

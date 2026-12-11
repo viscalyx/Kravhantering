@@ -129,11 +129,12 @@ describe('privacy erasure routes', () => {
             .map(value => JSON.parse(value)),
         ).toContainEqual(
           expect.objectContaining({
+            channel: 'restricted-governance-diagnostics',
             event: 'sql.operation.failed',
             correlation_id: body.correlationId,
             timestamp: body.timestamp,
             error: expect.objectContaining({
-              message: 'Database unavailable password=[REDACTED]',
+              message: 'Protected SQL operation failed',
               sql: { number: 1205, code: 'EREQUEST' },
             }),
           }),

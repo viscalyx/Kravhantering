@@ -9,7 +9,9 @@ import {
   type AccessReviewRunStatus,
   type AccessReviewRunSummary,
 } from '@/lib/access-review/types'
+import { observedWriteTransaction } from '@/lib/dal/observed-write-transaction'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getGovernanceAttempt } from '@/lib/observability/write-attempt'
 import {
   conflictError,
   forbiddenError,
@@ -616,28 +618,36 @@ export async function createAccessReviewRun(
   const dates = resolveAccessReviewRunDates(input, generatedAt)
   let runId = 0
 
-  await db.transaction(async manager => {
-    const tx: QueryExecutor = {
-      query: (sql, params) => manager.query(sql, params),
-    }
-    const openRun = await findOpenAccessReviewRun(tx)
-    if (openRun) {
-      throw conflictError('An access review is already in progress', {
-        reason: 'active_access_review_exists',
-        reviewId: openRun.id,
-        status: openRun.status,
+  const attempt = getGovernanceAttempt()
+  await observedWriteTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const tx: QueryExecutor = {
+        query: (sql, params) => manager.query(sql, params),
+      }
+      const openRun = await findOpenAccessReviewRun(tx)
+      if (openRun) {
+        throw conflictError('An access review is already in progress', {
+          reason: 'active_access_review_exists',
+          reviewId: openRun.id,
+          status: openRun.status,
+        })
+      }
+      const items = await collectAccessReviewAssignments(tx)
+      markWriteStarted()
+      runId = await insertRun(tx, input, createdBy, dates)
+      await insertItems(tx, runId, dates.generatedAt, items)
+      attempt?.setStage('audit')
+      await options.audit?.(tx, {
+        itemCount: items.length,
+        runId,
+        status: 'in_review',
       })
-    }
-    const items = await collectAccessReviewAssignments(tx)
-    runId = await insertRun(tx, input, createdBy, dates)
-    await insertItems(tx, runId, dates.generatedAt, items)
-    await options.audit?.(tx, {
-      itemCount: items.length,
-      runId,
-      status: 'in_review',
-    })
-  })
+    },
+    { attempt },
+  )
 
+  attempt?.setStage('readback')
   return getAccessReviewRun(db, runId, actor)
 }
 
@@ -780,12 +790,18 @@ function assertSingleUpdatedRow(rows: Row[], mutation: string): void {
 
 function withSerializableAccessReviewTx<T>(
   db: SqlServerDatabase,
-  callback: (tx: QueryExecutor) => Promise<T>,
+  callback: (tx: QueryExecutor, markWriteStarted: () => void) => Promise<T>,
 ): Promise<T> {
-  return db.transaction('SERIALIZABLE', manager =>
-    callback({
-      query: (sql, params) => manager.query(sql, params),
-    }),
+  return observedWriteTransaction(
+    db,
+    (manager, markWriteStarted) =>
+      callback(
+        {
+          query: (sql, params) => manager.query(sql, params),
+        },
+        markWriteStarted,
+      ),
+    { isolation: 'SERIALIZABLE', attempt: getGovernanceAttempt() },
   )
 }
 
@@ -800,7 +816,8 @@ export async function decideAccessReviewItem(
   const decidedBy = assertCanDecideRun(actor)
   const normalizedComment = input.comment?.trim() || null
 
-  return withSerializableAccessReviewTx(db, async tx => {
+  const attempt = getGovernanceAttempt()
+  return withSerializableAccessReviewTx(db, async (tx, markWriteStarted) => {
     const status = await lockAccessReviewRun(tx, runId)
     if (status === 'completed' || status === 'cancelled') {
       throw conflictError('Access review run is no longer editable', {
@@ -837,6 +854,7 @@ export async function decideAccessReviewItem(
     }
 
     const decidedAt = new Date()
+    markWriteStarted()
     const updatedItems = (await tx.query(
       `UPDATE access_review_items
         SET decision = @0,
@@ -873,7 +891,9 @@ export async function decideAccessReviewItem(
     )) as Row[]
     assertSingleUpdatedRow(updatedRuns, 'decision run timestamp')
 
+    attempt?.setStage('readback')
     const detail = await getAccessReviewRun(tx, runId, actor)
+    attempt?.setStage('audit')
     await options.audit?.(tx, {
       decision: input.decision,
       itemId,
@@ -891,7 +911,8 @@ export async function completeAccessReviewRun(
 ): Promise<AccessReviewMutationResult> {
   const completedBy = requireAccessReviewRole(actor)
 
-  return withSerializableAccessReviewTx(db, async tx => {
+  const attempt = getGovernanceAttempt()
+  return withSerializableAccessReviewTx(db, async (tx, markWriteStarted) => {
     const status = await lockAccessReviewRun(tx, runId)
     if (status === 'completed') {
       return {
@@ -920,6 +941,7 @@ export async function completeAccessReviewRun(
     }
 
     const completedAt = new Date()
+    markWriteStarted()
     const updatedRuns = (await tx.query(
       `UPDATE access_review_runs
         SET status = N'completed',
@@ -944,7 +966,9 @@ export async function completeAccessReviewRun(
     )) as Row[]
     assertSingleUpdatedRow(updatedRuns, 'completion')
 
+    attempt?.setStage('readback')
     const detail = await getAccessReviewRun(tx, runId, actor)
+    attempt?.setStage('audit')
     await options.audit?.(tx, {
       itemCount: detail.run.summary.itemCount,
       runId,
@@ -973,7 +997,8 @@ export async function cancelAccessReviewRun(
 ): Promise<AccessReviewMutationResult> {
   requireAccessReviewRole(actor)
 
-  return withSerializableAccessReviewTx(db, async tx => {
+  const attempt = getGovernanceAttempt()
+  return withSerializableAccessReviewTx(db, async (tx, markWriteStarted) => {
     const status = await lockAccessReviewRun(tx, runId)
     if (status === 'cancelled') {
       return {
@@ -988,6 +1013,7 @@ export async function cancelAccessReviewRun(
     }
 
     const cancelledAt = new Date()
+    markWriteStarted()
     const updatedRuns = (await tx.query(
       `UPDATE access_review_runs
         SET status = N'cancelled',
@@ -998,7 +1024,9 @@ export async function cancelAccessReviewRun(
     )) as Row[]
     assertSingleUpdatedRow(updatedRuns, 'cancellation')
 
+    attempt?.setStage('readback')
     const detail = await getAccessReviewRun(tx, runId, actor)
+    attempt?.setStage('audit')
     await options.audit?.(tx, {
       itemCount: detail.run.summary.itemCount,
       runId,

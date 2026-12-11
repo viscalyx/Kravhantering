@@ -357,6 +357,7 @@ describe('archiving retention routes', () => {
         expiresAt: null,
       },
       { displayName: 'Disa PrivacyOfficer', hsaId: 'SE5560000001-privacy1' },
+      expect.any(Function),
     )
     expect(routeState.recordSecurityEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -393,6 +394,7 @@ describe('archiving retention routes', () => {
         expiresAt: new Date('2027-01-02T03:04:05.000Z'),
       }),
       expect.anything(),
+      expect.any(Function),
     )
     expect(routeState.db.transaction).toHaveBeenCalled()
   })

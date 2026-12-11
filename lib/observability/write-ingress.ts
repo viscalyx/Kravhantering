@@ -1,5 +1,6 @@
 import { resolveRestPolicy } from '@/lib/http/route-security-policy'
 import { getAdministrationRestOperation } from './administration-operations'
+import { getGovernanceOperation } from './governance-operations'
 import { importOperations } from './import-operations'
 import {
   requirementWriteOperations,
@@ -23,6 +24,7 @@ export function getWriteIngressOperation(
 ): WriteOperation | undefined {
   const { method } = request
   if (
+    method !== 'HEAD' &&
     method !== 'GET' &&
     method !== 'POST' &&
     method !== 'PUT' &&
@@ -33,6 +35,8 @@ export function getWriteIngressOperation(
   if (new URL(request.url).pathname.endsWith('/')) return undefined
 
   const policy = resolveRestPolicy(request)
+  const governance = getGovernanceOperation(request, policy)
+  if (governance) return governance
   const reviewOperation = getReviewRestOperation(request, policy)
   if (reviewOperation) return reviewOperation
   const stewardshipOperation = getStewardshipRestOperation(request, policy)

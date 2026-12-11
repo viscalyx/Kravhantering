@@ -24,6 +24,7 @@ import {
   recordAccessDiagnostic,
 } from '@/lib/observability/access-observation'
 import { getAdministrationRestOperation } from '@/lib/observability/administration-operations'
+import { getGovernanceOperation } from '@/lib/observability/governance-operations'
 import {
   observeRestAccess,
   observeRestAuthorization,
@@ -189,9 +190,14 @@ function errorResponse(
   context?: SqlFailureContext,
 ): NextResponse {
   const attempt = getWriteAttempt()
-  const sqlContext = attempt?.isReviewOperation()
-    ? { ...context, protectedContent: true }
-    : context
+  const sqlContext =
+    attempt?.isReviewOperation() || attempt?.isGovernanceOperation()
+      ? {
+          ...context,
+          protectedContent: true,
+          governance: attempt.isGovernanceOperation(),
+        }
+      : context
   const failure = reportSqlFailure(error, sqlContext)
   if (failure) {
     return NextResponse.json(attempt?.reference(error, sqlContext) ?? failure, {
@@ -382,6 +388,7 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
         return decorateErrorResponse(options, request, parsedParams.response)
       }
       params = parsedParams.data
+      if (options.preParse) attempt?.setStage('authorization')
       const response = await options.preParse?.({ context, params, request })
       if (response) return decorateResponse(options, request, response)
     } catch (error) {
@@ -469,12 +476,14 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
 
     if (attempt?.isAdministrationOperation()) attempt.setStage('read')
     try {
+      if (attempt?.isGovernanceOperation()) attempt.setStage('read')
       const response = await options.handler(args)
       if (response.ok) {
         if (
           attempt?.isStewardshipOperation() ||
           attempt?.isReviewOperation() ||
-          attempt?.isAdministrationOperation()
+          attempt?.isAdministrationOperation() ||
+          attempt?.isGovernanceOperation()
         ) {
           attempt.setStage('response')
         }
@@ -503,6 +512,7 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
         const invoke = () => route(request, routeContext)
         if (options.observe) return options.observe(request, invoke)
         const operation =
+          getGovernanceOperation(request) ??
           getReviewRestOperation(request) ??
           getStewardshipRestOperation(request) ??
           getAdministrationRestOperation(request)

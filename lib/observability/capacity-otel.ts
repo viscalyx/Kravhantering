@@ -1,4 +1,4 @@
-import type { Context } from '@opentelemetry/api'
+import { type Context, ROOT_CONTEXT } from '@opentelemetry/api'
 import { redactSensitiveText } from '@/lib/http/safe-errors'
 import { isOpenTelemetryEnabled } from '@/lib/observability/otel-config'
 
@@ -14,6 +14,7 @@ export type CapacityOtelRecorder = (
 // Next.js loads instrumentation and route modules in separate module graphs.
 const runtime = globalThis as typeof globalThis & {
   recordKravCapacityOtel?: CapacityOtelRecorder
+  recordKravPrivateCapacityOtel?: CapacityOtelRecorder
 }
 
 export function hasCapacityOtelRecorder(): boolean {
@@ -24,6 +25,23 @@ export function setCapacityOtelRecorder(
   record: CapacityOtelRecorder | undefined,
 ): void {
   runtime.recordKravCapacityOtel = record
+}
+
+export function setPrivateCapacityOtelRecorder(
+  record: CapacityOtelRecorder | undefined,
+): void {
+  runtime.recordKravPrivateCapacityOtel = record
+}
+
+export function recordPrivateCapacityOtelEvent(
+  payload: CapacityOtelPayload,
+  traceContext?: Context,
+): void {
+  runtime.recordKravPrivateCapacityOtel?.(
+    payload,
+    undefined,
+    traceContext ?? ROOT_CONTEXT,
+  )
 }
 
 export function recordCapacityOtelEvent(

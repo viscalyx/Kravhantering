@@ -9,6 +9,7 @@ import {
   resolveRestPolicy,
 } from '@/lib/http/route-security-policy'
 import { reportSqlFailure } from '@/lib/http/safe-errors'
+import { getGovernanceOperation } from '@/lib/observability/governance-operations'
 import { resolveRequestCorrelationIds } from '@/lib/observability/request-ids'
 import { observeRestAccess } from '@/lib/observability/rest-access'
 import { getStewardshipRestOperation } from '@/lib/observability/stewardship-operations'
@@ -121,7 +122,8 @@ export function withRestResponsePolicy<
     (request: TRequest, ...args: TArgs) =>
       observeRestAccess(request, () => {
         const operation =
-          request.method === 'GET' && getStewardshipRestOperation(request)
+          getGovernanceOperation(request) ??
+          (request.method === 'GET' && getStewardshipRestOperation(request))
         if (!operation) return wrapped(request, ...args)
         return observeRestWrite(operation)(request, async () => {
           getWriteAttempt()?.setStage('read')

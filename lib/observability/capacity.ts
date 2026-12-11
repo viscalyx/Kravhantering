@@ -4,6 +4,7 @@ import { redactSensitiveText } from '@/lib/http/safe-errors'
 import {
   type CapacityOtelPayload,
   recordCapacityOtelEvent,
+  recordPrivateCapacityOtelEvent,
 } from '@/lib/observability/capacity-otel'
 import {
   type RequestCorrelationIds,
@@ -230,7 +231,9 @@ export function recordCapacityEvent(input: CapacityEventInput): void {
       if (safeValue !== null) payload[key] = safeValue
     }
 
-    if (!input.restricted) {
+    if (input.restricted) {
+      recordPrivateCapacityOtelEvent(payload, input.traceContext)
+    } else {
       recordCapacityOtelEvent(
         payload,
         input.request?.headers.get('traceparent'),

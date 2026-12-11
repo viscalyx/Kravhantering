@@ -1,0 +1,72 @@
+# Protected governance monitoring
+
+Use the **Protected governance operations** dashboard to inspect access
+reviews, privacy exports and erasure, archive exports, and retention runs.
+It records service activity and helps you find saved evidence after a lost
+response. The approved readers for this dashboard must have approval to see
+activity across all these areas.
+
+## Set up the private receiver
+
+1. Run a separate OTLP/HTTP collector and private metric, log, and trace
+   stores. A local collector can authenticate to a remote private receiver.
+   Keep these stores and their Grafana data source APIs unreachable from
+   common operations accounts and anonymous users.
+2. Set `OTEL_SDK_ENABLED=true` and `OTEL_GOVERNANCE_OTLP_ENDPOINT` to the
+   separate collector's base URL. Use HTTPS or an HTTP listener on loopback.
+   Use different origins for shared and private OTLP. To use authenticated
+   forwarding, set the credentials on the collectors. The SDK applies
+   ambient OTLP header environment variables to every exporter, so the
+   application rejects private exporter setup while those variables are set.
+3. Import the dashboard from
+   [the private dashboards directory](../../dev/grafana/private-dashboards/kravhantering-governance.json)
+   into the approved Grafana instance. It uses the private Prometheus, Loki
+   and Tempo data sources. Keep the dashboard out of shared provisioning.
+4. Verify access at each receiver's API with an approved reader, a common
+   operations reader, and an unauthenticated request. Check that neither
+   shared source filters nor log links expose protected observations. Keep
+   raw application and edge request logs restricted. If a platform collector
+   must index the `restricted-report-observability` or
+   `restricted-governance-diagnostics` channels, use a separate instance
+   with approved readers and no shared operator token.
+
+The application keeps workflows available when private telemetry is
+unconfigured or unavailable. Private measurements never fall back to the
+shared OTLP collectors. Retain private telemetry according to the existing
+protected operations log policy.
+
+## Read a selected population
+
+Select the service, environment, operation, and UTC time window. Each
+server attempt has one terminal outcome. Technical failure rate is technical
+failures divided by all completed attempts in the selection. Confirm recent
+collection in **Last observation age**. Missing or stale evidence shows as
+**Unknown**. An empty observed window can show zero completed attempts, with
+no failure rate.
+
+Use the terminal record to read the response outcome and the known write
+outcome. A write that never started differs from a confirmed rollback or
+commit. A database error can leave the write outcome unknown. Traces are
+sampled separately from the attempt counts. The private receiver can show the
+read, write, Action log, and readback stages where those steps ran. Technical
+errors and rejections in governance operations keep their traces.
+
+The report panels use export-generation attempts, a separate population from
+REST response attempts. Compare the generated file and final server-transfer
+state. Verify client receipt with the byte count after HTTP decoding and the
+`X-Generated-Output-Bytes` response header. The server cannot confirm client
+receipt by itself.
+
+## Recover from an uncertain response
+
+- Open the authorized access review and inspect the saved decision.
+- If an erasure or retention preview went out of date, run a fresh preview.
+  If archive contents changed, generate and verify a new export as well.
+- After a lost retention response, open the policy's latest saved run.
+  Compare the run with the protected Action log before deciding whether to
+  repeat the operation.
+- Use a safe SQL failure reference and time to look up an individual failure
+  with a reader approved for those diagnostics. Keep case references and
+  identities in the authorized business and diagnostic sources.
+
+See [Admin Center](../governance/admin-center.md) for these workflows.

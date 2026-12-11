@@ -6,6 +6,11 @@ import {
   type SqlFailureReference,
 } from '@/lib/http/safe-errors'
 import { administrationOperationNames } from './administration-operations'
+import { withGovernanceDiagnostics } from './governance-diagnostics'
+import {
+  governanceOperations,
+  isGovernanceOperation,
+} from './governance-operations'
 import { importOperationNames } from './import-operations'
 import {
   getOpenTelemetryEnvironment,
@@ -43,6 +48,7 @@ export const writeOperations = [
   ...stewardshipOperationNames,
   ...reviewOperationNames,
   ...administrationOperationNames,
+  ...governanceOperations,
 ] as const
 
 export type WriteOperation = (typeof writeOperations)[number]
@@ -76,6 +82,7 @@ type RejectionReason =
   | 'import_quota_rejected'
   | 'import_review_stale'
   | 'import_invalid'
+  | 'stale_preview'
 
 type ImportRowPopulation = 'submitted' | 'reviewed' | 'committed'
 type ImportRowCounts = Partial<Record<ImportRowPopulation, number>>
@@ -99,7 +106,7 @@ type WriteReason =
 
 export interface TerminalWriteObservation {
   bulk_outcome?: 'confirmed' | 'rejected' | 'mixed' | 'unknown' | 'no_requests'
-  channel: 'write-observability'
+  channel: 'write-observability' | 'restricted-governance-observability'
   duration_ms: number
   environment: string
   event: 'write.attempt.completed'
@@ -145,6 +152,7 @@ type WriteOtelRecorder = (
 const runtime = globalThis as typeof globalThis & {
   kravWriteAttemptContext?: AsyncLocalStorage<WriteAttempt>
   recordKravWriteOtel?: WriteOtelRecorder
+  recordKravGovernanceWrite?: WriteOtelRecorder
 }
 
 export function emitWriteObservation(
@@ -153,6 +161,10 @@ export function emitWriteObservation(
   traceParent?: string | null,
 ): void {
   try {
+    if (isGovernanceOperation(event.operation)) {
+      runtime.recordKravGovernanceWrite?.(event, intervals)
+      return
+    }
     const { import_rows: _rows, ...journalEvent } = event
     console.info(JSON.stringify(journalEvent))
     if (isOpenTelemetryEnabled()) {
@@ -169,10 +181,22 @@ export function setWriteOtelRecorder(
   runtime.recordKravWriteOtel = record
 }
 
+export function setGovernanceWriteRecorder(
+  record: WriteOtelRecorder | undefined,
+): void {
+  runtime.recordKravGovernanceWrite = record
+}
+
 function getMethod(source: WriteSource, request?: Request): WriteMethod {
   if (source === 'mcp') return 'tool'
   if (source === 'browser') return 'browser'
-  if (source === 'server_page' || request?.method === 'GET') return 'get'
+  if (
+    source === 'server_page' ||
+    request?.method === 'GET' ||
+    request?.method === 'HEAD'
+  ) {
+    return 'get'
+  }
   if (request?.method === 'PUT') return 'put'
   if (request?.method === 'PATCH') return 'patch'
   if (request?.method === 'DELETE') return 'delete'
@@ -217,6 +241,10 @@ export class WriteAttempt {
 
   isAdministrationOperation(): boolean {
     return this.operation.startsWith('administration.')
+  }
+
+  isGovernanceOperation(): boolean {
+    return isGovernanceOperation(this.operation)
   }
 
   isReviewOperation(): boolean {
@@ -273,6 +301,10 @@ export class WriteAttempt {
       ...context,
       operation: this.operation,
       source: this.source,
+      ...(this.isGovernanceOperation() && {
+        protectedContent: true,
+        governance: true,
+      }),
     })
     this.supportReference = failure ?? {
       code: 'write_failure',
@@ -292,7 +324,9 @@ export class WriteAttempt {
     this.endStage(endedAt)
     const responseOutcome = this.responseOutcome(status)
     const event: TerminalWriteObservation = {
-      channel: 'write-observability',
+      channel: this.isGovernanceOperation()
+        ? 'restricted-governance-observability'
+        : 'write-observability',
       event: 'write.attempt.completed',
       duration_ms: duration,
       environment: getOpenTelemetryEnvironment(),
@@ -310,7 +344,9 @@ export class WriteAttempt {
       if (this.supportReference) {
         console.error(
           JSON.stringify({
-            channel: 'write-attempt-diagnostics',
+            channel: this.isGovernanceOperation()
+              ? 'restricted-governance-diagnostics'
+              : 'write-attempt-diagnostics',
             event: 'write.attempt.failed',
             correlation_id: this.supportReference.correlationId,
             timestamp: this.supportReference.timestamp,
@@ -386,7 +422,11 @@ export function runWithWriteAttempt<T>(
   invoke: () => T,
 ): T {
   runtime.kravWriteAttemptContext ??= new AsyncLocalStorage<WriteAttempt>()
-  return runtime.kravWriteAttemptContext.run(attempt, invoke)
+  const context = runtime.kravWriteAttemptContext
+  const run = () => context.run(attempt, invoke)
+  return attempt.isGovernanceOperation()
+    ? withGovernanceDiagnostics(run)
+    : run()
 }
 
 export function getWriteAttempt(): WriteAttempt | undefined {
@@ -410,6 +450,13 @@ export function reportAdministrationSqlFailure(
   const reference = reportSqlFailure(error, context)
   if (reference) getAdministrationAttempt()?.reference(error, context)
   return reference
+}
+
+export function getGovernanceAttempt(): WriteAttempt | undefined {
+  const attempt = getWriteAttempt()
+  return runtime.recordKravGovernanceWrite && attempt?.isGovernanceOperation()
+    ? attempt
+    : undefined
 }
 
 export function getReviewAttempt(): WriteAttempt | undefined {

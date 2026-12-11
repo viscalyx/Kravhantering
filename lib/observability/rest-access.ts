@@ -11,6 +11,7 @@ import {
   requiredSession,
   unavailableSession,
 } from './access-observation'
+import { getGovernanceOperation } from './governance-operations'
 
 const runtime = globalThis as typeof globalThis & {
   kravRestAccess?: AsyncLocalStorage<RestAccessAttempt>
@@ -78,7 +79,11 @@ export async function observeRestAccess(
 
   const current: RestAccessAttempt = {
     allowed: false,
-    attempt: new AccessAttempt('rest', readAccessIngressStart(request)),
+    attempt: new AccessAttempt(
+      'rest',
+      readAccessIngressStart(request),
+      !getGovernanceOperation(request, policy),
+    ),
   }
   function finish(result: AccessResult | undefined) {
     if (!result) return
