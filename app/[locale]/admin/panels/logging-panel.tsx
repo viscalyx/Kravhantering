@@ -13,6 +13,7 @@ import {
 import LoggingFieldLabel from '@/app/[locale]/admin/panels/logging-field-label'
 import { useLoggingDateFormatter } from '@/app/[locale]/admin/panels/use-logging-date-formatter'
 import { useConfirmModal } from '@/components/ConfirmModal'
+import { dispatchAuthReauthRequired } from '@/lib/auth/client-events'
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
   MAX_LOG_RETENTION_DAYS,
@@ -20,7 +21,6 @@ import {
   type PlatformLogPage,
   type PlatformLogRetentionPreview,
   type PlatformLogRow,
-  type PlatformLogRule,
   type PlatformLogSettings,
 } from '@/lib/observability/platform-logging-contract'
 
@@ -41,119 +41,9 @@ function platformLoggingRequest<T>(
   })
 }
 
-function RetentionForm({
-  onChanged,
-  rule,
-}: {
-  onChanged: (settings: PlatformLogSettings) => void
-  rule: PlatformLogRule
-}) {
-  const t = useTranslations('adminLogging')
-  const dates = useLoggingDateFormatter()
-  const { confirm } = useConfirmModal()
-  const fieldId = useId()
-  const [pending, setPending] = useState<
-    'previewing' | 'confirming' | 'saving' | null
-  >(null)
-  const [status, setStatus] = useState<'saved' | 'failed' | null>(null)
-  const [days, setDays] = useState(String(rule.retentionDays))
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const anchorEl =
-      event.currentTarget.querySelector<HTMLButtonElement>(
-        'button[type=submit]',
-      ) ?? undefined
-    setStatus(null)
-    try {
-      const retention = { id: rule.id, days: Number(days) }
-      const headers = { 'Content-Type': 'application/json' }
-      let confirmation: string | undefined
-      if (retention.days < rule.retentionDays) {
-        setPending('previewing')
-        const preview =
-          await platformLoggingRequest<PlatformLogRetentionPreview>('', {
-            method: 'POST',
-            body: JSON.stringify(retention),
-            headers,
-          })
-        setPending('confirming')
-        const approved = await confirm({
-          title: t('confirmTitle'),
-          message: t('confirmCutoff', {
-            cutoff: dates.format(new Date(preview.cutoff)),
-          }),
-          confirmText: t('save'),
-          cancelText: t('cancel'),
-          variant: 'danger',
-          icon: 'caution',
-          anchorEl,
-        })
-        if (!approved) return
-        confirmation = preview.confirmation
-      }
-      setPending('saving')
-      const settings = await platformLoggingRequest<PlatformLogSettings>('', {
-        method: 'PATCH',
-        body: JSON.stringify({ ...retention, confirmation }),
-        headers,
-      })
-      onChanged(settings)
-      setStatus('saved')
-    } catch {
-      setStatus('failed')
-    } finally {
-      setPending(null)
-    }
-  }
-
-  return (
-    <form
-      action={PLATFORM_LOGGING_API}
-      aria-labelledby={`${fieldId}-label`}
-      className="space-y-2"
-      method="post"
-      onSubmit={submit}
-    >
-      <LoggingFieldLabel
-        fieldId={fieldId}
-        help={t('retentionHelp', { max: MAX_LOG_RETENTION_DAYS })}
-        label={t('retentionDays')}
-      />
-      <div className="flex flex-wrap items-baseline gap-2">
-        <input
-          aria-describedby={`${fieldId}-help`}
-          className={`${controlClass} w-32`}
-          disabled={pending !== null}
-          id={fieldId}
-          max={MAX_LOG_RETENTION_DAYS}
-          min={1}
-          name="days"
-          onChange={event => {
-            setDays(event.target.value)
-            setStatus(null)
-          }}
-          required
-          type="number"
-          value={days}
-        />
-        <button
-          className={buttonClass}
-          disabled={pending !== null || Number(days) === rule.retentionDays}
-          type="submit"
-        >
-          {t(
-            pending === 'previewing' || pending === 'saving' ? pending : 'save',
-          )}
-        </button>
-      </div>
-      {status === 'failed' && <p role="alert">{t('saveFailed')}</p>}
-      <p className={status === 'saved' ? undefined : 'sr-only'} role="status">
-        {status === 'saved' ? t('saved') : ''}
-      </p>
-    </form>
-  )
-}
+// A dispatched save can commit after navigation. Its response settles before
+// a reopened settings view reads the policies again.
+let pendingRetentionSave: Promise<Response> | undefined
 
 type JournalLoad =
   | {
@@ -398,27 +288,124 @@ function Journal() {
 
 function LoggingSettings() {
   const t = useTranslations('adminLogging')
+  const dates = useLoggingDateFormatter()
+  const { confirm } = useConfirmModal()
   const streamId = useId()
+  const daysId = useId()
+  const request = useRef<AbortController | null>(null)
   const [settings, setSettings] = useState<PlatformLogSettings | null>(null)
   const [selectedId, setSelectedId] = useState('')
   const [loadError, setLoadError] = useState(false)
   const [revision, setRevision] = useState(0)
+  const [pending, setPending] = useState<
+    'previewing' | 'confirming' | 'saving' | null
+  >(null)
+  const [status, setStatus] = useState<'saved' | 'failed' | null>(null)
+  const [draft, setDraft] = useState<string | null>(null)
   const selected =
     settings?.rules.find(rule => rule.id === selectedId) ?? settings?.rules[0]
+  const days = draft ?? String(selected?.retentionDays ?? '')
+  const pendingLabel =
+    pending === 'previewing' || pending === 'saving' ? t(pending) : undefined
+  const statusText = pendingLabel ?? (status === 'saved' ? t('saved') : '')
 
   useEffect(() => {
     const controller = new AbortController()
-    platformLoggingRequest<PlatformLogSettings>('', {
-      signal: controller.signal,
-    })
-      .then(result => {
-        if (!controller.signal.aborted) setSettings(result)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setLoadError(true)
-      })
-    return () => controller.abort()
+    const { signal } = controller
+    async function load() {
+      if (pendingRetentionSave) await pendingRetentionSave.catch(() => {})
+      if (signal.aborted) return
+      try {
+        const result = await platformLoggingRequest<PlatformLogSettings>('', {
+          signal,
+        })
+        if (!signal.aborted) setSettings(result)
+      } catch {
+        if (!signal.aborted) setLoadError(true)
+      }
+    }
+    void load()
+    return () => {
+      controller.abort()
+      request.current?.abort()
+    }
   }, [])
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!selected || request.current || Number(days) === selected.retentionDays)
+      return
+
+    const controller = new AbortController()
+    request.current = controller
+    const { signal } = controller
+    const anchorEl = event.currentTarget.querySelector<HTMLButtonElement>(
+      'button[type=submit]',
+    )
+    setStatus(null)
+    try {
+      const retention = { id: selected.id, days: Number(days) }
+      const headers = { 'Content-Type': 'application/json' }
+      let confirmation: string | undefined
+      if (retention.days < selected.retentionDays) {
+        setPending('previewing')
+        const preview =
+          await platformLoggingRequest<PlatformLogRetentionPreview>('', {
+            method: 'POST',
+            body: JSON.stringify(retention),
+            headers,
+            signal,
+          })
+        if (signal.aborted) return
+        setPending('confirming')
+        const approved = await confirm({
+          title: t('confirmTitle'),
+          message: t('confirmCutoff', {
+            cutoff: dates.format(new Date(preview.cutoff)),
+          }),
+          confirmText: t('save'),
+          cancelText: t('cancel'),
+          variant: 'danger',
+          icon: 'caution',
+          anchorEl,
+        })
+        if (!approved || signal.aborted) return
+        confirmation = preview.confirmation
+      }
+
+      setPending('saving')
+      pendingRetentionSave = apiFetch(
+        PLATFORM_LOGGING_API,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ ...retention, confirmation }),
+          headers,
+        },
+        { handleResponse: false },
+      )
+      const response = await pendingRetentionSave.finally(() => {
+        pendingRetentionSave = undefined
+      })
+      if (signal.aborted) return
+      if (response.status === 401) {
+        dispatchAuthReauthRequired('api_unauthorized')
+      }
+      if (!response.ok) throw new Error('Platform logging request failed')
+      const result = (await response.json()) as PlatformLogSettings
+      if (signal.aborted) return
+      setSettings(result)
+      setDraft(null)
+      setRevision(previous => previous + 1)
+      setStatus('saved')
+    } catch {
+      if (!signal.aborted) setStatus('failed')
+    } finally {
+      if (!signal.aborted) {
+        request.current = null
+        setPending(null)
+      }
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -435,9 +422,16 @@ function LoggingSettings() {
             />
             <select
               aria-describedby={`${streamId}-help`}
-              className={`${controlClass} max-w-full`}
+              className={`${controlClass} max-w-full disabled:opacity-50`}
+              disabled={pending !== null}
               id={streamId}
-              onChange={event => setSelectedId(event.target.value)}
+              onChange={event => {
+                if (request.current) return
+                setSelectedId(event.target.value)
+                setDraft(null)
+                setStatus(null)
+              }}
+              title={pendingLabel}
               value={selected.id}
             >
               {settings.rules.map(rule => (
@@ -464,14 +458,56 @@ function LoggingSettings() {
               </div>
             ))}
           </dl>
-          <RetentionForm
-            key={selected.id}
-            onChanged={next => {
-              setSettings(next)
-              setRevision(previous => previous + 1)
-            }}
-            rule={selected}
-          />
+          <form
+            action={PLATFORM_LOGGING_API}
+            aria-labelledby={`${daysId}-label`}
+            className="space-y-2"
+            method="post"
+            onSubmit={submit}
+          >
+            <LoggingFieldLabel
+              fieldId={daysId}
+              help={t('retentionHelp', { max: MAX_LOG_RETENTION_DAYS })}
+              label={t('retentionDays')}
+            />
+            <div className="flex flex-wrap items-baseline gap-2">
+              <input
+                aria-describedby={`${daysId}-help`}
+                className={`${controlClass} w-32 read-only:opacity-50`}
+                id={daysId}
+                max={MAX_LOG_RETENTION_DAYS}
+                min={1}
+                name="days"
+                onChange={event => {
+                  if (request.current) return
+                  setDraft(event.target.value)
+                  setStatus(null)
+                }}
+                readOnly={pending !== null}
+                required
+                type="number"
+                value={days}
+              />
+              <button
+                aria-disabled={
+                  pending !== null || Number(days) === selected.retentionDays
+                    ? true
+                    : undefined
+                }
+                className={`${buttonClass} aria-disabled:opacity-50`}
+                type="submit"
+              >
+                {pendingLabel ?? t('save')}
+              </button>
+            </div>
+            {status === 'failed' && <p role="alert">{t('saveFailed')}</p>}
+            <p
+              className={status === 'saved' ? undefined : 'sr-only'}
+              role="status"
+            >
+              {statusText}
+            </p>
+          </form>
           <Journal key={revision} />
         </>
       )}

@@ -2943,10 +2943,10 @@ till den oläsbara testposten så att den visas bland de nyaste posterna.
 
 **Separat förberedelse:** Använd konfigurationen och testposten under
 [Prova i utvecklingsmiljön](../operations/platform-logging.md#prova-i-utvecklingsmiljön).
-Använd en lokal testproxy för att hålla tillbaka svaret på PATCH till
-`/api/admin/logging` och på GET till samma adress med parametern `record`
-respektive `before`. Släpp igenom varje svar i stegen nedan. Ta bort
-fördröjningen och återställ testströmmen till 30 dagar efter provet.
+Använd en lokal testproxy för att hålla tillbaka svaren på POST och PATCH
+till `/api/admin/logging` samt på GET till samma adress med parametern
+`record` respektive `before`. Släpp igenom varje svar i stegen nedan.
+Ta bort fördröjningen och återställ testströmmen till 30 dagar efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 [logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-57.
@@ -2962,11 +2962,12 @@ Provet använder kontrollerade svar från loggtjänsten.
     "spec": "tests/integration/admin/logging.spec.ts",
     "caseId": "ADMIN-57"
   },
-  "reference": "Administratör vid 1440 × 1200 med en skyddad källa och kontrollerade plattformssvar. Svaren för sparning, öppning av posten och hämtning av äldre poster hålls tillbaka tillfälligt.",
+  "reference": "Administratör vid 1440 × 1200 med en skyddad källa och kontrollerade plattformssvar. Svaren för förhandsgranskning, sparning, öppning av posten och hämtning av äldre poster hålls tillbaka tillfälligt.",
   "outcomes": [
     "Hjälpen för loggström och lagringstid förklarar vad fälten styr.",
     "Brytdatum i UTC måste visas före en kortare lagringstid och Avbryt lämnar den sparade tiden oförändrad.",
-    "Sparar lagringstid… visas på den inaktiverade sparknappen tills svaret kommer. Därefter bekräftas sparandet.",
+    "Under beräkning och sparning går det inte att byta ström, redigera lagringstiden eller starta en ny begäran med Enter. Sparknappen behåller fokus och statusen visar förloppet.",
+    "Efter bekräftat sparande går det att byta ström. Den ändrade lagringstiden visas när den sparade strömmen väljs igen.",
     "En post utan händelsetid är märkt med mottagningstid. Medan posten öppnas visar knappen Öppnar post…, behåller fokus och spärrar sidbyte. När posten visas flyttas fokus till rubriken Loggpost.",
     "Medan äldre poster hämtas visar knappen Läser in äldre poster… och det går inte att öppna en post. När äldre poster visas är postdetaljen stängd, journalens rubrik har fokus och Nyaste posterna kan väljas."
   ]
@@ -2981,13 +2982,21 @@ Provet använder kontrollerade svar från loggtjänsten.
    tillåtna fält, läsroller och att lagringstiden är 30 dagar.
 2. Öppna hjälpen vid **Loggström** och **Lagringstid i dagar**. Kontrollera
    att den förklarar vad strömvalet visar och hur lagringstiden anges.
-3. Ange 5 dagar och välj **Spara lagringstid**. Kontrollera brytdatumet i UTC
-   och välj **Avbryt**. Kontrollera att den sparade tiden fortfarande är
-   30 dagar.
+3. Ange 5 dagar, fokusera **Spara lagringstid** och tryck på Enter. Medan
+   svaret hålls tillbaka ska knappen behålla fokus och visa
+   **Beräknar brytdatum…**. Prova Enter igen. Den nya knapptryckningen ska
+   inte starta en till förhandsgranskning. **Loggström** ska vara
+   inaktiverad och lagringstiden skrivskyddad. Släpp igenom svaret,
+   kontrollera brytdatumet i UTC och välj **Avbryt**. Kontrollera att
+   sparknappen får tillbaka fokus, att det går att byta loggström och att
+   den sparade tiden fortfarande är 30 dagar.
 4. Begär samma ändring igen, kontrollera brytdatumet och bekräfta. Medan
-   svaret hålls tillbaka ska sparknappen vara inaktiverad och visa
-   **Sparar lagringstid…**. Släpp igenom svaret och kontrollera att
-   gränssnittet bekräftar sparandet.
+   svaret hålls tillbaka ska sparknappen ha fokus och visa
+   **Sparar lagringstid…**. Prova Enter igen. Den nya knapptryckningen ska
+   inte starta en till sparning. **Loggström** ska vara inaktiverad och
+   lagringstiden skrivskyddad. Släpp igenom svaret och kontrollera att
+   gränssnittet bekräftar sparandet. Byt till en annan loggström och sedan
+   tillbaka. Kontrollera att den sparade strömmen visar 5 dagar.
 5. Hitta posten utan kanal i **Skyddad plattformsjournal**. Kontrollera
    märkningen **mottagningstid**. Fokusera **Öppna post** och tryck på
    Enter. Medan svaret hålls tillbaka ska knappen visa **Öppnar post…**
@@ -3016,8 +3025,9 @@ insamlaren medan gemensam OTLP fortsätter.
 
 **Separat förberedelse:** Använd en lokal testproxy för att kunna hålla
 tillbaka och släppa igenom svaret på POST till `/api/admin/logging/tests` samt
-GET-svaret när du väljer att kontrollera mottagningen. Låt den automatiska
-kontrollen direkt efter sändningen gå igenom. Ta bort fördröjningen efter
+GET-svaren när du öppnar **Test** och när du sedan väljer att kontrollera
+mottagningen. Låt den automatiska kontrollen direkt efter sändningen gå
+igenom. Ta bort fördröjningen efter
 provet. För bytet av läsare, förbered en annan godkänd gemensam mottagare där
 provet inte finns. Återställ den ursprungliga läskonfigurationen efter provet.
 
@@ -3035,10 +3045,11 @@ Provet använder kontrollerade mottagarsvar.
     "spec": "tests/integration/admin/logging.spec.ts",
     "caseId": "ADMIN-58"
   },
-  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaret på sändning och den manuella kontrollen hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Efter byte av den gemensamma läsaren finns endast historiskt mottagningsbevis kvar för det valda provet.",
+  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaren vid första laddningen, sändning och manuell kontroll hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Efter byte av den gemensamma läsaren finns endast historiskt mottagningsbevis kvar för det valda provet.",
   "outcomes": [
     "Hjälpen för Testreferens beskriver hur en tidigare referens används.",
-    "Skickar testobservationer… och Kontrollerar mottagning… visas på respektive inaktiverad knapp under väntan på svar.",
+    "Statusen visar Kontrollerar leverans…, Skickar testobservationer… och Kontrollerar mottagning… vid respektive väntan. Testreferensen är skrivskyddad tills svaret kommer.",
+    "Den aktiva knappen behåller fokus vid sändning och kontroll. Enter startar ingen ny begäran medan den första pågår.",
     "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse.",
     "Den skyddade raden visar sitt överlämningsfel och har okänd mottagning även efter kvitterad överlämning och bekräftad gemensam mottagning.",
     "Efter bytet av gemensam läsare visas okänd aktuell mottagning med den tidigare UTC-tiden kvar."
@@ -3049,18 +3060,27 @@ Provet använder kontrollerade mottagarsvar.
 
 <!-- markdownlint-enable MD013 -->
 
-1. Öppna **Administrationscenter → Loggning → Test**. Öppna hjälpen vid
-   **Testreferens** och kontrollera att den beskriver hur du använder en
-   tidigare referens.
-2. Välj **Skicka testobservationer**. Medan svaret hålls tillbaka ska knappen
-   vara inaktiverad och visa **Skickar testobservationer…**. Släpp igenom
-   svaret och spara testreferensen. Kontrollera att en kvitterad överlämning
+1. Öppna **Administrationscenter → Loggning → Test**. Håll tillbaka det
+   första svaret och kontrollera att **Kontrollerar leverans…** visas, att
+   **Testreferens** är skrivskyddad och att båda åtgärderna är
+   inaktiverade. Släpp igenom svaret och kontrollera att fältet kan
+   redigeras. Öppna hjälpen vid **Testreferens** och kontrollera att den
+   beskriver hur du använder en tidigare referens.
+2. Fokusera **Skicka testobservationer** och tryck på Enter. Medan svaret
+   hålls tillbaka ska knappen ha fokus och visa
+   **Skickar testobservationer…**. **Testreferens** ska vara skrivskyddad och
+   **Kontrollera mottagning** inaktiverad. Tryck på Enter igen och
+   kontrollera att bara ett nytt prov visas när du släpper igenom svaret.
+   Spara testreferensen. Kontrollera att en kvitterad överlämning
    fortfarande kan ha okänd slutmottagning. Läs **Gemensam · Mått** och
    **Skyddad styrning · Mått** var för sig. Den skyddade överlämningen visar
    **Misslyckad** med **Okänd** slutmottagning.
-3. Återställ leveransen och välj **Kontrollera mottagning**. Medan svaret
-   hålls tillbaka ska knappen vara inaktiverad och visa
-   **Kontrollerar mottagning…**. Släpp igenom svaret. Om provet inte kom fram
+3. Återställ leveransen, fokusera **Kontrollera mottagning** och tryck på
+   Enter. Medan svaret hålls tillbaka ska knappen ha fokus och visa
+   **Kontrollerar mottagning…**. **Testreferens** ska vara skrivskyddad och
+   **Skicka testobservationer** inaktiverad. Ett nytt tryck på Enter ska
+   inte starta en ny kontroll. Släpp igenom svaret och kontrollera att
+   fältet kan redigeras igen. Om provet inte kom fram
    under avbrottet, skicka ett färskt prov och kontrollera dess mottagning.
    När mottagarna hittar provet visas en egen UTC-tid för varje signal.
    Kontrollera att den skyddade mottagningen kan stå kvar som **Okänd** efter

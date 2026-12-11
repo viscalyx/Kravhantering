@@ -15,6 +15,12 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
     readerRoles: ['Platform log operator', 'Security log reader'],
     retentionDays: 30,
   }
+  const secondRule = {
+    ...rule,
+    id: 'app-probe~transient-cleanup',
+    channel: 'transient-cleanup',
+    retentionDays: 30,
+  }
   const row = {
     id: 'a'.repeat(64),
     source: 'app-probe',
@@ -32,6 +38,8 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
   const cutoff = '2026-12-05T18:00:00.000Z'
   const confirmation = '5825add1-7ff8-4cea-b197-5b226bc91dfb'
   const changes: unknown[] = []
+  let previews = 0
+  const previewResponse = Promise.withResolvers<void>()
   const saveResponse = Promise.withResolvers<void>()
   const recordResponse = Promise.withResolvers<void>()
   const olderResponse = Promise.withResolvers<void>()
@@ -40,6 +48,8 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
     const request = route.request()
     const query = new URL(request.url()).searchParams
     if (request.method() === 'POST') {
+      previews++
+      await previewResponse.promise
       await route.fulfill({ json: { cutoff, confirmation } })
       return
     }
@@ -62,7 +72,9 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
       }
       return
     }
-    await route.fulfill({ json: { environment: 'development', rules: [rule] } })
+    await route.fulfill({
+      json: { environment: 'development', rules: [rule, secondRule] },
+    })
   })
 
   const panel = page.getByRole('tabpanel', { name: 'Loggning' })
@@ -96,27 +108,64 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
   })
 
   const dialog = page.getByRole('alertdialog')
-  await test.step('cancel the first retention preview without saving', async () => {
-    const days = panel.getByRole('spinbutton', { name: 'Lagringstid i dagar' })
+  const stream = panel.getByRole('combobox', { name: 'Loggström' })
+  const retention = panel.getByRole('form', { name: 'Lagringstid i dagar' })
+  const days = retention.getByRole('spinbutton', {
+    name: 'Lagringstid i dagar',
+  })
+  await test.step('lock the stream during the preview and cancel without saving', async () => {
     await days.fill('5')
-    await save.click()
+    try {
+      await save.press('Enter')
+      const previewing = retention.getByRole('button', {
+        name: 'Beräknar brytdatum…',
+      })
+      await expect(previewing).toBeDisabled()
+      await expect(previewing).toBeFocused()
+      await expect(stream).toBeDisabled()
+      await expect(days).toHaveAttribute('readonly', '')
+      await expect(retention.getByRole('status')).toHaveText(
+        'Beräknar brytdatum…',
+      )
+      await previewing.press('Enter')
+    } finally {
+      previewResponse.resolve()
+    }
     await expect(dialog).toContainText('5 dec. 2026 18:00:00 UTC')
     await dialog.getByRole('button', { name: 'Avbryt' }).click()
+    await expect(save).toBeFocused()
+    await expect(stream).toBeEnabled()
+    expect(previews).toBe(1)
     expect(changes).toHaveLength(0)
   })
 
-  await test.step('confirm the shorter retention and wait for saving', async () => {
+  await test.step('confirm the shorter retention and keep the stream locked until saving completes', async () => {
     await save.click()
     await expect(dialog).toContainText('5 dec. 2026 18:00:00 UTC')
     try {
       await dialog.getByRole('button', { name: 'Spara lagringstid' }).click()
-      await expect(
-        panel.getByRole('button', { name: 'Sparar lagringstid…' }),
-      ).toBeDisabled()
+      const saving = retention.getByRole('button', {
+        name: 'Sparar lagringstid…',
+      })
+      await expect(saving).toBeDisabled()
+      await expect(saving).toBeFocused()
+      await expect(stream).toBeDisabled()
+      await expect(days).toHaveAttribute('readonly', '')
+      await expect(retention.getByRole('status')).toHaveText(
+        'Sparar lagringstid…',
+      )
+      await saving.press('Enter')
     } finally {
       saveResponse.resolve()
     }
-    await expect(panel.getByText('Lagringstiden har sparats.')).toHaveCount(1)
+    await expect(retention.getByRole('status')).toHaveText(
+      'Lagringstiden har sparats.',
+    )
+    await expect(save).toBeFocused()
+    await stream.selectOption(secondRule.id)
+    await expect(days).toHaveValue('30')
+    await stream.selectOption(rule.id)
+    await expect(days).toHaveValue('5')
     expect(changes).toEqual([{ id: rule.id, days: 5, confirmation }])
   })
 
@@ -186,13 +235,14 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     service: 'test-application',
     sentAt,
   }
-  let posted = false
+  let posts = 0
   let checks = 0
+  const loadResponse = Promise.withResolvers<void>()
   const sendResponse = Promise.withResolvers<void>()
   const checkResponse = Promise.withResolvers<void>()
   await page.route('**/api/admin/logging/tests**', async route => {
     if (route.request().method() === 'POST') {
-      posted = true
+      posts++
       await sendResponse.promise
       await route.fulfill({ status: 202, json: probe })
       return
@@ -200,6 +250,7 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     const view = new URL(route.request().url())
     const selected = view.searchParams.get('reference') === reference
     if (selected) checks++
+    else await loadResponse.promise
     const receipt = selected && checks > 1 ? receivedAt : undefined
     if (receipt) await checkResponse.promise
     await route.fulfill({
@@ -238,6 +289,12 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     })
   })
   const panel = page.getByRole('tabpanel', { name: 'Loggning' })
+  const referenceInput = panel.getByRole('textbox', { name: 'Testreferens' })
+  const status = panel.getByRole('status')
+  const send = panel.getByRole('button', {
+    name: 'Skicka testobservationer',
+    exact: true,
+  })
   const check = panel.getByRole('button', {
     name: 'Kontrollera mottagning',
     exact: true,
@@ -253,10 +310,19 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     }),
   })
 
-  await test.step('open the test reference help', async () => {
+  await test.step('wait for the initial delivery check and then open the reference help', async () => {
     await page.goto('/sv/admin')
     await page.getByRole('tab', { name: 'Loggning' }).click()
-    await panel.getByRole('button', { name: 'Test', exact: true }).click()
+    try {
+      await panel.getByRole('button', { name: 'Test', exact: true }).click()
+      await expect(status).toHaveText('Kontrollerar leverans…')
+      await expect(referenceInput).toHaveAttribute('readonly', '')
+      await expect(send).toBeDisabled()
+      await expect(check).toBeDisabled()
+    } finally {
+      loadResponse.resolve()
+    }
+    await expect(referenceInput).toBeEditable()
     await panel.getByRole('button', { name: 'Hjälp: Testreferens' }).click()
     await expect(
       panel.getByText('Klistra in referensen från ett tidigare test', {
@@ -267,18 +333,21 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
 
   await test.step('send a test and read the acknowledged handoff', async () => {
     try {
-      await panel
-        .getByRole('button', { name: 'Skicka testobservationer' })
-        .click()
-      await expect(
-        panel.getByRole('button', { name: 'Skickar testobservationer…' }),
-      ).toBeDisabled()
+      await send.press('Enter')
+      const sending = panel.getByRole('button', {
+        name: 'Skickar testobservationer…',
+      })
+      await expect(sending).toBeDisabled()
+      await expect(sending).toBeFocused()
+      await expect(status).toHaveText('Skickar testobservationer…')
+      await expect(referenceInput).toHaveAttribute('readonly', '')
+      await expect(check).toBeDisabled()
+      await sending.press('Enter')
     } finally {
       sendResponse.resolve()
     }
-    await expect(
-      panel.getByRole('textbox', { name: 'Testreferens' }),
-    ).toHaveValue(reference)
+    await expect(referenceInput).toHaveValue(reference)
+    await expect(referenceInput).toBeEditable()
     await expect(check).toBeEnabled()
     await expect(metric.getByText(/Kvitterad/)).toHaveCount(1)
     await expect(metric.getByRole('cell', { name: 'Okänd' })).toHaveCount(3)
@@ -286,19 +355,27 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     await expect(
       privateMetric.getByRole('cell', { name: 'Okänd' }),
     ).toHaveCount(3)
-    expect(posted).toBe(true)
+    expect(posts).toBe(1)
     expect(checks).toBe(1)
   })
 
   await test.step('check the same reference and read the confirmed receipt', async () => {
     try {
-      await check.click()
-      await expect(
-        panel.getByRole('button', { name: 'Kontrollerar mottagning…' }),
-      ).toBeDisabled()
+      await check.press('Enter')
+      const checking = panel.getByRole('button', {
+        name: 'Kontrollerar mottagning…',
+      })
+      await expect(checking).toBeDisabled()
+      await expect(checking).toBeFocused()
+      await expect(status).toHaveText('Kontrollerar mottagning…')
+      await expect(referenceInput).toHaveAttribute('readonly', '')
+      await expect(send).toBeDisabled()
+      await checking.press('Enter')
     } finally {
       checkResponse.resolve()
     }
+    await expect(referenceInput).toBeEditable()
+    await expect(check).toBeFocused()
     await expect(metric.getByText('Bekräftad')).toHaveCount(1)
     await expect(metric.getByText(/18:01:00 UTC/)).toHaveCount(2)
     await expect(privateMetric.getByText(/Kvitterad/)).toHaveCount(1)
@@ -309,7 +386,7 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
   })
 
   await test.step('check the earlier reference after changing the shared reader', async () => {
-    await panel.getByRole('textbox', { name: 'Testreferens' }).fill(reference)
+    await referenceInput.fill(reference)
     await check.click()
     await expect(metric.getByRole('cell', { name: 'Okänd' })).toHaveCount(1)
     await expect(metric.getByText(/18:01:00 UTC/)).toHaveCount(2)

@@ -1,7 +1,14 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { type FormEvent, useEffect, useId, useState } from 'react'
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
 import LoggingFieldLabel from '@/app/[locale]/admin/panels/logging-field-label'
 import { useLoggingDateFormatter } from '@/app/[locale]/admin/panels/use-logging-date-formatter'
 import { apiFetch } from '@/lib/http/api-fetch'
@@ -12,7 +19,7 @@ import {
 } from '@/lib/observability/telemetry-delivery-contract'
 
 const buttonClass =
-  'min-h-11 rounded border border-gray-300 px-3 py-2 font-medium disabled:opacity-50 dark:border-gray-600'
+  'min-h-11 rounded border border-gray-300 px-3 py-2 font-medium disabled:opacity-50 aria-disabled:opacity-50 dark:border-gray-600'
 
 async function readStatus(reference?: string, signal?: AbortSignal) {
   const query = reference ? `?${new URLSearchParams({ reference })}` : ''
@@ -25,65 +32,78 @@ export default function LoggingTests() {
   const t = useTranslations('adminLoggingTests')
   const dates = useLoggingDateFormatter()
   const referenceId = useId()
+  const request = useRef<AbortController | null>(null)
   const [status, setStatus] = useState<TelemetryDeliveryStatus>()
   const [reference, setReference] = useState('')
-  const [pending, setPending] = useState<'load' | 'send' | 'check' | null>(
-    'load',
-  )
+  const [pending, setPending] = useState<
+    'initial' | 'load' | 'send' | 'check' | null
+  >('initial')
   const [error, setError] = useState(false)
+  const progress = {
+    initial: undefined,
+    load: 'loading',
+    send: 'sending',
+    check: 'checking',
+  } as const
+  const progressKey = pending ? progress[pending] : undefined
+  const pendingLabel = progressKey ? t(progressKey) : undefined
   const statusText =
-    !pending && !error && status ? t(status.probe ? 'checked' : 'noProbe') : ''
+    pendingLabel ??
+    (!pending && !error && status
+      ? t(status.probe ? 'checked' : 'noProbe')
+      : '')
+
+  const update = useCallback(
+    async (action: 'load' | 'send' | 'check', selectedReference?: string) => {
+      if (request.current) return
+      const controller = new AbortController()
+      request.current = controller
+      const { signal } = controller
+      setError(false)
+      setPending(action)
+
+      try {
+        if (action === 'send') {
+          const response = await apiFetch(telemetryTestPath, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}',
+            signal,
+          })
+          if (signal.aborted) return
+          if (!response.ok) throw new Error('Telemetry probe unavailable')
+          const probe = (await response.json()) as TelemetryProbe
+          if (signal.aborted) return
+          selectedReference = probe.reference
+          setReference(selectedReference)
+        }
+        const result = await readStatus(selectedReference, signal)
+        if (signal.aborted) return
+        if (action === 'load') setReference(result.probe?.reference ?? '')
+        setStatus(result)
+      } catch {
+        if (!signal.aborted) setError(true)
+      } finally {
+        if (!signal.aborted) {
+          request.current = null
+          setPending(null)
+        }
+      }
+    },
+    [],
+  )
 
   useEffect(() => {
-    const controller = new AbortController()
-    readStatus(undefined, controller.signal)
-      .then(result => {
-        if (!controller.signal.aborted) {
-          setStatus(result)
-          setReference(result.probe?.reference ?? '')
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setError(true)
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setPending(null)
-      })
-    return () => controller.abort()
-  }, [])
-
-  async function update(
-    pendingAction: 'send' | 'check',
-    action: () => Promise<TelemetryDeliveryStatus>,
-  ) {
-    setError(false)
-    setPending(pendingAction)
-    try {
-      setStatus(await action())
-    } catch {
-      setError(true)
-    } finally {
-      setPending(null)
+    void update('load')
+    return () => {
+      request.current?.abort()
+      request.current = null
     }
-  }
-
-  function send() {
-    void update('send', async () => {
-      const response = await apiFetch(telemetryTestPath, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-      })
-      if (!response.ok) throw new Error('Telemetry probe unavailable')
-      const probe = (await response.json()) as TelemetryProbe
-      setReference(probe.reference)
-      return readStatus(probe.reference)
-    })
-  }
+  }, [update])
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    void update('check', () => readStatus(reference.trim() || undefined))
+    void update('check', reference.trim() || undefined)
   }
 
   function time(value?: string) {
@@ -96,9 +116,11 @@ export default function LoggingTests() {
       <h2 className="text-lg font-semibold">{t('title')}</h2>
       <p>{t('description')}</p>
       <button
+        aria-disabled={pending === 'send' || undefined}
         className={buttonClass}
-        disabled={pending !== null}
-        onClick={send}
+        disabled={pending !== null && pending !== 'send'}
+        onClick={() => void update('send')}
+        title={pending === 'send' ? undefined : pendingLabel}
         type="button"
       >
         {t(pending === 'send' ? 'sending' : 'send')}
@@ -114,25 +136,34 @@ export default function LoggingTests() {
             aria-describedby={`${referenceId}-help`}
             autoCapitalize="none"
             autoCorrect="off"
-            className="min-h-11 w-80 max-w-full rounded border border-gray-300 px-3 py-2 dark:border-gray-600"
+            className="min-h-11 w-80 max-w-full rounded border border-gray-300 px-3 py-2 read-only:opacity-50 dark:border-gray-600"
             id={referenceId}
             maxLength={36}
             name="reference"
-            onChange={event => setReference(event.target.value)}
+            onChange={event => {
+              if (!request.current) setReference(event.target.value)
+            }}
+            readOnly={pending !== null}
             spellCheck={false}
             value={reference}
           />
         </div>
         <button
+          aria-disabled={pending === 'check' || undefined}
           className={buttonClass}
-          disabled={pending !== null}
+          disabled={pending !== null && pending !== 'check'}
+          title={pending === 'check' ? undefined : pendingLabel}
           type="submit"
         >
           {t(pending === 'check' ? 'checking' : 'check')}
         </button>
       </form>
-      {pending === 'load' && <p>{t('loading')}</p>}
-      <p className={statusText ? undefined : 'sr-only'} role="status">
+      <p
+        className={
+          pending === 'load' || (!pending && statusText) ? undefined : 'sr-only'
+        }
+        role="status"
+      >
         {statusText}
       </p>
       {error && <p role="alert">{t('unavailable')}</p>}

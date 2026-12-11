@@ -26,6 +26,11 @@ const rule = {
   readerRoles: ['Platform log operator'],
   retentionDays: 30,
 }
+const secondRule = {
+  ...rule,
+  id: 'runtime~transient-cleanup',
+  channel: 'transient-cleanup',
+}
 const row = {
   id: 'a'.repeat(64),
   source: 'runtime',
@@ -45,13 +50,11 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('LoggingPanel', () => {
   it('requires confirmation with the platform cutoff and opens a protected record on request', async () => {
+    const preview = Promise.withResolvers<Response>()
     const saved = Promise.withResolvers<Response>()
     const fetcher = vi.fn(async (input: string, request?: RequestInit) => {
       if (request?.method === 'POST') {
-        return Response.json({
-          cutoff: '2026-12-05T18:00:00Z',
-          confirmation: 'preview',
-        })
+        return preview.promise
       }
       if (request?.method === 'PATCH') {
         return saved.promise
@@ -60,7 +63,10 @@ describe('LoggingPanel', () => {
         return Response.json({ rows: [row], next: null })
       if (input.includes('record='))
         return Response.json({ ...row, payload: 'fixture source message' })
-      return Response.json({ environment: 'development', rules: [rule] })
+      return Response.json({
+        environment: 'development',
+        rules: [rule, secondRule],
+      })
     })
     vi.stubGlobal('fetch', fetcher)
     renderAdminPanel(<LoggingPanel />, { confirmModal: true })
@@ -105,8 +111,28 @@ describe('LoggingPanel', () => {
 
     await user.clear(days)
     await user.type(days, '5')
-    await user.click(screen.getByRole('button', { name: 'adminLogging.save' }))
+    const stream = screen.getByRole('combobox', { name: 'adminLogging.stream' })
+    const save = screen.getByRole('button', { name: 'adminLogging.save' })
+    await user.click(save)
+    expect(stream).toBeDisabled()
+    expect(days).toHaveAttribute('readonly')
+    expect(save).toHaveAttribute('aria-disabled', 'true')
+    expect(save).toHaveFocus()
+    expect(status).toHaveTextContent('adminLogging.previewing')
+    await user.keyboard('{Enter}')
+    expect(
+      fetcher.mock.calls.filter(([, options]) => options?.method === 'POST'),
+    ).toHaveLength(1)
+    await act(() =>
+      preview.resolve(
+        Response.json({
+          cutoff: '2026-12-05T18:00:00Z',
+          confirmation: 'preview',
+        }),
+      ),
+    )
     const dialog = await screen.findByRole('alertdialog')
+    expect(stream).toBeDisabled()
     expect(dialog).toHaveTextContent(/Dec 5, 2026/)
     expect(
       fetcher.mock.calls.some(([, options]) => options?.method === 'PATCH'),
@@ -114,18 +140,30 @@ describe('LoggingPanel', () => {
     await user.click(
       within(dialog).getByRole('button', { name: 'adminLogging.save' }),
     )
+    expect(save).toHaveAccessibleName('adminLogging.saving')
+    expect(save).toHaveAttribute('aria-disabled', 'true')
+    expect(save).toHaveFocus()
+    expect(stream).toBeDisabled()
+    expect(status).toHaveTextContent('adminLogging.saving')
+    await user.keyboard('{Enter}')
     expect(
-      screen.getByRole('button', { name: 'adminLogging.saving' }),
-    ).toBeDisabled()
+      fetcher.mock.calls.filter(([, options]) => options?.method === 'PATCH'),
+    ).toHaveLength(1)
     await act(() =>
       saved.resolve(
         Response.json({
           environment: 'development',
-          rules: [{ ...rule, retentionDays: 5 }],
+          rules: [{ ...rule, retentionDays: 5 }, secondRule],
         }),
       ),
     )
     expect(status).toHaveTextContent('adminLogging.saved')
+    expect(save).toHaveFocus()
+    expect(stream).toBeEnabled()
+    await user.selectOptions(stream, secondRule.id)
+    expect(days).toHaveValue(30)
+    await user.selectOptions(stream, rule.id)
+    expect(days).toHaveValue(5)
     expect(fetcher).toHaveBeenCalledWith(
       '/api/admin/logging',
       expect.objectContaining({
@@ -350,54 +388,230 @@ describe('LoggingPanel', () => {
     }
   })
 
-  it('discloses reference help and announces the outcome of a test observation', async () => {
+  it('discards a retention preview after switching to Tests', async () => {
+    const preview = Promise.withResolvers<Response>()
+    let previewSignal: AbortSignal | null | undefined
+    const fetcher = vi.fn(async (input: string, options?: RequestInit) => {
+      if (options?.method === 'POST') {
+        previewSignal = options.signal
+        return preview.promise
+      }
+      if (input.includes('view=journal') || input.endsWith('/tests')) {
+        return Response.json({ environment: 'development', rows: [] })
+      }
+      return Response.json({ environment: 'development', rules: [rule] })
+    })
+    vi.stubGlobal('fetch', fetcher)
+    renderAdminPanel(<LoggingPanel />, { confirmModal: true })
+    const user = userEvent.setup()
+    const days = await screen.findByRole('spinbutton', {
+      name: 'adminLogging.retentionDays',
+    })
+    await user.clear(days)
+    await user.type(days, '5')
+    await user.click(screen.getByRole('button', { name: 'adminLogging.save' }))
+    const tests = screen.getByRole('button', { name: 'adminLogging.tests' })
+    await user.click(tests)
+    expect(previewSignal?.aborted).toBe(true)
+    await act(() =>
+      preview.resolve(
+        Response.json({
+          cutoff: '2026-12-05T18:00:00Z',
+          confirmation: 'old-preview',
+        }),
+      ),
+    )
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(tests).toHaveFocus()
+    expect(
+      fetcher.mock.calls.some(([, options]) => options?.method === 'PATCH'),
+    ).toBe(false)
+  })
+
+  it('reloads the current policies after an outstanding save settles when returning to Settings', async () => {
+    const saved = Promise.withResolvers<Response>()
+    let settingsReads = 0
+    let retentionDays = 30
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, options?: RequestInit) => {
+        if (options?.method === 'PATCH') {
+          await saved.promise
+          retentionDays = 35
+          return Response.json({
+            environment: 'development',
+            rules: [{ ...rule, retentionDays }],
+          })
+        }
+        if (input.includes('view=journal') || input.endsWith('/tests')) {
+          return Response.json({ environment: 'development', rows: [] })
+        }
+        settingsReads++
+        return Response.json({
+          environment: 'development',
+          rules: [{ ...rule, retentionDays }],
+        })
+      }),
+    )
+    renderAdminPanel(<LoggingPanel />, { confirmModal: true })
+    const user = userEvent.setup()
+    const days = await screen.findByRole('spinbutton', {
+      name: 'adminLogging.retentionDays',
+    })
+    await user.clear(days)
+    await user.type(days, '35')
+    await user.click(screen.getByRole('button', { name: 'adminLogging.save' }))
+    await user.click(screen.getByRole('button', { name: 'adminLogging.tests' }))
+    const settings = screen.getByRole('button', {
+      name: 'adminLogging.settings',
+    })
+    await user.click(settings)
+    try {
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'adminLogging.loading',
+      )
+      expect(settingsReads).toBe(1)
+    } finally {
+      await act(() => saved.resolve(new Response(null, { status: 200 })))
+    }
+    expect(
+      await screen.findByRole('spinbutton', {
+        name: 'adminLogging.retentionDays',
+      }),
+    ).toHaveValue(35)
+    expect(settings).toHaveFocus()
+    expect(settingsReads).toBe(2)
+  })
+
+  it('does not follow a late send response after leaving Tests', async () => {
     const sent = Promise.withResolvers<Response>()
-    const checked = Promise.withResolvers<Response>()
+    let sendSignal: AbortSignal | null | undefined
     const probe = {
       environment: 'development',
       reference: '66992a02-ad3a-4bdd-9eac-f51bdb8bfddb',
       sentAt: '2026-12-10T18:00:00Z',
       service: 'test-application',
     }
+    const fetcher = vi.fn(async (input: string, options?: RequestInit) => {
+      if (options?.method === 'POST') {
+        sendSignal = options.signal
+        return sent.promise
+      }
+      if (input.includes('view=journal') || input.includes('/tests')) {
+        return Response.json({ environment: 'development', rows: [] })
+      }
+      return Response.json({ environment: 'development', rules: [rule] })
+    })
+    vi.stubGlobal('fetch', fetcher)
+    renderAdminPanel(<LoggingPanel />, { confirmModal: true })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'adminLogging.tests' }))
+    await screen.findByText('adminLoggingTests.noProbe')
+    await user.click(
+      screen.getByRole('button', { name: 'adminLoggingTests.send' }),
+    )
+    const settings = screen.getByRole('button', {
+      name: 'adminLogging.settings',
+    })
+    await user.click(settings)
+    expect(sendSignal?.aborted).toBe(true)
+    await act(() => sent.resolve(Response.json(probe, { status: 202 })))
+    expect(
+      fetcher.mock.calls.some(([path]) => path.includes('reference=')),
+    ).toBe(false)
+    expect(settings).toHaveFocus()
+  })
+
+  it('locks the test reference while reporting progress and keeps keyboard focus on the active action', async () => {
+    const loaded = Promise.withResolvers<Response>()
+    const sent = Promise.withResolvers<Response>()
+    const checked = Promise.withResolvers<Response>()
+    const received = Promise.withResolvers<Response>()
+    const probe = {
+      environment: 'development',
+      reference: '66992a02-ad3a-4bdd-9eac-f51bdb8bfddb',
+      sentAt: '2026-12-10T18:00:00Z',
+      service: 'test-application',
+    }
+    let posts = 0
+    let checks = 0
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: string, request?: RequestInit) => {
-        if (request?.method === 'POST') return sent.promise
-        if (input.includes('reference=')) return checked.promise
-        return Response.json({ environment: 'development', rows: [] })
+        if (request?.method === 'POST') {
+          posts++
+          return sent.promise
+        }
+        if (input.includes('reference=')) {
+          checks++
+          return checks === 1 ? checked.promise : received.promise
+        }
+        return loaded.promise
       }),
     )
     renderAdminPanel(<LoggingTests />)
     const user = userEvent.setup()
     const status = screen.getByRole('status')
-    expect(status).toBeEmptyDOMElement()
-    expect(await screen.findByText('adminLoggingTests.noProbe')).toBe(status)
+    const reference = screen.getByRole('textbox', {
+      name: 'adminLoggingTests.reference',
+    })
+    const send = screen.getByRole('button', { name: 'adminLoggingTests.send' })
+    const check = screen.getByRole('button', {
+      name: 'adminLoggingTests.check',
+    })
+    expect(status).toHaveTextContent('adminLoggingTests.loading')
+    expect(reference).toHaveAttribute('readonly')
+    expect(send).toBeDisabled()
+    expect(check).toBeDisabled()
+    await act(() =>
+      loaded.resolve(Response.json({ environment: 'development', rows: [] })),
+    )
+    expect(status).toHaveTextContent('adminLoggingTests.noProbe')
     await user.click(
       screen.getByRole('button', {
         name: 'common.help: adminLoggingTests.reference',
       }),
     )
-    const reference = screen.getByRole('textbox', {
-      name: 'adminLoggingTests.reference',
-    })
     expect(reference).toHaveAccessibleDescription(
       'adminLoggingTests.referenceHelp',
     )
-    await user.click(
-      screen.getByRole('button', { name: 'adminLoggingTests.send' }),
-    )
-    expect(
-      screen.getByRole('button', { name: 'adminLoggingTests.sending' }),
-    ).toBeDisabled()
-    expect(status).toBeEmptyDOMElement()
-    await act(async () => {
-      sent.resolve(Response.json(probe, { status: 202 }))
+    await user.type(reference, 'earlier-reference')
+    await user.click(send)
+    expect(send).toHaveAttribute('aria-disabled', 'true')
+    expect(send).toHaveFocus()
+    expect(status).toHaveTextContent('adminLoggingTests.sending')
+    expect(reference).toHaveAttribute('readonly')
+    expect(check).toBeDisabled()
+    await user.keyboard('{Enter}')
+    expect(posts).toBe(1)
+    await act(() => sent.resolve(Response.json(probe, { status: 202 })))
+    expect(reference).toHaveValue(probe.reference)
+    expect(reference).toHaveAttribute('readonly')
+    expect(status).toHaveTextContent('adminLoggingTests.sending')
+    await act(() =>
       checked.resolve(
         Response.json({ environment: 'development', probe, rows: [] }),
-      )
-    })
-    expect(reference).toHaveValue(probe.reference)
+      ),
+    )
+    expect(reference).not.toHaveAttribute('readonly')
     expect(status).toHaveTextContent('adminLoggingTests.checked')
     expect(screen.getByText(/Dec 10, 2026.*6:00:00 PM UTC/)).toBeInTheDocument()
+
+    await user.click(check)
+    expect(check).toHaveAttribute('aria-disabled', 'true')
+    expect(check).toHaveFocus()
+    expect(send).toBeDisabled()
+    expect(reference).toHaveAttribute('readonly')
+    expect(status).toHaveTextContent('adminLoggingTests.checking')
+    await user.keyboard('{Enter}')
+    expect(checks).toBe(2)
+    await act(() => received.resolve(new Response(null, { status: 503 })))
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'adminLoggingTests.unavailable',
+    )
+    expect(reference).toHaveValue(probe.reference)
+    expect(reference).not.toHaveAttribute('readonly')
+    expect(check).toHaveFocus()
+    expect(check).not.toHaveAttribute('aria-disabled')
   })
 })
