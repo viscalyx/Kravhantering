@@ -144,14 +144,14 @@ async function observeGeneratedOutput<T extends OutputResult>(
     metrics: () => ({}),
     traceContext: spanContext,
   }
-  const fail = (error: unknown, responseStatus?: number): void => {
+  const fail = (error: unknown, ...status: [responseStatus?: number]): void => {
     if (!(error instanceof ClientCancelledGeneratedOutputError))
       span?.setStatus({ code: SpanStatusCode.ERROR })
     const metrics = attempt.metrics(error)
     terminal.failed(
       error,
       { ...metrics, byteCount: attempt.generatedBytes ?? metrics.byteCount },
-      responseStatus,
+      ...status,
     )
     span?.end()
   }
