@@ -3106,6 +3106,35 @@ describe('handleRequirementsMcpRequest', () => {
     await transport.close()
   })
 
+  it('leaves transition-only operations unclassified for the manage requirement tool', async () => {
+    const fakeService = createFakeService()
+    serviceState.getService.mockReturnValue(fakeService)
+    const { client, transport } = await createClient()
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+
+    try {
+      const result = await client.callTool({
+        arguments: { operation: 'publish' },
+        name: 'requirements_manage_requirement',
+      })
+
+      expect(result.isError).toBe(true)
+      expect(log.mock.calls.map(([entry]) => JSON.parse(entry))).toContainEqual(
+        expect.objectContaining({
+          event: 'write.attempt.completed',
+          operation: 'requirement.manage_unclassified',
+          response_outcome: 'rejected',
+          source: 'mcp',
+          write_outcome: 'not_started',
+        }),
+      )
+    } finally {
+      log.mockRestore()
+      await client.close()
+      await transport.close()
+    }
+  })
+
   it('returns observable validation errors for operation-specific tool contracts', async () => {
     const fakeService = createFakeService()
     serviceState.getService.mockReturnValue(fakeService)

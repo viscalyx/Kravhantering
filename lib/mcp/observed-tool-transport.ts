@@ -15,6 +15,7 @@ import {
 import {
   getRequirementTransitionOperation,
   requirementWriteOperations,
+  unclassifiedManageOperation,
   unclassifiedTransitionOperation,
 } from '@/lib/observability/requirement-write-operations'
 import { getSuggestionReviewOperation } from '@/lib/observability/review-operations'
@@ -75,7 +76,7 @@ function resolveToolOperation(
       ? requirementWriteOperations[
           operation as keyof typeof requirementWriteOperations
         ]
-      : 'requirement.manage_unclassified'
+      : unclassifiedManageOperation
   }
   return undefined
 }

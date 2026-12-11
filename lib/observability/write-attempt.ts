@@ -16,6 +16,7 @@ import {
   getOpenTelemetryEnvironment,
   isOpenTelemetryEnabled,
 } from './otel-config'
+import { requirementWriteOperationNames } from './requirement-write-operations'
 import { isReviewOperation, reviewOperationNames } from './review-operations'
 import type { BulkRefreshOutcome } from './specification-bulk-contract'
 import {
@@ -28,19 +29,7 @@ import {
 } from './stewardship-operations'
 
 export const writeOperations = [
-  'requirement.create',
-  'requirement.edit',
-  'requirement.submit_for_review',
-  'requirement.return_to_draft',
-  'requirement.publish',
-  'requirement.initiate_archiving',
-  'requirement.approve_archiving',
-  'requirement.cancel_archiving',
-  'requirement.reactivate',
-  'requirement.restore_version',
-  'requirement.delete_draft',
-  'requirement.manage_unclassified',
-  'requirement.transition_unclassified',
+  ...requirementWriteOperationNames,
   'specification.save_metadata',
   ...importOperationNames,
   ...Object.values(specificationOperations),
