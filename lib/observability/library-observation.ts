@@ -1,10 +1,14 @@
-import { readBuildMetadata } from '@/lib/build-metadata'
 import {
   type LibraryBrowserOutcome,
+  type LibraryBrowserReport,
   type LibraryReadSource,
   type LibraryView,
   libraryReadSourceHeader,
 } from './library-contract'
+import {
+  applicationRelease,
+  verifiedLibraryBrowserRelease,
+} from './library-release'
 import {
   getOpenTelemetryEnvironment,
   isOpenTelemetryEnabled,
@@ -47,20 +51,6 @@ export type LibraryEvent = LibraryObservation & {
 const runtime = globalThis as typeof globalThis & {
   kravLibraryRecorder?: (event: LibraryEvent) => void
 }
-let release: string | undefined
-
-export function applicationRelease(): string {
-  if (release) return release
-  const version = readBuildMetadata()?.version
-  release =
-    version && /^[A-Za-z0-9][A-Za-z0-9.+_-]{0,79}$/.test(version)
-      ? version
-      : process.env.NODE_ENV === 'development'
-        ? 'development'
-        : 'unknown'
-  return release
-}
-
 export function setLibraryRecorder(
   record?: (event: LibraryEvent) => void,
 ): void {
@@ -69,13 +59,17 @@ export function setLibraryRecorder(
 
 export function recordLibraryObservation(
   observation: LibraryObservation,
+  releaseProof?: string,
 ): void {
   const event: LibraryEvent = {
     ...observation,
     channel: 'library-observability',
     environment: getOpenTelemetryEnvironment(),
     event: 'library.attempt.completed',
-    release: applicationRelease(),
+    release:
+      observation.population === 'browser'
+        ? verifiedLibraryBrowserRelease(releaseProof)
+        : applicationRelease(),
     ts: new Date().toISOString(),
   }
   try {
@@ -86,27 +80,31 @@ export function recordLibraryObservation(
   }
 }
 
-export function recordLibraryBrowserReport(
-  view: LibraryView,
-  outcome: LibraryBrowserOutcome,
-  durationMs?: number,
-  afterOpening?: true,
-): void {
-  recordLibraryObservation({
-    view,
-    outcome,
-    duration_ms: durationMs,
-    operation: afterOpening ? 'render' : 'open',
-    population: 'browser',
-    reason: {
-      success: 'completed',
-      render_error: 'render_failed',
-      read_error: 'read_failed',
-      rejected: 'unavailable',
-      aborted: 'canceled',
-    }[outcome] as LibraryObservation['reason'],
-    source: 'browser',
-  })
+export function recordLibraryBrowserReport({
+  view,
+  outcome,
+  durationMs,
+  afterOpening,
+  releaseProof,
+}: LibraryBrowserReport): void {
+  recordLibraryObservation(
+    {
+      view,
+      outcome,
+      duration_ms: durationMs,
+      operation: afterOpening ? 'render' : 'open',
+      population: 'browser',
+      reason: {
+        success: 'completed',
+        render_error: 'render_failed',
+        read_error: 'read_failed',
+        rejected: 'unavailable',
+        aborted: 'canceled',
+      }[outcome] as LibraryObservation['reason'],
+      source: 'browser',
+    },
+    releaseProof,
+  )
 }
 
 type LibraryServerRead =

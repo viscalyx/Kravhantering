@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   type LibraryBrowserOutcome,
+  type LibraryBrowserReport,
   type LibraryView,
+  libraryReleaseWindowKey,
   libraryView,
 } from './library-contract'
 
@@ -14,19 +16,23 @@ export function sendLibraryObservation(
   afterOpening?: true,
 ): void {
   const url = '/api/telemetry/library'
+  const report: LibraryBrowserReport = {
+    afterOpening,
+    durationMs:
+      startedAt === undefined
+        ? undefined
+        : Math.min(
+            600_000,
+            Math.max(0, Math.round(performance.now() - startedAt)),
+          ),
+    outcome,
+    releaseProof: (window as Window & { [libraryReleaseWindowKey]?: string })[
+      libraryReleaseWindowKey
+    ],
+    view,
+  }
   const init = {
-    body: JSON.stringify({
-      afterOpening,
-      durationMs:
-        startedAt === undefined
-          ? undefined
-          : Math.min(
-              600_000,
-              Math.max(0, Math.round(performance.now() - startedAt)),
-            ),
-      outcome,
-      view,
-    }),
+    body: JSON.stringify(report),
     headers: { 'Content-Type': 'application/json' },
   }
   sendBrowserObservation(url, init)

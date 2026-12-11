@@ -33,7 +33,13 @@ test.beforeEach(async ({ page }) => {
 
 test('reports a render failure following a successful library server response', async ({
   page,
+  request,
 }) => {
+  const build = await request.get('/build.json')
+  expect(build.ok()).toBe(true)
+  const { version } = await build.json()
+  expect(typeof version).toBe('string')
+
   let originalStatus: number | undefined
   await page.route(
     url => url.pathname === listPath,
@@ -70,7 +76,11 @@ test('reports a render failure following a successful library server response', 
       page.getByRole('alert', { name: 'Något gick fel' }),
     ).toBeVisible()
     expect(originalStatus).toBe(200)
-    expect((await observed).status()).toBe(204)
+    const response = await observed
+    expect(response.status()).toBe(204)
+    const { releaseProof } = response.request().postDataJSON()
+    expect(releaseProof?.split(':')[0]).toBe(version)
+    expect(releaseProof?.split(':')[1]).toMatch(/^[A-Za-z0-9_-]{43}$/)
   })
 })
 

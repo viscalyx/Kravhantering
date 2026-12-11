@@ -136,7 +136,9 @@ Provision the Requirements Library dashboard and its enabled opening
 failure rule. Route the rule to application on-call. Set the threshold
 and window for the environment and replace overlapping opening failure
 rules. Confirm receipt with failed openings in development and compare
-browser and server outcomes for the affected release. Follow
+browser and server outcomes for the affected release. Browser reports from
+tabs loaded before release attribution was available appear under the
+`unknown` release during the rollout. Follow
 [Requirements Library monitoring](library-observability.md).
 
 ### Platform logging settings

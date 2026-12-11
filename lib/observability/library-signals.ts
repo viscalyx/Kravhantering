@@ -6,7 +6,8 @@ import {
   trace,
 } from '@opentelemetry/api'
 import { type Logger, SeverityNumber } from '@opentelemetry/api-logs'
-import { applicationRelease, type LibraryEvent } from './library-observation'
+import type { LibraryEvent } from './library-observation'
+import { applicationRelease } from './library-release'
 import { getOpenTelemetryEnvironment } from './otel-config'
 
 export function createLibraryOtelRecorder(

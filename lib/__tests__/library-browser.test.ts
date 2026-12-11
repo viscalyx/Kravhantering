@@ -8,7 +8,10 @@ import {
   useLibraryRenderError,
   useLibraryViewObservation,
 } from '@/lib/observability/library-browser'
-import type { LibraryBrowserOutcome } from '@/lib/observability/library-contract'
+import {
+  type LibraryBrowserOutcome,
+  libraryReleaseWindowKey,
+} from '@/lib/observability/library-contract'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -169,6 +172,7 @@ describe('browser attempt reports', () => {
   it('reports a browser rendering fallback without its error details', async () => {
     const deferred = vi.fn()
     vi.stubGlobal('fetchLater', deferred)
+    vi.stubGlobal(libraryReleaseWindowKey, '2.3.0:served-proof')
     const error = new Error('protected error detail')
     const { rerender } = renderHook(
       () => useLibraryRenderError('/sv/requirements', error),
@@ -181,6 +185,7 @@ describe('browser attempt reports', () => {
     expect(JSON.parse(deferred.mock.calls[0][1].body)).toEqual({
       view: 'requirements_library',
       outcome: 'render_error',
+      releaseProof: '2.3.0:served-proof',
     })
   })
 })

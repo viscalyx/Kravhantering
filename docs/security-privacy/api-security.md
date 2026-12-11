@@ -64,7 +64,8 @@ exercise their main risks:
   bounded probe types and recipient access. The optional
   logging platform has its own retained records and receives no generated scan traffic.
 - Library browser observations use a bounded, same-origin authenticated report.
-  Focused tests cover the allowed views, outcomes and durations.
+  Focused tests cover the allowed views, outcomes and durations, as well as
+  verification of the release served to the browser.
 - Bulk deviation observations use a bounded, same-origin authenticated report.
   Focused tests check that each count and refresh result agree with coverage.
 - Native CSP reports: anonymous browser telemetry uses a distinct transport

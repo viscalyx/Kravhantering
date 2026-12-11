@@ -15,6 +15,16 @@ export const libraryBrowserOutcomes = [
 ] as const
 export type LibraryBrowserOutcome = (typeof libraryBrowserOutcomes)[number]
 
+export const libraryReleaseWindowKey = 'kravLibraryReleaseProof'
+
+export interface LibraryBrowserReport {
+  afterOpening?: true
+  durationMs?: number
+  outcome: LibraryBrowserOutcome
+  releaseProof?: string
+  view: LibraryView
+}
+
 export const libraryReadSourceHeader = 'x-kravhantering-library-source'
 export const libraryReadSources = [
   'initial',

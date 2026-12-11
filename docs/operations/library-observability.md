@@ -26,12 +26,19 @@ by the detail are measured separately.
 
 Shared observations include a fixed view, operation, population, source,
 reason, outcome, environment, release, UTC time and optional duration. Browser
-reports use the authenticated same-origin endpoint. The receiver assigns the
-UTC timestamp and takes the release from the receiving application build.
-Use the deployment's normal release routing when comparing observations during
-a rolling upgrade. Dashboard panels show unknown values when applicable
-observations are missing or delivery is stale. Follow a linked trace only
-with Tempo access. For individual SQL failures see the
+reports use the authenticated same-origin endpoint. The release identifies the
+build that served the browser document, so an open tab can continue reporting
+that release after an upgrade. The receiver records `release=unknown` for a
+report from a legacy tab or any report whose release proof it cannot verify.
+The receiver assigns the UTC timestamp and environment. For server reads it
+records the build that handled the read.
+
+Browser panels and the opening alert use receiver freshness in the selected
+environment. Compare their release groups with the server reads in the same
+time window. Treat the `unknown` release group as observed outcomes with
+no verified release. Dashboard panels show unknown values when applicable
+observations are missing or delivery is stale. Follow a linked trace only with
+Tempo access. For individual SQL failures see the
 [restricted diagnostic procedure](./sql-error-references.md).
 
 ## Route opening alerts
@@ -55,7 +62,8 @@ notify on the same failures before enabling a second destination. When
 notified, compare the affected release's browser render and read failures
 with the first-page server outcome. If the server response succeeded, start
 with the rendering path. If technical server failures increased, start with
-the affected operation and selected server traces.
+the affected operation and selected server traces. For an alert with an unknown
+release, compare outcomes in the same environment and time window.
 
 ## Verify a development receiver
 
@@ -71,11 +79,11 @@ verification target. Set `PLAYWRIGHT_BASE_URL` to that target's origin.
 npm run test:release-smoke -- library-observability.spec.ts
 ```
 
-The controlled responses demonstrate a render failure after the server
-completes successfully and a read failure for a linked detail. The other
-cases cover an empty search, a delayed response, an abandoned selection,
-a reused prefetch and a locally selected version. Repeat the failed library
-opening until Grafana fires,
-then confirm receipt in the configured contact point. Record the environment,
-release, operation, count and UTC time from the notification. If you lower
-the development threshold for this check, restore the normal rule afterward.
+The controlled responses demonstrate a render failure with the served build's
+release after the server completes successfully and a read failure for a
+linked detail. The other cases cover an empty search, a delayed response,
+an abandoned selection, a reused prefetch and a locally selected version.
+Repeat the failed library opening until Grafana fires, then confirm receipt
+in the configured contact point. Record the environment, release, operation,
+count and UTC time from the notification. If you lower the development
+threshold for this check, restore the normal rule afterward.

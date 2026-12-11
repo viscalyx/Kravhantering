@@ -68,7 +68,7 @@ describe('library measurement boundaries', () => {
     const view = libraryView('/sv/requirements/R123/2')
     expect(view).toBe('requirement_history')
     if (!view) throw new Error('Expected a fixed view')
-    recordLibraryBrowserReport(view, 'render_error')
+    recordLibraryBrowserReport({ view, outcome: 'render_error' })
     expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({
       outcome: 'render_error',
       population: 'browser',

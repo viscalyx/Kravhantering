@@ -15,6 +15,7 @@ const libraryBrowserReportSchema = z
     afterOpening: z.literal(true).optional(),
     durationMs: z.number().int().min(0).max(600_000).optional(),
     outcome: z.enum(libraryBrowserOutcomes),
+    releaseProof: z.string().max(124).optional(),
     view: z.enum(libraryViews),
   })
   .strict()
@@ -27,12 +28,7 @@ export const POST = secureMutationRoute({
   bodySchema: libraryBrowserReportSchema,
   maxBodyBytes: 512,
   handler: async ({ body }) => {
-    recordLibraryBrowserReport(
-      body.view,
-      body.outcome,
-      body.durationMs,
-      body.afterOpening,
-    )
+    recordLibraryBrowserReport(body)
     return new NextResponse(null, { status: 204 })
   },
 })

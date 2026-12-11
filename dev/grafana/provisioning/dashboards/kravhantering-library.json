@@ -40,7 +40,7 @@
         "datasource": "Prometheus",
         "includeAll": true,
         "allValue": ".*",
-        "query": "label_values(kravhantering_library_observation_seconds{job=\"${service}\",environment=\"${environment}\"}, release)",
+        "query": "label_values({__name__=~\"kravhantering_library_(observation_seconds|attempts_total)\",job=\"${service}\",environment=\"${environment}\"}, release)",
         "current": {
           "text": "All",
           "value": "$__all"
@@ -75,7 +75,7 @@
       },
       "targets": [
         {
-          "expr": "(sum by (environment, release, view, operation, outcome) (((last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) - last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[3m] offset $__range)) or (last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) and on (job,instance,environment,operation,outcome,population,release,source,view) (max_over_time(kravhantering_library_series_started_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) >= time() - $__range_s))))) and on (environment, release) (time() - max by (environment, release) (kravhantering_library_observation_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\"}) < 180)",
+          "expr": "(sum by (environment, release, view, operation, outcome) (((last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) - last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[3m] offset $__range)) or (last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) and on (job,instance,environment,operation,outcome,population,release,source,view) (max_over_time(kravhantering_library_series_started_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) >= time() - $__range_s))))) and on (environment) (time() - max by (environment) (kravhantering_library_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
           "refId": "A",
           "legendFormat": "{{view}} {{operation}} {{outcome}}",
           "instant": true,
@@ -212,7 +212,7 @@
       },
       "targets": [
         {
-          "expr": "(histogram_quantile(0.95, sum by (le, environment, release, view, operation, outcome) (((last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) - last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[3m] offset $__range)) or (last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) and on (job,instance,environment,operation,outcome,population,release,source,view) (max_over_time(kravhantering_library_series_started_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) >= time() - $__range_s)))))) and on (environment, release) (time() - max by (environment, release) (kravhantering_library_observation_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\"}) < 180)",
+          "expr": "(histogram_quantile(0.95, sum by (le, environment, release, view, operation, outcome) (((last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) - last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[3m] offset $__range)) or (last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) and on (job,instance,environment,operation,outcome,population,release,source,view) (max_over_time(kravhantering_library_series_started_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) >= time() - $__range_s)))))) and on (environment) (time() - max by (environment) (kravhantering_library_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
           "refId": "A",
           "legendFormat": "{{view}} {{operation}} {{outcome}}",
           "instant": true,
