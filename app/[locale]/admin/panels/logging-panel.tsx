@@ -1,5 +1,6 @@
 'use client'
 
+import { Check } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import {
@@ -541,11 +542,16 @@ export default function LoggingPanel() {
         {(['settings', 'tests'] as const).map(option => (
           <button
             aria-pressed={view === option}
-            className={`${buttonClass} min-h-11 aria-pressed:bg-secondary-100 dark:aria-pressed:bg-secondary-900`}
+            className={`${buttonClass} inline-flex min-h-11 items-center gap-2 aria-pressed:bg-secondary-100 dark:aria-pressed:bg-secondary-900`}
             key={option}
             onClick={() => setView(option)}
             type="button"
           >
+            <span className="size-4 shrink-0">
+              {view === option && (
+                <Check aria-hidden="true" className="size-4" />
+              )}
+            </span>
             {t(option)}
           </button>
         ))}

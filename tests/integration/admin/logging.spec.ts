@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Locator, test } from '@playwright/test'
 import { DESKTOP_VIEWPORT } from '@/tests/helpers/desktop-viewport'
 
 test.use({ viewport: DESKTOP_VIEWPORT })
@@ -475,11 +475,42 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     )
   }
 
-  await test.step('wait for the initial delivery check and then open the reference help', async () => {
+  async function selectTests(
+    loggingPanel: Locator,
+    settingsName: string,
+    testsName: string,
+  ) {
+    const settings = loggingPanel.getByRole('button', {
+      name: settingsName,
+      exact: true,
+    })
+    const tests = loggingPanel.getByRole('button', {
+      name: testsName,
+      exact: true,
+    })
+    const checkmark = 'svg.lucide-check[aria-hidden="true"]'
+    await expect(settings).toHaveAttribute('aria-pressed', 'true')
+    await expect(settings.locator(checkmark)).toBeVisible()
+    await expect(tests).toHaveAttribute('aria-pressed', 'false')
+    await expect(tests.locator(checkmark)).toHaveCount(0)
+
+    await tests.press('Enter')
+
+    await expect(settings).toHaveAttribute('aria-pressed', 'false')
+    await expect(settings.locator(checkmark)).toHaveCount(0)
+    await expect(tests).toHaveAttribute('aria-pressed', 'true')
+    await expect(tests.locator(checkmark)).toBeVisible()
+    await expect(tests).toBeFocused()
+  }
+
+  await test.step('switch to the Tests view in light mode and check its initial loading state', async () => {
+    await page.addInitScript(() => localStorage.setItem('theme', 'system'))
+    await page.emulateMedia({ colorScheme: 'light' })
     await page.goto('/sv/admin')
+    await expect(page.locator('html')).toHaveClass(/\blight\b/)
     await page.getByRole('tab', { name: 'Loggning' }).click()
     try {
-      await panel.getByRole('button', { name: 'Test', exact: true }).click()
+      await selectTests(panel, 'Inställningar', 'Test')
       await expect(status).toHaveText('Kontrollerar leverans…')
       await expect(referenceInput).toHaveAttribute('readonly', '')
       await expect(send).toBeDisabled()
@@ -635,13 +666,13 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     }
   })
 
-  await test.step('read the Capacity log reception announcement in English', async () => {
+  await test.step('switch views in dark mode and read the Capacity log reception announcement in English', async () => {
+    await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/en/admin')
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     await page.getByRole('tab', { name: 'Logging', exact: true }).click()
     const englishPanel = page.getByRole('tabpanel', { name: 'Logging' })
-    await englishPanel
-      .getByRole('button', { name: 'Tests', exact: true })
-      .click()
+    await selectTests(englishPanel, 'Settings', 'Tests')
     await englishPanel
       .getByRole('textbox', { name: 'Test reference' })
       .fill(logReferences['capacity-log'])

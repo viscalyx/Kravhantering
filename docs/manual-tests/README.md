@@ -32,8 +32,9 @@ efter det i mappen `docs/manual-tests/`.
   krav.
 - [Admincenter](./admincenter.md)
   Prova administrativa inställningar, referensdata, plattformsloggar,
-  väntetillstånd vid logglagring, journalbläddring och tom journal,
-  telemetritest vid mottagarbyte, åtgärdslogg, åtkomstöversyn och gallring.
+  val mellan Inställningar och Test under Loggning, väntetillstånd vid
+  logglagring, journalbläddring och tom journal, telemetritest vid
+  mottagarbyte, åtgärdslogg, åtkomstöversyn och gallring.
 - [Dataskydd och personuppgifter](./dataskydd.md)
   Förhandsgranska, exportera och radera personuppgifter, följ upp åtgärden i
   loggen och läs information om kakan för inloggningsdiagnostik.

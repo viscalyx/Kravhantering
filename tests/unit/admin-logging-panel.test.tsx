@@ -49,6 +49,46 @@ const next = `${row.time}~${row.id}`
 afterEach(() => vi.unstubAllGlobals())
 
 describe('LoggingPanel', () => {
+  it('moves the checkmark and pressed state when switching views with the keyboard', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string) => {
+        if (input.includes('view=journal') || input.endsWith('/tests')) {
+          return Response.json({ environment: 'development', rows: [] })
+        }
+        return Response.json({ environment: 'development', rules: [rule] })
+      }),
+    )
+    renderAdminPanel(<LoggingPanel />, { confirmModal: true })
+    const user = userEvent.setup()
+    await screen.findByRole('spinbutton', {
+      name: 'adminLogging.retentionDays',
+    })
+    const settings = screen.getByRole('button', {
+      name: 'adminLogging.settings',
+    })
+    const tests = screen.getByRole('button', { name: 'adminLogging.tests' })
+    const checkmark = 'svg.lucide-check[aria-hidden="true"]'
+
+    expect(settings).toHaveAttribute('aria-pressed', 'true')
+    expect(settings.querySelector(checkmark)).toBeVisible()
+    expect(tests).toHaveAttribute('aria-pressed', 'false')
+    expect(tests.querySelector(checkmark)).toBeNull()
+
+    await user.tab()
+    expect(settings).toHaveFocus()
+    await user.tab()
+    expect(tests).toHaveFocus()
+    await user.keyboard('{Enter}')
+
+    await screen.findByText('adminLoggingTests.noProbe')
+    expect(settings).toHaveAttribute('aria-pressed', 'false')
+    expect(settings.querySelector(checkmark)).toBeNull()
+    expect(tests).toHaveAttribute('aria-pressed', 'true')
+    expect(tests.querySelector(checkmark)).toBeVisible()
+    expect(tests).toHaveFocus()
+  })
+
   it('requires confirmation with the platform cutoff and opens a protected record on request', async () => {
     const preview = Promise.withResolvers<Response>()
     const saved = Promise.withResolvers<Response>()

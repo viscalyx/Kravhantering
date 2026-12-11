@@ -3069,8 +3069,9 @@ Provet använder kontrollerade mottagarsvar.
     "spec": "tests/integration/admin/logging.spec.ts",
     "caseId": "ADMIN-58"
   },
-  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaren vid första laddningen, sändning och manuell kontroll hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Provet omfattar även avbrott och tomt svar från samma gemensamma mottagare, byte av gemensam läsare och nekad läsning i säkerhetsloggen.",
+  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Valet mellan Inställningar och Test kontrolleras i ljust och mörkt tema. Svaren vid första laddningen, sändning och manuell kontroll hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Provet omfattar även avbrott och tomt svar från samma gemensamma mottagare, byte av gemensam läsare och nekad läsning i säkerhetsloggen.",
   "outcomes": [
+    "Bockmarkeringen flyttar från Inställningar till Test när Test väljs med Enter. Fokus stannar på Test. Markeringen syns i ljust och mörkt tema.",
     "Hjälpen för Testreferens beskriver hur en tidigare referens används.",
     "Hjälpen för Typ av observation kan öppnas med Enter och förklarar det samlade OTLP-provet och de separata loggproven. Tab flyttar fokus till fältet.",
     "Statusen visar Kontrollerar leverans…, Skickar testobservationer… och Kontrollerar mottagning… vid respektive väntan. Testreferensen är skrivskyddad tills svaret kommer.",
@@ -3090,8 +3091,11 @@ Provet använder kontrollerade mottagarsvar.
 
 <!-- markdownlint-enable MD013 -->
 
-1. Öppna **Administrationscenter → Loggning → Test**. Håll tillbaka det
-   första svaret och kontrollera att **Kontrollerar leverans…** visas, att
+1. Använd ljust tema och öppna **Administrationscenter → Loggning**.
+   Kontrollera att bara **Inställningar** har en bock. Fokusera knappen
+   **Test** och tryck på Enter. Kontrollera att bocken flyttar till
+   **Test** och att knappen behåller fokus. Håll tillbaka det första
+   svaret och kontrollera att **Kontrollerar leverans…** visas, att
    **Testreferens** är skrivskyddad och att båda åtgärderna är
    inaktiverade. Släpp igenom svaret och kontrollera att fältet kan
    redigeras. Öppna hjälpen vid **Testreferens** och kontrollera att den
@@ -3143,9 +3147,12 @@ Provet använder kontrollerade mottagarsvar.
    **Kapacitetslogg** visar slutmottagaren **operations**, **Bekräftad** och
    sin egen mottagningstid. Kontrollera mottagningen igen om insamlingen
    fortfarande pågår.
-8. **Kräver mänsklig observation.** Byt till engelska och öppna
-   **Admin center → Logging → Tests**. Klistra in kapacitetsloggens
-   testreferens och välj **Check reception**. Lyssna med skärmläsare efter
+8. Byt till mörkt tema och engelska. Öppna **Admin center → Logging**.
+   Kontrollera att bara **Settings** har en bock. Fokusera knappen
+   **Tests** och tryck på Enter. Kontrollera att bocken flyttar till
+   **Tests** och att knappen behåller fokus. Klistra in kapacitetsloggens
+   testreferens och välj **Check reception**.
+   **Kräver mänsklig observation.** Lyssna med skärmläsare efter
    **Current reception**, **Capacity log at operations** och det aktuella
    utfallet på engelska.
 9. **Kräver mänsklig observation.** Sök upp respektive testreferens med
