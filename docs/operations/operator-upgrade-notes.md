@@ -13,6 +13,8 @@ changes.
 
 ## Unreleased
 
+### Provision monitoring for the release
+
 Use the [monitoring provisioning guide](observability-provisioning.md) to
 find release-matched Grafana files and prepare the host monitoring tools.
 
