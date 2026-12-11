@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import {
   type FormEvent,
+  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -529,6 +530,7 @@ function LoggingSettings() {
 
 export default function LoggingPanel() {
   const t = useTranslations('adminLogging')
+  const admin = useTranslations('admin')
   const [view, setView] = useState<'settings' | 'tests'>('settings')
 
   return (
@@ -556,7 +558,17 @@ export default function LoggingPanel() {
           </button>
         ))}
       </div>
-      {view === 'settings' ? <LoggingSettings /> : <LoggingTests />}
+      {view === 'settings' ? (
+        <LoggingSettings />
+      ) : (
+        <Suspense
+          fallback={
+            <p role="status">{admin('panelLoading', { tab: t('tests') })}</p>
+          }
+        >
+          <LoggingTests />
+        </Suspense>
+      )}
     </section>
   )
 }
