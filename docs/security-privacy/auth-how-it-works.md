@@ -426,6 +426,32 @@ sequenceDiagram
   forward them to the desired sink, for example a centralized log store, a
   SIEM, a message queue, or a dedicated audit pipeline.
 
+### Protected access diagnostics
+
+[`recordAccessDiagnostic`](../../lib/observability/access-observation.ts)
+writes `auth.access.observed` to the protected Security audit log for these
+access outcomes:
+
+- `logout` covers local logout failures and failures preparing the identity
+  provider handoff after the local session ends.
+- `session` covers technical failures checking a session in the proxy or
+  `/api/auth/me`.
+- `rest` covers permission denials and blocking session or permission failures
+  observed by the registered REST route's access wrapper.
+- `mcp_token` covers blocking failures in authentication configuration,
+  provider discovery, signing-key retrieval, or token validation.
+
+These events use `outcome: failure` and bounded `operation`, `stage`, and
+`reason` detail fields. Actor data is limited to the source (`mcp` or
+`anonymous`). Request data is limited to the HTTP method, pathname without
+query or fragment, and request ID. Authorized Security audit log readers can
+look up a record by request ID and UTC timestamp.
+
+OpenTelemetry emits `access.observed` for completed observed decisions and
+counts them in metrics by access operation and bounded categories. Shared
+Grafana panels show those aggregates. See the
+[access monitoring runbook](../operations/access-observability.md).
+
 ## Network request limits
 
 See [export and report admission](../operations/export-report-admission.md) for
