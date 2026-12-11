@@ -226,9 +226,10 @@ Apply security updates by deploying the complete release images.
 ### JSON request body limits
 
 Before rollout, align external ingress limits with the application. Ordinary
-JSON mutations accept 256 KiB. HSA-id prefix lists, co-author updates,
-visibility rules, import, AI and MCP have separate limits. Check the largest supported request for each
-flow after rollout. See the
+JSON mutations accept 256 KiB. Logging retention, Logging delivery tests,
+browser reports, HSA-id prefix lists, co-author updates, visibility rules,
+import, AI and MCP have separate limits. Check the largest supported request
+for each flow after rollout. See the
 [request body limits](./capacity-management.md#json-request-body-limits).
 
 ### Bundled Keycloak image update

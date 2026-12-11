@@ -17,6 +17,9 @@ JSON request, including field names, verification tokens and base64 images.
 | Operation | Maximum |
 | --- | --- |
 | Ordinary REST mutation | 256 KiB |
+| Admin Center Logging retention preview and save | 2 KiB |
+| Admin Center Logging delivery tests | 128 bytes |
+| Browser reports for the Requirements Library and specification deviations | 512 bytes |
 | Full HSA-id prefix catalog updates | 1 MiB |
 | Co-author updates for areas, packages and specifications | 1 MiB |
 | Selection-question visibility groups | 6 MiB |
