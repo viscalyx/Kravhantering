@@ -1029,6 +1029,7 @@ export function createSqlServerAiAdminStore(
           ],
         )
         if (!admitted[0]) return false
+        markAdministrationWrite()
         await manager.query(
           `UPDATE [ai_connection_attestations]
            SET [status] = N'superseded', [revision_token] = NEWID()
@@ -1293,6 +1294,7 @@ export function createSqlServerAiAdminStore(
             runCount,
           })
         }
+        markAdministrationWrite()
         const rows = await manager.query<Array<{ id: string }>>(
           `DECLARE @updated TABLE ([id] uniqueidentifier NOT NULL);
 
@@ -1318,14 +1320,19 @@ export function createSqlServerAiAdminStore(
            SELECT [id] FROM @updated;`,
           [input.modelRevisionId, input.revisionToken, input.connectionId],
         )
-        if (!rows?.[0]) return null
+        if (!rows?.[0]) {
+          markAdministrationWriteSkipped()
+          return null
+        }
+        observeAdministrationReadback()
         const loaded = await loadConnection(manager, input.connectionId)
         const revision =
           loaded?.models
             .flatMap(model => model.revisions)
             .find(revision => sameId(revision.id, input.modelRevisionId)) ??
           null
-        if (!revision) return null
+        if (!revision)
+          throw new Error('AI model revision status was not saved.')
         await writeAudit(
           {
             operation: 'retire',
@@ -1357,6 +1364,7 @@ export function createSqlServerAiAdminStore(
           [input.modelRevisionId, input.revisionToken, input.connectionId],
         )
         if (!rows[0]) return false
+        markAdministrationWrite()
         await manager.query(
           `DECLARE @connection_evidence TABLE ([id] uniqueidentifier PRIMARY KEY);
            DELETE FROM [ai_run_coordination_entries]
@@ -1674,6 +1682,7 @@ export function createSqlServerAiAdminStore(
 
     async setConnectionLifecycle(input) {
       return mutateWithAudit(async (manager, writeAudit) => {
+        markAdministrationWrite()
         const rows = await manager.query<Array<{ id: string }>>(
           `UPDATE [ai_connections] WITH (UPDLOCK, HOLDLOCK)
            SET [lifecycle_status] = @2, [updated_at] = SYSUTCDATETIME(),
@@ -1683,7 +1692,10 @@ export function createSqlServerAiAdminStore(
              AND [lifecycle_status] <> N'retired'`,
           [input.connectionId, input.revisionToken, input.status],
         )
-        if (!rows?.[0]) return null
+        if (!rows?.[0]) {
+          markAdministrationWriteSkipped()
+          return null
+        }
         if (input.status === 'suspended' || input.status === 'retired') {
           await manager.query(
             `UPDATE [ai_run_coordination_entries]
@@ -1697,8 +1709,11 @@ export function createSqlServerAiAdminStore(
             [input.connectionId, input.status],
           )
         }
-        const loaded = await loadConnection(manager, input.connectionId)
-        if (!loaded) return null
+        observeAdministrationReadback()
+        const loaded = requireLoaded(
+          await loadConnection(manager, input.connectionId),
+          'AI connection status was not saved.',
+        )
         await writeAudit(
           {
             operation: input.status === 'retired' ? 'retire' : 'suspend',
@@ -1713,6 +1728,7 @@ export function createSqlServerAiAdminStore(
 
     async activateConnection(input) {
       return mutateWithAudit(async (manager, writeAudit) => {
+        markAdministrationWrite()
         const rows = await manager.query<Array<{ id: string }>>(
           `UPDATE [connection] WITH (UPDLOCK, HOLDLOCK)
            SET [lifecycle_status] = N'active',
@@ -1776,9 +1792,15 @@ export function createSqlServerAiAdminStore(
             input.attestationRevisionToken,
           ],
         )
-        if (!rows?.[0]) return null
-        const loaded = await loadConnection(manager, input.connectionId)
-        if (!loaded) return null
+        if (!rows?.[0]) {
+          markAdministrationWriteSkipped()
+          return null
+        }
+        observeAdministrationReadback()
+        const loaded = requireLoaded(
+          await loadConnection(manager, input.connectionId),
+          'AI connection status was not saved.',
+        )
         await writeAudit(
           {
             operation: 'activate',

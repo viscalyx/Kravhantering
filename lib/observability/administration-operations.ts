@@ -2,8 +2,12 @@ import { resolveRestPolicy } from '@/lib/http/route-security-policy'
 
 export const aiAdministrationActionOperations = {
   attest: 'administration.ai_attestation.approve',
+  delete_model_revision: 'administration.ai_model_revision.delete',
+  discard_attestation_draft: 'administration.ai_attestation.discard_draft',
+  end_model_revision: 'administration.ai_model_revision.end',
   save_attestation: 'administration.ai_attestation.save',
   save_model_revision: 'administration.ai_model_revision.save',
+  set_lifecycle: 'administration.ai_connection.set_lifecycle',
 } as const
 
 const settings = {

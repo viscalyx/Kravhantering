@@ -25,6 +25,7 @@ import {
 import { parseRouteParams, readJsonWithSchema } from '@/lib/http/validation'
 import {
   AccessAttempt,
+  accessNow,
   originDenied,
   readAccessIngressStart,
   recordAccessDiagnostic,
@@ -474,6 +475,9 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
     let parsedBody: SecureMutationBodyReadResult<TBody>
     let bodyReadError: unknown
     let generatedOutputOperation: GeneratedOutputOperation | undefined
+    const bodyValidationStartedAt = options.observeBody
+      ? accessNow()
+      : undefined
     attempt?.setStage('validation')
     try {
       parsedBody = options.bodyReader
@@ -567,12 +571,10 @@ export function secureMutationRoute<TBody = undefined, TParams = undefined>(
         : options.observeBody?.(args.body)
       const invoke = () => invokeHandler(args)
       return bodyOperation
-        ? observeWriteAttempt(
-            request,
-            bodyOperation,
-            invoke,
-            bodyObservationStartedAt,
-          )
+        ? observeWriteAttempt(request, bodyOperation, invoke, {
+            startedAt: bodyObservationStartedAt,
+            validationStartedAt: bodyValidationStartedAt,
+          })
         : invoke()
     }
 

@@ -89,12 +89,9 @@ export function observeRestWrite(
   operation: WriteOperation,
 ): (request: Request, invoke: () => Promise<Response>) => Promise<Response> {
   return (request: Request, invoke: () => Promise<Response>) =>
-    observeWriteAttempt(
-      request,
-      operation,
-      invoke,
-      readWriteIngressStart(request),
-    )
+    observeWriteAttempt(request, operation, invoke, {
+      startedAt: readWriteIngressStart(request),
+    })
 }
 
 export function readWriteIngressStart(

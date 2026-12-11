@@ -173,10 +173,19 @@ time with the environment's verification evidence.
 Open **Kravhantering administration writes** and select the service,
 environment, operation and time range. The population covers REST writes
 from the Admin Center and its reference-data pages. It includes changes
-to application and AI settings, AI safety rule terms and default restoration,
-columns, HSA-id prefixes, log retention, requirement areas, quality
-characteristics, priorities, and the requirement and specification status
-and classification catalogs. Review casework in its authorized source.
+to application and AI settings, columns, HSA-id prefixes, log retention,
+requirement areas, quality characteristics, priorities, and the requirement
+and specification status and classification catalogs. Review casework in its
+authorized source.
+
+For AI configuration, select the operation for connection creation, editing
+or lifecycle changes, model revision saves, endings or deletions, attestation
+saves, approvals or draft discards, run profile settings or status, and AI
+safety rule term changes or default restoration. The shared AI connection
+action endpoint identifies the configuration operation after authorization
+and validation. Use REST access observations for requests denied before
+action selection. AI controls, credential management, runs and forensic
+evidence retain their existing access and diagnostic paths.
 
 Use completed attempts as the denominator for the technical failure rate.
 Denials and rejected catalog changes have their own outcomes and reasons.

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { POST as connectionAction } from '@/app/api/admin/ai-connections/[connectionId]/actions/route'
 import { PATCH as updateConnection } from '@/app/api/admin/ai-connections/[connectionId]/route'
 import { POST as createConnection } from '@/app/api/admin/ai-connections/route'
 import { PATCH as saveProfile } from '@/app/api/admin/ai-run-profiles/[profileKey]/route'
@@ -12,6 +13,7 @@ import {
 } from '@/app/api/admin/ai-safety-rules/terms/[id]/route'
 import { POST as removeSafetyTerms } from '@/app/api/admin/ai-safety-rules/terms/remove/route'
 import { getAiSafetyRuleTermById } from '@/lib/dal/ai-safety-rules'
+import { accessIngressStartedAtHeader } from '@/lib/observability/access-observation'
 import { setWriteOtelRecorder } from '@/lib/observability/write-attempt'
 import { writeIngressStartedAtHeader } from '@/lib/observability/write-ingress'
 import {
@@ -56,6 +58,9 @@ function request(
     body: JSON.stringify(body),
     headers: {
       'Content-Type': 'application/json',
+      [accessIngressStartedAtHeader]: String(
+        performance.timeOrigin + performance.now() - 200,
+      ),
       [writeIngressStartedAtHeader]: String(
         performance.timeOrigin + performance.now() - 200,
       ),
@@ -293,6 +298,64 @@ describe('AI configuration observations with SQL Server', () => {
     expect(record.mock.calls[1][1]).toEqual(
       expect.arrayContaining([expect.objectContaining({ stage: 'readback' })]),
     )
+  })
+
+  it('records one lifecycle observation for each completed action with its own write outcome', async () => {
+    const created = await createConnection(
+      request(connectionPath, 'POST', connection),
+    )
+    expect(created.status).toBe(201)
+    const { id, revisionToken } = await created.json()
+    const path = `${connectionPath}/${id}/actions`
+    const params = { params: Promise.resolve({ connectionId: id }) }
+    const body = { action: 'set_lifecycle', revisionToken, status: 'suspended' }
+    record.mockClear()
+
+    const suspended = await connectionAction(
+      request(path, 'POST', body),
+      params,
+    )
+    expect(suspended.status).toBe(200)
+    const saved = await suspended.json()
+    expect(saved).toMatchObject({ lifecycleStatus: 'suspended' })
+    const stale = await connectionAction(
+      request(path, 'POST', { ...body, status: 'retired' }),
+      params,
+    )
+    expect(stale.status).toBe(409)
+    const audits = await database().query(
+      'SELECT [action] FROM [action_audit_events] WHERE [target_id] = @0 ORDER BY [id]',
+      [id],
+    )
+    expect(audits).toEqual([
+      { action: 'admin.ai_connection.create' },
+      { action: 'admin.ai_connection.suspend' },
+    ])
+    expect(record.mock.calls.map(([entry]) => entry)).toMatchObject([
+      {
+        operation: 'administration.ai_connection.set_lifecycle',
+        response_outcome: 'success',
+        write_outcome: 'committed',
+      },
+      {
+        operation: 'administration.ai_connection.set_lifecycle',
+        response_outcome: 'rejected',
+        write_outcome: 'not_started',
+      },
+    ])
+    const [[entry, intervals]] = record.mock.calls
+    expect(entry.duration_ms).toBeGreaterThanOrEqual(200)
+    expect(intervals.map(({ stage }: { stage: string }) => stage)).toEqual([
+      'authorization',
+      'validation',
+      'read',
+      'write',
+      'readback',
+      'audit',
+      'response',
+    ])
+    expect(JSON.stringify(record.mock.calls)).not.toContain(id)
+    expect(JSON.stringify(record.mock.calls)).not.toContain(revisionToken)
   })
 
   it.each([

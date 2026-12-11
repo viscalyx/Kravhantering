@@ -261,12 +261,14 @@ export class WriteAttempt {
     }
   }
 
-  setStage(stage: WriteStage): void {
+  setStage(
+    stage: WriteStage,
+    at = performance.timeOrigin + performance.now(),
+  ): void {
     if (stage === this.stage) return
-    const now = performance.timeOrigin + performance.now()
-    this.endStage(now)
+    this.endStage(at)
     this.stage = stage
-    this.stageStartedAt = now
+    this.stageStartedAt = at
   }
 
   setTarget(target: WriteTarget): void {
@@ -468,9 +470,17 @@ export async function observeWriteAttempt(
   request: Request,
   operation: WriteOperation,
   invoke: () => Promise<Response>,
-  startedAt?: number,
+  timing: { startedAt?: number; validationStartedAt?: number } = {},
 ): Promise<Response> {
-  const attempt = createWriteAttempt('rest', operation, request, startedAt)
+  const attempt = createWriteAttempt(
+    'rest',
+    operation,
+    request,
+    timing.startedAt,
+  )
+  if (timing.validationStartedAt !== undefined) {
+    attempt.setStage('validation', timing.validationStartedAt)
+  }
   try {
     const response = await runWithWriteAttempt(attempt, invoke)
     attempt.finish(response.status)
