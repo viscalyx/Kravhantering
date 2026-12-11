@@ -22,4 +22,14 @@ describe('telemetry delivery evidence', () => {
       'unknown',
     )
   })
+
+  it('keeps a late receipt from a probe sent during an outage historical', () => {
+    const afterRecovery = '2026-12-10T18:04:01.000Z'
+    const now = Date.parse(afterRecovery)
+    const handoff = { ...recovery, recoveredAt: latest }
+    expect(
+      currentDeliveryStatus(handoff, '2026-12-10T18:03:30.000Z', now),
+    ).toBe('unknown')
+    expect(currentDeliveryStatus(handoff, afterRecovery, now)).toBe('confirmed')
+  })
 })

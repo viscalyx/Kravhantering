@@ -34,6 +34,7 @@ export interface TelemetryHandoff {
   failedAt?: string
   outcome: 'acknowledged' | 'failed'
   receiver: string
+  recoveredAt?: string
 }
 
 export interface TelemetryReceipt {

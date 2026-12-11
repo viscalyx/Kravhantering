@@ -432,10 +432,21 @@ export async function createPlatformLogStore(directory, config) {
           .filter(Boolean)
           .sort()
           .at(-1)
+        // A meter may export a sample queued during an outage after reconnection.
+        // Retain the recovery boundary even after later successful handoffs.
+        const recoveredAt = [
+          previous?.recoveredAt,
+          outcome === 'acknowledged' && message.notice === 'recovered'
+            ? row.time
+            : undefined,
+        ]
+          .filter(Boolean)
+          .sort()
+          .at(-1)
         results[key] =
           previous?.at > row.time
-            ? { ...previous, failedAt }
-            : { at: row.time, receiver, outcome, failedAt }
+            ? { ...previous, failedAt, recoveredAt }
+            : { at: row.time, receiver, outcome, failedAt, recoveredAt }
       }
       return results
     })

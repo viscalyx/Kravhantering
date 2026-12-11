@@ -136,7 +136,8 @@ export function currentDeliveryStatus(
   if (
     !sentAt ||
     now - Date.parse(sentAt) > receiptAgeMs ||
-    (handoff?.failedAt && sentAt <= handoff.failedAt)
+    (handoff?.failedAt && sentAt <= handoff.failedAt) ||
+    (handoff?.recoveredAt && sentAt <= handoff.recoveredAt)
   )
     return 'unknown'
   return 'confirmed'
