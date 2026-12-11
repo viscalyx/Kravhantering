@@ -353,15 +353,15 @@ test('reuses one prefetched detail and observes an abandoned selection separatel
   const row = page.getByRole('button', {
     name: new RegExp(`^${requirement.uniqueId}\\b`),
   })
-  await test.step('select and close an in-flight prefetched detail', async () => {
+  await test.step('open and close the focused in-flight detail with the keyboard', async () => {
     await row.focus()
     await seen.wait
     expect(source).toBe('prefetch')
     try {
       const abandoned = report(page, 'requirement_detail', 'aborted')
-      await row.click()
+      await row.press('Enter')
       await expect(row).toHaveAttribute('aria-expanded', 'true')
-      await row.click()
+      await row.press('Enter')
       await expect(row).toHaveAttribute('aria-expanded', 'false')
       expect((await abandoned).status()).toBe(204)
     } finally {
@@ -370,7 +370,7 @@ test('reuses one prefetched detail and observes an abandoned selection separatel
   })
   await test.step('reach a usable detail and select a version from its returned history', async () => {
     const usable = report(page, 'requirement_detail', 'success')
-    await row.click()
+    await row.press('Enter')
     const detailId = await row.getAttribute('aria-controls')
     expect(detailId).toBeTruthy()
     const detail = page.locator(`#${detailId}`)
