@@ -63,9 +63,19 @@ configuration uses the saved settings read from SQL Server. The app records
 one terminal outcome per request reaching the collector. nginx records one
 terminal outcome per closed native report POST. Compare the two populations to
 distinguish an edge rejection from an application rejection or settings read
-failure. The edge tracks exact counts in a 15-minute window. The collector
-views estimate counts from Prometheus counter changes. A technical failure
-share uses all observed terminal outcomes in the corresponding population.
+failure. The edge tracks exact counts in a 15-minute window. The application
+request panel estimates its 15-minute counts by comparing the latest cumulative
+counter samples within three minutes before each window boundary. Both boundaries
+require all three counters and a recent configuration observation from the same
+application instance. The observation records when the application last checked
+the saved setting, including a failed read. The configuration panel shows the
+setting or its read failure separately.
+
+An observed idle window shows zero for all three application outcomes. If any
+instance observed during the selected window lacks the required evidence, the
+application panels leave a gap for that environment. The application technical
+failure share divides technical errors by all observed terminal outcomes and
+requires at least one closed request.
 
 HTTP 204 includes accepted and discarded requests. The existing synthetic
 Security log probe can confirm the delivery path, while the delivered state for
@@ -180,6 +190,11 @@ verify HTTP 204 with zero new Security log events, then verify the edge
 rejection in the Operations dashboard. Confirm the actual Security log reader
 can find the two individual events and the Operations reader has no access.
 Record separate request and report counts with the UTC window and environment.
+
+Select a quiet 15-minute window with fresh application metrics at both
+boundaries. Verify three zero application outcome counts and a gap in the
+application failure share. Record the selected service, environment and UTC
+window.
 
 AUTH-13 verifies native delivery with Chromium through an HTTPS test edge.
 Its edge uses a different port from the configured public origin, so those events

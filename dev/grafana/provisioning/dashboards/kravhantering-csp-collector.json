@@ -218,7 +218,7 @@
     {
       "id": 5,
       "title": "Closed application collector requests in 15 minutes",
-      "description": "One outcome per closed application request. No Content includes discard. Prometheus estimates the counter change.",
+      "description": "Estimated from cumulative request counters near both ends of the window. Zero means every observed instance reported no outcomes. Missing or stale evidence for an observed instance leaves a gap. No Content includes discard.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -243,7 +243,7 @@
             "type": "prometheus",
             "uid": "Prometheus"
           },
-          "expr": "sum by (environment, outcome) (increase(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\"}[15m]) and on (job, instance, environment) (time() - kravhantering_csp_collector_last_attempt_timestamp{environment=~\"$environment\",job=~\"$service\"} <= 900))",
+          "expr": "sum by (environment, outcome) ((last_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=~\"no_content|rejected|technical_error\"}[3m]) - last_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=~\"no_content|rejected|technical_error\"}[3m] offset 15m)))\nunless on (environment) (\n  group by (environment) (\n    group by (job, instance, environment) (present_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=~\"no_content|rejected|technical_error\"}[15m]) or present_over_time(kravhantering_csp_collector_last_configuration_timestamp{environment=~\"$environment\",job=~\"$service\"}[15m]))\n    unless on (job, instance, environment) (\n      count by (job, instance, environment) ((last_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=~\"no_content|rejected|technical_error\"}[3m]) - last_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=~\"no_content|rejected|technical_error\"}[3m] offset 15m)) >= 0) == 3\n      and on (job, instance, environment) (time() - last_over_time(kravhantering_csp_collector_last_configuration_timestamp{environment=~\"$environment\",job=~\"$service\"}[3m]) <= 180)\n      and on (job, instance, environment) (time() - 900 - last_over_time(kravhantering_csp_collector_last_configuration_timestamp{environment=~\"$environment\",job=~\"$service\"}[3m] offset 15m) <= 180)\n    )\n  )\n)",
           "legendFormat": "{{environment}} {{outcome}}"
         }
       ]
@@ -251,7 +251,7 @@
     {
       "id": 6,
       "title": "Technical failure share in the application collector in 15 minutes",
-      "description": "Technical failures divided by all observed completed requests that reached the collector. Check the saved configuration and SQL Server for a settings read failure.",
+      "description": "Technical failures divided by all observed completed collector requests. Requires the same counter evidence as the request counts and at least one request. Check the saved configuration and SQL Server for a settings read failure.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -277,7 +277,7 @@
             "type": "prometheus",
             "uid": "Prometheus"
           },
-          "expr": "(sum by (environment) (increase(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=\"technical_error\"}[15m]) and on (job, instance, environment) (time() - kravhantering_csp_collector_last_attempt_timestamp{environment=~\"$environment\",job=~\"$service\"} <= 900)) or on (environment) 0 * (sum by (environment) (increase(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\"}[15m]) and on (job, instance, environment) (time() - kravhantering_csp_collector_last_attempt_timestamp{environment=~\"$environment\",job=~\"$service\"} <= 900)))) / (sum by (environment) (increase(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\"}[15m]) and on (job, instance, environment) (time() - kravhantering_csp_collector_last_attempt_timestamp{environment=~\"$environment\",job=~\"$service\"} <= 900)) > 0)",
+          "expr": "(\n  sum by (environment) ((last_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=\"technical_error\"}[3m]) - last_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=\"technical_error\"}[3m] offset 15m)))\n  / (sum by (environment) ((last_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=~\"no_content|rejected|technical_error\"}[3m]) - last_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=~\"no_content|rejected|technical_error\"}[3m] offset 15m))) > 0)\n)\nunless on (environment) (\n  group by (environment) (\n    group by (job, instance, environment) (present_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=~\"no_content|rejected|technical_error\"}[15m]) or present_over_time(kravhantering_csp_collector_last_configuration_timestamp{environment=~\"$environment\",job=~\"$service\"}[15m]))\n    unless on (job, instance, environment) (\n      count by (job, instance, environment) ((last_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=~\"no_content|rejected|technical_error\"}[3m]) - last_over_time(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=~\"no_content|rejected|technical_error\"}[3m] offset 15m)) >= 0) == 3\n      and on (job, instance, environment) (time() - last_over_time(kravhantering_csp_collector_last_configuration_timestamp{environment=~\"$environment\",job=~\"$service\"}[3m]) <= 180)\n      and on (job, instance, environment) (time() - 900 - last_over_time(kravhantering_csp_collector_last_configuration_timestamp{environment=~\"$environment\",job=~\"$service\"}[3m] offset 15m) <= 180)\n    )\n  )\n)",
           "legendFormat": "{{environment}}"
         }
       ]
