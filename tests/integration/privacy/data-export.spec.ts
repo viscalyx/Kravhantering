@@ -599,9 +599,11 @@ test('PRIV-05: replacement-person action sends switch execution with replacement
     await expect(
       page.getByRole('button', { name: 'Kör radering' }),
     ).toBeDisabled()
-    await expect(page.getByRole('status')).toContainText(
-      'Uppdatera förhandsgranskningen',
-    )
+    await expect(
+      page.getByRole('status').filter({
+        hasText: 'Uppdatera förhandsgranskningen',
+      }),
+    ).toBeVisible()
     await page.getByRole('button', { name: 'Förhandsgranska' }).click()
     await expect(
       page.getByRole('button', { name: 'Kör radering' }),

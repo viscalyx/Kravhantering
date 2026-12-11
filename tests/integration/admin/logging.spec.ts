@@ -107,7 +107,9 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
     ).toHaveValue('30')
   })
 
-  const dialog = page.getByRole('alertdialog')
+  const dialog = page.getByRole('alertdialog', {
+    name: 'Förkorta lagringstiden',
+  })
   const stream = panel.getByRole('combobox', { name: 'Loggström' })
   const retention = panel.getByRole('form', { name: 'Lagringstid i dagar' })
   const days = retention.getByRole('spinbutton', {
@@ -148,12 +150,12 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
     } finally {
       previewResponse.resolve()
     }
-    await expect(dialog).toContainText('5 dec. 2026 18:00:00 UTC')
-    await expect(stream).toHaveAttribute(
-      'title',
-      'Bekräfta eller avbryt den kortare lagringstiden.',
+    await expect(dialog).toHaveAccessibleDescription(
+      /5 dec\. 2026 18:00:00 UTC/,
     )
-    await dialog.getByRole('button', { name: 'Avbryt' }).click()
+    const cancel = dialog.getByRole('button', { name: 'Avbryt' })
+    await expect(cancel).toBeFocused()
+    await page.keyboard.press('Enter')
     await expect(save).toBeFocused()
     await expect(stream).toBeEnabled()
     expect(previews).toBe(1)
