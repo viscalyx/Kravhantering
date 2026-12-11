@@ -278,3 +278,57 @@ it('excludes a library render failure without a corresponding HTTP request', asy
 
   expect(log).not.toHaveBeenCalled()
 })
+
+it.each([
+  { headers: {}, source: 'requested' },
+  { headers: { rsc: '1', 'next-router-prefetch': '4' }, source: 'requested' },
+  {
+    headers: { rsc: '1', 'next-router-segment-prefetch': '/_tree' },
+    source: 'prefetch',
+  },
+  { headers: { purpose: 'prefetch' }, source: 'prefetch' },
+])(
+  'shares $source between page metadata and render failure ($headers)',
+  async ({ headers, source }) => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    for (const { path, routePath, view } of [
+      {
+        path: '/en/requirements/ANV0002',
+        routePath: '/[locale]/requirements/[id]',
+        view: 'requirement_detail',
+      },
+      {
+        path: '/sv/requirements/ANV0002/1',
+        routePath: '/[locale]/requirements/[id]/[version]',
+        view: 'requirement_history',
+      },
+    ]) {
+      const { request } = startRequest(path, {
+        ...headers,
+        'x-kravhantering-library-navigation-source':
+          source === 'requested' ? 'prefetch' : 'requested',
+      })
+      await onRequestError(
+        new Error('Detail render failed'),
+        { path, method: 'GET', headers: request.headers },
+        {
+          routeType: 'render',
+          routePath,
+          routerKind: 'App Router',
+          revalidateReason: undefined,
+        },
+      )
+
+      expect(log).toHaveBeenLastCalledWith(expect.any(String))
+      expect(JSON.parse(log.mock.lastCall?.[0])).toMatchObject({
+        operation: 'render',
+        outcome: 'technical_error',
+        source,
+        view,
+      })
+      expect(request.headers['x-kravhantering-library-navigation-source']).toBe(
+        source,
+      )
+    }
+  },
+)

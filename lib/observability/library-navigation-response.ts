@@ -4,8 +4,11 @@ import type {
   IncomingMessage,
   ServerResponse,
 } from 'node:http'
-import type { LibraryReadSource } from './library-contract'
-import { recordLibraryObservation } from './library-observation'
+import {
+  libraryNavigationSource,
+  libraryNavigationSourceHeader,
+  recordLibraryObservation,
+} from './library-observation'
 
 type NavigationView = 'home' | 'requirements_library'
 
@@ -16,20 +19,6 @@ type PendingNavigationResponses = WeakMap<
 
 const runtime = globalThis as typeof globalThis & {
   kravLibraryNavigationResponses?: PendingNavigationResponses
-}
-
-function navigationSource(headers: IncomingHttpHeaders): LibraryReadSource {
-  const routerPrefetch = headers['next-router-prefetch']
-  // Next uses value 4 for a requested navigation that also fills the cache.
-  if (
-    (routerPrefetch !== undefined && routerPrefetch !== '4') ||
-    headers['next-router-segment-prefetch'] !== undefined ||
-    headers['x-middleware-prefetch'] !== undefined ||
-    headers.purpose === 'prefetch' ||
-    headers['sec-purpose']?.toString().split(';')[0]?.trim() === 'prefetch'
-  )
-    return 'prefetch'
-  return 'requested'
 }
 
 function observeNavigationResponse(
@@ -54,7 +43,7 @@ function observeNavigationResponse(
     headers['x-prerender-revalidate'] !== undefined
   )
     return
-  const source = navigationSource(headers)
+  const source = libraryNavigationSource(headers)
   const attempt = { renderFailed: false, view }
   pending.set(headers, attempt)
 
@@ -104,6 +93,18 @@ export function registerLibraryNavigationResponses(): void {
     const { request, response } = message as {
       request: IncomingMessage
       response: ServerResponse
+    }
+    // Next hides Flight headers from metadata. Pass only the source derived
+    // from the native request, overwriting any supplied classification.
+    if (
+      request.method === 'GET' &&
+      /^\/(en|sv)\/requirements\/[^/?]/.test(request.url ?? '')
+    ) {
+      request.headers[libraryNavigationSourceHeader] = libraryNavigationSource(
+        request.headers,
+      )
+    } else {
+      delete request.headers[libraryNavigationSourceHeader]
     }
     observeNavigationResponse(request, response, pending)
   })

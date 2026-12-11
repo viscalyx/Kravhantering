@@ -5,7 +5,10 @@ import { parseRequirementRef } from '@/app/api/requirements/parse-requirement-re
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import { requirementRefSchema } from '@/lib/http/validation'
-import { recordLibraryServerOutcome } from '@/lib/observability/library-observation'
+import {
+  libraryNavigationSourceHeader,
+  recordLibraryServerOutcome,
+} from '@/lib/observability/library-observation'
 import { isRequirementsServiceError } from '@/lib/requirements/errors'
 import { createRequirementsRuntime } from '@/lib/requirements/server'
 import { createServerComponentRequestContext } from '@/lib/requirements/server-component-context'
@@ -35,9 +38,10 @@ export async function requirementMetadata({
   const requestHeaders = await headers()
   const measurement = {
     operation: version === undefined ? 'detail_title' : 'history',
-    source: requestHeaders.has('next-router-prefetch')
-      ? 'prefetch'
-      : 'requested',
+    source:
+      requestHeaders.get(libraryNavigationSourceHeader) === 'prefetch'
+        ? 'prefetch'
+        : 'requested',
     view: version === undefined ? 'requirement_detail' : 'requirement_history',
   } as const
   let outcome: 'success' | 'rejected' | 'technical_error' = 'success'

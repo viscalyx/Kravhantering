@@ -66,7 +66,7 @@ export const onRequestError: Instrumentation.onRequestError = async (
     '/[locale]/requirements/[id]/[version]': 'requirement_history',
   } as const
   if (!Object.hasOwn(routes, route)) return
-  const { recordLibraryObservation } = await import(
+  const { libraryNavigationSource, recordLibraryObservation } = await import(
     './lib/observability/library-observation'
   )
   recordLibraryObservation({
@@ -74,7 +74,7 @@ export const onRequestError: Instrumentation.onRequestError = async (
     outcome: 'technical_error',
     population: 'server',
     reason: 'render_failed',
-    source: request.headers['next-router-prefetch'] ? 'prefetch' : 'requested',
+    source: libraryNavigationSource(request.headers),
     view: routes[route as keyof typeof routes],
   })
 }

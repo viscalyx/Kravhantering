@@ -25,6 +25,25 @@ type ReadOperation =
   | 'render'
 type ServerOutcome = 'success' | 'rejected' | 'technical_error' | 'aborted'
 
+export const libraryNavigationSourceHeader =
+  'x-kravhantering-library-navigation-source'
+
+export function libraryNavigationSource(
+  headers: NodeJS.Dict<string | string[]>,
+): 'prefetch' | 'requested' {
+  const routerPrefetch = headers['next-router-prefetch']
+  // Next uses value 4 for a requested navigation that also fills the cache.
+  if (
+    (routerPrefetch !== undefined && routerPrefetch !== '4') ||
+    headers['next-router-segment-prefetch'] !== undefined ||
+    headers['x-middleware-prefetch'] !== undefined ||
+    headers.purpose === 'prefetch' ||
+    headers['sec-purpose']?.toString().split(';')[0]?.trim() === 'prefetch'
+  )
+    return 'prefetch'
+  return 'requested'
+}
+
 export interface LibraryObservation {
   duration_ms?: number
   operation: ReadOperation | 'open'
