@@ -1,7 +1,10 @@
 import { SpanStatusCode } from '@opentelemetry/api'
 import type { ResolvedRestPolicy } from '@/lib/http/route-security-policy'
 import type { RequestCorrelationIds } from '@/lib/observability/request-ids'
-import { parseSpecificationReportProfile } from '@/lib/reports/specification-profiles'
+import {
+  parseSpecificationReportProfile,
+  type SpecificationReportProfile,
+} from '@/lib/reports/specification-profiles'
 import {
   createGeneratedOutputAttempt,
   generatedOutputAttempts,
@@ -33,32 +36,37 @@ function readUniqueQueryValue(
   return values.length > 1 ? null : values[0]
 }
 
-export function actionLogOutputOperation(searchParams: URLSearchParams) {
+export function actionLogOutputOperation(
+  searchParams: URLSearchParams,
+): 'admin.action_log_csv_export' | undefined {
   return readUniqueQueryValue(searchParams, 'format') === 'csv'
-    ? ('admin.action_log_csv_export' as const)
+    ? 'admin.action_log_csv_export'
     : undefined
 }
 
-export function rfiListOutputOperation(searchParams: URLSearchParams) {
+export function rfiListOutputOperation(
+  searchParams: URLSearchParams,
+):
+  | 'requirements.rfi_list_csv_export'
+  | 'requirements.rfi_list_pdf_export'
+  | undefined {
   const format = readUniqueQueryValue(searchParams, 'format')
   switch (format) {
     case undefined:
     case 'csv':
-      return 'requirements.rfi_list_csv_export' as const
+      return 'requirements.rfi_list_csv_export'
     case 'pdf':
-      return 'requirements.rfi_list_pdf_export' as const
+      return 'requirements.rfi_list_pdf_export'
   }
 }
 
 export function specificationJsonOutputOperation(
   searchParams: URLSearchParams,
-) {
+): `requirements.specification_${SpecificationReportProfile}_json` | undefined {
   const profile = parseSpecificationReportProfile(
     readUniqueQueryValue(searchParams, 'profile'),
   )
-  return profile
-    ? (`requirements.specification_${profile}_json` as const)
-    : undefined
+  return profile ? `requirements.specification_${profile}_json` : undefined
 }
 
 /** Body-selected formats are identified by the authorized route handler. */

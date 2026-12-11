@@ -18,6 +18,7 @@ import {
   createGeneratedOutputTerminalRecorder,
   type GeneratedOutputState,
   type GeneratedOutputTerminalMetrics,
+  type GeneratedOutputTerminalRecorder,
 } from './operation'
 
 export interface GeneratedOutputAttempt {
@@ -29,6 +30,12 @@ export interface GeneratedOutputAttempt {
   state: GeneratedOutputState
   traceContext?: Context
   tracer?: Tracer
+}
+
+interface GeneratedOutputAttemptHandle {
+  attempt: GeneratedOutputAttempt
+  span: Span | undefined
+  terminal: GeneratedOutputTerminalRecorder
 }
 
 export const generatedOutputAttempts =
@@ -58,7 +65,7 @@ export function createGeneratedOutputAttempt(
   requestContext: RequestCorrelationIds,
   operation: GeneratedOutputOperation,
   startedAt?: number,
-) {
+): GeneratedOutputAttemptHandle {
   const [family, output] = generatedOutputDefinition(operation)
   const state: GeneratedOutputState = {
     stage: 'admission',
