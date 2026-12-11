@@ -950,12 +950,28 @@ export async function getSpecificationCodeById(
 export async function findSpecificationIdentity(
   db: SqlExecutor,
   specificationId: number,
-): Promise<{ id: number } | null> {
-  const rows = (await db.query(
-    `SELECT TOP (1) id FROM requirements_specifications WHERE id = @0`,
-    [specificationId],
-  )) as Array<{ id: number }>
-  return rows[0] ? { id: Number(rows[0].id) } : null
+  expectedCode?: string,
+): Promise<{ id: number; matchesExpectedCode?: boolean } | null> {
+  // SQL Server applies the same code collation as the specification code lookup.
+  const codeMatch =
+    expectedCode === undefined
+      ? ''
+      : ', CASE WHEN specification_code = @1 THEN 1 ELSE 0 END AS matchesExpectedCode'
+  const rows: Array<{ id: number; matchesExpectedCode?: number }> =
+    await db.query(
+      `SELECT TOP (1) id${codeMatch} FROM requirements_specifications WHERE id = @0`,
+      expectedCode === undefined
+        ? [specificationId]
+        : [specificationId, expectedCode],
+    )
+  const row = rows[0]
+  if (!row) return null
+  return {
+    id: Number(row.id),
+    ...(row.matchesExpectedCode === undefined
+      ? {}
+      : { matchesExpectedCode: row.matchesExpectedCode === 1 }),
+  }
 }
 
 export async function getSpecificationByCode(

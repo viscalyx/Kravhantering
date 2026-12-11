@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { routing } from '@/i18n/routing'
-import { readLoginPageDecision } from '@/lib/auth/interactive-login-observation'
+import { readLoginSpecificationAccess } from '@/lib/auth/interactive-login-observation'
 import { getSession, isSignedIn } from '@/lib/auth/session'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 import {
@@ -47,12 +47,13 @@ export default async function RequirementsSpecificationDetailPage({
   const { locale: requestedLocale, specificationId: specificationIdParam } =
     await params
   const locale = resolveLocale(requestedLocale)
-  const decision = await readLoginPageDecision()
+  const access = await readLoginSpecificationAccess()
   const resolvedSpecification =
     await resolveRequirementsSpecificationRouteParam(
       specificationIdParam,
+      access?.kind === 'code' ? access.code : undefined,
     ).catch(error => {
-      decision?.('technical_error')
+      if (access?.kind === 'bound') access.decide('technical_error')
       throw error
     })
   if (!resolvedSpecification) {
@@ -61,9 +62,13 @@ export default async function RequirementsSpecificationDetailPage({
   const needsCanonicalRedirect =
     resolvedSpecification.fromCode ||
     specificationIdParam !== String(resolvedSpecification.id)
-  if (needsCanonicalRedirect && !decision) {
+  if (needsCanonicalRedirect) {
     redirect(`/${locale}/specifications/${resolvedSpecification.id}`)
   }
+  const decision =
+    access?.kind === 'bound' || resolvedSpecification.matchesExpectedCode
+      ? access?.decide
+      : undefined
   const initialData = await loadRequirementsSpecificationDetailInitialData({
     locale,
     specificationId: resolvedSpecification.id,
@@ -79,9 +84,6 @@ export default async function RequirementsSpecificationDetailPage({
           ? 'allowed'
           : 'technical_error',
     )
-  }
-  if (needsCanonicalRedirect) {
-    redirect(`/${locale}/specifications/${resolvedSpecification.id}`)
   }
   if (initialData.notFound) {
     notFound()

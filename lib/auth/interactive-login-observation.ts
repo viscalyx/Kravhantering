@@ -234,9 +234,43 @@ function targetPath(path: string): string {
     .replace(/\/requirement-packages$/, '/requirements/stewardship')
 }
 
+function isMarkerTarget(marker: AccessMarker, path: string): boolean {
+  return (
+    marker.target === path ||
+    (marker.target === '/' && /^\/(sv|en)\/requirements$/.test(path))
+  )
+}
+
+type SpecificationAccessTarget =
+  | { kind: 'bound' }
+  | { kind: 'code'; code: string }
+
+function specificationAccessTarget(
+  marker: AccessMarker,
+  path: string,
+): SpecificationAccessTarget | undefined {
+  if (isMarkerTarget(marker, path)) return { kind: 'bound' }
+
+  const canonical = path.match(/^\/(sv|en)\/specifications\/([1-9]\d*)$/)
+  const target = marker.target.match(/^\/(sv|en)\/specifications\/([^/]+)$/)
+  if (!canonical || !target || target[1] !== canonical[1]) return undefined
+
+  try {
+    const alias = decodeURIComponent(target[2])
+    if (sessionOnlyPages.has(`/specifications/${alias}`)) return undefined
+    if (/^\d+$/.test(alias)) {
+      return alias.replace(/^0+/, '') === canonical[2]
+        ? { kind: 'bound' }
+        : undefined
+    }
+    return { kind: 'code', code: alias }
+  } catch {
+    return undefined
+  }
+}
+
 async function readMarker(
   value: string | undefined,
-  expectedPath: string,
 ): Promise<AccessMarker | undefined> {
   if (!value || !hasLoginRecorder()) return undefined
   try {
@@ -244,15 +278,7 @@ async function readMarker(
       password: markerCookie().password,
       ttl: LOGIN_STATE_TTL_SECONDS,
     })
-    if (
-      !marker.key ||
-      marker.expiresAt < Date.now() ||
-      (marker.target !== expectedPath &&
-        !(
-          marker.target === '/' &&
-          /^\/(sv|en)\/requirements$/.test(expectedPath)
-        ))
-    ) {
+    if (!marker.key || marker.expiresAt < Date.now()) {
       return undefined
     }
     return marker
@@ -297,13 +323,17 @@ export async function observeLoginPageIngress(
   try {
     const value = request.cookies.get(markerCookie().name)?.value
     const actualPath = request.nextUrl.pathname.replace(/\/$/, '')
-    const marker = await readMarker(value, actualPath)
-    if (!marker) return
+    const marker = await readMarker(value)
+    if (!marker || !value) return
     const page = actualPath.replace(/^\/(sv|en)/, '')
-    if (sessionOnlyPages.has(page)) {
+    const bound = isMarkerTarget(marker, actualPath)
+    if (bound && sessionOnlyPages.has(page)) {
       completeAccess(marker, 'allowed', receivedAt)
-    } else if (/^\/(admin|specifications)\//.test(page) || page === '/admin') {
-      if (!value) return
+    } else if (
+      (bound && (page === '/admin' || page.startsWith('/admin/'))) ||
+      (page.startsWith('/specifications/') &&
+        specificationAccessTarget(marker, actualPath))
+    ) {
       forwarded.set(markerHeader, value)
       forwarded.set(pathHeader, actualPath)
       forwarded.set(ingressHeader, String(receivedAt))
@@ -313,23 +343,36 @@ export async function observeLoginPageIngress(
   }
 }
 
-export async function readLoginPageDecision() {
+async function readForwardedPageAccess() {
   if (!hasLoginRecorder()) return undefined
   try {
     const request = await headers()
     const path = request.get(pathHeader)
     if (!path) return undefined
-    const marker = await readMarker(
-      request.get(markerHeader) ?? undefined,
-      path,
-    )
+    const marker = await readMarker(request.get(markerHeader) ?? undefined)
     if (!marker) return undefined
     const receivedAt = Number(request.get(ingressHeader))
-    return (outcome: FirstAccessOutcome) =>
-      completeAccess(marker, outcome, receivedAt)
+    return {
+      path,
+      marker,
+      decide: (outcome: FirstAccessOutcome) =>
+        completeAccess(marker, outcome, receivedAt),
+    }
   } catch {
     return undefined
   }
+}
+
+export async function readLoginPageDecision() {
+  const access = await readForwardedPageAccess()
+  if (access && isMarkerTarget(access.marker, access.path)) return access.decide
+}
+
+export async function readLoginSpecificationAccess() {
+  const access = await readForwardedPageAccess()
+  if (!access) return undefined
+  const target = specificationAccessTarget(access.marker, access.path)
+  if (target) return { ...target, decide: access.decide }
 }
 
 export async function observeLoginRequirementDecision(
@@ -348,9 +391,8 @@ export async function observeLoginRequirementDecision(
     if (request.nextUrl.pathname !== `/api/requirements/${requirement}`) return
     const marker = await readMarker(
       request.cookies.get(markerCookie().name)?.value,
-      path,
     )
-    if (!marker) return
+    if (!marker || !isMarkerTarget(marker, path)) return
     if (response.ok) {
       if (!detail) {
         completeAccess(marker, 'allowed', receivedAt)

@@ -8,6 +8,7 @@ import {
 import { listAreas } from '@/lib/dal/requirement-areas'
 import { listRequirementPackages } from '@/lib/dal/requirement-packages'
 import {
+  findSpecificationIdentity,
   getSpecificationByCode,
   getSpecificationById,
   getSpecificationCodeById,
@@ -471,13 +472,22 @@ export async function loadAuthorizedSpecificationCode(
 
 export async function resolveRequirementsSpecificationRouteParam(
   value: string,
-): Promise<{ fromCode: boolean; id: number } | null> {
+  expectedCode?: string,
+): Promise<{
+  fromCode: boolean
+  id: number
+  matchesExpectedCode?: boolean
+} | null> {
   const db = await getRequestSqlServerDataSource()
   if (/^\d+$/.test(value)) {
     const parsedId = positiveIntegerStringSchema.safeParse(value)
     if (!parsedId.success) return null
-    const specification = await getSpecificationById(db, parsedId.data)
-    return specification ? { fromCode: false, id: specification.id } : null
+    const specification = await findSpecificationIdentity(
+      db,
+      parsedId.data,
+      expectedCode,
+    )
+    return specification ? { fromCode: false, ...specification } : null
   }
 
   const specification = await getSpecificationByCode(db, value)
