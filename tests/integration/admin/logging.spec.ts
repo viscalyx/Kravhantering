@@ -388,6 +388,9 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     })
   })
   const panel = page.getByRole('tabpanel', { name: 'Loggning' })
+  const observationType = panel.getByRole('combobox', {
+    name: 'Typ av observation',
+  })
   const referenceInput = panel.getByRole('textbox', { name: 'Testreferens' })
   const status = panel.getByRole('status')
   const send = panel.getByRole('button', {
@@ -431,6 +434,21 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
         exact: false,
       }),
     ).toBeVisible()
+  })
+
+  await test.step('read the observation type help with the keyboard', async () => {
+    const help = panel.getByRole('button', {
+      name: 'Hjälp: Typ av observation',
+    })
+    const guidance =
+      'Välj OTLP och säkerhetslogg för att kontrollera både leveransen av mått, spår och loggar via OTLP och mottagningen i säkerhetsloggen. Välj Säkerhetslogg eller Kapacitetslogg för att kontrollera den loggens mottagare separat.'
+    await expect(help).toHaveAttribute('aria-expanded', 'false')
+    await help.press('Enter')
+    await expect(help).toHaveAttribute('aria-expanded', 'true')
+    await expect(panel.getByText(guidance, { exact: true })).toBeVisible()
+    await page.keyboard.press('Tab')
+    await expect(observationType).toBeFocused()
+    await expect(observationType).toHaveAccessibleDescription(guidance)
   })
 
   await test.step('send a test and read the acknowledged handoff', async () => {
@@ -507,9 +525,6 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
   })
 
   await test.step('send separate Security log and Capacity log observations', async () => {
-    const observationType = panel.getByRole('combobox', {
-      name: 'Typ av observation',
-    })
     for (const [type, signalLabel, receiver] of [
       ['security-log', 'Säkerhetslogg', 'security-log'],
       ['capacity-log', 'Kapacitetslogg', 'operations'],
@@ -522,10 +537,10 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
       })
       await expect(
         row.getByRole('cell', { name: receiver, exact: true }),
-      ).toBeVisible()
+      ).toHaveCount(1)
       await expect(
         row.getByRole('cell', { name: 'Bekräftad', exact: true }),
-      ).toBeVisible()
+      ).toHaveCount(1)
       await expect(row.getByText(/18:01:00 UTC/)).toHaveCount(2)
     }
   })

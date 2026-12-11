@@ -3063,6 +3063,7 @@ Provet använder kontrollerade mottagarsvar.
   "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaren vid första laddningen, sändning och manuell kontroll hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Byte av gemensam läsare och nekad läsning i säkerhetsloggen provas i tur och ordning.",
   "outcomes": [
     "Hjälpen för Testreferens beskriver hur en tidigare referens används.",
+    "Hjälpen för Typ av observation kan öppnas med Enter och förklarar det samlade OTLP-provet och de separata loggproven. Tab flyttar fokus till fältet.",
     "Statusen visar Kontrollerar leverans…, Skickar testobservationer… och Kontrollerar mottagning… vid respektive väntan. Testreferensen är skrivskyddad tills svaret kommer.",
     "Den aktiva knappen behåller fokus vid sändning och kontroll. Enter startar ingen ny begäran medan den första pågår.",
     "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse.",
@@ -3083,7 +3084,10 @@ Provet använder kontrollerade mottagarsvar.
    inaktiverade. Släpp igenom svaret och kontrollera att fältet kan
    redigeras. Öppna hjälpen vid **Testreferens** och kontrollera att den
    beskriver hur du använder en tidigare referens.
-2. Välj **OTLP och säkerhetslogg** under **Typ av observation**.
+2. Fokusera hjälpknappen för **Typ av observation** och tryck på Enter.
+   Kontrollera att hjälpen beskriver **OTLP och säkerhetslogg** samt de
+   separata alternativen **Säkerhetslogg** och **Kapacitetslogg**. Tryck på
+   Tab för att flytta fokus till fältet och välj **OTLP och säkerhetslogg**.
    Fokusera **Skicka testobservationer** och tryck på Enter. Medan svaret
    hålls tillbaka ska knappen ha fokus och visa
    **Skickar testobservationer…**. **Testreferens** ska vara skrivskyddad och

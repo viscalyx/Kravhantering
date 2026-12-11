@@ -1686,6 +1686,7 @@
     "title": "Test",
     "description": "Välj vilken väg du vill testa. Kontrollera testreferensen igen efter att mottagarna har bearbetat observationerna.",
     "probeType": "Typ av observation",
+    "probeTypeHelp": "Välj OTLP och säkerhetslogg för att kontrollera både leveransen av mått, spår och loggar via OTLP och mottagningen i säkerhetsloggen. Välj Säkerhetslogg eller Kapacitetslogg för att kontrollera den loggens mottagare separat.",
     "fullProbe": "OTLP och säkerhetslogg",
     "send": "Skicka testobservationer",
     "sending": "Skickar testobservationer…",

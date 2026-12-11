@@ -124,11 +124,14 @@ export default function LoggingTests() {
       <h2 className="text-lg font-semibold">{t('title')}</h2>
       <p>{t('description')}</p>
       <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <label className="block text-sm font-medium" htmlFor={probeTypeId}>
-            {t('probeType')}
-          </label>
+        <div className="min-w-0">
+          <LoggingFieldLabel
+            fieldId={probeTypeId}
+            help={t('probeTypeHelp')}
+            label={t('probeType')}
+          />
           <select
+            aria-describedby={`${probeTypeId}-help`}
             className="min-h-11 max-w-full rounded border border-gray-300 px-3 py-2 disabled:opacity-50 dark:border-gray-600"
             disabled={pending !== null}
             id={probeTypeId}

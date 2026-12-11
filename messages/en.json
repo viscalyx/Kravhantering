@@ -1686,6 +1686,7 @@
     "title": "Tests",
     "description": "Choose which path to test. Check the test reference again after the receivers process the observations.",
     "probeType": "Observation type",
+    "probeTypeHelp": "Choose OTLP and Security audit log to check the delivery of metrics, traces and logs through OTLP and reception in the Security audit log. Choose Security audit log or Capacity log to check that log's receiver separately.",
     "fullProbe": "OTLP and Security audit log",
     "send": "Send test observations",
     "sending": "Sending test observations…",

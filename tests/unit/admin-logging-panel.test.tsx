@@ -566,6 +566,9 @@ describe('LoggingPanel', () => {
     renderAdminPanel(<LoggingTests />)
     const user = userEvent.setup()
     const status = screen.getByRole('status')
+    const probeType = screen.getByRole('combobox', {
+      name: 'adminLoggingTests.probeType',
+    })
     const reference = screen.getByRole('textbox', {
       name: 'adminLoggingTests.reference',
     })
@@ -581,6 +584,18 @@ describe('LoggingPanel', () => {
       loaded.resolve(Response.json({ environment: 'development', rows: [] })),
     )
     expect(status).toHaveTextContent('adminLoggingTests.noProbe')
+    const probeTypeHelp = screen.getByRole('button', {
+      name: 'common.help: adminLoggingTests.probeType',
+    })
+    await user.tab()
+    expect(probeTypeHelp).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(probeTypeHelp).toHaveAttribute('aria-expanded', 'true')
+    await user.tab()
+    expect(probeType).toHaveFocus()
+    expect(probeType).toHaveAccessibleDescription(
+      'adminLoggingTests.probeTypeHelp',
+    )
     await user.click(
       screen.getByRole('button', {
         name: 'common.help: adminLoggingTests.reference',
