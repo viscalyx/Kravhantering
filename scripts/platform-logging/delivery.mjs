@@ -8,6 +8,7 @@ export const probeReference =
 export const probeService = /^[A-Za-z0-9_.-]{1,80}$/u
 export const maximumProbeAge = 86_400_000
 const maximumProbes = 600
+const receiverScope = /^[a-f0-9]{64}$/u
 
 function failure(status) {
   return Object.assign(new Error('Invalid delivery evidence request'), {
@@ -92,7 +93,7 @@ export async function createDeliveryBook(directory, environment, write) {
     })
   }
 
-  function receive({ reference, receipts }) {
+  function receive({ reference, receipts, receiverScopes = {} }) {
     if (
       !probeReference.test(reference ?? '') ||
       !receipts ||
@@ -106,13 +107,27 @@ export async function createDeliveryBook(directory, environment, write) {
       if (index < 0) throw failure(404)
       const entry = entries[index]
       const verified = { ...entry.receipts }
+      const scopes = { ...entry.receiverScopes }
       for (const signal of deliveryKeys) {
-        if (signal.startsWith('private-') && !entry.probe.private) continue
+        const isPrivate = signal.startsWith('private-')
+        if (isPrivate && !entry.probe.private) continue
         const receivedAt = timestamp(receipts[signal])
-        if (receivedAt && receivedAt >= entry.probe.sentAt)
-          verified[signal] ??= receivedAt
+        if (!receivedAt || receivedAt < entry.probe.sentAt) continue
+        verified[signal] ??= receivedAt
+        const scope = receiverScopes?.[signal]
+        if (
+          signal !== 'security-log' &&
+          (isPrivate || entry.probe.instance) &&
+          typeof scope === 'string' &&
+          receiverScope.test(scope)
+        )
+          scopes[signal] = scope
       }
-      entries[index] = { ...entry, receipts: verified }
+      entries[index] = {
+        ...entry,
+        receipts: verified,
+        ...(Object.keys(scopes).length ? { receiverScopes: scopes } : {}),
+      }
       return entries
     })
   }

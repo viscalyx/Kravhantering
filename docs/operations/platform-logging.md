@@ -202,9 +202,17 @@ For the private route, collect actual batch handoff records only under the
 authorized journal readers described in
 [Protected governance monitoring](governance-observability.md#verify-private-delivery).
 An old confirmed receipt remains historical evidence. The current OTLP
-status becomes unknown when handoff or receipt evidence is stale. The
+status requires a recent handoff and a recent receipt verified with the
+configured Grafana origin and reader credential. Changing or disabling a
+reader makes its current reception unknown until an authorized lookup at
+the configured receiver finds a recent probe. If the receiver is
+unavailable or rejects the read, its current reception is unknown. The
 platform keeps recent test references for up to 24 hours and bounds the
 retained book to 600 probes.
+
+Send a fresh probe after repointing a data source behind the same Grafana
+reader configuration. Check its receipt to verify delivery to the new
+destination.
 
 ### Route the Security log delivery alert
 

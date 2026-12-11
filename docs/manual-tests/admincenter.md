@@ -3018,7 +3018,8 @@ insamlaren medan gemensam OTLP fortsätter.
 tillbaka och släppa igenom svaret på POST till `/api/admin/logging/tests` samt
 GET-svaret när du väljer att kontrollera mottagningen. Låt den automatiska
 kontrollen direkt efter sändningen gå igenom. Ta bort fördröjningen efter
-provet.
+provet. För bytet av läsare, förbered en annan godkänd gemensam mottagare där
+provet inte finns. Återställ den ursprungliga läskonfigurationen efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 [logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-58.
@@ -3034,12 +3035,13 @@ Provet använder kontrollerade mottagarsvar.
     "spec": "tests/integration/admin/logging.spec.ts",
     "caseId": "ADMIN-58"
   },
-  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaret på sändning och den manuella kontrollen hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras.",
+  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaret på sändning och den manuella kontrollen hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Efter byte av den gemensamma läsaren finns endast historiskt mottagningsbevis kvar för det valda provet.",
   "outcomes": [
     "Hjälpen för Testreferens beskriver hur en tidigare referens används.",
     "Skickar testobservationer… och Kontrollerar mottagning… visas på respektive inaktiverad knapp under väntan på svar.",
     "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse.",
-    "Den skyddade raden visar sitt överlämningsfel och har okänd mottagning även efter kvitterad överlämning och bekräftad gemensam mottagning."
+    "Den skyddade raden visar sitt överlämningsfel och har okänd mottagning även efter kvitterad överlämning och bekräftad gemensam mottagning.",
+    "Efter bytet av gemensam läsare visas okänd aktuell mottagning med den tidigare UTC-tiden kvar."
   ]
 }
 ```
@@ -3064,7 +3066,11 @@ Provet använder kontrollerade mottagarsvar.
    Kontrollera att den skyddade mottagningen kan stå kvar som **Okänd** efter
    en kvitterad överlämning och bekräftad gemensam mottagning. Skicka ett
    färskt prov för att bekräfta mottagning längs den skyddade vägen.
-4. **Kräver mänsklig observation.** Sök med testreferensen och dess
+4. Byt den gemensamma läskonfigurationen och starta om applikationen medan
+   provet är färskt. Öppna **Test**, fyll i den sparade testreferensen och
+   välj **Kontrollera mottagning**. På **Gemensam · Mått** visas aktuell
+   mottagning som **Okänd** och den tidigare UTC-tiden finns kvar.
+5. **Kräver mänsklig observation.** Sök med testreferensen och dess
    signaluppgifter med läsrätt hos slutmottagarna. Prova också ett konto utan
    motsvarande läsrätt. Vid ett bekräftat avbrott för Säkerhetsloggen,
    kontrollera att plattformsjouren fick larmet i sin jourkanal.

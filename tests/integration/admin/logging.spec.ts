@@ -216,7 +216,7 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
               at: sentAt,
               receiver: 'otlp-collector',
             },
-            current: receipt ? 'confirmed' : 'unknown',
+            current: receipt && checks === 2 ? 'confirmed' : 'unknown',
             probeReceipt: receipt,
             lastReceipt: receipt
               ? { reference, sentAt, receivedAt }
@@ -306,5 +306,12 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
       privateMetric.getByRole('cell', { name: 'Okänd' }),
     ).toHaveCount(3)
     expect(checks).toBe(2)
+  })
+
+  await test.step('check the earlier reference after changing the shared reader', async () => {
+    await panel.getByRole('textbox', { name: 'Testreferens' }).fill(reference)
+    await check.click()
+    await expect(metric.getByRole('cell', { name: 'Okänd' })).toHaveCount(1)
+    await expect(metric.getByText(/18:01:00 UTC/)).toHaveCount(2)
   })
 })

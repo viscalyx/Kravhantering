@@ -11,6 +11,7 @@ export const deliveryKeys = [...telemetrySignals, ...privateOtlpSignals]
 export type DeliveryKey = (typeof deliveryKeys)[number]
 export type OtlpDeliveryKey = Exclude<DeliveryKey, 'security-log'>
 export type TelemetryReceipts = Partial<Record<DeliveryKey, string>>
+export type TelemetryReceiverScopes = Partial<Record<OtlpDeliveryKey, string>>
 
 export interface TelemetryProbeTarget {
   instance: string

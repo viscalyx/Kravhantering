@@ -1,12 +1,11 @@
+import { createHmac } from 'node:crypto'
 import { URL } from 'node:url'
 import { z } from 'zod'
 import { requestPlatformLogging } from './platform-logging-client'
 import type {
-  DeliveryKey,
   OtlpRoute,
   OtlpSignal,
   TelemetryProbe,
-  TelemetryReceipts,
 } from './telemetry-delivery-contract'
 import { deliveryProbeEvent } from './telemetry-delivery-signals'
 
@@ -37,22 +36,40 @@ function grafanaReader(route: OtlpRoute) {
     )
   )
     return
-  return (path: string, query?: Record<string, string>) => {
-    const target = new URL(path, base)
+  const origin = base.origin
+  async function read(
+    path: string,
+    query?: Record<string, string>,
+  ): Promise<{ data?: unknown; emptyNotFound?: boolean } | undefined> {
+    const target = new URL(path, origin)
     if (query) target.search = new URLSearchParams(query).toString()
-    return fetch(target, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-      redirect: 'error',
-      signal: AbortSignal.timeout(4_000),
-    })
-      .then(response =>
-        response.ok ? (response.json() as Promise<unknown>) : undefined,
-      )
-      .catch(() => undefined)
+    try {
+      const response = await fetch(target, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(4_000),
+      })
+      if (response.ok) return { data: await response.json() }
+      if (response.status === 404)
+        return { emptyNotFound: (await response.text()) === '' }
+    } catch {
+      return undefined
+    }
+  }
+  return {
+    read,
+    receiverScope: (key: string, orgId: number) =>
+      createHmac('sha256', key)
+        .update(JSON.stringify([route, origin, orgId, token]))
+        .digest('hex'),
   }
 }
 
+const grafanaProfile = z.object({
+  login: z.string().min(1),
+  orgId: z.number().positive(),
+})
 const metricResponse = z.object({
   status: z.literal('success'),
   data: z.object({
@@ -123,32 +140,36 @@ export async function checkSecurityProbe(
   return status === 200 && receipt.safeParse(data).success ? 'found' : 'unknown'
 }
 
-export function hasPrivateDeliveryReader() {
-  return Boolean(grafanaReader('private'))
+interface OtlpProbeCheck {
+  found: OtlpSignal[]
+  readable: OtlpSignal[]
+  scope: string
 }
 
-async function checkOtlpProbe(probe: TelemetryProbe, route: OtlpRoute) {
+export async function checkOtlpProbe(
+  probe: TelemetryProbe,
+  route: OtlpRoute,
+): Promise<OtlpProbeCheck | undefined> {
   const { sentAt, environment, service, reference } = probe
   const { instance, traceId, metricValue } =
     (route === 'private' ? probe.private : probe) ?? {}
   const isPrivate = route === 'private'
-  const read = grafanaReader(route)
+  const reader = grafanaReader(route)
+  const scopeKey = process.env.PLATFORM_LOG_OPERATOR_TOKEN
   if (
-    !read ||
+    !reader ||
+    !scopeKey ||
     !instance ||
     !traceId ||
     !metricValue ||
     !boundedService.test(service) ||
     !boundedEnvironment.test(environment)
   )
-    return []
+    return undefined
+  const { read } = reader
   const profile = await read('/api/user')
-  if (
-    !z
-      .object({ login: z.string().min(1), orgId: z.number().positive() })
-      .safeParse(profile).success
-  )
-    return []
+  const authorized = grafanaProfile.safeParse(profile?.data)
+  if (!authorized.success) return undefined
 
   const start = Date.parse(sentAt)
   const end = Math.min(Date.now(), start + 90_000)
@@ -169,8 +190,10 @@ async function checkOtlpProbe(probe: TelemetryProbe, route: OtlpRoute) {
     }),
     read(`${source}/Tempo/api/traces/${traceId}`),
   ])
+  const readable: OtlpSignal[] = []
   const found: OtlpSignal[] = []
-  const samples = metricResponse.safeParse(metrics)
+  const samples = metricResponse.safeParse(metrics?.data)
+  if (samples.success) readable.push('metrics')
   if (
     samples.success &&
     samples.data.data.result.some(row =>
@@ -180,13 +203,16 @@ async function checkOtlpProbe(probe: TelemetryProbe, route: OtlpRoute) {
     )
   )
     found.push('metrics')
-  const entries = logResponse.safeParse(logs)
+  const entries = logResponse.safeParse(logs?.data)
+  if (entries.success) readable.push('logs')
   if (
     entries.success &&
     entries.data.data.result.some(stream => stream.values.length)
   )
     found.push('logs')
-  const trace = traceResponse.safeParse(traces)
+  const trace = traceResponse.safeParse(traces?.data)
+  // Tempo returns an empty 404 for a trace that has not arrived.
+  if (trace.success || traces?.emptyNotFound) readable.push('traces')
   if (
     trace.success &&
     trace.data.batches.some(batch =>
@@ -210,23 +236,9 @@ async function checkOtlpProbe(probe: TelemetryProbe, route: OtlpRoute) {
     )
   )
     found.push('traces')
-  return found
-}
-
-export async function checkDeliveryReceivers(
-  probe: TelemetryProbe,
-  checkPrivate: boolean,
-): Promise<TelemetryReceipts> {
-  const [shared, privateSignals, security] = await Promise.all([
-    checkOtlpProbe(probe, 'shared'),
-    checkPrivate ? checkOtlpProbe(probe, 'private') : [],
-    checkSecurityProbe(probe.reference, 'security-log'),
-  ])
-  const verified: DeliveryKey[] = [
-    ...shared,
-    ...privateSignals.map((signal): DeliveryKey => `private-${signal}`),
-  ]
-  if (security === 'found') verified.push('security-log')
-  const checked = new Date().toISOString()
-  return Object.fromEntries(verified.map(signal => [signal, checked]))
+  return {
+    scope: reader.receiverScope(scopeKey, authorized.data.orgId),
+    readable,
+    found,
+  }
 }

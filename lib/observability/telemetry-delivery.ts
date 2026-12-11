@@ -7,6 +7,7 @@ import { requestPlatformLogging } from './platform-logging-client'
 import {
   type DeliveryKey,
   type OtlpDeliveryKey,
+  type OtlpRoute,
   type OtlpSignal,
   otlpSignals,
   type TelemetryDeliveryRow,
@@ -14,11 +15,11 @@ import {
   type TelemetryHandoff,
   type TelemetryProbe,
   type TelemetryReceipts,
+  type TelemetryReceiverScopes,
 } from './telemetry-delivery-contract'
 import {
-  checkDeliveryReceivers,
+  checkOtlpProbe,
   checkSecurityProbe,
-  hasPrivateDeliveryReader,
 } from './telemetry-delivery-receivers'
 import {
   emitSecurityDeliveryProbe,
@@ -29,6 +30,7 @@ interface ProbeEntry {
   kind: 'manual' | 'automatic'
   probe: TelemetryProbe
   receipts: TelemetryReceipts
+  receiverScopes?: TelemetryReceiverScopes
 }
 
 const receivers = {
@@ -100,15 +102,61 @@ export async function sendDeliveryProbe(kind: ProbeEntry['kind']) {
   return selection
 }
 
-async function confirmProbe(entry: ProbeEntry, checkPrivate: boolean) {
-  const receipts = await checkDeliveryReceivers(entry.probe, checkPrivate)
-  if (Object.keys(receipts).length) {
-    await platformData('/delivery/receipts', 'POST', {
-      reference: entry.probe.reference,
-      receipts,
-    })
-    entry.receipts = { ...receipts, ...entry.receipts }
+async function saveReceipts(
+  entry: ProbeEntry,
+  receipts: TelemetryReceipts,
+  receiverScopes?: TelemetryReceiverScopes,
+): Promise<void> {
+  await platformData('/delivery/receipts', 'POST', {
+    reference: entry.probe.reference,
+    receipts,
+    receiverScopes,
+  })
+  entry.receipts = { ...receipts, ...entry.receipts }
+  if (receiverScopes)
+    entry.receiverScopes = { ...entry.receiverScopes, ...receiverScopes }
+}
+
+function deliveryKey(route: OtlpRoute, signal: OtlpSignal): OtlpDeliveryKey {
+  return route === 'private' ? `private-${signal}` : signal
+}
+
+async function confirmOtlpProbe(
+  entries: ProbeEntry[],
+  selected: ProbeEntry | undefined,
+  route: OtlpRoute,
+): Promise<TelemetryReceiverScopes> {
+  const hasTarget = (entry: ProbeEntry) =>
+    Boolean(route === 'private' ? entry.probe.private : entry.probe.instance)
+  const entry =
+    selected && hasTarget(selected) ? selected : entries.find(hasTarget)
+  if (!entry) return {}
+  const check = await checkOtlpProbe(entry.probe, route)
+  if (!check) return {}
+
+  const readable: TelemetryReceiverScopes = {}
+  for (const signal of check.readable)
+    readable[deliveryKey(route, signal)] = check.scope
+  const receipts: TelemetryReceipts = {}
+  const receiverScopes: TelemetryReceiverScopes = {}
+  const receivedAt = new Date().toISOString()
+  for (const signal of check.found) {
+    const key = deliveryKey(route, signal)
+    if (entry.receiverScopes?.[key] === check.scope) continue
+    receipts[key] = receivedAt
+    receiverScopes[key] = check.scope
   }
+  if (Object.keys(receipts).length)
+    await saveReceipts(entry, receipts, receiverScopes)
+  return readable
+}
+
+async function confirmSecurityProbe(entry: ProbeEntry): Promise<void> {
+  if (
+    (await checkSecurityProbe(entry.probe.reference, 'security-log')) ===
+    'found'
+  )
+    await saveReceipts(entry, { 'security-log': new Date().toISOString() })
 }
 
 function latestReceipt(entries: ProbeEntry[], signal: DeliveryKey) {
@@ -163,18 +211,24 @@ export async function deliveryStatus(
     : entries.find(entry => entry.kind === 'manual')
   if (reference && !selected) return null
   const privateEnabled = Boolean(getTelemetryDeliverySignals('private'))
-  if (selected) await confirmProbe(selected, privateEnabled)
+  const [sharedScopes, privateScopes] = await Promise.all([
+    confirmOtlpProbe(entries, selected, 'shared'),
+    privateEnabled ? confirmOtlpProbe(entries, selected, 'private') : undefined,
+    selected ? confirmSecurityProbe(selected) : undefined,
+  ])
   const now = Date.now()
-  const privateReadable = privateEnabled && hasPrivateDeliveryReader()
 
-  function otlpRow(
-    signal: OtlpSignal,
-    route: 'shared' | 'private',
-  ): TelemetryDeliveryRow {
-    const key = route === 'private' ? (`private-${signal}` as const) : signal
+  function otlpRow(signal: OtlpSignal, route: OtlpRoute): TelemetryDeliveryRow {
+    const key = deliveryKey(route, signal)
     const available = route === 'shared' || privateEnabled
     const handoff = available ? handoffs[key] : undefined
     const lastReceipt = available ? latestReceipt(entries, key) : undefined
+    const scope = (route === 'private' ? privateScopes : sharedScopes)?.[key]
+    const currentReceipt = scope
+      ? entries.find(
+          entry => entry.receipts[key] && entry.receiverScopes?.[key] === scope,
+        )
+      : undefined
     return {
       signal,
       route,
@@ -183,10 +237,8 @@ export async function deliveryStatus(
       lastReceipt,
       probeReceipt: available ? selected?.receipts[key] : undefined,
       current:
-        (route === 'shared' || privateReadable) &&
-        handoff &&
-        now - Date.parse(handoff.at) <= handoffAgeMs
-          ? currentDeliveryStatus(handoff, lastReceipt?.sentAt, now)
+        handoff && now - Date.parse(handoff.at) <= handoffAgeMs
+          ? currentDeliveryStatus(handoff, currentReceipt?.probe.sentAt, now)
           : 'unknown',
     }
   }
@@ -273,11 +325,7 @@ async function resolveSecurityDelivery(
   ])
   if (received === 'found') {
     const receipts = { 'security-log': new Date(now).toISOString() }
-    await platformData('/delivery/receipts', 'POST', {
-      reference: entry.probe.reference,
-      receipts,
-    })
-    entry.receipts = { ...receipts, ...entry.receipts }
+    await saveReceipts(entry, receipts)
     return age <= Math.max(receiptAgeMs, grace) ? 'confirmed' : 'unknown'
   }
   return local === 'found' && age >= grace && received === 'absent'
