@@ -30,6 +30,15 @@ datasource for approved Security log readers. Verify the request and report
 populations separately with the procedure in
 [CSP violation reporting](csp-reporting.md#monitor-the-collector-and-the-protected-receiver).
 
+### Scheduled cleanup monitoring
+
+Run the cleanup monitor with the user that owns the host cleanup timer
+and has access to its journal. Provision the dashboard and route the
+enabled rules to operations and platform on-call. Align the window and
+grace period with the host timer and replace overlapping alerts. Earlier
+cleanup images can leave the age of a nonempty backlog unknown. See
+[Scheduled cleanup monitoring](transient-state-cleanup.md#connect-scheduled-cleanup-to-grafana).
+
 ### AI control monitoring
 
 Provision the AI controls dashboard and route the enabled active-profile

@@ -78,6 +78,7 @@ describe('transient state cleanup runner', () => {
       initialExpiredRowCount: 250,
       outcome: 'success',
       remainingExpiredRowCount: 30,
+      remainingOldestExpiredAgeMs: 60_000,
     })
   })
 
