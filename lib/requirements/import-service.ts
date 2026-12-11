@@ -13,6 +13,7 @@ import {
   getApplicationSettingsForUpdate,
 } from '@/lib/dal/application-settings'
 import { listNormReferences } from '@/lib/dal/norm-references'
+import { observedWriteTransaction } from '@/lib/dal/observed-write-transaction'
 import { listPriorityLevels } from '@/lib/dal/priority-levels'
 import {
   getAreaById,
@@ -56,6 +57,11 @@ import {
   MCP_IMPORT_VALIDATION_MINIMUM_RESERVED_BYTES,
   maximumMcpImportExecutionReceiptBytes,
 } from '@/lib/mcp/import-validation-storage'
+import {
+  importDestination,
+  importOperations,
+} from '@/lib/observability/import-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import {
   type AuthorizationService,
   type RequestContext,
@@ -101,6 +107,7 @@ import {
   type McpSearchMatch,
 } from '@/lib/requirements/mcp-search'
 import { withSensitiveMutationAudit } from '@/lib/requirements/security-audit'
+import type { RequirementsService } from '@/lib/requirements/service'
 import { authorize, withLogging } from '@/lib/requirements/service-shared'
 
 export type RequirementsImportMode = 'library' | 'specification-local'
@@ -482,6 +489,20 @@ export interface ImportWorkflowOptions {
     executor: Pick<SqlServerDatabase, 'query'>,
   ) => AuthorizationService
 }
+
+type RequirementsImportWorkflow = Pick<
+  RequirementsService,
+  | 'buildImportInstruction'
+  | 'executeLibraryImport'
+  | 'executeSpecificationLocalImport'
+  | 'getImportAiRequestTemplate'
+  | 'getImportInstruction'
+  | 'getImportReferenceDataFile'
+  | 'getImportSchema'
+  | 'manageImport'
+  | 'previewLibraryImport'
+  | 'previewSpecificationLocalImport'
+>
 
 function compactText(value: string | null | undefined): string | null {
   if (value == null) return null
@@ -2669,12 +2690,13 @@ export function createRequirementsImportWorkflow({
   db,
   logger = createRequirementsLogger(),
   transactionalAuthorizationFactory = () => authorization,
-}: ImportWorkflowOptions) {
+}: ImportWorkflowOptions): RequirementsImportWorkflow {
   const workflow = {
     async manageImport(
       context: RequestContext,
       input: ManageImportInput,
     ): Promise<ManageImportOutput> {
+      const attempt = getWriteAttempt()
       await authorize(
         authorization,
         { kind: 'manage_import', operation: input.operation },
@@ -2683,7 +2705,7 @@ export function createRequirementsImportWorkflow({
 
       return withLogging(
         logger,
-        context,
+        { ...context, protectedContent: true },
         'requirements.manage_import',
         { operation: input.operation },
         async (): Promise<ManageImportOutput> => {
@@ -2736,6 +2758,8 @@ export function createRequirementsImportWorkflow({
               context,
               input.destination,
             )
+            attempt?.setTarget({ id: destinationId(input.destination) })
+            attempt?.setStage('validation')
             const advisoryRejection =
               await checkRequirementImportValidationSessionQuotaAdvisory(db, {
                 creatorPrincipalFingerprint,
@@ -2762,6 +2786,7 @@ export function createRequirementsImportWorkflow({
                   reason: advisoryRejection.code,
                 },
               )
+              attempt?.setExpectedRejectionReason('import_quota_rejected')
               return quotaIssueResponse(advisoryRejection)
             }
             const destinationOrIssue =
@@ -2820,6 +2845,7 @@ export function createRequirementsImportWorkflow({
             }
 
             const payload = parsed.data
+            attempt?.setImportRowCount('submitted', payload.requirements.length)
             return withRequirementImportCapacity(async () => {
               const referenceData = await loadImportReferenceDataForDestination(
                 db,
@@ -2838,6 +2864,7 @@ export function createRequirementsImportWorkflow({
                 payload,
                 referenceData,
               })
+              attempt?.setImportRowCount('reviewed', preview.summary.rowCount)
               const validation = validationJsonFromPreview({
                 budgetFingerprint,
                 payload,
@@ -2904,6 +2931,7 @@ export function createRequirementsImportWorkflow({
                       )
                     }
                   },
+                  attempt,
                 )
               if ('rejection' in creation) {
                 logger.info(
@@ -2923,8 +2951,10 @@ export function createRequirementsImportWorkflow({
                     reason: creation.rejection.code,
                   },
                 )
+                attempt?.setExpectedRejectionReason('import_quota_rejected')
                 return quotaIssueResponse(creation.rejection)
               }
+              attempt?.setStage('receipt')
               const { session } = creation
               const issues = validationIssues(validation)
 
@@ -2938,6 +2968,7 @@ export function createRequirementsImportWorkflow({
             })
           }
 
+          attempt?.setStage('read')
           const token = input.validationToken.trim()
           if (!token) {
             throw validationError('validationToken is required')
@@ -3013,6 +3044,10 @@ export function createRequirementsImportWorkflow({
             }
           }
 
+          attempt?.setOperation(
+            importOperations[importDestination(destination.kind)].execute,
+          )
+          attempt?.setTarget({ id: destinationId(destination) })
           const diagnosticValidation =
             parseSessionJson<McpImportValidationSessionJson>(
               session.validationResultJson,
@@ -3022,260 +3057,281 @@ export function createRequirementsImportWorkflow({
           try {
             return await withRequirementImportCapacity(() =>
               withSensitiveMutationAudit(context, audit =>
-                db.transaction('SERIALIZABLE', async manager => {
-                  const { budget: lockedEffectiveBudget } =
-                    await loadMcpImportBudget(
-                      manager,
-                      logger,
+                observedWriteTransaction(
+                  db,
+                  async (manager, markWriteStarted) => {
+                    attempt?.setStage('validation')
+                    const { budget: lockedEffectiveBudget } =
+                      await loadMcpImportBudget(
+                        manager,
+                        logger,
+                        context,
+                        'execution',
+                      )
+                    const lockedSession =
+                      await getOwnedRequirementImportValidationSession(
+                        manager,
+                        tokenHash,
+                        creatorPrincipalFingerprint,
+                        { lockForUpdate: true },
+                      )
+                    if (!lockedSession) {
+                      throw sessionNotFoundError()
+                    }
+
+                    const lockedDestination =
+                      destinationFromSession(lockedSession)
+                    attempt?.setStage('authorization')
+                    await assertMcpImportDestinationAuthorized(
+                      transactionalAuthorizationFactory(manager),
                       context,
-                      'execution',
-                    )
-                  const lockedSession =
-                    await getOwnedRequirementImportValidationSession(
-                      manager,
-                      tokenHash,
-                      creatorPrincipalFingerprint,
-                      { lockForUpdate: true },
-                    )
-                  if (!lockedSession) {
-                    throw sessionNotFoundError()
-                  }
-
-                  const lockedDestination =
-                    destinationFromSession(lockedSession)
-                  await assertMcpImportDestinationAuthorized(
-                    transactionalAuthorizationFactory(manager),
-                    context,
-                    destinationRefFromSnapshot(lockedDestination),
-                  )
-                  const validation =
-                    parseSessionJson<McpImportValidationSessionJson>(
-                      lockedSession.validationResultJson,
-                      'validation result',
-                    )
-                  const execution = parseExecutionSession(lockedSession)
-                  if (
-                    validation.budgetFingerprint !==
-                    requirementImportBudgetFingerprint(lockedEffectiveBudget)
-                  ) {
-                    logger.info('requirements.manage_import.budget_stale', {
-                      operation: 'execute',
-                      request_id: context.requestId,
-                    })
-                    return errorIssueResponse({
-                      code: 'import_budget_stale',
-                      message:
-                        'The import budget changed since validation. Run validate again before executing.',
-                      path: '',
-                    })
-                  }
-                  const referenceData =
-                    await loadImportReferenceDataForDestination(
-                      manager as unknown as SqlServerDatabase,
-                      destinationRefFromSnapshot(lockedDestination),
-                      {
-                        includeArchivedNormReferences: true,
-                      },
-                    )
-                  const currentFingerprint =
-                    referenceDataFingerprint(referenceData)
-                  if (
-                    currentFingerprint !==
-                    lockedSession.referenceDataFingerprint
-                  ) {
-                    logger.error(
-                      'requirements.manage_import.validation_session_diagnostic',
-                      validationSessionDiagnosticFields({
-                        creatorPrincipalFingerprint,
-                        execution,
-                        reason: 'reference_data_stale',
-                        session: lockedSession,
-                        validation,
-                      }),
-                    )
-                    return issueResponse(buildStaleReferenceDataIssue())
-                  }
-
-                  const currentDestination =
-                    await resolveImportableDestinationSnapshot(
-                      manager,
                       destinationRefFromSnapshot(lockedDestination),
                     )
-                  if ('code' in currentDestination) {
-                    logger.error(
-                      'requirements.manage_import.validation_session_diagnostic',
-                      validationSessionDiagnosticFields({
-                        creatorPrincipalFingerprint,
-                        execution,
-                        reason: 'destination_invalid',
-                        session: lockedSession,
-                        validation,
-                      }),
-                    )
-                    return issueResponse(currentDestination)
-                  }
-
-                  const importedByReviewRowId =
-                    persistedImportedRowsByReviewRowId(execution)
-                  const mode = destinationMode(
-                    destinationRefFromSnapshot(lockedDestination),
-                  )
-                  const eligibleRows = validation.rows.filter(
-                    row =>
-                      !importedByReviewRowId.has(row.reviewRowId) &&
-                      !rowHasBlockingErrors(row),
-                  )
-                  const reviewRows = eligibleRows.map(row =>
-                    importReviewRowFromValidationRow(row, referenceData, mode),
-                  )
-                  let importedRows: McpImportedSessionRow[] = []
-
-                  if (reviewRows.length > 0) {
-                    const importedAt = new Date().toISOString()
-                    if (lockedDestination.kind === 'requirements_library') {
-                      const actor = requireHumanActorSnapshot(context)
-                      const created = []
-                      for (const group of importDatabaseGroups(reviewRows)) {
-                        created.push(
-                          ...(await createRequirementsBatchWithExecutor(
-                            manager,
-                            group.map(row =>
-                              toRequirementMutationInput(
-                                row,
-                                lockedDestination.areaId,
-                                actor,
-                              ),
-                            ),
-                            {
-                              audit: (executor, result) =>
-                                audit(executor, {
-                                  action: 'requirement.create',
-                                  operation: 'create',
-                                  requirementId: result.requirement.id,
-                                  requirementUniqueId:
-                                    result.requirement.uniqueId,
-                                  versionNumber: result.version.versionNumber,
-                                }),
-                            },
-                          )),
-                        )
-                      }
-                      await audit(manager, {
-                        action: 'requirement_import.execute',
-                        operation: 'create',
-                        requirementCount: created.length,
-                        targetRequirementAreaId: lockedDestination.areaId,
+                    attempt?.setStage('validation')
+                    const validation =
+                      parseSessionJson<McpImportValidationSessionJson>(
+                        lockedSession.validationResultJson,
+                        'validation result',
+                      )
+                    const execution = parseExecutionSession(lockedSession)
+                    if (
+                      validation.budgetFingerprint !==
+                      requirementImportBudgetFingerprint(lockedEffectiveBudget)
+                    ) {
+                      logger.info('requirements.manage_import.budget_stale', {
+                        operation: 'execute',
+                        request_id: context.requestId,
                       })
-                      importedRows = created.map((result, index) => {
-                        const eligibleRow = eligibleRows[index]
-                        if (!eligibleRow) {
-                          throw validationError(
-                            'Invalid import execution state',
-                            {
-                              index,
-                              reason: 'eligible_row_missing',
-                            },
+                      attempt?.setExpectedRejectionReason('import_review_stale')
+                      return errorIssueResponse({
+                        code: 'import_budget_stale',
+                        message:
+                          'The import budget changed since validation. Run validate again before executing.',
+                        path: '',
+                      })
+                    }
+                    const referenceData =
+                      await loadImportReferenceDataForDestination(
+                        manager as unknown as SqlServerDatabase,
+                        destinationRefFromSnapshot(lockedDestination),
+                        {
+                          includeArchivedNormReferences: true,
+                        },
+                      )
+                    const currentFingerprint =
+                      referenceDataFingerprint(referenceData)
+                    if (
+                      currentFingerprint !==
+                      lockedSession.referenceDataFingerprint
+                    ) {
+                      logger.error(
+                        'requirements.manage_import.validation_session_diagnostic',
+                        validationSessionDiagnosticFields({
+                          creatorPrincipalFingerprint,
+                          execution,
+                          reason: 'reference_data_stale',
+                          session: lockedSession,
+                          validation,
+                        }),
+                      )
+                      attempt?.setExpectedRejectionReason('import_review_stale')
+                      return issueResponse(buildStaleReferenceDataIssue())
+                    }
+
+                    const currentDestination =
+                      await resolveImportableDestinationSnapshot(
+                        manager,
+                        destinationRefFromSnapshot(lockedDestination),
+                      )
+                    if ('code' in currentDestination) {
+                      logger.error(
+                        'requirements.manage_import.validation_session_diagnostic',
+                        validationSessionDiagnosticFields({
+                          creatorPrincipalFingerprint,
+                          execution,
+                          reason: 'destination_invalid',
+                          session: lockedSession,
+                          validation,
+                        }),
+                      )
+                      return issueResponse(currentDestination)
+                    }
+
+                    const importedByReviewRowId =
+                      persistedImportedRowsByReviewRowId(execution)
+                    const mode = destinationMode(
+                      destinationRefFromSnapshot(lockedDestination),
+                    )
+                    const eligibleRows = validation.rows.filter(
+                      row =>
+                        !importedByReviewRowId.has(row.reviewRowId) &&
+                        !rowHasBlockingErrors(row),
+                    )
+                    const reviewRows = eligibleRows.map(row =>
+                      importReviewRowFromValidationRow(
+                        row,
+                        referenceData,
+                        mode,
+                      ),
+                    )
+                    let importedRows: McpImportedSessionRow[] = []
+
+                    attempt?.setImportRowCount('reviewed', reviewRows.length)
+                    if (reviewRows.length > 0) {
+                      const importedAt = new Date().toISOString()
+                      if (lockedDestination.kind === 'requirements_library') {
+                        const actor = requireHumanActorSnapshot(context)
+                        markWriteStarted()
+                        const created = []
+                        for (const group of importDatabaseGroups(reviewRows)) {
+                          created.push(
+                            ...(await createRequirementsBatchWithExecutor(
+                              manager,
+                              group.map(row =>
+                                toRequirementMutationInput(
+                                  row,
+                                  lockedDestination.areaId,
+                                  actor,
+                                ),
+                              ),
+                              {
+                                audit: (executor, result) =>
+                                  audit(executor, {
+                                    action: 'requirement.create',
+                                    operation: 'create',
+                                    requirementId: result.requirement.id,
+                                    requirementUniqueId:
+                                      result.requirement.uniqueId,
+                                    versionNumber: result.version.versionNumber,
+                                  }),
+                              },
+                            )),
                           )
                         }
-
-                        return {
-                          importedAt,
-                          kravId: result.requirement.uniqueId,
-                          reviewRowId: eligibleRow.reviewRowId,
-                          sourceIndex: eligibleRow.sourceIndex,
-                          uniqueId: result.requirement.uniqueId,
-                        }
-                      })
-                    } else {
-                      const created = []
-                      for (const group of importDatabaseGroups(reviewRows)) {
-                        created.push(
-                          ...(await createSpecificationLocalRequirementsBatchWithExecutor(
-                            manager,
-                            lockedDestination.specificationId,
-                            group.map(toLocalRequirementMutationInput),
-                          )),
-                        )
-                      }
-                      for (const { id: localRequirementId } of created) {
                         await audit(manager, {
-                          action: 'specification_local_requirement.create',
-                          localRequirementId,
+                          action: 'requirement_import.execute',
                           operation: 'create',
+                          requirementCount: created.length,
+                          targetRequirementAreaId: lockedDestination.areaId,
+                        })
+                        importedRows = created.map((result, index) => {
+                          const eligibleRow = eligibleRows[index]
+                          if (!eligibleRow) {
+                            throw validationError(
+                              'Invalid import execution state',
+                              {
+                                index,
+                                reason: 'eligible_row_missing',
+                              },
+                            )
+                          }
+
+                          return {
+                            importedAt,
+                            kravId: result.requirement.uniqueId,
+                            reviewRowId: eligibleRow.reviewRowId,
+                            sourceIndex: eligibleRow.sourceIndex,
+                            uniqueId: result.requirement.uniqueId,
+                          }
+                        })
+                      } else {
+                        markWriteStarted()
+                        const created = []
+                        for (const group of importDatabaseGroups(reviewRows)) {
+                          created.push(
+                            ...(await createSpecificationLocalRequirementsBatchWithExecutor(
+                              manager,
+                              lockedDestination.specificationId,
+                              group.map(toLocalRequirementMutationInput),
+                            )),
+                          )
+                        }
+                        for (const { id: localRequirementId } of created) {
+                          await audit(manager, {
+                            action: 'specification_local_requirement.create',
+                            localRequirementId,
+                            operation: 'create',
+                            specificationId: lockedDestination.specificationId,
+                          })
+                        }
+                        await audit(manager, {
+                          action: 'requirement_import.execute',
+                          operation: 'create',
+                          requirementCount: created.length,
                           specificationId: lockedDestination.specificationId,
                         })
+                        importedRows = created.map((result, index) => {
+                          const eligibleRow = eligibleRows[index]
+                          if (!eligibleRow) {
+                            throw validationError(
+                              'Invalid import execution state',
+                              {
+                                index,
+                                reason: 'eligible_row_missing',
+                              },
+                            )
+                          }
+
+                          return {
+                            importedAt,
+                            localKravId: result.uniqueId,
+                            reviewRowId: eligibleRow.reviewRowId,
+                            sourceIndex: eligibleRow.sourceIndex,
+                            uniqueId: result.uniqueId,
+                          }
+                        })
                       }
-                      await audit(manager, {
-                        action: 'requirement_import.execute',
-                        operation: 'create',
-                        requirementCount: created.length,
-                        specificationId: lockedDestination.specificationId,
-                      })
-                      importedRows = created.map((result, index) => {
-                        const eligibleRow = eligibleRows[index]
-                        if (!eligibleRow) {
-                          throw validationError(
-                            'Invalid import execution state',
-                            {
-                              index,
-                              reason: 'eligible_row_missing',
-                            },
-                          )
-                        }
-
-                        return {
-                          importedAt,
-                          localKravId: result.uniqueId,
-                          reviewRowId: eligibleRow.reviewRowId,
-                          sourceIndex: eligibleRow.sourceIndex,
-                          uniqueId: result.uniqueId,
-                        }
-                      })
                     }
-                  }
 
-                  const nextExecution: McpImportExecutionSessionJson = {
-                    importedRows: [...execution.importedRows, ...importedRows],
-                    schemaVersion: 'mcp-requirement-import-execution.v1',
-                  }
-                  if (importedRows.length > 0) {
-                    const executionResultJson = canonicalJson(nextExecution)
-                    if (
-                      Buffer.byteLength(executionResultJson, 'utf16le') >
-                      maximumMcpImportExecutionReceiptBytes(
-                        validation.rows.length,
-                      )
-                    ) {
-                      throw validationError(
-                        'Import execution receipt exceeded its reserved capacity',
-                        { reason: 'execution_receipt_reservation_exceeded' },
+                    attempt?.setStage('receipt')
+                    const nextExecution: McpImportExecutionSessionJson = {
+                      importedRows: [
+                        ...execution.importedRows,
+                        ...importedRows,
+                      ],
+                      schemaVersion: 'mcp-requirement-import-execution.v1',
+                    }
+                    if (importedRows.length > 0) {
+                      const executionResultJson = canonicalJson(nextExecution)
+                      if (
+                        Buffer.byteLength(executionResultJson, 'utf16le') >
+                        maximumMcpImportExecutionReceiptBytes(
+                          validation.rows.length,
+                        )
+                      ) {
+                        throw validationError(
+                          'Import execution receipt exceeded its reserved capacity',
+                          { reason: 'execution_receipt_reservation_exceeded' },
+                        )
+                      }
+                      await updateRequirementImportValidationSessionExecutionResult(
+                        manager,
+                        lockedSession.id,
+                        executionResultJson,
+                        new Date(),
                       )
                     }
-                    await updateRequirementImportValidationSessionExecutionResult(
-                      manager,
-                      lockedSession.id,
-                      executionResultJson,
-                      new Date(),
+                    const nextImportedByReviewRowId =
+                      persistedImportedRowsByReviewRowId(nextExecution)
+                    const notImportedRows = notImportedRowsForValidation(
+                      validation.rows,
+                      nextImportedByReviewRowId,
                     )
-                  }
-                  const nextImportedByReviewRowId =
-                    persistedImportedRowsByReviewRowId(nextExecution)
-                  const notImportedRows = notImportedRowsForValidation(
-                    validation.rows,
-                    nextImportedByReviewRowId,
-                  )
 
-                  return {
-                    destination: lockedDestination,
-                    importedRows,
-                    notImportedRows,
-                    summary: {
-                      importedCount: importedRows.length,
-                      notImportedCount: notImportedRows.length,
-                      totalRowCount: validation.rows.length,
-                    },
-                  }
-                }),
+                    attempt?.setImportRowCount('committed', importedRows.length)
+                    return {
+                      destination: lockedDestination,
+                      importedRows,
+                      notImportedRows,
+                      summary: {
+                        importedCount: importedRows.length,
+                        notImportedCount: notImportedRows.length,
+                        totalRowCount: validation.rows.length,
+                      },
+                    }
+                  },
+                  { attempt, isolation: 'SERIALIZABLE' },
+                ),
               ),
             )
           } catch (error) {
@@ -3435,6 +3491,8 @@ export function createRequirementsImportWorkflow({
       context: RequestContext,
       input: ImportExecuteBody & { areaId: number },
     ): Promise<RequirementsImportExecuteResult> {
+      const attempt = getWriteAttempt()
+      attempt?.setStage('authorization')
       await authorize(
         authorization,
         {
@@ -3444,6 +3502,8 @@ export function createRequirementsImportWorkflow({
         },
         context,
       )
+      attempt?.setTarget({ id: input.areaId })
+      attempt?.setStage('validation')
       const budget = await loadRequirementImportBudget(db)
       assertWithinImportBudget({ rows: input.rows }, budget)
       const rows = [...input.rows].sort(
@@ -3451,69 +3511,79 @@ export function createRequirementsImportWorkflow({
       )
       return withRequirementImportCapacity(() =>
         withSensitiveMutationAudit(context, audit =>
-          db.transaction(async manager => {
-            const referenceData = await loadImportReferenceData(
-              manager as unknown as SqlServerDatabase,
-            )
-            const expectedToken = createReviewToken({
-              budgetFingerprint: requirementImportBudgetFingerprint(budget),
-              destinationId: input.areaId,
-              mode: 'library',
-              referenceDataFingerprint: referenceDataFingerprint(referenceData),
-            })
-            if (expectedToken !== input.previewToken) {
-              throw conflictError('Import preview is stale', {
-                reason: 'stale_requirement_import_preview',
-              })
-            }
-
-            validateExecuteRows({ mode: 'library', referenceData, rows })
-            const actor = requireHumanActorSnapshot(context)
-            await assertCurrentImportBudgetForWrite(manager, budget, { rows })
-            const created = []
-            for (const group of importDatabaseGroups(rows)) {
-              created.push(
-                ...(await createRequirementsBatchWithExecutor(
-                  manager,
-                  group.map(row =>
-                    toRequirementMutationInput(row, input.areaId, actor),
-                  ),
-                  {
-                    audit: (executor, result) =>
-                      audit(executor, {
-                        action: 'requirement.create',
-                        operation: 'create',
-                        requirementId: result.requirement.id,
-                        requirementUniqueId: result.requirement.uniqueId,
-                        versionNumber: result.version.versionNumber,
-                      }),
-                  },
-                )),
+          observedWriteTransaction(
+            db,
+            async (manager, markWriteStarted) => {
+              const referenceData = await loadImportReferenceData(
+                manager as unknown as SqlServerDatabase,
               )
-            }
-            await audit(manager, {
-              action: 'requirement_import.execute',
-              operation: 'create',
-              requirementCount: created.length,
-              targetRequirementAreaId: input.areaId,
-            })
-            const createdRows = receiptRowsForInputs({
-              created: created.map(result => ({
-                id: result.requirement.id,
-                uniqueId: result.requirement.uniqueId,
-              })),
-              destinationId: input.areaId,
-              inputs: rows,
-              locale: input.locale,
-              mode: 'library',
-              referenceData,
-            })
-            return {
-              createdRows,
-              mode: 'library' as const,
-              summary: { createdCount: createdRows.length },
-            }
-          }),
+              const expectedToken = createReviewToken({
+                budgetFingerprint: requirementImportBudgetFingerprint(budget),
+                destinationId: input.areaId,
+                mode: 'library',
+                referenceDataFingerprint:
+                  referenceDataFingerprint(referenceData),
+              })
+              if (expectedToken !== input.previewToken) {
+                attempt?.setExpectedRejectionReason('import_review_stale')
+                throw conflictError('Import preview is stale', {
+                  reason: 'stale_requirement_import_preview',
+                })
+              }
+
+              validateExecuteRows({ mode: 'library', referenceData, rows })
+              const actor = requireHumanActorSnapshot(context)
+              await assertCurrentImportBudgetForWrite(manager, budget, { rows })
+              attempt?.setImportRowCount('reviewed', rows.length)
+              const created = []
+              markWriteStarted()
+              for (const group of importDatabaseGroups(rows)) {
+                created.push(
+                  ...(await createRequirementsBatchWithExecutor(
+                    manager,
+                    group.map(row =>
+                      toRequirementMutationInput(row, input.areaId, actor),
+                    ),
+                    {
+                      audit: (executor, result) =>
+                        audit(executor, {
+                          action: 'requirement.create',
+                          operation: 'create',
+                          requirementId: result.requirement.id,
+                          requirementUniqueId: result.requirement.uniqueId,
+                          versionNumber: result.version.versionNumber,
+                        }),
+                    },
+                  )),
+                )
+              }
+              await audit(manager, {
+                action: 'requirement_import.execute',
+                operation: 'create',
+                requirementCount: created.length,
+                targetRequirementAreaId: input.areaId,
+              })
+              attempt?.setStage('receipt')
+              const createdRows = receiptRowsForInputs({
+                created: created.map(result => ({
+                  id: result.requirement.id,
+                  uniqueId: result.requirement.uniqueId,
+                })),
+                destinationId: input.areaId,
+                inputs: rows,
+                locale: input.locale,
+                mode: 'library',
+                referenceData,
+              })
+              attempt?.setImportRowCount('committed', createdRows.length)
+              return {
+                createdRows,
+                mode: 'library' as const,
+                summary: { createdCount: createdRows.length },
+              }
+            },
+            { attempt },
+          ),
         ),
       )
     },
@@ -3525,6 +3595,8 @@ export function createRequirementsImportWorkflow({
         agreementId?: number
       },
     ): Promise<RequirementsImportExecuteResult> {
+      const attempt = getWriteAttempt()
+      attempt?.setStage('authorization')
       const specificationId = await assertSpecificationExists(
         db,
         input.specificationId,
@@ -3538,6 +3610,8 @@ export function createRequirementsImportWorkflow({
         },
         context,
       )
+      attempt?.setTarget({ id: specificationId })
+      attempt?.setStage('validation')
       const budget = await loadRequirementImportBudget(db)
       assertWithinImportBudget({ rows: input.rows }, budget)
       const rows = [...input.rows].sort(
@@ -3545,75 +3619,85 @@ export function createRequirementsImportWorkflow({
       )
       return withRequirementImportCapacity(() =>
         withSensitiveMutationAudit(context, audit =>
-          db.transaction(async manager => {
-            const referenceData = await loadImportReferenceData(
-              manager as unknown as SqlServerDatabase,
-              {
-                specificationId,
-              },
-            )
-            const expectedToken = createReviewToken({
-              budgetFingerprint: requirementImportBudgetFingerprint(budget),
-              destinationId: specificationId,
-              mode: 'specification-local',
-              referenceDataFingerprint: referenceDataFingerprint(referenceData),
-            })
-            if (expectedToken !== input.previewToken) {
-              throw conflictError('Import preview is stale', {
-                reason: 'stale_requirement_import_preview',
-              })
-            }
-
-            validateExecuteRows({
-              mode: 'specification-local',
-              referenceData,
-              rows,
-            })
-            await assertCurrentImportBudgetForWrite(manager, budget, { rows })
-            const created = []
-            for (const group of importDatabaseGroups(rows)) {
-              created.push(
-                ...(await createSpecificationLocalRequirementsBatchWithExecutor(
-                  manager,
+          observedWriteTransaction(
+            db,
+            async (manager, markWriteStarted) => {
+              const referenceData = await loadImportReferenceData(
+                manager as unknown as SqlServerDatabase,
+                {
                   specificationId,
-                  group.map(toLocalRequirementMutationInput),
-                  {
-                    agreementId: input.agreementId,
-                    actorHsaId: context.actor.hsaId,
-                    batchAudit: async (executor, createdIds) => {
-                      for (const localRequirementId of createdIds) {
-                        await audit(executor, {
-                          action: 'specification_local_requirement.create',
-                          localRequirementId,
-                          operation: 'create',
-                          specificationId,
-                        })
-                      }
-                    },
-                  },
-                )),
+                },
               )
-            }
-            await audit(manager, {
-              action: 'requirement_import.execute',
-              operation: 'create',
-              requirementCount: created.length,
-              specificationId,
-            })
-            const createdRows = receiptRowsForInputs({
-              created,
-              destinationId: specificationId,
-              inputs: rows,
-              locale: input.locale,
-              mode: 'specification-local',
-              referenceData,
-            })
-            return {
-              createdRows,
-              mode: 'specification-local' as const,
-              summary: { createdCount: createdRows.length },
-            }
-          }),
+              const expectedToken = createReviewToken({
+                budgetFingerprint: requirementImportBudgetFingerprint(budget),
+                destinationId: specificationId,
+                mode: 'specification-local',
+                referenceDataFingerprint:
+                  referenceDataFingerprint(referenceData),
+              })
+              if (expectedToken !== input.previewToken) {
+                attempt?.setExpectedRejectionReason('import_review_stale')
+                throw conflictError('Import preview is stale', {
+                  reason: 'stale_requirement_import_preview',
+                })
+              }
+
+              validateExecuteRows({
+                mode: 'specification-local',
+                referenceData,
+                rows,
+              })
+              await assertCurrentImportBudgetForWrite(manager, budget, { rows })
+              attempt?.setImportRowCount('reviewed', rows.length)
+              const created = []
+              markWriteStarted()
+              for (const group of importDatabaseGroups(rows)) {
+                created.push(
+                  ...(await createSpecificationLocalRequirementsBatchWithExecutor(
+                    manager,
+                    specificationId,
+                    group.map(toLocalRequirementMutationInput),
+                    {
+                      agreementId: input.agreementId,
+                      actorHsaId: context.actor.hsaId,
+                      batchAudit: async (executor, createdIds) => {
+                        for (const localRequirementId of createdIds) {
+                          await audit(executor, {
+                            action: 'specification_local_requirement.create',
+                            localRequirementId,
+                            operation: 'create',
+                            specificationId,
+                          })
+                        }
+                      },
+                    },
+                  )),
+                )
+              }
+              await audit(manager, {
+                action: 'requirement_import.execute',
+                operation: 'create',
+                requirementCount: created.length,
+                specificationId,
+              })
+              attempt?.setStage('receipt')
+              const createdRows = receiptRowsForInputs({
+                created,
+                destinationId: specificationId,
+                inputs: rows,
+                locale: input.locale,
+                mode: 'specification-local',
+                referenceData,
+              })
+              attempt?.setImportRowCount('committed', createdRows.length)
+              return {
+                createdRows,
+                mode: 'specification-local' as const,
+                summary: { createdCount: createdRows.length },
+              }
+            },
+            { attempt },
+          ),
         ),
       )
     },
@@ -3626,6 +3710,8 @@ export function createRequirementsImportWorkflow({
         payload: ImportRequirementsPayload
       },
     ): Promise<RequirementsImportPreview> {
+      const attempt = getWriteAttempt()
+      attempt?.setStage('authorization')
       await authorize(
         authorization,
         {
@@ -3635,11 +3721,13 @@ export function createRequirementsImportWorkflow({
         },
         context,
       )
+      attempt?.setTarget({ id: input.areaId })
+      attempt?.setStage('validation')
       const budget = await loadRequirementImportBudget(db)
       assertWithinImportBudget(input.payload, budget)
       return withRequirementImportCapacity(async () => {
         const referenceData = await loadImportReferenceData(db)
-        return previewFromReferenceData({
+        const preview = previewFromReferenceData({
           budgetFingerprint: requirementImportBudgetFingerprint(budget),
           destinationId: input.areaId,
           locale: input.locale,
@@ -3647,6 +3735,9 @@ export function createRequirementsImportWorkflow({
           payload: input.payload,
           referenceData,
         })
+        attempt?.setImportRowCount('reviewed', preview.summary.rowCount)
+        attempt?.setStage('receipt')
+        return preview
       })
     },
 
@@ -3658,6 +3749,8 @@ export function createRequirementsImportWorkflow({
         specificationId: number
       },
     ): Promise<RequirementsImportPreview> {
+      const attempt = getWriteAttempt()
+      attempt?.setStage('authorization')
       const specificationId = await assertSpecificationExists(
         db,
         input.specificationId,
@@ -3671,13 +3764,15 @@ export function createRequirementsImportWorkflow({
         },
         context,
       )
+      attempt?.setTarget({ id: specificationId })
+      attempt?.setStage('validation')
       const budget = await loadRequirementImportBudget(db)
       assertWithinImportBudget(input.payload, budget)
       return withRequirementImportCapacity(async () => {
         const referenceData = await loadImportReferenceData(db, {
           specificationId,
         })
-        return previewFromReferenceData({
+        const preview = previewFromReferenceData({
           budgetFingerprint: requirementImportBudgetFingerprint(budget),
           destinationId: specificationId,
           locale: input.locale,
@@ -3685,6 +3780,9 @@ export function createRequirementsImportWorkflow({
           payload: input.payload,
           referenceData,
         })
+        attempt?.setImportRowCount('reviewed', preview.summary.rowCount)
+        attempt?.setStage('receipt')
+        return preview
       })
     },
   }

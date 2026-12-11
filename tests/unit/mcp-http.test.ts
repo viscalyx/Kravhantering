@@ -72,6 +72,11 @@ import {
   MCP_DEFAULT_REQUEST_BYTES,
 } from '@/lib/mcp/http'
 import { createKravhanteringMcpServer } from '@/lib/mcp/server'
+import { mcpTools } from '@/lib/mcp/tool-names'
+import {
+  type McpToolObservation,
+  setMcpToolRecorder,
+} from '@/lib/observability/mcp-tool-observation'
 import {
   conflictError,
   importCapacityBusyError,
@@ -361,6 +366,134 @@ describe('handleRequirementsMcpRequest', () => {
       serviceState.getApplicationSettings.mockReset()
       await client.close()
       await transport.close()
+    }
+  })
+
+  it('records one interpreted tool outcome per call on successful HTTP transport', async () => {
+    const events: McpToolObservation[] = []
+    setMcpToolRecorder(event => events.push(event))
+    const service = createFakeService()
+    serviceState.getService.mockReturnValue(service)
+    const { client, fetch, transport } = await createClient()
+    const name = mcpTools.queryCatalog
+    const args = {
+      catalog: 'areas',
+      operation: 'search',
+      search: 'private input marker',
+    }
+    try {
+      const tools = await client.listTools()
+      expect(tools.tools.map(tool => tool.name).sort()).toEqual(
+        Object.values(mcpTools).sort(),
+      )
+      expect(events).toEqual([])
+      const discoveryFetches = fetch.mock.results.length
+      expect(
+        (await client.callTool({ name, arguments: args })).isError,
+      ).not.toBe(true)
+      expect((await client.callTool({ name, arguments: {} })).isError).toBe(
+        true,
+      )
+
+      service.queryCatalog.mockRejectedValueOnce(
+        new Error('Dependent store unavailable'),
+      )
+      expect((await client.callTool({ name, arguments: args })).isError).toBe(
+        true,
+      )
+      service.queryCatalog.mockRejectedValueOnce(
+        new Error('Dependent store timeout', {
+          cause: Object.assign(new Error(), { code: 'ETIMEOUT' }),
+        }),
+      )
+      expect((await client.callTool({ name, arguments: args })).isError).toBe(
+        true,
+      )
+      service.queryCatalog.mockResolvedValueOnce({ result: null } as never)
+      expect((await client.callTool({ name, arguments: args })).isError).toBe(
+        true,
+      )
+
+      expect(events.map(event => event.outcome)).toEqual([
+        'success',
+        'rejected',
+        'technical_error',
+        'timeout',
+        'technical_error',
+      ])
+      expect(events.slice(1).map(event => event.stage)).toEqual([
+        'validation',
+        'service',
+        'service',
+        'result',
+      ])
+      expect(events[0].intervals).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            stage: 'service',
+            operation: 'queryCatalog',
+          }),
+        ]),
+      )
+      expect(JSON.stringify(events)).not.toContain(args.search)
+      expect(
+        events.every(
+          event => event.tool === name && event.endedAt >= event.startedAt,
+        ),
+      ).toBe(true)
+      const responses = await Promise.all(
+        fetch.mock.results.slice(discoveryFetches).map(result => result.value),
+      )
+      expect(responses.map(response => response.status)).toEqual([
+        200, 200, 200, 200, 200,
+      ])
+    } finally {
+      setMcpToolRecorder(undefined)
+      await client.close()
+      await transport.close()
+    }
+  })
+
+  it('records SDK cancellation once while the dependent service is running', async () => {
+    const events: McpToolObservation[] = []
+    const service = createFakeService()
+    const entered = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<{ result: [] }>()
+    service.queryCatalog.mockImplementationOnce(async () => {
+      entered.resolve()
+      return release.promise
+    })
+    const request = new Request('https://example.test/api/mcp')
+    const { client, server } = await createInMemoryClient(
+      createKravhanteringMcpServer(service as never, request),
+    )
+    setMcpToolRecorder(event => events.push(event))
+    try {
+      const controller = new AbortController()
+      const result = client.callTool(
+        {
+          name: mcpTools.queryCatalog,
+          arguments: { catalog: 'areas', operation: 'list' },
+        },
+        undefined,
+        { signal: controller.signal },
+      )
+      const cancelled = expect(result).rejects.toBeDefined()
+      await entered.promise
+      controller.abort()
+      await cancelled
+      release.resolve({ result: [] })
+      await vi.waitFor(() => expect(events).toHaveLength(1))
+      expect(events[0]).toMatchObject({
+        tool: mcpTools.queryCatalog,
+        outcome: 'cancelled',
+        stage: 'service',
+      })
+    } finally {
+      release.resolve({ result: [] })
+      setMcpToolRecorder(undefined)
+      await client.close()
+      await server.close()
     }
   })
 
@@ -775,6 +908,9 @@ describe('handleRequirementsMcpRequest', () => {
 
       expect(transitionTool).toBeDefined()
       expect(transitionTool?.description).toContain('rotates the version')
+      expect(transitionTool?.description).toContain(
+        'support reference and UTC timestamp',
+      )
       expect(JSON.stringify(transitionTool?.outputSchema)).toContain(
         'revisionToken',
       )
@@ -2968,6 +3104,35 @@ describe('handleRequirementsMcpRequest', () => {
 
     await client.close()
     await transport.close()
+  })
+
+  it('leaves transition-only operations unclassified for the manage requirement tool', async () => {
+    const fakeService = createFakeService()
+    serviceState.getService.mockReturnValue(fakeService)
+    const { client, transport } = await createClient()
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+
+    try {
+      const result = await client.callTool({
+        arguments: { operation: 'publish' },
+        name: 'requirements_manage_requirement',
+      })
+
+      expect(result.isError).toBe(true)
+      expect(log.mock.calls.map(([entry]) => JSON.parse(entry))).toContainEqual(
+        expect.objectContaining({
+          event: 'write.attempt.completed',
+          operation: 'requirement.manage_unclassified',
+          response_outcome: 'rejected',
+          source: 'mcp',
+          write_outcome: 'not_started',
+        }),
+      )
+    } finally {
+      log.mockRestore()
+      await client.close()
+      await transport.close()
+    }
   })
 
   it('returns observable validation errors for operation-specific tool contracts', async () => {

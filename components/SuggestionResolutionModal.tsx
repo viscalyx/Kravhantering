@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import AnimatedHelpPanel from '@/components/AnimatedHelpPanel'
 import DirtyStateButton from '@/components/DirtyStateButton'
 import FieldHelpButton from '@/components/FieldHelpButton'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 import { modalResizableTextareaRows3ClassName } from '@/components/modal-textarea-class'
 import SuggestionActorContext from '@/components/SuggestionActorContext'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
@@ -19,6 +20,7 @@ const textareaClassName = `w-full rounded-lg border border-secondary-300 bg-whit
 
 interface SuggestionResolutionModalProps {
   currentActorName?: string | null
+  error?: string | null
   implementationOnly?: boolean
   loading?: boolean
   onClose: () => void
@@ -38,6 +40,7 @@ interface SuggestionResolutionModalProps {
 
 export default function SuggestionResolutionModal({
   currentActorName,
+  error,
   implementationOnly = false,
   versions = [],
   loading,
@@ -286,6 +289,8 @@ export default function SuggestionResolutionModal({
                   implementationOnly ? 'implementationActor' : 'resolvedBy',
                 )}
               />
+
+              {error && <InlineErrorNotice>{error}</InlineErrorNotice>}
 
               <div className="flex gap-2 justify-end">
                 <button

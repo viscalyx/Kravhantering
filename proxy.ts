@@ -3,19 +3,46 @@ import createMiddleware from 'next-intl/middleware'
 import { routing } from '@/i18n/routing'
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { assertSameOriginRequest, CsrfError } from '@/lib/auth/csrf'
+import { observeLoginPageIngress } from '@/lib/auth/interactive-login-observation'
 import { isReviewedProxyBypassPath } from '@/lib/auth/proxy-public-paths'
 import {
   getSessionFromRequestWithDiagnostics,
   isSignedIn,
 } from '@/lib/auth/session'
+import {
+  generatedOutputIngressStartedAtHeader,
+  pageGeneratedOutputIngress,
+  recordGeneratedOutputAdmissionFailure,
+  restGeneratedOutputIngress,
+} from '@/lib/generated-output/ingress'
 import { applyRestResponsePolicy } from '@/lib/http/response-policy'
 import { resolveRestPolicy } from '@/lib/http/route-security-policy'
+import {
+  AccessAttempt,
+  accessIngressStartedAtHeader,
+  finishSessionCheck,
+  originDenied,
+  recordAccessDiagnostic,
+  requiredSession,
+  unavailableSession,
+} from '@/lib/observability/access-observation'
+import { isGovernanceOperation } from '@/lib/observability/governance-operations'
+import { libraryReadSourceHeader } from '@/lib/observability/library-contract'
+import {
+  libraryServerRead,
+  recordLibraryServerOutcome,
+} from '@/lib/observability/library-observation'
 import {
   applyRequestCorrelationHeaders,
   applyResponseCorrelationHeaders,
   type RequestCorrelationIds,
   resolveRequestCorrelationIds,
 } from '@/lib/observability/request-ids'
+import { createWriteAttempt } from '@/lib/observability/write-attempt'
+import {
+  getWriteIngressOperation,
+  writeIngressStartedAtHeader,
+} from '@/lib/observability/write-ingress'
 import { USE_DEV_CSP, USE_INSECURE_COOKIE } from '@/lib/runtime/build-target'
 
 const intlMiddleware = createMiddleware(routing)
@@ -28,13 +55,23 @@ const LOCALES = ['sv', 'en'] as const
 const DEFAULT_LOCALE: (typeof LOCALES)[number] = 'sv'
 const API_DOCS_SWAGGER_ROOT = '/api-docs/hsa-person-lookup/'
 
-// Inbound headers that an attacker could try to use to impersonate a user.
-// Always stripped before requests reach app handlers.
-const STRIPPED_REQUEST_HEADERS = ['x-user-id', 'x-user-roles']
+// The proxy owns identity and admission timing headers passed to handlers.
+const STRIPPED_REQUEST_HEADERS = [
+  'x-user-id',
+  'x-user-roles',
+  generatedOutputIngressStartedAtHeader,
+]
 
-function stripUserHeaders(headers: Headers): Headers {
+function prepareProxyRequestHeaders(
+  request: NextRequest,
+  outputStartedAt?: number,
+): Headers {
+  const headers = new Headers(request.headers)
   for (const name of STRIPPED_REQUEST_HEADERS) {
     headers.delete(name)
+  }
+  if (outputStartedAt !== undefined) {
+    headers.set(generatedOutputIngressStartedAtHeader, String(outputStartedAt))
   }
   return headers
 }
@@ -325,7 +362,12 @@ function redirectLocaleRootToRequirements(request: NextRequest): NextResponse {
   )
 }
 
-async function enforceAuth(request: NextRequest): Promise<NextResponse | null> {
+async function enforceAuth(
+  request: NextRequest,
+  ids: RequestCorrelationIds,
+  startedAt: number,
+  governance: boolean,
+): Promise<NextResponse | null> {
   const { pathname, search } = request.nextUrl
 
   // /api/mcp/* owns its optional enablement and Bearer validation at the
@@ -337,11 +379,29 @@ async function enforceAuth(request: NextRequest): Promise<NextResponse | null> {
   if (isAllowedWithoutAuth(request)) return null
 
   // Cookie-based session check for everything else.
-  const probe = new Response()
-  const { session, rejected, reason } =
-    await getSessionFromRequestWithDiagnostics(request, probe)
-  if (isSignedIn(session)) return null
+  const attempt = new AccessAttempt('session', startedAt, !governance)
+  const { session, rejected, reason } = await attempt
+    .during('session_validation', () =>
+      getSessionFromRequestWithDiagnostics(request, new Response()),
+    )
+    .catch(error => {
+      attempt.finish(unavailableSession)
+      recordAccessDiagnostic(request, 'session', unavailableSession, ids)
+      throw error
+    })
+  if (isSignedIn(session)) {
+    finishSessionCheck(attempt, 'valid')
+    return null
+  }
 
+  finishSessionCheck(
+    attempt,
+    reason === 'access_token_expired'
+      ? 'expired'
+      : rejected
+        ? 'invalid'
+        : 'absent',
+  )
   if (rejected) {
     const sessionExpired = reason === 'access_token_expired'
     recordSecurityEvent({
@@ -397,10 +457,12 @@ function finalizeResponse(
   return response
 }
 
-function applyPageHeaders(
+async function applyPageHeaders(
   request: NextRequest,
   ids: RequestCorrelationIds,
-): NextResponse {
+  receivedAt: number,
+  outputStartedAt?: number,
+): Promise<NextResponse> {
   // The unlocalized root page (`app/page.tsx`) renders a client-side
   // <RootLocaleRedirect> that picks the locale from localStorage. Skip
   // next-intl's middleware here so it does not 307 `/` to `/<defaultLocale>`
@@ -415,8 +477,13 @@ function applyPageHeaders(
   crypto.getRandomValues(nonceBytes)
   const nonce = btoa(String.fromCharCode(...nonceBytes)).replace(/=+$/, '')
   const csp = USE_DEV_CSP ? buildDevCsp(nonce) : buildCsp(nonce)
-  const requestHeaders = new Headers(request.headers)
-  stripUserHeaders(requestHeaders)
+  const requestHeaders = prepareProxyRequestHeaders(request, outputStartedAt)
+  await observeLoginPageIngress(
+    request,
+    requestHeaders,
+    receivedAt,
+    outputStartedAt !== undefined,
+  )
 
   applyRequestCorrelationHeaders(requestHeaders, ids)
   requestHeaders.set('x-nonce', nonce)
@@ -434,7 +501,25 @@ function applyPageHeaders(
   )
 }
 
+function getLibraryReadOperation(request: NextRequest) {
+  if (request.method !== 'GET' || !isApiPath(request.nextUrl.pathname)) return
+  switch (resolveRestPolicy(request).template) {
+    case '/api/requirements':
+      return 'list' as const
+    case '/api/requirements/[id]':
+      return 'detail' as const
+    case '/api/requirement-statuses':
+      return request.headers.has(libraryReadSourceHeader)
+        ? ('workflow' as const)
+        : undefined
+  }
+}
+
 export default async function proxy(request: NextRequest) {
+  const receivedAt = performance.now()
+  const startedAt = performance.timeOrigin + receivedAt
+  const writeOperation = getWriteIngressOperation(request)
+  const libraryRead = getLibraryReadOperation(request)
   const ids = resolveRequestCorrelationIds(request.headers)
   const deferTrailingSlashUntilAfterSecurity =
     isApiPath(request.nextUrl.pathname) && isMutatingMethod(request.method)
@@ -455,14 +540,94 @@ export default async function proxy(request: NextRequest) {
     return finalizeResponse(request, swedishRequirementRouteResponse, ids)
   }
 
-  const authResponse = await enforceAuth(request)
-  if (authResponse) {
-    return finalizeResponse(request, authResponse, ids)
-  }
+  const policy =
+    isApiPath(request.nextUrl.pathname) && !isMcpPath(request.nextUrl.pathname)
+      ? resolveRestPolicy(request)
+      : undefined
+  const generatedOutput = policy
+    ? restGeneratedOutputIngress(policy, request.nextUrl.searchParams)
+    : pageGeneratedOutputIngress(
+        request.method,
+        ensureLocalePath(request.nextUrl.pathname).replace(/^\/[^/]+/, ''),
+      )
+  const knownOutput = generatedOutput === 'body' ? undefined : generatedOutput
+  const outputStartedAt = generatedOutput ? startedAt : undefined
+  const governance = isGovernanceOperation(writeOperation)
+  const restAccess =
+    !governance && policy?.auth === 'session' && policy.registered
+  const logout =
+    policy?.template === '/api/auth/logout' && request.method === 'POST'
+  try {
+    const signInRequired = await enforceAuth(
+      request,
+      ids,
+      startedAt,
+      governance,
+    )
+    const denied = signInRequired ?? enforceRestCsrf(request)
+    if (denied && (restAccess || logout)) {
+      new AccessAttempt(logout ? 'logout' : 'rest', startedAt).finish(
+        signInRequired ? requiredSession : originDenied,
+      )
+    }
+    if (denied) {
+      const response = finalizeResponse(request, denied, ids)
+      if (knownOutput)
+        recordGeneratedOutputAdmissionFailure(
+          knownOutput,
+          ids,
+          startedAt,
+          response.status,
+        )
+      if (libraryRead) {
+        recordLibraryServerOutcome(
+          libraryServerRead(request, libraryRead),
+          receivedAt,
+          'rejected',
+        )
+      }
 
-  const csrfResponse = enforceRestCsrf(request)
-  if (csrfResponse) {
-    return finalizeResponse(request, csrfResponse, ids)
+      if (writeOperation) {
+        const attempt = createWriteAttempt(
+          'rest',
+          writeOperation,
+          request,
+          startedAt,
+        )
+        attempt.finish(response.status)
+      }
+      return response
+    }
+  } catch (error) {
+    if (knownOutput)
+      recordGeneratedOutputAdmissionFailure(knownOutput, ids, startedAt, 500)
+    if (restAccess)
+      new AccessAttempt('rest', startedAt).finish({
+        ...unavailableSession,
+        blocking: false,
+      })
+    if (libraryRead) {
+      recordLibraryServerOutcome(
+        libraryServerRead(request, libraryRead),
+        receivedAt,
+        'technical_error',
+      )
+    }
+    if (!writeOperation) throw error
+    const attempt = createWriteAttempt(
+      'rest',
+      writeOperation,
+      request,
+      startedAt,
+    )
+    const reference = attempt.reference(error, ids)
+    const response = finalizeResponse(
+      request,
+      NextResponse.json(reference, { status: 500 }),
+      ids,
+    )
+    attempt.finish(response.status)
+    return response
   }
 
   if (deferTrailingSlashUntilAfterSecurity) {
@@ -481,7 +646,17 @@ export default async function proxy(request: NextRequest) {
   }
 
   if (isApiPath(request.nextUrl.pathname)) {
-    const cleaned = stripUserHeaders(new Headers(request.headers))
+    const cleaned = prepareProxyRequestHeaders(request, outputStartedAt)
+    cleaned.delete(accessIngressStartedAtHeader)
+    if (restAccess || logout)
+      cleaned.set(accessIngressStartedAtHeader, String(startedAt))
+    cleaned.delete(writeIngressStartedAtHeader)
+    cleaned.delete('x-kravhantering-library-started-at')
+    if (libraryRead)
+      cleaned.set('x-kravhantering-library-started-at', String(startedAt))
+    if (writeOperation) {
+      cleaned.set(writeIngressStartedAtHeader, String(startedAt))
+    }
     applyRequestCorrelationHeaders(cleaned, ids)
     return finalizeResponse(
       request,
@@ -490,7 +665,11 @@ export default async function proxy(request: NextRequest) {
     )
   }
 
-  return finalizeResponse(request, applyPageHeaders(request, ids), ids)
+  return finalizeResponse(
+    request,
+    await applyPageHeaders(request, ids, startedAt, outputStartedAt),
+    ids,
+  )
 }
 
 export const config = {

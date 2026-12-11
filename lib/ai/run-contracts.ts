@@ -58,7 +58,11 @@ export interface AiEgressRequestInit extends RequestInit {
 }
 
 export interface AiEgressTransport {
-  fetch(input: string, init: AiEgressRequestInit): Promise<Response>
+  fetch(
+    input: string,
+    init: AiEgressRequestInit,
+    onCallStarted?: () => void,
+  ): Promise<Response>
 }
 
 export interface AiCapabilitySelection {
@@ -143,6 +147,8 @@ export interface AiConnectionAdapterRunRequest {
   context: AiAdapterRunContext
   limits: Readonly<AiRunLimits>
   modelRevision: AiResolvedConnectionModelRevision
+  /** In-process providers have no egress transport to report their start. */
+  onLocalProviderCallStarted?: () => void
   /** Map exactly at the provider boundary; reject before egress if unsupported. */
   privacyPolicy: Readonly<AiRequestPrivacyPolicy>
   runProfileConfigurationVersion: number
@@ -221,6 +227,7 @@ export type AiUsageMetric<T> =
   | { reason: AiUnavailableUsageReason; status: 'unavailable' }
 
 export interface AiRunCost {
+  /** Bounded decimal text, with exponent notation where expansion exceeds the limit. */
   amount: string
   currency: string
 }

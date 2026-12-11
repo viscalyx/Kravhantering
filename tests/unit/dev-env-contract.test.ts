@@ -1,6 +1,7 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: Contract tests assert literal shell interpolation syntax.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { parse as parseYaml } from 'yaml'
 import { parseJsonc } from './test-helpers'
 
 function readWorkspaceFile(path: string) {
@@ -53,6 +54,54 @@ function expectDocsMentionEnvVars(content: string, names: readonly string[]) {
 }
 
 describe('development environment contract', () => {
+  it.each(['.devcontainer', '.devcontainer/elevated'])(
+    'starts monitoring and exports development telemetry in %s',
+    directory => {
+      const { runServices } = parseJsonc(
+        readWorkspaceFile(`${directory}/devcontainer.json`),
+      ) as { runServices: string[] }
+      const { services } = parseYaml(
+        readWorkspaceFile(`${directory}/docker-compose.yml`),
+      )
+      const { services: monitoring } = parseYaml(
+        readWorkspaceFile('docker-compose.otel.yml'),
+      )
+
+      expect(runServices).toContain('otel-collector')
+      expect(services.app.depends_on['otel-collector'].condition).toBe(
+        'service_started',
+      )
+      expect(services.app.environment.OTEL_SDK_ENABLED).toBe(
+        '${OTEL_SDK_ENABLED:-true}',
+      )
+      for (const name of [
+        'otel-collector',
+        ...monitoring['otel-collector'].depends_on,
+      ]) {
+        expect(services[name].extends.service).toBe(name)
+        expect(services[name].profiles).toBeUndefined()
+      }
+    },
+  )
+
+  it('starts the monitoring stack at Azure bootstrap and on subsequent VM boots', () => {
+    const collector = readWorkspaceFile(
+      'scripts/azure-dev/templates/quadlet/krav-otel-collector.container',
+    )
+    expect(collector).toContain('[Install]\nWantedBy=default.target')
+    const dependencies = collector.match(/^Requires=(.+)$/mu)?.[1]?.split(' ')
+    expect(dependencies?.sort()).toEqual(
+      ['grafana', 'loki', 'prometheus', 'tempo'].map(
+        name => `krav-otel-${name}.service`,
+      ),
+    )
+    expect(
+      readWorkspaceFile('scripts/azure-dev/templates/bootstrap-host.sh'),
+    ).toMatch(
+      /"start telemetry services" start\s+\\\s+krav-otel-collector\.service/u,
+    )
+  })
+
   it('anchors Azure VM configuration to the repository root', () => {
     const entryScript = readWorkspaceFile('scripts/azure-dev.ps1')
     const configModule = readWorkspaceFile(
@@ -83,6 +132,15 @@ describe('development environment contract', () => {
           'scripts/azure-dev/templates/quadlet/krav-db.container',
         ],
       },
+      ...['grafana', 'loki', 'tempo', 'prometheus', 'otel-collector'].map(
+        name => ({
+          lockPath: `containers/${name}/image.lock.json`,
+          referencePaths: [
+            'docker-compose.otel.yml',
+            `scripts/azure-dev/templates/quadlet/krav-otel-${name.replace('otel-', '')}.container`,
+          ],
+        }),
+      ),
       {
         lockPath: 'containers/keycloak/image.lock.json',
         referencePaths: [

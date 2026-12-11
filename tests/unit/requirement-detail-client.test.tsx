@@ -149,6 +149,8 @@ vi.mock('@/components/generated-output/useGeneratedOutputDownload', () => ({
 }))
 
 vi.mock('@/i18n/routing', () => ({
+  getPathname: ({ href, locale }: { href: string; locale: string }) =>
+    `/${locale}${href}`,
   Link: ({
     children,
     href,
@@ -704,7 +706,10 @@ describe('RequirementDetailClient', () => {
     vi.stubGlobal('cancelAnimationFrame', vi.fn())
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    // The mocked router never commits the destination.
+    window.dispatchEvent(new Event('pagehide'))
+    await Promise.resolve()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })
@@ -944,6 +949,75 @@ describe('RequirementDetailClient', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Used in specification')).toBeInTheDocument()
     expect(screen.getByText('5')).toBeInTheDocument()
+  })
+
+  it.each([undefined, 1])(
+    'reports a usable history opening when the requested version is rendered (expected ID: %s)',
+    async expectedVersionId => {
+      const requirement = makeRequirement([
+        makeVersion(2, { description: 'Published requirement', status: 3 }),
+        makeVersion(1, { description: 'Requested history version', status: 4 }),
+      ])
+      setupFetch({ initialRequirement: requirement })
+      const usable: boolean[] = []
+      vi.stubGlobal('fetchLater', (_url: string, init: RequestInit) => {
+        const report = JSON.parse(String(init.body))
+        if (
+          report.view === 'requirement_history' &&
+          report.outcome === 'success'
+        ) {
+          usable.push(screen.queryByText('Requested history version') !== null)
+        }
+      })
+
+      renderSubject({ defaultVersion: 1, expectedVersionId })
+      await screen.findByText('Requested history version')
+
+      expect(usable).toEqual([true])
+    },
+  )
+
+  it.each([true, false])(
+    'reports a missing standalone version as rejected while showing the published fallback (can read history: %s)',
+    async canViewHistory => {
+      const requirement = makeRequirement([
+        makeVersion(2, { description: 'Published requirement', status: 3 }),
+      ])
+      requirement.permissions.canViewHistory = canViewHistory
+      setupFetch({ initialRequirement: requirement })
+      const outcomes: string[] = []
+      vi.stubGlobal('fetchLater', (_url: string, init: RequestInit) => {
+        const report = JSON.parse(String(init.body))
+        if (report.view === 'requirement_history') outcomes.push(report.outcome)
+      })
+
+      renderSubject({ defaultVersion: 1 })
+
+      await screen.findByText('Published requirement')
+      window.dispatchEvent(new Event('pagehide'))
+      expect(outcomes).toEqual(['rejected'])
+    },
+  )
+
+  it('rejects a link whose version number exists with a different version ID', async () => {
+    const requirement = makeRequirement([
+      makeVersion(2, { description: 'Published requirement', status: 3 }),
+      makeVersion(1, { description: 'Other history version', status: 4 }),
+    ])
+    setupFetch({ initialRequirement: requirement })
+    const outcomes: string[] = []
+    vi.stubGlobal('fetchLater', (_url: string, init: RequestInit) => {
+      const report = JSON.parse(String(init.body))
+      if (report.view === 'requirement_history') outcomes.push(report.outcome)
+    })
+
+    renderSubject({ defaultVersion: 1, expectedVersionId: 3 })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'improvementSuggestion.implementationUnavailable',
+    )
+    expect(screen.queryByText('Other history version')).not.toBeInTheDocument()
+    expect(outcomes).toEqual(['rejected'])
   })
 
   it('shows read-only state and hides lifecycle controls when mutation permissions are denied', async () => {
@@ -2496,6 +2570,65 @@ describe('RequirementDetailClient', () => {
       expect.objectContaining({ method: 'POST' }),
     )
   })
+
+  it.each(['preflight', 'write'] as const)(
+    'shows the SQL failure reference and retains the draft after a failed deletion %s',
+    async stage => {
+      const initialRequirement = makeRequirement([
+        makeVersion(1, {
+          description: 'Only draft',
+          status: 1,
+          statusNameEn: 'Draft',
+          statusNameSv: 'Utkast',
+        }),
+      ])
+      const baseFetch = setupFetch({ initialRequirement })
+      const fail = () =>
+        response(
+          {
+            code: 'sql_failure',
+            correlationId: 'draft-delete-reference',
+            timestamp: '2026-12-10T12:00:00.000Z',
+            error: 'Private database fixture detail',
+          },
+          false,
+        )
+      let writes = 0
+      vi.stubGlobal(
+        'fetch',
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          if (String(input) === '/api/requirements/123/delete-draft') {
+            writes++
+            return fail()
+          }
+          if (
+            stage === 'preflight' &&
+            String(input) === '/api/requirement-suggestions/123'
+          )
+            return fail()
+          return baseFetch(input, init)
+        },
+      )
+
+      renderSubject({ defaultVersion: 1 })
+
+      expect(await screen.findByText('Only draft')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+      if (stage === 'write') {
+        expect(
+          await screen.findByText('Delete this draft?'),
+        ).toBeInTheDocument()
+        await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+      }
+
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveTextContent('draft-delete-reference')
+      expect(dialog).toHaveTextContent('2026-12-10T12:00:00.000Z')
+      expect(dialog).not.toHaveTextContent('Private database fixture detail')
+      expect(screen.getByText('Only draft')).toBeInTheDocument()
+      expect(writes).toBe(stage === 'write' ? 1 : 0)
+    },
+  )
 
   it('requires confirmation for review transitions back to draft and forward to published', async () => {
     const onChange = vi.fn()

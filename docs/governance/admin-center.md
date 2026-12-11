@@ -20,11 +20,12 @@ The global side navigation contains the settings item that links to
 
 ## Tabs
 
-The admin center currently has nine tabs for core administration:
+The admin center currently has ten tabs for core administration:
 
 - `Columns`
 - `Identity`
 - `Settings`
+- `Logging`
 - `Taxonomy`
 - `Statuses and workflows`
 - `Access review`
@@ -45,6 +46,10 @@ The default is the first authorized tab: `Columns` for administrators and
 `Access review` for users with only `PrivacyOfficer`. Unauthorized tab requests
 return to an authorized tab. Server-side checks enforce the same boundaries
 before reading panel data.
+
+The `Logging` tab shows platform stream routing, retention settings, and
+the protected platform journal. The deployment provides its authenticated
+[logging connection](../operations/platform-logging.md#source-configuration-and-access).
 
 ## On-demand tab panels
 

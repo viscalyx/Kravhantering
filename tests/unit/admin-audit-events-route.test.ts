@@ -110,7 +110,7 @@ describe('admin audit events route', () => {
     })
     routeState.traverseActionAuditEventsForCsv.mockImplementation(
       async (_db, _filters, options) => {
-        await options.writeRow(
+        await options.writeRow(() =>
           options.locale === 'sv'
             ? '2026-05-16T09:00:00.000Z;user;SE5560000001-admin1;Ada Admin;;requirement.create;Requirement;42;AUTH-42;Tillåten;;;correlation-1;203.0.113.30;'
             : '2026-05-16T09:00:00.000Z;user;SE5560000001-admin1;Ada Admin;;requirement.create;Requirement;42;AUTH-42;Allowed;;;correlation-1;203.0.113.30;',
@@ -122,8 +122,8 @@ describe('admin audit events route', () => {
       await options.generateRows({
         maxItems: 1000,
         signal: new AbortController().signal,
-        writeRow: async (row: string) => {
-          rows.push(row)
+        writeRow: async (serializeRow: () => string) => {
+          rows.push(serializeRow())
         },
       })
       return new Response(
@@ -201,6 +201,36 @@ describe('admin audit events route', () => {
     expect(response.status).toBe(403)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(routeState.listActionAuditEvents).not.toHaveBeenCalled()
+  })
+
+  it('records one CSV admission failure when SQL acquisition fails', async () => {
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      routeState.getRequestSqlServerDataSource.mockRejectedValueOnce(
+        new Error('Fixture database connection failed'),
+      )
+      const { GET } = await import('@/app/api/admin/audit-events/route')
+      const response = await GET(
+        new Request(
+          'http://localhost/api/admin/audit-events?format=csv',
+        ) as never,
+      )
+
+      expect(response.status).toBe(500)
+      expect(routeState.runBoundedCsvOutput).not.toHaveBeenCalled()
+      const records = errorLog.mock.calls
+        .map(([message]) => String(message))
+        .filter(message => message.includes('"report_family":"action_log"'))
+      expect(records).toHaveLength(1)
+      expect(JSON.parse(records[0])).toMatchObject({
+        output_format: 'csv',
+        output_outcome: 'technical_error',
+        output_stage: 'admission',
+        server_transfer: 'not_started',
+      })
+    } finally {
+      errorLog.mockRestore()
+    }
   })
 
   it('exports filtered action-log events as English CSV by default without emitting action-log rows', async () => {

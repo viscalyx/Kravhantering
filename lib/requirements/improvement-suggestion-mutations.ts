@@ -9,7 +9,9 @@ import {
   SUGGESTION_RESOLVED,
   updateSuggestion,
 } from '@/lib/dal/improvement-suggestions'
+import { reviewWriteTransaction } from '@/lib/dal/observed-review-write'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getReviewAttempt } from '@/lib/observability/write-attempt'
 import type { RequestContext } from '@/lib/requirements/auth'
 import {
   recordSensitiveMutationActionAuditEvent,
@@ -21,33 +23,31 @@ type ImprovementSuggestionResolutionData = Parameters<
   typeof recordResolution
 >[2]
 
-function runLifecycleMutation(
-  db: SqlServerDatabase,
-  mutation: (
-    manager: SqlExecutor,
-  ) => Promise<ImprovementSuggestionMutationTarget>,
-): Promise<ImprovementSuggestionMutationTarget> {
-  return db.transaction(manager => mutation(manager))
-}
-
 async function runAuditedLifecycleMutation(
   db: SqlServerDatabase,
   context: RequestContext,
+  suggestionId: number,
   mutation: (
     manager: SqlExecutor,
+    markWriteStarted: () => void,
   ) => Promise<ImprovementSuggestionMutationTarget>,
   actionAuditDetail: SensitiveMutationAuditDetail,
   securityEventDetail: SensitiveMutationAuditDetail,
 ): Promise<ImprovementSuggestionMutationTarget> {
-  const target = await db.transaction(async manager => {
-    const mutated = await mutation(manager)
-    await recordSensitiveMutationActionAuditEvent(
-      manager,
-      context,
-      actionAuditDetail,
-    )
-    return mutated
-  })
+  const target = await reviewWriteTransaction(
+    db,
+    suggestionId,
+    async (manager, markWriteStarted) => {
+      const mutated = await mutation(manager, markWriteStarted)
+      getReviewAttempt()?.setStage('audit')
+      await recordSensitiveMutationActionAuditEvent(
+        manager,
+        context,
+        actionAuditDetail,
+      )
+      return mutated
+    },
+  )
 
   recordSensitiveMutationSecurityEvent(context, securityEventDetail)
   return target
@@ -58,8 +58,8 @@ export function updateImprovementSuggestion(
   suggestionId: number,
   data: { content?: string },
 ): Promise<ImprovementSuggestionMutationTarget> {
-  return runLifecycleMutation(db, manager =>
-    updateSuggestion(manager, suggestionId, data),
+  return reviewWriteTransaction(db, suggestionId, (manager, markWriteStarted) =>
+    updateSuggestion(manager, suggestionId, data, markWriteStarted),
   )
 }
 
@@ -67,8 +67,8 @@ export function requestImprovementSuggestionReview(
   db: SqlServerDatabase,
   suggestionId: number,
 ): Promise<ImprovementSuggestionMutationTarget> {
-  return runLifecycleMutation(db, manager =>
-    requestReview(manager, suggestionId),
+  return reviewWriteTransaction(db, suggestionId, (manager, markWriteStarted) =>
+    requestReview(manager, suggestionId, markWriteStarted),
   )
 }
 
@@ -76,8 +76,8 @@ export function revertImprovementSuggestionToDraft(
   db: SqlServerDatabase,
   suggestionId: number,
 ): Promise<ImprovementSuggestionMutationTarget> {
-  return runLifecycleMutation(db, manager =>
-    revertToDraft(manager, suggestionId),
+  return reviewWriteTransaction(db, suggestionId, (manager, markWriteStarted) =>
+    revertToDraft(manager, suggestionId, markWriteStarted),
   )
 }
 
@@ -98,7 +98,9 @@ export async function resolveImprovementSuggestionWithAudit(
   return runAuditedLifecycleMutation(
     db,
     context,
-    manager => recordResolution(manager, suggestionId, data),
+    suggestionId,
+    (manager, markWriteStarted) =>
+      recordResolution(manager, suggestionId, data, markWriteStarted),
     detail,
     detail,
   )
@@ -118,7 +120,9 @@ export async function deleteImprovementSuggestionWithAudit(
   return runAuditedLifecycleMutation(
     db,
     context,
-    manager => deleteSuggestion(manager, suggestionId),
+    suggestionId,
+    (manager, markWriteStarted) =>
+      deleteSuggestion(manager, suggestionId, markWriteStarted),
     detail,
     detail,
   )
@@ -139,11 +143,13 @@ export function attachImprovementSuggestionImplementationWithAudit(
   return runAuditedLifecycleMutation(
     db,
     context,
-    manager =>
+    suggestionId,
+    (manager, markWriteStarted) =>
       attachSuggestionImplementation(
         manager,
         suggestionId,
         implementingRequirementVersionId,
+        markWriteStarted,
       ),
     detail,
     detail,

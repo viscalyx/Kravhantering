@@ -391,11 +391,13 @@ test('PRIV-03: admin privacy preview can export JSON and PDF for the preview tar
   page,
 }) => {
   const exportRequests: unknown[] = []
+  const firstExport = Promise.withResolvers<void>()
 
   await test.step('set up the export route mock', async () => {
     await page.route('**/api/privacy/data-subject-export', async route => {
       const body = route.request().postDataJSON()
       exportRequests.push(body)
+      if (exportRequests.length === 1) await firstExport.promise
       const hsaId =
         typeof body === 'object' &&
         body !== null &&
@@ -427,8 +429,20 @@ test('PRIV-03: admin privacy preview can export JSON and PDF for the preview tar
   })
 
   await test.step('export JSON for the preview target', async () => {
-    await page.getByRole('button', { name: 'Exportera JSON' }).click()
-
+    try {
+      await page.getByRole('button', { name: 'Exportera JSON' }).press('Enter')
+      const progress = page.getByRole('dialog', {
+        name: 'Förbereder JSON-export …',
+      })
+      await expect(
+        progress.getByRole('button', { name: 'Avbryt' }),
+      ).toBeFocused()
+      const pdf = page.getByText('Exportera PDF', { exact: true })
+      await expect(pdf).toBeDisabled()
+      await expect(pdf).toHaveAttribute('title', 'Exporterar JSON…')
+    } finally {
+      firstExport.resolve()
+    }
     await expect.poll(() => exportRequests.length).toBe(1)
     expect(exportRequests[0]).toMatchObject({
       delivery: 'json',
@@ -437,7 +451,9 @@ test('PRIV-03: admin privacy preview can export JSON and PDF for the preview tar
   })
 
   await test.step('export PDF for the preview target', async () => {
-    await page.getByRole('button', { name: 'Exportera PDF' }).click()
+    const pdf = page.getByRole('button', { name: 'Exportera PDF' })
+    await expect(pdf).toBeEnabled()
+    await pdf.click()
     await expect.poll(() => exportRequests.length).toBe(2)
     expect(exportRequests[1]).toMatchObject({
       delivery: 'pdf',
@@ -583,9 +599,11 @@ test('PRIV-05: replacement-person action sends switch execution with replacement
     await expect(
       page.getByRole('button', { name: 'Kör radering' }),
     ).toBeDisabled()
-    await expect(page.getByRole('status')).toContainText(
-      'Uppdatera förhandsgranskningen',
-    )
+    await expect(
+      page.getByRole('status').filter({
+        hasText: 'Uppdatera förhandsgranskningen',
+      }),
+    ).toBeVisible()
     await page.getByRole('button', { name: 'Förhandsgranska' }).click()
     await expect(
       page.getByRole('button', { name: 'Kör radering' }),
@@ -1044,6 +1062,65 @@ test('PRIV-01: self-service privacy page exports the signed-in user without targ
   await test.step('verify no target override was sent', async () => {
     await expect.poll(() => exportRequests.length).toBe(1)
     expect(exportRequests[0]).toEqual({ delivery: 'json', locale: 'sv' })
+  })
+})
+
+test('PRIV-14: reads login diagnostics cookie guidance in Swedish and English', async ({
+  page,
+}) => {
+  await test.step('Open personal data and read the Swedish disclosure', async () => {
+    await page.goto('/sv/requirements')
+    await page.getByRole('button', { name: /^Inloggad som / }).hover()
+    await page.getByRole('link', { name: 'Mina personuppgifter' }).click()
+    const disclosure = page.getByRole('region', {
+      name: 'Kaka för inloggningsdiagnostik',
+    })
+    await expect(disclosure).toContainText(/Kravhantering.*förstapartskakan/)
+    await expect(disclosure).toContainText(/fem minuter.*stänger webbläsaren/)
+    await expect(disclosure).toContainText(/webbplatsdata.*förblir du inloggad/)
+    await expect(disclosure).toContainText(/serverposterna.*tio minuter/)
+  })
+
+  await test.step('Find the cookie guidance in Swedish Help', async () => {
+    await page.getByRole('button', { name: 'Hjälp', exact: true }).click()
+    const help = page.getByRole('dialog', { name: 'Export av personuppgifter' })
+    await expect(
+      help.getByRole('heading', { name: 'Kaka för inloggningsdiagnostik' }),
+    ).toHaveCount(1)
+    await expect(help).toContainText('hur du tar bort kakan i webbläsaren')
+    await help.getByRole('button', { name: 'Stäng' }).click()
+  })
+
+  await test.step('Switch to English and compare the cookie details', async () => {
+    await page.getByRole('button', { name: 'Byt språk' }).click()
+    await expect(page).toHaveURL(/\/en\/privacy$/)
+    const disclosure = page.getByRole('region', {
+      name: 'Login diagnostics cookie',
+    })
+    await expect(disclosure).toContainText(/Kravhantering.*first-party/)
+    await expect(disclosure).toContainText(
+      /__Host-kravhantering_session_login_access in secure HTTPS builds and kravhantering_session_login_access in HTTP development/,
+    )
+    await expect(disclosure).toContainText(
+      /HttpOnly, SameSite=Lax, and Path=\//,
+    )
+    await expect(disclosure).toContainText(/five minutes.*close the browser/)
+    await expect(disclosure).toContainText(
+      /site data settings.*keeps your session signed in/,
+    )
+    await expect(disclosure).toContainText(
+      /temporary login observations.*ten minutes/,
+    )
+  })
+
+  await test.step('Find the cookie guidance in English Help', async () => {
+    await page.getByRole('button', { name: 'Help', exact: true }).click()
+    const help = page.getByRole('dialog', { name: 'Personal data export' })
+    await expect(
+      help.getByRole('heading', { name: 'Login diagnostics cookie' }),
+    ).toHaveCount(1)
+    await expect(help).toContainText('how to delete it in your browser')
+    await help.getByRole('button', { name: 'Close' }).click()
   })
 })
 

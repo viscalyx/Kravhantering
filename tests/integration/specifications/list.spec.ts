@@ -790,3 +790,80 @@ test('SPEC-77: long identities scroll with the keyboard and long names and codes
     )
   }
 })
+
+test('SPEC-116: keeps the save reference visible until the user checks the saved specification', async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now().toString()
+  const name = `PWT save reference ${stamp}`
+  const updatedName = `PWT saved name ${stamp}`
+  const created = await request.post('/api/requirements-specifications', {
+    data: {
+      name,
+      specificationCode: `PWT-OBSERVED-SAVE-${stamp}`,
+      responsibleHsaId: 'SE5560000001-admin1',
+      specificationLifecycleStatusId: 1,
+    },
+  })
+  await expectApiResponseOk(created, 'create disposable save reference fixture')
+  const { id } = (await created.json()) as { id: number }
+  const endpoint = `/api/requirements-specifications/${id}`
+  const reference = 'specification-save-browser-reference'
+  const timestamp = '2026-12-10T12:00:00.000Z'
+
+  try {
+    await page.route(`**${endpoint}`, async route => {
+      const method = route.request().method()
+      if (method !== 'PUT' && method !== 'PATCH') return route.continue()
+
+      const saved = await route.fetch()
+      await expectApiResponseOk(
+        saved,
+        'save before replacing the browser response',
+      )
+      return route.fulfill({
+        status: 500,
+        json: { code: 'write_failure', correlationId: reference, timestamp },
+      })
+    })
+    const dialog = page.getByRole('dialog', { name: 'Redigera kravunderlag' })
+    await test.step('read the reference after saving the edited name', async () => {
+      await page.goto('/sv/specifications')
+      await page.getByRole('textbox', { name: 'Filtrera på namn' }).fill(stamp)
+      await page
+        .getByRole('row')
+        .filter({ hasText: name })
+        .getByRole('button', { name: 'Redigera', exact: true })
+        .click()
+      await dialog
+        .getByRole('textbox', { name: 'Namn *', exact: true })
+        .fill(updatedName)
+      await dialog.getByRole('button', { name: 'Spara', exact: true }).click()
+
+      const error = dialog.getByRole('alert')
+      await expect(error).toContainText('Kontrollera sparat tillstånd')
+      await expect(error).toContainText(reference)
+      await expect(error).toContainText(timestamp)
+    })
+
+    await test.step('close the form and check the persisted name in the list', async () => {
+      await dialog.getByRole('button', { name: 'Stäng', exact: true }).click()
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Bekräfta', exact: true })
+        .click()
+      await expect(dialog).toBeHidden()
+      await page.reload()
+      await page.getByRole('textbox', { name: 'Filtrera på namn' }).fill(stamp)
+      await expect(
+        page.getByRole('link', { name: updatedName, exact: true }),
+      ).toHaveCount(1)
+    })
+  } finally {
+    await expectApiResponseOk(
+      await request.delete(endpoint),
+      'delete disposable save reference fixture',
+    )
+  }
+})

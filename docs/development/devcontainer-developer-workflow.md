@@ -230,6 +230,37 @@ startup validation error: existing secrets depend on it. See
 [AI Connections Operations](../operations/ai-connections.md#external-root-keyring)
 for validation and rotation guidance.
 
+### Local capacity dashboard
+
+Both devcontainer profiles start Grafana, Prometheus, Loki, Tempo and the
+OpenTelemetry Collector alongside SQL Server and Keycloak. The devcontainer
+app sends OTLP to `http://otel-collector:4318` on its private network.
+For a standalone personal development host, use
+`docker compose -f docker-compose.otel.yml up -d`.
+
+Open [Grafana](http://localhost:3300) or use its forwarded address in the
+VS Code **Ports** view. Sign in with username `ada.admin` and password
+`devpass`. Both devcontainer profiles and standalone development Compose
+create this local Grafana administrator on a new volume. The login matches
+the application's development login, but Grafana manages the account separately.
+Use these public credentials only in development. Test and production
+environments require their own credentials.
+
+Grafana keeps existing accounts when a volume is reused. If you have an older
+volume, sign in with its existing administrator and update the login in
+**Profile** and the password under **Change password**.
+
+Open **Dashboards → Kravhantering** for the development dashboards and
+**Alerting → Alert rules** for active rules. These are provisioned before
+application traffic arrives. Metrics, logs and traces appear as the app
+handles requests. Developers can configure their own notification channels;
+viewing alert state requires only Grafana access.
+
+If another stack uses the default host ports, set `OTEL_GRAFANA_HOST_PORT`,
+`OTEL_GRPC_HOST_PORT` and `OTEL_HTTP_HOST_PORT` before starting Compose
+(defaults 3300, 14317 and 14318). For a host app, set
+`OTEL_EXPORTER_OTLP_ENDPOINT` to the matching loopback HTTP address.
+
 ## Codex Network Sandbox
 
 The devcontainer initializes `/home/vscode/.codex/config.toml` from

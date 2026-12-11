@@ -44,7 +44,7 @@ describe('Action-log CSV export traversal', () => {
         maxItems: 10,
         signal: new AbortController().signal,
         writeRow: async row => {
-          exported.push(row.split(';')[7])
+          exported.push(row().split(';')[7])
         },
       })
       expect(exported).toEqual(['end', 'start'])
@@ -152,7 +152,7 @@ describe('Action-log CSV export traversal', () => {
         maxItems: 500,
         signal: new AbortController().signal,
         writeRow: async row => {
-          targetIds.push(row.split(';')[7] ?? '')
+          targetIds.push(row().split(';')[7] ?? '')
         },
       },
     )

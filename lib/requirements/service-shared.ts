@@ -214,7 +214,7 @@ export async function authorize(
 
 export async function withLogging<T>(
   logger: RequirementsLogger,
-  context: RequestContext,
+  context: RequestContext & { protectedContent?: boolean },
   event: string,
   metadata: Record<string, string | number | boolean | null | undefined>,
   operation: () => Promise<T>,
@@ -267,8 +267,9 @@ export async function withLogging<T>(
       tool_name: context.toolName,
       duration_ms: durationMs,
       status_code: statusCode,
-      error:
-        error instanceof Error
+      error: context.protectedContent
+        ? 'Protected requirements operation failed'
+        : error instanceof Error
           ? toSafeErrorLogValue(error).message
           : 'Unknown requirements error',
       ...logMetadata,

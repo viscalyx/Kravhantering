@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { recordAiControl } from '@/lib/observability/ai-control-observation'
 import type {
   AiRunEvent,
   AiRunFailure,
@@ -164,8 +165,19 @@ export type AiRunTelemetryName =
   | 'ai_health_probe_started'
   | 'ai_health_probe_terminal'
   | 'ai_health_state_changed'
+  | 'ai_provider_attempt_terminal'
   | 'ai_run_started'
   | 'ai_run_terminal'
+
+type AiRunOutcome = 'cancelled' | 'completed' | 'failed'
+
+export interface AiProviderAttemptObservation {
+  durationMs: number
+  endedAt: number
+  failureCategory?: AiRunFailure['category']
+  outcome: AiRunOutcome
+  usage?: AiRunUsage
+}
 
 export interface AiRunTelemetryEvent {
   activeConcurrency?: number
@@ -182,11 +194,13 @@ export interface AiRunTelemetryEvent {
   cancellationReason?: string
   correlationId: string
   durationMs?: number
+  endedAt?: number
   failureCategory?: AiRunFailure['category']
   healthStatus?: AiOperationalStateTransition['healthStatus']
   name: AiRunTelemetryName
-  outcome?: 'cancelled' | 'completed' | 'failed'
+  outcome?: AiRunOutcome
   probeKind?: 'automatic' | 'manual'
+  providerAttempts?: readonly AiProviderAttemptObservation[]
   queueDepth?: number
   queueWaitMs?: number
   requestId: string
@@ -214,6 +228,7 @@ export interface AiRunCoordinator {
       attempt: number,
       abortSignal: AbortSignal,
       totalDeadlineAt: string,
+      observeProviderAttempt?: (event: AiProviderAttemptObservation) => void,
     ) => AsyncIterable<AiRunEvent>,
     forceCloseAttempt: (applicationRunId: string) => void,
     decideCompleted?: (
@@ -469,6 +484,27 @@ export function createAiRunCoordinator(
     }
   }
 
+  const emitConnectionAlarms = async (
+    telemetryBase: Omit<AiRunTelemetryEvent, 'name'>,
+    failureCategory: AiRunFailure['category'] | undefined,
+    transition: AiOperationalStateTransition | undefined,
+  ): Promise<void> => {
+    if (failureCategory === 'authentication_failed') {
+      await emit({
+        ...telemetryBase,
+        failureCategory,
+        name: 'ai_alarm_authentication_failed',
+      })
+    }
+    if (transition?.breakerOpened) {
+      await emit({
+        ...telemetryBase,
+        failureCategory,
+        name: 'ai_alarm_breaker_opened',
+      })
+    }
+  }
+
   const runDueRecoveryProbes: AiRunCoordinator['runDueRecoveryProbes'] =
     async executeProbe => {
       const targets = await options.coordination.listDueRecoveryProbes(10)
@@ -483,6 +519,7 @@ export function createAiRunCoordinator(
         })
         if (!acquired) continue
         const startedAt = now()
+        const checkStarted = performance.now()
         const telemetryBase = {
           adapterType: target.adapterType,
           adapterVersion: target.adapterVersion,
@@ -535,6 +572,15 @@ export function createAiRunCoordinator(
             succeeded: result.succeeded,
           })
         } finally {
+          recordAiControl(
+            { control: 'automatic_health', runType: target.runType },
+            {
+              outcome: result.succeeded ? 'success' : 'technical_error',
+              result: result.succeeded ? 'healthy' : 'unhealthy',
+              activeProfileImpact: result.succeeded ? 'none' : 'unknown',
+            },
+            checkStarted,
+          )
           await emit({
             ...telemetryBase,
             durationMs: Math.max(0, now() - startedAt),
@@ -544,9 +590,11 @@ export function createAiRunCoordinator(
             usage: result.usage,
           })
         }
-        if (transition?.breakerOpened) {
-          await emit({ ...telemetryBase, name: 'ai_alarm_breaker_opened' })
-        }
+        await emitConnectionAlarms(
+          telemetryBase,
+          result.failure?.category,
+          transition,
+        )
         if (transition?.healthStateChanged) {
           await emit({
             ...telemetryBase,
@@ -638,9 +686,11 @@ export function createAiRunCoordinator(
       outcome: result.succeeded ? 'completed' : 'failed',
       usage: result.usage,
     })
-    if (transition?.breakerOpened) {
-      await emit({ ...telemetryBase, name: 'ai_alarm_breaker_opened' })
-    }
+    await emitConnectionAlarms(
+      telemetryBase,
+      result.failure?.category,
+      transition,
+    )
     if (transition?.healthStateChanged) {
       await emit({
         ...telemetryBase,
@@ -698,6 +748,11 @@ export function createAiRunCoordinator(
         | { activeConcurrency?: number; queueDepth?: number }
         | undefined
       let queueWaitMs: number | undefined
+      const finishQueueTiming = (): void => {
+        queueWaitMs ??= Math.max(0, now() - startedAt)
+      }
+      const providerAttempts: AiProviderAttemptObservation[] = []
+      let observedUsage: AiRunUsage | undefined
       let attemptsRun = 0
       try {
         const admission = await options.coordination.enqueue({
@@ -708,6 +763,7 @@ export function createAiRunCoordinator(
           totalDeadlineAt,
         })
         if (admission.status !== 'queued') {
+          finishQueueTiming()
           if (admission.status === 'queue_full') {
             observedCapacity = {
               activeConcurrency: admission.activeConcurrency,
@@ -729,46 +785,40 @@ export function createAiRunCoordinator(
         coordinationState = 'queued'
 
         for (let attempt = 1; attempt <= 2; attempt += 1) {
-          let acquired = false
+          let acquisition: AiRunAcquireResult | undefined
           while (!controller.signal.aborted && now() < totalDeadline) {
-            const result = await options.coordination.acquire({
+            acquisition = await options.coordination.acquire({
               applicationRunId: request.applicationRunId,
               fencingToken,
               leaseDurationMs: DEFAULT_LEASE_MS,
               leaseOwnerId,
             })
-            if (result.status === 'acquired') {
-              acquired = true
-              coordinationState = 'running'
-              observedCapacity = result
-              queueWaitMs ??= Math.max(0, now() - startedAt)
-              break
-            }
-            if (result.status === 'breaker_open') {
-              finalEvent = failure(
-                request.identity,
-                'connection_unavailable',
-                'circuit_breaker_open',
-                Boolean(result.retryAfterSeconds),
-                result.retryAfterSeconds,
-              )
-              yield finalEvent
-              return
-            }
-            if (result.status === 'cancelled') {
-              administrativeCancellationReason = result.reason
-              administrativeCancellationRequestedAt = result.requestedAt
-              finalEvent = cancellation(request.identity)
-              yield finalEvent
-              return
-            }
-            if (result.status === 'expired') break
+            if (acquisition.status !== 'waiting') break
             await delay(
               Math.min(pollIntervalMs, totalDeadline - now()),
               controller.signal,
             )
           }
-          if (!acquired) {
+          finishQueueTiming()
+          if (acquisition?.status === 'breaker_open') {
+            finalEvent = failure(
+              request.identity,
+              'connection_unavailable',
+              'circuit_breaker_open',
+              Boolean(acquisition.retryAfterSeconds),
+              acquisition.retryAfterSeconds,
+            )
+            yield finalEvent
+            return
+          }
+          if (acquisition?.status === 'cancelled') {
+            administrativeCancellationReason = acquisition.reason
+            administrativeCancellationRequestedAt = acquisition.requestedAt
+            finalEvent = cancellation(request.identity)
+            yield finalEvent
+            return
+          }
+          if (acquisition?.status !== 'acquired') {
             finalEvent = controller.signal.aborted
               ? cancellation(request.identity)
               : failure(
@@ -780,6 +830,8 @@ export function createAiRunCoordinator(
             yield finalEvent
             return
           }
+          coordinationState = 'running'
+          observedCapacity = acquisition
 
           const attemptController = new AbortController()
           const abortAttempt = (): void => attemptController.abort()
@@ -804,6 +856,17 @@ export function createAiRunCoordinator(
             attempt,
             attemptController.signal,
             totalDeadlineAt.toISOString(),
+            event => {
+              const { usage, ...interval } = event
+              providerAttempts.push(interval)
+              if (usage) observedUsage = usage
+              void emit({
+                ...telemetryBase,
+                ...event,
+                attempt,
+                name: 'ai_provider_attempt_terminal',
+              })
+            },
           )[Symbol.asyncIterator]()
           const leaseHeartbeat = setInterval(() => {
             void Promise.all([
@@ -1154,6 +1217,7 @@ export function createAiRunCoordinator(
         }
       } catch {
         if (!finalEvent) {
+          finishQueueTiming()
           controller.abort()
           finalEvent = failure(
             request.identity,
@@ -1198,18 +1262,13 @@ export function createAiRunCoordinator(
             // Cleanup failure must not replace the application terminal.
           }
         }
-        if (
-          finalEvent.type === 'failed' &&
-          finalEvent.failure.category === 'authentication_failed'
-        ) {
-          await emit({
-            ...telemetryBase,
-            name: 'ai_alarm_authentication_failed',
-          })
-        }
-        if (coordinationResult?.breakerOpened) {
-          await emit({ ...telemetryBase, name: 'ai_alarm_breaker_opened' })
-        }
+        await emitConnectionAlarms(
+          telemetryBase,
+          finalEvent.type === 'failed'
+            ? finalEvent.failure.category
+            : undefined,
+          coordinationResult,
+        )
         if (coordinationResult?.healthStateChanged) {
           await emit({
             ...telemetryBase,
@@ -1218,6 +1277,7 @@ export function createAiRunCoordinator(
             name: 'ai_health_state_changed',
           })
         }
+        const endedAt = now()
         await emit({
           ...telemetryBase,
           activeConcurrency: observedCapacity?.activeConcurrency,
@@ -1225,17 +1285,21 @@ export function createAiRunCoordinator(
             finalEvent.type === 'cancelled'
               ? (administrativeCancellationReason ?? finalEvent.reason)
               : undefined,
-          durationMs: Math.max(0, now() - startedAt),
+          durationMs: Math.max(0, endedAt - startedAt),
+          endedAt,
           failureCategory:
             finalEvent.type === 'failed'
               ? finalEvent.failure.category
               : undefined,
           name: 'ai_run_terminal',
           outcome,
+          providerAttempts,
           queueDepth: observedCapacity?.queueDepth,
           queueWaitMs,
           retryCount: Math.max(0, attemptsRun - 1),
-          usage: finalEvent.type === 'completed' ? finalEvent.usage : undefined,
+          usage:
+            observedUsage ??
+            (finalEvent.type === 'completed' ? finalEvent.usage : undefined),
         })
       }
     },

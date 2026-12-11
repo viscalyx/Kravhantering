@@ -9,6 +9,8 @@ import {
   type LoggedInSession,
 } from '@/lib/auth/session'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { requestedReportDelivery } from '@/lib/generated-output/observation-contract'
+import { observeGeneratedOutputError } from '@/lib/generated-output/observe'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
   customMutationPolicy,
@@ -95,6 +97,10 @@ function assertDataSubjectExportAllowed(
 
 export const POST = secureMutationRoute({
   bodySchema: dataSubjectExportSchema,
+  generatedOutput: body => {
+    const delivery = requestedReportDelivery(body)
+    return delivery ? `privacy.data_subject_${delivery}_export` : undefined
+  },
   policy: customMutationPolicy<
     z.infer<typeof dataSubjectExportSchema>,
     unknown
@@ -154,17 +160,24 @@ export const POST = secureMutationRoute({
     } catch (error) {
       if (error instanceof CsrfError || isRequirementsServiceError(error)) {
         const { body, status } = toHttpErrorPayload(error)
-        return NextResponse.json(body, { status })
+        return observeGeneratedOutputError(
+          error,
+          NextResponse.json(body, { status }),
+        )
       }
       const generatedResponse = synchronousGeneratedOutputErrorResponse(
         body.delivery,
         error,
       )
-      if (generatedResponse) return generatedResponse
+      if (generatedResponse)
+        return observeGeneratedOutputError(error, generatedResponse)
       logSanitizedError('Failed to generate data-subject export', error)
-      return NextResponse.json(
-        unexpectedErrorBody('Failed to generate data-subject export', error),
-        { status: 500 },
+      return observeGeneratedOutputError(
+        error,
+        NextResponse.json(
+          unexpectedErrorBody('Failed to generate data-subject export', error),
+          { status: 500 },
+        ),
       )
     }
   },

@@ -501,7 +501,15 @@
     "exportingJson": "Exporting JSON…",
     "exportingPdf": "Exporting PDF…",
     "exportError": "Could not export personal data: {detail}",
-    "signIn": "Sign in to export your personal data"
+    "signIn": "Sign in to export your personal data",
+    "loginObservationCookie": {
+      "title": "Login diagnostics cookie",
+      "purpose": "When login monitoring is enabled, Kravhantering sets this first-party diagnostics cookie after a successful sign-in. It measures the time from the start of sign-in to the first decision on access to the page you requested. The session cookie handles sign-in and access independently.",
+      "names": "By default, the cookie is called __Host-kravhantering_session_login_access in secure HTTPS builds and kravhantering_session_login_access in HTTP development. If your installation uses a custom session cookie name, look for that name followed by _login_access. Both variants use HttpOnly, SameSite=Lax, and Path=/ and apply only to the app's host. Secure is set in secure builds.",
+      "lifetime": "The browser stores the cookie for up to five minutes from sign-in, even if you close the browser. Normal browsing does not renew it. A new monitored sign-in replaces it with a new five-minute cookie.",
+      "removal": "The cookie expires automatically, including after you sign out. There is no cookie preference in the app for this cookie. You can delete it sooner in your browser's site data settings. Deleting this cookie alone keeps your session signed in.",
+      "serverRetention": "The server keeps separate temporary login observations. Deleting the cookie does not erase those records. During normal cleanup, the server clears the measurement data after processing the outcome and deletes the remaining record at least ten minutes after its recorded expiry time."
+    }
   },
   "roles": {
     "reviewer": "Reviewer",
@@ -1633,7 +1641,87 @@
     "en": "English",
     "switchTo": "Switch language"
   },
+  "adminLogging": {
+    "tests": "Tests",
+    "settings": "Settings",
+    "stream": "Log stream",
+    "streamHelp": "Choose a log stream to see its source, channel, receivers, allowed fields, reader roles, and retention.",
+    "environment": "Environment",
+    "source": "Source",
+    "channel": "Channel",
+    "receivers": "Approved receivers",
+    "allowedFields": "Approved fields",
+    "readerRoles": "Reader roles",
+    "retentionDays": "Retention in days",
+    "retentionHelp": "Enter a whole number between 1 and {max}. When you shorten retention, confirm the cutoff before saving.",
+    "save": "Save retention",
+    "changeRetentionToSave": "Change the retention period before saving.",
+    "confirmBeforeSaving": "Confirm or cancel the shorter retention period.",
+    "saving": "Saving retention…",
+    "previewing": "Calculating cutoff…",
+    "cancel": "Cancel",
+    "confirmTitle": "Shorten retention",
+    "confirmCutoff": "During the first cleanup, records dated before {cutoff} UTC can be deleted. After that, the cutoff moves with the new retention period. Save the shorter retention?",
+    "saveFailed": "Could not save retention. Reload the settings and try again.",
+    "saved": "Retention saved.",
+    "loading": "Loading logging settings…",
+    "journal": "Protected platform journal",
+    "journalLoading": "Loading journal…",
+    "journalEmpty": "The journal has no retained records.",
+    "journalFailed": "The journal or record could not be loaded.",
+    "timeUtc": "Time (UTC)",
+    "record": "Log record",
+    "receivedTime": "(received time)",
+    "missingChannel": "Missing channel",
+    "openRecord": "Open record",
+    "openingRecord": "Opening record…",
+    "newest": "Newest records",
+    "loadingNewest": "Loading newest records…",
+    "older": "Older records",
+    "loadingOlder": "Loading older records…",
+    "unclassified": "Unclassified source records",
+    "loadFailed": "The platform logging service is unavailable."
+  },
+  "adminLoggingTests": {
+    "title": "Tests",
+    "description": "Choose which path to test. Check the test reference again after the receivers process the observations.",
+    "probeType": "Observation type",
+    "probeTypeHelp": "Choose OTLP and Security audit log to check the delivery of metrics, traces and logs through OTLP and reception in the Security audit log. Choose Security audit log or Capacity log to check that log's receiver separately.",
+    "fullProbe": "OTLP and Security audit log",
+    "send": "Send test observations",
+    "sending": "Sending test observations…",
+    "reference": "Test reference",
+    "referenceHelp": "Paste the reference from an earlier test, or leave the field empty to check the latest test in this environment.",
+    "check": "Check reception",
+    "checking": "Checking reception…",
+    "loading": "Checking delivery…",
+    "checked": "Delivery check complete.",
+    "noProbe": "No recent test observations found.",
+    "unavailable": "The delivery check could not be completed. Check the reference and try again.",
+    "environment": "Environment",
+    "sent": "Test sent at",
+    "results": "Telemetry delivery",
+    "signal": "Signal",
+    "sharedSignal": "Shared · {signal}",
+    "privateSignal": "Private governance · {signal} (synthetic probe)",
+    "receiver": "Final receiver",
+    "handoff": "Latest handoff",
+    "receipt": "Latest receipt found",
+    "current": "Current reception",
+    "receptionResult": "{signal} at {receiver} – {status}.",
+    "selectedReceipt": "Selected test receipt",
+    "unknown": "Unknown",
+    "confirmed": "Confirmed",
+    "failed": "Failed",
+    "acknowledged": "Acknowledged",
+    "metrics": "Metrics",
+    "logs": "Logs",
+    "traces": "Traces",
+    "security-log": "Security audit log",
+    "capacity-log": "Capacity log"
+  },
   "admin": {
+    "logging": "Logging",
     "title": "Admin center",
     "loading": "Loading admin center...",
     "accessDenied": {
@@ -1841,6 +1929,7 @@
       "exportingJson": "Exporting JSON…",
       "exportingPdf": "Exporting PDF…",
       "exportError": "Could not export data: {detail}",
+      "exportBlockedByOperation": "Wait for the current privacy operation to finish.",
       "previewError": "Could not preview privacy erasure.",
       "executeError": "The erasure result could not be confirmed. Check the saved data and Action log before repeating the operation.",
       "disabledTooltip": "You need the Privacy officer permission.",
@@ -3136,6 +3225,10 @@
         "heading": "Loading and recovery",
         "body": "The library distinguishes unavailable data from a confirmed empty result. If the first load fails, use Try again. If a later refresh or next page fails, the requirements already shown remain available with a warning; use Try again to repeat the failed request. Filters and sorting remain available during refresh, and a newer choice replaces the request in progress."
       },
+      "linkedRecovery": {
+        "heading": "Retrying a linked requirement",
+        "body": "If a linked requirement displays a database error, keep the error reference and UTC time for support. Select Try again in the error message to reopen the linked requirement."
+      },
       "columns": {
         "heading": "Columns",
         "body": "The Columns button controls which metadata columns are visible in the table. Drag column edges to resize them. The Requirement ID and Requirement text columns are always visible so you can stay oriented even when you customize the view."
@@ -3496,6 +3589,17 @@
         "body": "The officer must confirm that erasure is allowed and that no stronger legal basis or retention duty prevents the action. Security logs and external logs are handled by a separate retention or deletion policy. Anonymizing handler identity in those logs can reduce traceability."
       }
     },
+    "adminLogging": {
+      "title": "Logging",
+      "settings": {
+        "heading": "Settings",
+        "body": "Choose a log stream to inspect its routing, access, and retention. Review the UTC cutoff before saving a shorter retention period. Open a record in the protected platform journal to inspect its source details."
+      },
+      "tests": {
+        "heading": "Tests",
+        "body": "For the combined check, choose OTLP and Security audit log. To check one receiver, choose Security audit log or Capacity log. Send test observations and keep the reference. Use Check reception to look for that test again. To verify the receipt at the final receiver, use an account with permission to read there."
+      }
+    },
     "adminAccessReview": {
       "title": "Access review",
       "overview": {
@@ -3528,6 +3632,10 @@
       "limits": {
         "heading": "Important limits",
         "body": "The app creates a complete bounded file and does not download partial content. An export above the configured item or file-size limit is rejected with guidance to contact an administrator. Free-text fields are not scanned because the product instructs users not to enter person-identifying data there. Platform security-audit logs are handled in the operational log stream and are not included in this application export."
+      },
+      "loginDiagnostics": {
+        "heading": "Login diagnostics cookie",
+        "body": "When login monitoring is enabled, the app uses a cookie valid for up to five minutes to measure the time from the start of sign-in to the first access decision. The Login diagnostics cookie section on this page explains how to delete it in your browser."
       }
     },
     "requirementAreas": {

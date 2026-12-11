@@ -29,6 +29,14 @@ const DEPENDABOT_KIND_ECOSYSTEMS = {
   'github-actions': 'github-actions',
   'npm-package': 'npm',
 }
+export const OBSERVABILITY_REPOSITORIES = {
+  grafana: 'grafana/grafana',
+  loki: 'grafana/loki',
+  tempo: 'grafana/tempo',
+  prometheus: 'prom/prometheus',
+  'otel-collector': 'otel/opentelemetry-collector-contrib',
+}
+
 export const UBI_NODE_IMAGES = {
   'ubi-node-runtime': 'registry.access.redhat.com/ubi10/nodejs-26-minimal',
 }
@@ -104,6 +112,12 @@ const ISSUE_DETECTOR_CONTRACTS = {
     kind: 'image-lock',
     skill: DEPENDENCY_DRIFT_SKILL,
   },
+  ...Object.fromEntries(
+    Object.keys(OBSERVABILITY_REPOSITORIES).map(name => [
+      name,
+      { kind: 'image-lock', skill: DEPENDENCY_DRIFT_SKILL },
+    ]),
+  ),
   keycloak: {
     kind: 'image-lock',
     skill: DEPENDENCY_DRIFT_SKILL,
@@ -307,6 +321,7 @@ function isRuntimeImageFile(relativePath) {
 
 function isDevelopmentRuntimeImageFile(relativePath) {
   return (
+    relativePath === 'docker-compose.otel.yml' ||
     /^\.devcontainer\/.*\.ya?ml$/u.test(relativePath) ||
     /^scripts\/azure-dev\/templates\/quadlet\/.*\.container$/u.test(
       relativePath,

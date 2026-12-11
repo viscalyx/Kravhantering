@@ -8,6 +8,13 @@ import {
   resolveRestPathPolicy,
   resolveRestPolicy,
 } from '@/lib/http/route-security-policy'
+import { reportSqlFailure } from '@/lib/http/safe-errors'
+import { getGovernanceOperation } from '@/lib/observability/governance-operations'
+import { resolveRequestCorrelationIds } from '@/lib/observability/request-ids'
+import { observeRestAccess } from '@/lib/observability/rest-access'
+import { getStewardshipRestOperation } from '@/lib/observability/stewardship-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 
 const ROUTE_HANDLER_BRAND = Symbol.for(
   'kravhantering.http.route-handler-policy',
@@ -111,5 +118,39 @@ export function withRestResponsePolicy<
     }
     return applyRestResponsePolicy(request, response)
   }
-  return brandRouteHandler(wrapped, 'response-policy')
+  return brandRouteHandler(
+    (request: TRequest, ...args: TArgs) =>
+      observeRestAccess(request, () => {
+        const operation =
+          getGovernanceOperation(request) ??
+          (request.method === 'GET' && getStewardshipRestOperation(request))
+        if (!operation) return wrapped(request, ...args)
+        return observeRestWrite(operation)(request, async () => {
+          getWriteAttempt()?.setStage('read')
+          return wrapped(request, ...args)
+        })
+      }),
+    'response-policy',
+  )
+}
+
+export function withSqlFailureResponse<
+  TRequest extends Request,
+  TArgs extends unknown[],
+>(
+  handler: (request: TRequest, ...args: TArgs) => Promise<Response> | Response,
+): (request: TRequest, ...args: TArgs) => Promise<Response> {
+  return withRestResponsePolicy(async (request: TRequest, ...args: TArgs) => {
+    try {
+      return await handler(request, ...args)
+    } catch (error) {
+      const failure = reportSqlFailure(error, {
+        ...resolveRequestCorrelationIds(request.headers),
+        operation: resolveRestPolicy(request).template ?? undefined,
+        source: 'rest',
+      })
+      if (!failure) throw error
+      return Response.json(failure, { status: 500 })
+    }
+  })
 }

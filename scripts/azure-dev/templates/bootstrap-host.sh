@@ -783,6 +783,8 @@ stop_user_quadlet_services_before_storage_change() {
       krav-hsa-directory-mock.service \
       krav-db.service \
       krav-idp.service \
+      krav-otel-collector.service \
+      krav-otel-network.service \
       krav-hsa-mtls-provisioner.service \
       krav-support-network.service || true
 }
@@ -1454,6 +1456,7 @@ stop_managed_containers() {
     krav-hsa-directory-mock.service \
     krav-db.service \
     krav-idp.service \
+    krav-otel-collector.service \
     krav-hsa-mtls-provisioner.service \
     krav-support-network.service || true
 
@@ -1463,6 +1466,11 @@ stop_managed_containers() {
     hsa-directory-mock \
     db \
     idp \
+    krav-otel-collector \
+    krav-otel-grafana \
+    krav-otel-loki \
+    krav-otel-prometheus \
+    krav-otel-tempo \
     hsa-mtls-provisioner >/dev/null 2>&1 || true
 
   run_user_podman "${uid}" network rm --force krav-support >/dev/null 2>&1 || true
@@ -1492,6 +1500,7 @@ start_user_quadlets() {
       krav-hsa-person-lookup-adapter.service \
       krav-db.service \
       krav-idp.service \
+      krav-otel-collector.service \
       krav-kong.service || true
 
   run_user_systemctl_or_diagnose "${uid}" "restart base Quadlet resources" restart \
@@ -1511,6 +1520,9 @@ start_user_quadlets() {
 
   run_user_systemctl_or_diagnose "${uid}" "start identity service" start \
       krav-idp.service
+
+  run_user_systemctl_or_diagnose "${uid}" "start telemetry services" start \
+      krav-otel-collector.service
 
   run_user_systemctl_or_diagnose "${uid}" "start HSA directory mock service" restart \
       krav-hsa-directory-mock.service
@@ -1654,6 +1666,7 @@ dump_support_stack_diagnostics() {
     krav-hsa-mtls-provisioner.service
     krav-db.service
     krav-idp.service
+    krav-otel-collector.service
     krav-hsa-directory-mock.service
     krav-hsa-person-lookup-adapter.service
     krav-kong.service

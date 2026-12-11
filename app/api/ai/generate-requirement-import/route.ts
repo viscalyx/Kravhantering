@@ -45,10 +45,12 @@ import { createRequirementsRuntime } from '@/lib/requirements/server'
 import {
   AI_GENERATE_SLOW_THRESHOLD_MS,
   AI_RUN_REQUEST_DEADLINE_MS,
+  AI_SAFETY_CONTROL_MARKER,
   aiRequirementImportBaseBodySchema,
   aiRunFailureError,
   aiRunProfileError,
   aiUsageMetricValue,
+  capacityUsageMetrics,
   checkAiRequirementImportThrottle,
   countImageBytes,
   createAiRequirementImportThrottleResponse,
@@ -101,6 +103,7 @@ function aiRequestBytesExceededResponse(): NextResponse {
 }
 
 function createStreamRecorder(
+  request: Request,
   context: RequestCorrelationIds,
   imageBytes: number,
   imageCount: number,
@@ -121,10 +124,11 @@ function createStreamRecorder(
       metrics: {
         image_bytes: imageBytes,
         image_count: imageCount,
-        token_count: usage ? aiUsageMetricValue(usage.totalTokens) : null,
+        ...capacityUsageMetrics(usage),
       },
       operation: AI_GENERATE_REQUIREMENT_IMPORT_OPERATION,
       outcome,
+      request,
       requestId: context.requestId,
       source: 'rest' as const,
       statusCode,
@@ -198,6 +202,7 @@ export const POST = secureMutationRoute<GenerateRequirementImportBody>({
   handler: async ({ body, context, db: authorizationDb, request }) => {
     const db = authorizationDb ?? (await getRequestSqlServerDataSource())
     const recordTerminal = createStreamRecorder(
+      request,
       context,
       countImageBytes(body.images),
       body.images.length,
@@ -221,10 +226,12 @@ export const POST = secureMutationRoute<GenerateRequirementImportBody>({
 
     const inputGuardResponse = await guardAiInput({
       blockedStep: 'ai_request_input',
+      controlledProbe:
+        body.need === AI_SAFETY_CONTROL_MARKER && body.images.length === 0,
       context,
       db,
       locale: body.locale,
-      onBlockedInput: () => recordTerminal('failure', 400),
+      onBlockedInput: status => recordTerminal('failure', status ?? 400),
       onSafetyFilterFailure: error => {
         logSanitizedError('AI requirement import safety filter failed', error)
         return createUnavailableAiStreamResponse(

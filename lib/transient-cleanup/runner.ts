@@ -34,6 +34,7 @@ export interface TransientCleanupLogEvent {
   operation: 'transient_state_cleanup'
   outcome: TransientCleanupTargetOutcome
   remainingExpiredRowCount: number | null
+  remainingOldestExpiredAgeMs: number | null
   reportingOutcome?: TransientCleanupOutcome
 }
 
@@ -48,6 +49,7 @@ export interface TransientCleanupTargetResult {
   kind: string
   outcome: TransientCleanupTargetOutcome
   remainingExpiredRowCount: number | null
+  remainingOldestExpiredAgeMs: number | null
 }
 
 export interface TransientCleanupRunResult {
@@ -175,6 +177,7 @@ export async function runTransientStateCleanup(
       kind: target.kind,
       outcome,
       remainingExpiredRowCount: current?.expiredRowCount ?? null,
+      remainingOldestExpiredAgeMs: current?.oldestExpiredAgeMs ?? null,
     }
     results.push(targetResult)
     const recorded = recordSafely(options.record, {
@@ -189,7 +192,8 @@ export async function runTransientStateCleanup(
       oldestExpiredAgeMs: initial?.oldestExpiredAgeMs ?? null,
       operation: 'transient_state_cleanup',
       outcome,
-      remainingExpiredRowCount: current?.expiredRowCount ?? null,
+      remainingExpiredRowCount: targetResult.remainingExpiredRowCount,
+      remainingOldestExpiredAgeMs: targetResult.remainingOldestExpiredAgeMs,
     })
     if (!recorded) reportingOutcome = 'failure'
   }
@@ -224,6 +228,7 @@ export async function runTransientStateCleanup(
     outcome,
     reportingOutcome,
     remainingExpiredRowCount: null,
+    remainingOldestExpiredAgeMs: null,
   })
   if (!recorded) result.reportingOutcome = 'failure'
   return result

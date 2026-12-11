@@ -1,3 +1,4 @@
+import { hasGovernanceDiagnostics } from '@/lib/observability/governance-diagnostics'
 import { HSA_ID_PATTERN_SOURCE } from '../auth/hsa-id'
 import {
   BEARER_TOKEN_PATTERN,
@@ -149,6 +150,7 @@ export interface SqlFailureReference {
 
 export interface SqlFailureContext {
   correlationId?: string
+  governance?: boolean
   operation?: string
   protectedContent?: boolean
   requestId?: string
@@ -159,7 +161,9 @@ export interface SqlFailureContext {
 export function containsProtectedSqlContent(value: unknown): boolean {
   return (
     typeof value === 'string' &&
-    /\bai_model_verification_attempts\b/iu.test(value)
+    /\b(?:ai_model_verification_attempts|deviations|specification_local_requirement_deviations|improvement_suggestions)\b/iu.test(
+      value,
+    )
   )
 }
 
@@ -185,6 +189,13 @@ function findSqlError(
   return findSqlError(record.cause, seen)
 }
 
+export function isSqlLockTimeout(error: unknown): boolean {
+  const sqlError = findSqlError(error)
+  const driverError = sqlError?.driverError as { number?: unknown } | undefined
+  const number = driverError?.number ?? sqlError?.number
+  return number === 1222 || number === '1222'
+}
+
 /** One occurrence survives service and transport catches without depending on DB_LOGGING. */
 export function reportSqlFailure(
   error: unknown,
@@ -192,7 +203,8 @@ export function reportSqlFailure(
 ): SqlFailureReference | undefined {
   const sqlError = findSqlError(error)
   if (!sqlError) return undefined
-  if (context.protectedContent) protectedSqlFailures.add(sqlError)
+  const governance = context.governance || hasGovernanceDiagnostics()
+  if (context.protectedContent || governance) protectedSqlFailures.add(sqlError)
   const existing = sqlFailures.get(sqlError)
   if (existing) return existing
   const reference: SqlFailureReference = {
@@ -205,6 +217,7 @@ export function reportSqlFailure(
   sqlFailures.set(sqlError, reference)
   console.error(
     JSON.stringify({
+      ...(governance && { channel: 'restricted-governance-diagnostics' }),
       event: 'sql.operation.failed',
       level: 'error',
       code: reference.code,
@@ -259,6 +272,19 @@ export function logSanitizedError(
     ...(detail ? { detail: sanitizeLogDetailValue(detail) } : {}),
   }
 
+  if (hasGovernanceDiagnostics()) {
+    if (!failure) {
+      console.error(
+        JSON.stringify({
+          channel: 'restricted-governance-diagnostics',
+          event: 'governance.operation.failed',
+          level: 'error',
+          error: message,
+        }),
+      )
+    }
+    return
+  }
   // eslint-disable-next-line no-console
   console.error(message, payload)
 }

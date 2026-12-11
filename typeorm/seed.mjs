@@ -116,6 +116,7 @@ const TABLE_ORDER = [
   'ai_forensic_capture_windows',
   'ai_forensic_evidence_events',
   'hsa_verification_quota_buckets',
+  'interactive_login_observations',
   'export_actor_quota_entries',
   'requirement_import_validation_sessions',
   'requirement_import_validation_rate_buckets',
@@ -168,6 +169,22 @@ const TABLE_ORDER = [
 ]
 
 const SEED_DATA = {
+  interactive_login_observations: {
+    identity: false,
+    columns: ['id', 'phase', 'expires_at', 'sample', 'redirected_at'],
+    pk: ['id'],
+    // An expired, claimed observation exercises the schema without emitting
+    // a synthetic login attempt when the application sweeps the table.
+    rows: [
+      [
+        '00000000-0000-4000-8000-000000009002',
+        2,
+        '2026-01-01 00:00:00',
+        '{}',
+        null,
+      ],
+    ],
+  },
   export_actor_quota_entries: {
     identity: false,
     columns: [

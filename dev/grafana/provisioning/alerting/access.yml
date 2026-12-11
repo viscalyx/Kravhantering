@@ -1,0 +1,114 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Application access
+    folder: Kravhantering
+    interval: 1m
+    rules:
+      - uid: access-blocking-technical-failures
+        title: Repeated technical failures blocking access
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        labels:
+          area: application_access
+          receiver: application_on_call
+          severity: page
+        annotations:
+          summary: 'Technical failures block {{ $labels.operation }} access'
+          description: >-
+            Check {{ $labels.operation }} in {{ $labels.environment }}.
+            {{ with $values.B -}}
+            Start with the most frequent failing stage, {{ .Labels.stage }}.
+            {{ if eq .Labels.stage "signing_keys" -}}
+            Check identity provider signing-key retrieval.
+            {{ else if eq .Labels.stage "provider_discovery" -}}
+            Check provider metadata availability.
+            {{ else if eq .Labels.stage "session_validation" "local_session" -}}
+            Check application session configuration and processing.
+            {{ else if eq .Labels.stage "permission" -}}
+            Check assignment lookup and SQL availability.
+            {{ else if eq .Labels.stage "configuration" "token_validation" -}}
+            Check MCP token validation configuration and the protected Security audit log.
+            {{ else -}}
+            Check the access dashboard and the protected Security audit log.
+            {{ end -}}
+            {{ else -}}
+            Check the access dashboard for the failing dependency.
+            {{ end }}
+          observed_attempts: '{{ $values.A.Value }}'
+          __dashboardUid__: kravhantering-access
+          __panelId__: '13'
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                sum by (environment, job, operation) (
+                  (last_over_time(kravhantering_access_blocking_failures_total[15m])
+                    - last_over_time(kravhantering_access_blocking_failures_total[3m] offset 15m))
+                  or (last_over_time(kravhantering_access_blocking_failures_total[15m]))
+                    and on (job, instance, environment)
+                      (max_over_time(kravhantering_access_started_seconds[15m]) >= time() - 900)
+                )
+                and on (environment, job) (
+                  time() - max by (job, environment) (kravhantering_access_observation_seconds) < 180
+                )
+              instant: true
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                topk by (environment, job, operation) (1,
+                  sum by (environment, job, operation, stage) (
+                    (last_over_time(kravhantering_access_blocking_failures_total[15m])
+                      - last_over_time(kravhantering_access_blocking_failures_total[3m] offset 15m))
+                    or (last_over_time(kravhantering_access_blocking_failures_total[15m]))
+                      and on (job, instance, environment)
+                        (max_over_time(kravhantering_access_started_seconds[15m]) >= time() - 900)
+                  ) > 0
+                )
+              instant: true
+              range: false
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params: [2]
+                    type: gt
+                  operator: and
+                  query:
+                    params: [C]
+                  reducer:
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: C
+              type: threshold

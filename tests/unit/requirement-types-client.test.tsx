@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -6,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next-intl', () => ({
@@ -87,7 +89,10 @@ function successfulCatalogFetch(url: string): Promise<Response> {
 }
 
 describe('RequirementTypesClient', () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    document.documentElement.removeAttribute('lang')
+  })
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -258,6 +263,52 @@ describe('RequirementTypesClient', () => {
     expect(alert).not.toHaveTextContent('502')
   })
 
+  it.each([
+    {
+      locale: 'en',
+      path: '/api/requirement-types',
+      source: 'types',
+      message: 'The database operation could not be confirmed.',
+    },
+    {
+      locale: 'sv',
+      path: '/api/quality-characteristics',
+      source: 'qualityCharacteristics',
+      message: 'Databasåtgärden kunde inte bekräftas.',
+    },
+  ])(
+    'keeps database details private while showing the $source SQL reference and UTC time in $locale',
+    async scenario => {
+      document.documentElement.lang = scenario.locale
+      fetchMock.mockImplementation((url: string) => {
+        if (url !== scenario.path) return successfulCatalogFetch(url)
+        return Promise.resolve(
+          jsonResponse(
+            {
+              code: 'sql_failure',
+              correlationId: 'catalog-sql-reference',
+              timestamp: '2026-12-10T12:00:00.000Z',
+              error: 'private database detail',
+            },
+            500,
+          ),
+        )
+      })
+
+      render(<RequirementTypesClient />)
+
+      const alert = await screen.findByRole('alert')
+      const failure = within(alert).getByRole('listitem')
+      expect(failure).toHaveTextContent(
+        `requirementTypesPage.sources.${scenario.source}`,
+      )
+      expect(failure).toHaveTextContent(scenario.message)
+      expect(failure).toHaveTextContent('catalog-sql-reference')
+      expect(failure).toHaveTextContent('2026-12-10T12:00:00.000Z')
+      expect(failure).not.toHaveTextContent('private database detail')
+    },
+  )
+
   it('uses the reauthentication flow instead of a catalog-server alert for 401', async () => {
     fetchMock.mockImplementation((url: string) => {
       if (url === '/api/requirement-types') {
@@ -401,6 +452,39 @@ describe('RequirementTypesClient', () => {
     )
     expect(calls.get('/api/requirement-types')).toBe(2)
     expect(calls.get('/api/quality-characteristics')).toBe(2)
+  })
+
+  it('removes the stale catalog alert entry when a retry requires reauthentication', async () => {
+    const typesRetry = deferred<Response>()
+    const characteristicsRetry = deferred<Response>()
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 503))
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 503))
+    fetchMock.mockImplementation((url: string) =>
+      url === '/api/requirement-types'
+        ? typesRetry.promise
+        : characteristicsRetry.promise,
+    )
+
+    render(<RequirementTypesClient />)
+
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getAllByRole('listitem')).toHaveLength(2)
+    await userEvent.click(screen.getByRole('button', { name: 'common.retry' }))
+
+    await act(async () => {
+      typesRetry.resolve(jsonResponse({}, 401))
+    })
+
+    expect(within(alert).getByRole('listitem')).toHaveTextContent(
+      'requirementTypesPage.sources.qualityCharacteristics',
+    )
+    expect(within(alert).getByRole('button')).toBeDisabled()
+
+    characteristicsRetry.resolve(
+      jsonResponse({ qualityCharacteristics: sampleCategories }),
+    )
+    await waitFor(() => expect(alert).not.toBeInTheDocument())
+    expect(screen.queryByText('requirementTypesPage.recovered')).toBeNull()
   })
 
   it('retains the alert after repeated failure and confirms later recovery', async () => {

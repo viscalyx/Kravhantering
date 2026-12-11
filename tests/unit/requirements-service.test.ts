@@ -3118,10 +3118,19 @@ describe('createRequirementsService', () => {
         '## Förbättringsförslag\nFörbättringsförslag 12 återställt till utkast.',
       result: { id: 12 },
     })
-    expect(mocks.updateSuggestion).toHaveBeenCalledWith(expect.anything(), 12, {
-      content: 'Updated suggestion',
-    })
-    expect(mocks.revertToDraft).toHaveBeenCalledWith(expect.anything(), 12)
+    expect(mocks.updateSuggestion).toHaveBeenCalledWith(
+      expect.anything(),
+      12,
+      {
+        content: 'Updated suggestion',
+      },
+      expect.any(Function),
+    )
+    expect(mocks.revertToDraft).toHaveBeenCalledWith(
+      expect.anything(),
+      12,
+      expect.any(Function),
+    )
   })
 
   it('validates resolution motivation before resolving or dismissing', async () => {
@@ -3151,12 +3160,17 @@ describe('createRequirementsService', () => {
       message: '## Förbättringsförslag\nFörbättringsförslag 12 avvisat.',
       result: { id: 12, resolution: 2 },
     })
-    expect(mocks.recordResolution).toHaveBeenCalledWith(expect.anything(), 12, {
-      resolution: 2,
-      resolutionMotivation: 'Inte relevant',
-      resolvedBy: 'alice',
-      resolvedByHsaId: 'SE5560000001-alice1',
-    })
+    expect(mocks.recordResolution).toHaveBeenCalledWith(
+      expect.anything(),
+      12,
+      {
+        resolution: 2,
+        resolutionMotivation: 'Inte relevant',
+        resolvedBy: 'alice',
+        resolvedByHsaId: 'SE5560000001-alice1',
+      },
+      expect.any(Function),
+    )
   })
 
   it('deletes suggestions and returns the deleted identity', async () => {
@@ -3171,7 +3185,11 @@ describe('createRequirementsService', () => {
       message: '## Improvement suggestion\nImprovement suggestion 12 deleted.',
       result: { id: 12 },
     })
-    expect(mocks.deleteSuggestion).toHaveBeenCalledWith(expect.anything(), 12)
+    expect(mocks.deleteSuggestion).toHaveBeenCalledWith(
+      expect.anything(),
+      12,
+      expect.any(Function),
+    )
   })
 
   it('returns English suggestion edit and revert messages', async () => {
@@ -3285,12 +3303,17 @@ describe('createRequirementsService', () => {
       suggestionId: 12,
     })
 
-    expect(mocks.recordResolution).toHaveBeenCalledWith(expect.anything(), 12, {
-      resolution: 1,
-      resolutionMotivation: 'Implemented in the current draft',
-      resolvedBy: 'alice',
-      resolvedByHsaId: 'SE5560000001-alice1',
-    })
+    expect(mocks.recordResolution).toHaveBeenCalledWith(
+      expect.anything(),
+      12,
+      {
+        resolution: 1,
+        resolutionMotivation: 'Implemented in the current draft',
+        resolvedBy: 'alice',
+        resolvedByHsaId: 'SE5560000001-alice1',
+      },
+      expect.any(Function),
+    )
     expect(emittedSecurityEvents()).toEqual([
       expect.objectContaining({
         detail: expect.objectContaining({

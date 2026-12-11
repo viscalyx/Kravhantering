@@ -106,7 +106,7 @@ paths:
         '400': { $ref: '#/components/responses/NoStoreBadRequest' }
         '401': { $ref: '#/components/responses/NoStoreUnauthorized' }
         '403': { $ref: '#/components/responses/NoStoreForbidden' }
-        '500': { $ref: '#/components/responses/NoStoreInternalServerError' }
+        '500': { $ref: '#/components/responses/NoStorePrivacyFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -149,7 +149,7 @@ paths:
         '401': { $ref: '#/components/responses/NoStoreUnauthorized' }
         '403': { $ref: '#/components/responses/NoStoreForbidden' }
         '409': { $ref: '#/components/responses/NoStoreConflict' }
-        '500': { $ref: '#/components/responses/NoStoreInternalServerError' }
+        '500': { $ref: '#/components/responses/NoStorePrivacyFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -207,7 +207,7 @@ paths:
         '403': { $ref: '#/components/responses/NoStoreForbidden' }
         '422': { $ref: '#/components/responses/NoStoreUnprocessableEntity' }
         '429': { $ref: '#/components/responses/NoStoreTooManyRequests' }
-        '500': { $ref: '#/components/responses/NoStoreInternalServerError' }
+        '500': { $ref: '#/components/responses/NoStorePrivacyFailure' }
         '503': { $ref: '#/components/responses/NoStoreServiceUnavailable' }
 
   /api/requirements:
@@ -315,6 +315,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/RequirementsReadFailure' }
     post:
       x-auth: session
       x-csrf: same-origin
@@ -340,8 +341,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/ObservedWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -483,6 +485,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/RequirementsReadFailure' }
     put:
       x-auth: session
       x-csrf: same-origin
@@ -508,8 +511,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/ObservedWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -532,8 +536,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/ObservedWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -588,8 +593,9 @@ paths:
         '400': { $ref: '#/components/responses/NoStoreBadRequest' }
         '401': { $ref: '#/components/responses/NoStoreUnauthorized' }
         '403': { $ref: '#/components/responses/NoStoreForbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/NoStoreNotFound' }
         '409': { $ref: '#/components/responses/NoStoreConflict' }
+        '500': { $ref: '#/components/responses/NoStoreRequirementsReadFailure' }
     post:
       x-auth: session
       x-csrf: same-origin
@@ -630,6 +636,7 @@ paths:
         '403': { $ref: '#/components/responses/NoStoreForbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/NoStoreConflict' }
+        '500': { $ref: '#/components/responses/NoStoreObservedWriteFailure' }
 
   /api/requirements-specifications/{id}/items:
     parameters:
@@ -768,6 +775,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/RequirementsReadFailure' }
   /api/requirements-specifications/{id}/requirement-packages:
     parameters:
       - $ref: '#/components/parameters/SpecificationId'
@@ -822,9 +830,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '500': { $ref: '#/components/responses/InternalServerError' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/RequirementsReadFailure' }
   /api/requirements/{id}/versions/{version}:
     parameters:
       - $ref: '#/components/parameters/RequirementId'
@@ -848,6 +856,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/RequirementsReadFailure' }
 
   /api/improvement-suggestions/{id}/implementation:
     parameters:
@@ -896,6 +905,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/EdgeRateLimit' }
+        '500': { $ref: '#/components/responses/ObservedWriteFailure' }
 
   /api/requirements/{id}/delete-draft:
     parameters:
@@ -919,8 +929,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/ObservedWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -957,8 +968,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/ObservedWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -980,8 +992,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/RequirementWriteNotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/ObservedWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -1018,8 +1031,13 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404':
+          description: Requirement not found or readback failed after a confirmed write. A technical readback failure includes a support reference and UTC timestamp.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/ObservedWriteFailure' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
 
@@ -1036,6 +1054,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-areas:
     get:
@@ -1050,6 +1069,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-areas/{id}:
     parameters:
@@ -1073,6 +1093,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-categories:
     get:
@@ -1087,6 +1108,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-types:
     get:
@@ -1101,6 +1123,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-statuses:
     get:
@@ -1115,6 +1138,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/requirement-packages:
     get:
@@ -1142,6 +1166,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/quality-characteristics:
     get:
@@ -1161,6 +1186,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/priority-levels:
     get:
@@ -1175,6 +1201,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/norm-references:
     get:
@@ -1213,6 +1240,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/CatalogReadFailure' }
 
   /api/norm-reference-actions/{id}/archive:
     parameters:
@@ -1235,6 +1263,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/ObservedWriteFailure' }
 
   /api/norm-references/{id}/reactivate:
     parameters:
@@ -1257,6 +1286,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/ObservedWriteFailure' }
 
 components:
   securitySchemes:
@@ -1376,6 +1406,40 @@ components:
         enum: [ XMLHttpRequest ]
 
   responses:
+    ObservedWriteFailure:
+      description: Technical failure with a support reference and UTC timestamp.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ObservedWriteError' }
+    NoStoreObservedWriteFailure:
+      description: Technical failure with a support reference and UTC timestamp.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ObservedWriteError' }
+    RequirementWriteNotFound:
+      description: Requirement or version not found. A failed readback after a confirmed write includes a support reference and UTC timestamp.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    CatalogReadFailure:
+      description: >-
+        A database read failure returns a JSON error with a support reference
+        and UTC timestamp. An unexpected exception may produce an empty response
+        without a Content-Type header or a non-JSON error body from the framework.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ code, correlationId, error, timestamp ]
+            properties:
+              code: { type: string, enum: [ sql_failure ] }
+              correlationId: { type: string }
+              error: { type: string }
+              timestamp: { type: string, format: date-time }
+        '*/*': {}
     JsonObject:
       description: JSON object response.
       content:
@@ -1411,11 +1475,13 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
-    InternalServerError:
-      description: Internal server error.
+    RequirementsReadFailure:
+      description: >-
+        A database read failure includes a support reference and UTC timestamp.
+        Other unexpected read errors return a generic message.
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          schema: { $ref: '#/components/schemas/RequirementsReadError' }
     Conflict:
       description: Conflict.
       content:
@@ -1466,6 +1532,14 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NoStoreNotFound:
+      description: Not found.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
     NoStoreConflict:
       description: Conflict.
       headers:
@@ -1495,6 +1569,26 @@ components:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
     NoStoreInternalServerError:
       description: Internal server error.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NoStoreRequirementsReadFailure:
+      description: >-
+        A database read failure includes a support reference and UTC timestamp.
+        Other unexpected read errors return a generic message.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/RequirementsReadError' }
+    NoStorePrivacyFailure:
+      description: >-
+        An observed write or database failure can include a support reference
+        and UTC timestamp. Processing can also return a generic error body.
       headers:
         Cache-Control:
           $ref: '#/components/headers/NoStore'
@@ -1550,11 +1644,38 @@ components:
           required: [maxBytes]
           properties:
             maxBytes: { type: integer }
+    ObservedWriteError:
+      type: object
+      additionalProperties: false
+      required: [ code, correlationId, error, timestamp ]
+      properties:
+        code: { type: string, enum: [ sql_failure, write_failure ] }
+        correlationId: { type: string }
+        error: { type: string }
+        timestamp: { type: string, format: date-time }
+    RequirementsReadError:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [ code, correlationId, error, timestamp ]
+          properties:
+            code: { type: string, enum: [ sql_failure ] }
+            correlationId: { type: string }
+            error: { type: string }
+            timestamp: { type: string, format: date-time }
+        - type: object
+          additionalProperties: false
+          required: [ code, error ]
+          properties:
+            code: { type: string, enum: [ internal ] }
+            error: { type: string }
     ErrorResponse:
       type: object
       additionalProperties: true
       properties:
         code: { type: string }
+        correlationId: { type: string }
+        timestamp: { type: string, format: date-time }
         detail: { type: string }
         details: {}
         error: { type: string }

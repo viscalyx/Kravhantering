@@ -186,9 +186,14 @@ test.describe('Admin Center tab permissions for PrivacyOfficer users', () => {
     await expect(accessReviewTab).toHaveAttribute('aria-selected', 'true')
     await expect(archivingTab).toBeVisible()
     await expect(privacyTab).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Kolumner' })).toHaveCount(0)
-    await expect(page.getByRole('tab', { name: 'Identitet' })).toHaveCount(0)
-    await expect(page.getByRole('tab', { name: 'Åtgärdslogg' })).toHaveCount(0)
+    await test.step('Verify that administrator-only tabs are hidden', async () => {
+      await expect(page.getByRole('tab', { name: 'Kolumner' })).toHaveCount(0)
+      await expect(page.getByRole('tab', { name: 'Identitet' })).toHaveCount(0)
+      await expect(page.getByRole('tab', { name: 'Åtgärdslogg' })).toHaveCount(
+        0,
+      )
+      await expect(page.getByRole('tab', { name: 'Loggning' })).toHaveCount(0)
+    })
     await expect(
       page.getByText(
         'Du saknar behörighet till den begärda fliken. Behörighetsöversyn visas i stället.',

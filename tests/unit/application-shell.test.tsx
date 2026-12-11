@@ -6,6 +6,7 @@ import {
   getTranslations,
   setRequestLocale,
 } from 'next-intl/server'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LocaleLayout, {
   generateMetadata,
@@ -16,6 +17,7 @@ import GlobalNotFound from '@/app/not-found'
 import RootPage from '@/app/page'
 import robots from '@/app/robots'
 import sitemap from '@/app/sitemap'
+import { resetAuthConfigForTests } from '@/lib/auth/config'
 
 vi.mock('next/headers', () => ({
   headers: vi.fn(),
@@ -106,16 +108,41 @@ describe('application shell', () => {
     const { default: RootLayout, metadata } = await import('@/app/layout')
     const view = await RootLayout({ children: <p>content</p> })
 
-    render(view, { container: document })
-
-    expect(screen.getByText('theme root sync')).toBeInTheDocument()
-    expect(screen.getByText('content')).toBeInTheDocument()
+    const shell = new DOMParser().parseFromString(
+      renderToStaticMarkup(view),
+      'text/html',
+    )
+    expect(shell.body.textContent).toContain('theme root sync')
+    expect(shell.body.textContent).toContain('content')
+    const releaseScript = shell.head.querySelector('script')
+    expect(releaseScript?.nonce).toBe('fallback-nonce')
+    expect(releaseScript?.textContent).toMatch(
+      /^window\.kravLibraryReleaseProof = "test:[A-Za-z0-9_-]{43}"$/,
+    )
     expect(metadata.metadataBase).toEqual(new URL('https://shell.test'))
     expect(metadata.robots).toEqual({
       follow: false,
       googleBot: { follow: false, index: false },
       index: false,
     })
+  })
+
+  it('renders the shell when release signing configuration is unavailable', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://shell.test')
+    vi.stubEnv('AUTH_SESSION_COOKIE_PASSWORD', '')
+    resetAuthConfigForTests()
+
+    try {
+      const { default: RootLayout } = await import('@/app/layout')
+      const shell = new DOMParser().parseFromString(
+        renderToStaticMarkup(await RootLayout({ children: <p>content</p> })),
+        'text/html',
+      )
+      expect(shell.body.textContent).toContain('content')
+      expect(shell.head.querySelector('script')).toBeNull()
+    } finally {
+      resetAuthConfigForTests()
+    }
   })
 
   it('publishes locale-specific metadata and static locale parameters', async () => {

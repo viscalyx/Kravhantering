@@ -6,6 +6,7 @@ import DeviationDecisionModal from '@/components/DeviationDecisionModal'
 import DeviationFormModal, {
   type DeviationPriorityLevel,
 } from '@/components/DeviationFormModal'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 
 import RequirementReportMenu from './RequirementReportMenu'
 import type { UseDeviationWorkflowResult } from './use-deviation-workflow'
@@ -39,6 +40,10 @@ export default function SpecificationDeviationRail({
 }: SpecificationDeviationRailProps) {
   const td = useTranslations('deviation')
   const ts = useTranslations('specification')
+  const dialogOpen =
+    workflow.showDeviationForm ||
+    workflow.showEditDeviationForm ||
+    workflow.showDecisionForm
   const hasApproval = [
     workflow.latestDeviation,
     ...workflow.deviationHistory,
@@ -57,10 +62,8 @@ export default function SpecificationDeviationRail({
         specificationItemId={specificationItemId}
         variant="specification"
       />
-      {workflow.deviationError && (
-        <p className="text-sm text-red-600 dark:text-red-400" role="alert">
-          {workflow.deviationError}
-        </p>
+      {workflow.deviationError && !dialogOpen && (
+        <InlineErrorNotice>{workflow.deviationError}</InlineErrorNotice>
       )}
       {hasApproval && (
         <a
@@ -159,6 +162,7 @@ export default function SpecificationDeviationRail({
         </button>
       ) : null}
       <DeviationFormModal
+        error={workflow.deviationError}
         loading={workflow.deviationSaving}
         onClose={workflow.closeDialog}
         onSubmit={workflow.handleCreateDeviation}
@@ -166,6 +170,7 @@ export default function SpecificationDeviationRail({
         priorityLevel={priorityLevel}
       />
       <DeviationFormModal
+        error={workflow.deviationError}
         initialMotivation={workflow.latestDeviation?.motivation ?? ''}
         loading={workflow.deviationSaving}
         onClose={workflow.closeDialog}
@@ -175,6 +180,7 @@ export default function SpecificationDeviationRail({
         title={td('editDeviation')}
       />
       <DeviationDecisionModal
+        error={workflow.deviationError}
         loading={workflow.deviationSaving}
         onClose={workflow.closeDialog}
         onSubmit={workflow.handleRecordDecision}

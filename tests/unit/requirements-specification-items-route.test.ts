@@ -762,7 +762,11 @@ describe('requirements-specifications/[id]/items route', () => {
 
       expect(response.status).toBe(500)
       await expect(response.json()).resolves.toEqual({
-        error: 'Failed to update requirement applications',
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
+        timestamp: expect.any(String),
       })
     } finally {
       consoleErrorSpy.mockRestore()
@@ -900,7 +904,11 @@ describe('requirements-specifications/[id]/items route', () => {
 
       expect(response.status).toBe(500)
       await expect(response.json()).resolves.toEqual({
-        error: 'Failed to remove requirement applications',
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
+        timestamp: expect.any(String),
       })
       expect(mocks.mutateRequirementApplications).toHaveBeenCalled()
     } finally {
@@ -1038,7 +1046,11 @@ describe('requirements-specifications/[id]/items route', () => {
       expect(serviceFailure.status).toBe(400)
       expect(unexpectedFailure.status).toBe(500)
       await expect(unexpectedFailure.json()).resolves.toEqual({
-        error: 'Failed to remove requirement applications',
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
+        timestamp: expect.any(String),
       })
     } finally {
       consoleErrorSpy.mockRestore()

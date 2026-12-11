@@ -293,7 +293,7 @@ describe('action audit helper', () => {
         maxItems: 500,
         signal: new AbortController().signal,
         writeRow: async row => {
-          serializedRows.push(row)
+          serializedRows.push(row())
         },
       },
     )
@@ -343,7 +343,7 @@ describe('action audit helper', () => {
         maxItems: 2,
         signal: new AbortController().signal,
         writeRow: async row => {
-          exactRows.push(row)
+          exactRows.push(row())
         },
       },
     )

@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   getResponseMessage,
+  readFailedResponseSqlMessages,
   readResponseMessage,
+  readSqlFailureMessage,
 } from '@/lib/http/response-message'
 
 describe('readResponseMessage', () => {
@@ -31,6 +33,28 @@ describe('readResponseMessage', () => {
       expect(result).not.toMatch(/SELECT|secret/)
     },
   )
+  it.each(['sv', 'en'] as const)(
+    'displays non-SQL save failure references and UTC time in %s',
+    async locale => {
+      const result = await readResponseMessage(
+        Response.json({
+          code: 'write_failure',
+          correlationId: 'write-test-reference',
+          timestamp: '2026-11-16T12:00:00.000Z',
+          error: 'Internal rendering detail',
+        }),
+        locale,
+      )
+      expect(result).toContain(
+        locale === 'sv' ? 'Kontrollera sparat tillstånd' : 'Check saved state',
+      )
+      expect(result).toContain('write-test-reference')
+      expect(result).toContain('write_failure')
+      expect(result).toContain('2026-11-16T12:00:00.000Z')
+      expect(result).not.toContain('Internal rendering detail')
+    },
+  )
+
   it('formats an already parsed stream or JSON SQL failure using the same contract', () => {
     const result = getResponseMessage(
       {
@@ -144,5 +168,91 @@ describe('readResponseMessage', () => {
 
     await expect(readResponseMessage(rejectingResponse)).resolves.toBeNull()
     await expect(readResponseMessage(unavailableResponse)).resolves.toBeNull()
+  })
+})
+
+describe('readSqlFailureMessage', () => {
+  it('prefers the nested SQL reference and preserves the caller fallback for other errors', async () => {
+    const timestamp = '2026-12-10T12:00:00.000Z'
+    const message = await readSqlFailureMessage(
+      Response.json(
+        {
+          code: 'service_unavailable',
+          sqlFailure: {
+            code: 'sql_failure',
+            timestamp,
+            error: 'private SQL diagnostic',
+          },
+        },
+        {
+          status: 503,
+          headers: { 'x-correlation-id': 'nested-sql-reference' },
+        },
+      ),
+      'en',
+    )
+    expect(message).toContain(timestamp)
+    expect(message).toContain('nested-sql-reference')
+    expect(message).not.toContain('private SQL diagnostic')
+    await expect(
+      readSqlFailureMessage(Response.json({ error: 'Fallback detail' })),
+    ).resolves.toBeNull()
+    await expect(
+      readSqlFailureMessage(new Response('Non-JSON error')),
+    ).resolves.toBeNull()
+  })
+})
+
+describe('readFailedResponseSqlMessages', () => {
+  it('joins localized SQL references in response order and keeps raw errors private', async () => {
+    const first = Response.json(
+      {
+        code: 'sql_failure',
+        correlationId: 'first-reference',
+        timestamp: '2026-12-10T11:00:00.000Z',
+      },
+      { status: 500 },
+    )
+    const raw = new Response('Restricted database detail', { status: 502 })
+    const second = Response.json(
+      {
+        code: 'sql_failure',
+        correlationId: 'second-reference',
+        timestamp: '2026-12-10T12:00:00.000Z',
+      },
+      { status: 500 },
+    )
+    const successful = Response.json({ items: [] })
+    const failures = [first, raw, second]
+    const jsonReaders = failures.map(response => vi.spyOn(response, 'json'))
+    const rawTextReader = vi.spyOn(raw, 'text')
+
+    const failure = await readFailedResponseSqlMessages(
+      [first, raw, successful, second],
+      'sv',
+    )
+
+    const guidance =
+      'Databasåtgärden kunde inte bekräftas. Kontrollera sparat tillstånd innan du upprepar åtgärden.'
+    expect(failure?.sqlMessage).toBe(
+      `${guidance} Referens: first-reference. Kod: sql_failure. Tidpunkt: 2026-12-10T11:00:00.000Z. ` +
+        `${guidance} Referens: second-reference. Kod: sql_failure. Tidpunkt: 2026-12-10T12:00:00.000Z.`,
+    )
+    expect(failure?.sqlMessage).not.toContain('Restricted database detail')
+    for (const reader of jsonReaders) expect(reader).toHaveBeenCalledOnce()
+    expect(rawTextReader).not.toHaveBeenCalled()
+    await expect(successful.json()).resolves.toEqual({ items: [] })
+  })
+
+  it('distinguishes successful responses from failures that need a caller fallback', async () => {
+    const successful = Response.json([])
+    const failed = Response.json({ error: 'Internal detail' }, { status: 500 })
+
+    await expect(
+      readFailedResponseSqlMessages([successful]),
+    ).resolves.toBeNull()
+    await expect(readFailedResponseSqlMessages([failed])).resolves.toEqual({
+      sqlMessage: null,
+    })
   })
 })

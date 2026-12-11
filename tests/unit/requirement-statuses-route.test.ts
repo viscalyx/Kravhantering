@@ -22,7 +22,9 @@ describe('requirement-statuses route', () => {
   it('GET returns statuses and transitions', async () => {
     mockListStatuses.mockResolvedValue([{ id: 1 }])
     mockListTransitions.mockResolvedValue([])
-    const res = await route.GET()
+    const res = await route.GET(
+      new Request('https://example.test/api/requirement-statuses'),
+    )
     const json = (await res.json()) as {
       statuses: { id: number }[]
       transitions: unknown[]

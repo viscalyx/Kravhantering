@@ -1,6 +1,9 @@
 import { normalizedBatchGroups } from '@/lib/dal/batch-groups'
+import { observedWriteTransaction } from '@/lib/dal/observed-write-transaction'
 import { validateRequirementTaxonomyReferences } from '@/lib/dal/requirement-reference-validation'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getRequirementTransitionOperation } from '@/lib/observability/requirement-write-operations'
+import type { WriteAttempt } from '@/lib/observability/write-attempt'
 import {
   conflictError,
   notFoundError,
@@ -392,6 +395,7 @@ interface VersionInsertedRow {
 }
 
 interface RequirementMutationAuditOptions<TResult = undefined> {
+  attempt?: WriteAttempt
   audit?: (executor: SqlServerTxExecutor, result: TResult) => Promise<void>
 }
 
@@ -482,6 +486,7 @@ export async function createRequirement(
   data: RequirementMutationData,
   options: RequirementMutationAuditOptions<CreateRequirementResult> = {},
 ): Promise<CreateRequirementResult> {
+  options.attempt?.setStage('read')
   const references = await validateRequirementTaxonomyReferences(db, data)
   if (references.requirementAreaId == null) {
     throw validationError('requirementAreaId must be a positive integer')
@@ -496,24 +501,31 @@ export async function createRequirement(
   let requirement!: RequirementInsertedRow
   let version!: VersionInsertedRow
 
-  await db.transaction(async manager => {
-    const tx: SqlServerTxExecutor = {
-      query: (sql, params) => manager.query(sql, params),
-    }
-    const { sequenceNumber, uniqueId } = await reserveSequenceSqlServer(
-      tx,
-      requirementAreaId,
-    )
-    const reqRows = (await tx.query(
-      `INSERT INTO requirements (unique_id, requirement_area_id, sequence_number, is_archived, created_at)
+  await observedWriteTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const tx: SqlServerTxExecutor = {
+        query: (sql, params) => manager.query(sql, params),
+      }
+      markWriteStarted()
+      const { sequenceNumber, uniqueId } = await reserveSequenceSqlServer(
+        tx,
+        requirementAreaId,
+      )
+      const reqRows = (await tx.query(
+        `INSERT INTO requirements (unique_id, requirement_area_id, sequence_number, is_archived, created_at)
         ${REQUIREMENT_OUTPUT}
         VALUES (@0, @1, @2, 0, @3)`,
-      [uniqueId, requirementAreaId, sequenceNumber, now],
-    )) as Array<Record<string, unknown>>
-    requirement = mapRequirement(reqRows[0] ?? {})
+        [uniqueId, requirementAreaId, sequenceNumber, now],
+      )) as Array<Record<string, unknown>>
+      requirement = mapRequirement(reqRows[0] ?? {})
+      options.attempt?.setTarget({
+        id: requirement.id,
+        uniqueId: requirement.uniqueId,
+      })
 
-    const verRows = (await tx.query(
-      `INSERT INTO requirement_versions (
+      const verRows = (await tx.query(
+        `INSERT INTO requirement_versions (
         requirement_id, version_number, description, acceptance_criteria,
         requirement_category_id, requirement_type_id, quality_characteristic_id,
         priority_level_id, requirement_status_id, is_verifiable,
@@ -523,34 +535,36 @@ export async function createRequirement(
       )
         ${VERSION_OUTPUT}
         VALUES (@0, 1, @1, @2, @3, @4, @5, @6, @7, @8, @9, @10, @11, NULL, NULL, NULL, @12, @13, @14, 0)`,
-      [
-        requirement.id,
-        data.description,
-        data.acceptanceCriteria ?? null,
-        references.requirementCategoryId,
-        references.requirementTypeId,
-        references.qualityCharacteristicId,
-        references.priorityLevelId,
-        STATUS_DRAFT,
-        data.verifiable ? 1 : 0,
-        verificationMethod,
-        now,
-        now,
-        data.createdBy ?? null,
-        data.createdByHsaId ?? null,
-        now,
-      ],
-    )) as Array<Record<string, unknown>>
-    version = mapVersion(verRows[0] ?? {})
+        [
+          requirement.id,
+          data.description,
+          data.acceptanceCriteria ?? null,
+          references.requirementCategoryId,
+          references.requirementTypeId,
+          references.qualityCharacteristicId,
+          references.priorityLevelId,
+          STATUS_DRAFT,
+          data.verifiable ? 1 : 0,
+          verificationMethod,
+          now,
+          now,
+          data.createdBy ?? null,
+          data.createdByHsaId ?? null,
+          now,
+        ],
+      )) as Array<Record<string, unknown>>
+      version = mapVersion(verRows[0] ?? {})
 
-    await insertVersionJoinsSqlServer(
-      tx,
-      version.id,
-      references.requirementPackageIds,
-      references.normReferenceIds,
-    )
-    await options.audit?.(tx, { requirement, version })
-  })
+      await insertVersionJoinsSqlServer(
+        tx,
+        version.id,
+        references.requirementPackageIds,
+        references.normReferenceIds,
+      )
+      await options.audit?.(tx, { requirement, version })
+    },
+    { attempt: options.attempt },
+  )
 
   return { requirement, version }
 }
@@ -810,43 +824,51 @@ export async function editRequirement(
 
   let result!: VersionInsertedRow
 
-  await db.transaction('SERIALIZABLE', async manager => {
-    const tx: SqlServerTxExecutor = {
-      query: (sql, params) => manager.query(sql, params),
-    }
-    const current = await getLatestVersionLite(tx, requirementId, {
-      lockForUpdate: true,
-    })
-    if (!current) {
-      throw notFoundError('No version found for requirement')
-    }
-    if (
-      current.id !== baseVersionId ||
-      current.revisionToken !== baseRevisionToken
-    ) {
-      throw staleRequirementEditError(requirementId, baseVersionId, current.id)
-    }
-    if (isRequirementReviewStatus(current.statusId)) {
-      throw conflictError('Cannot edit a requirement in Review status')
-    }
-    if (isRequirementArchivedStatus(current.statusId)) {
-      throw conflictError(
-        'Cannot edit an archived requirement — restore it first',
-      )
-    }
+  await observedWriteTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const tx: SqlServerTxExecutor = {
+        query: (sql, params) => manager.query(sql, params),
+      }
+      const current = await getLatestVersionLite(tx, requirementId, {
+        lockForUpdate: true,
+      })
+      if (!current) {
+        throw notFoundError('No version found for requirement')
+      }
+      options.attempt?.setTarget({ versionNumber: current.versionNumber })
+      if (
+        current.id !== baseVersionId ||
+        current.revisionToken !== baseRevisionToken
+      ) {
+        throw staleRequirementEditError(
+          requirementId,
+          baseVersionId,
+          current.id,
+        )
+      }
+      if (isRequirementReviewStatus(current.statusId)) {
+        throw conflictError('Cannot edit a requirement in Review status')
+      }
+      if (isRequirementArchivedStatus(current.statusId)) {
+        throw conflictError(
+          'Cannot edit an archived requirement — restore it first',
+        )
+      }
 
-    const references = await validateRequirementTaxonomyReferences(tx, data)
-    const updateRequirementArea = async (): Promise<void> => {
-      if (references.requirementAreaId == null) return
-      await tx.query(
-        `UPDATE requirements SET requirement_area_id = @0 WHERE id = @1`,
-        [references.requirementAreaId, requirementId],
-      )
-    }
+      const references = await validateRequirementTaxonomyReferences(tx, data)
+      const updateRequirementArea = async (): Promise<void> => {
+        if (references.requirementAreaId == null) return
+        await tx.query(
+          `UPDATE requirements SET requirement_area_id = @0 WHERE id = @1`,
+          [references.requirementAreaId, requirementId],
+        )
+      }
 
-    if (isRequirementDraftStatus(current.statusId)) {
-      const updateRows = (await tx.query(
-        `UPDATE requirement_versions
+      if (isRequirementDraftStatus(current.statusId)) {
+        markWriteStarted()
+        const updateRows = (await tx.query(
+          `UPDATE requirement_versions
           SET description = @0,
               acceptance_criteria = @1,
               requirement_category_id = @2,
@@ -860,53 +882,54 @@ export async function editRequirement(
           ${VERSION_OUTPUT}
           WHERE id = @9
             AND revision_token = CONVERT(uniqueidentifier, @10)`,
-        [
-          data.description,
-          data.acceptanceCriteria ?? null,
-          references.requirementCategoryId,
-          references.requirementTypeId,
-          references.qualityCharacteristicId,
-          references.priorityLevelId,
-          data.verifiable ? 1 : 0,
-          verificationMethod,
-          now,
-          baseVersionId,
-          baseRevisionToken,
-        ],
-      )) as Array<Record<string, unknown>>
-      if (!updateRows[0]) {
-        throw staleRequirementEditError(
-          requirementId,
-          baseVersionId,
-          current.id,
-        )
-      }
-      result = mapVersion(updateRows[0] ?? {})
+          [
+            data.description,
+            data.acceptanceCriteria ?? null,
+            references.requirementCategoryId,
+            references.requirementTypeId,
+            references.qualityCharacteristicId,
+            references.priorityLevelId,
+            data.verifiable ? 1 : 0,
+            verificationMethod,
+            now,
+            baseVersionId,
+            baseRevisionToken,
+          ],
+        )) as Array<Record<string, unknown>>
+        if (!updateRows[0]) {
+          throw staleRequirementEditError(
+            requirementId,
+            baseVersionId,
+            current.id,
+          )
+        }
+        result = mapVersion(updateRows[0] ?? {})
 
-      await updateRequirementArea()
-      await tx.query(
-        `DELETE FROM requirement_version_requirement_packages WHERE requirement_version_id = @0`,
-        [current.id],
-      )
-      await tx.query(
-        `DELETE FROM requirement_version_norm_references WHERE requirement_version_id = @0`,
-        [current.id],
-      )
-      await insertVersionJoinsSqlServer(
-        tx,
-        current.id,
-        references.requirementPackageIds,
-        references.normReferenceIds,
-      )
-    } else {
-      // Published → create new Draft version
-      const nextVersionNumber = await getNextVersionNumberSqlServer(
-        tx,
-        requirementId,
-      )
-      await updateRequirementArea()
-      const insertRows = (await tx.query(
-        `INSERT INTO requirement_versions (
+        await updateRequirementArea()
+        await tx.query(
+          `DELETE FROM requirement_version_requirement_packages WHERE requirement_version_id = @0`,
+          [current.id],
+        )
+        await tx.query(
+          `DELETE FROM requirement_version_norm_references WHERE requirement_version_id = @0`,
+          [current.id],
+        )
+        await insertVersionJoinsSqlServer(
+          tx,
+          current.id,
+          references.requirementPackageIds,
+          references.normReferenceIds,
+        )
+      } else {
+        // Published → create new Draft version
+        const nextVersionNumber = await getNextVersionNumberSqlServer(
+          tx,
+          requirementId,
+        )
+        markWriteStarted()
+        await updateRequirementArea()
+        const insertRows = (await tx.query(
+          `INSERT INTO requirement_versions (
             requirement_id, version_number, description, acceptance_criteria,
             requirement_category_id, requirement_type_id, quality_characteristic_id,
           priority_level_id, requirement_status_id, is_verifiable,
@@ -916,35 +939,37 @@ export async function editRequirement(
         )
           ${VERSION_OUTPUT}
           VALUES (@0, @1, @2, @3, @4, @5, @6, @7, @8, @9, @10, @11, @12, NULL, NULL, NULL, @13, @14, @15, 0)`,
-        [
-          requirementId,
-          nextVersionNumber,
-          data.description,
-          data.acceptanceCriteria ?? null,
-          references.requirementCategoryId,
-          references.requirementTypeId,
-          references.qualityCharacteristicId,
-          references.priorityLevelId,
-          STATUS_DRAFT,
-          data.verifiable ? 1 : 0,
-          verificationMethod,
-          now,
-          now,
-          data.createdBy ?? null,
-          data.createdByHsaId ?? null,
-          now,
-        ],
-      )) as Array<Record<string, unknown>>
-      result = mapVersion(insertRows[0] ?? {})
-      await insertVersionJoinsSqlServer(
-        tx,
-        result.id,
-        references.requirementPackageIds,
-        references.normReferenceIds,
-      )
-    }
-    await options.audit?.(tx, result)
-  })
+          [
+            requirementId,
+            nextVersionNumber,
+            data.description,
+            data.acceptanceCriteria ?? null,
+            references.requirementCategoryId,
+            references.requirementTypeId,
+            references.qualityCharacteristicId,
+            references.priorityLevelId,
+            STATUS_DRAFT,
+            data.verifiable ? 1 : 0,
+            verificationMethod,
+            now,
+            now,
+            data.createdBy ?? null,
+            data.createdByHsaId ?? null,
+            now,
+          ],
+        )) as Array<Record<string, unknown>>
+        result = mapVersion(insertRows[0] ?? {})
+        await insertVersionJoinsSqlServer(
+          tx,
+          result.id,
+          references.requirementPackageIds,
+          references.normReferenceIds,
+        )
+      }
+      await options.audit?.(tx, result)
+    },
+    { attempt: options.attempt, isolation: 'SERIALIZABLE' },
+  )
 
   return result
 }
@@ -955,39 +980,42 @@ export async function initiateArchiving(
   options: RequirementMutationAuditOptions = {},
 ): Promise<void> {
   await mapLifecycleUniqueIndexConflict(() =>
-    db.transaction('SERIALIZABLE', async manager => {
-      const tx: SqlServerTxExecutor = {
-        query: (sql, params) => manager.query(sql, params),
-      }
+    observedWriteTransaction(
+      db,
+      async (manager, markWriteStarted) => {
+        const tx: SqlServerTxExecutor = {
+          query: (sql, params) => manager.query(sql, params),
+        }
 
-      const publishedRows = (await tx.query(
-        `SELECT TOP (1) id, version_number AS versionNumber
+        const publishedRows = (await tx.query(
+          `SELECT TOP (1) id, version_number AS versionNumber
         FROM requirement_versions WITH (UPDLOCK, HOLDLOCK)
         WHERE requirement_id = @0 AND requirement_status_id = ${STATUS_PUBLISHED}`,
-        [requirementId],
-      )) as Array<Record<string, unknown>>
-      if (!publishedRows[0]) {
-        throw conflictError('No published version found to archive')
-      }
-      const publishedId = Number(publishedRows[0].id)
-      const publishedVersionNumber = Number(publishedRows[0].versionNumber)
+          [requirementId],
+        )) as Array<Record<string, unknown>>
+        if (!publishedRows[0]) {
+          throw conflictError('No published version found to archive')
+        }
+        const publishedId = Number(publishedRows[0].id)
+        const publishedVersionNumber = Number(publishedRows[0].versionNumber)
 
-      const newerRows = (await tx.query(
-        `SELECT TOP (1) id FROM requirement_versions WITH (UPDLOCK, HOLDLOCK)
+        const newerRows = (await tx.query(
+          `SELECT TOP (1) id FROM requirement_versions WITH (UPDLOCK, HOLDLOCK)
         WHERE requirement_id = @0
           AND requirement_status_id IN (${STATUS_DRAFT}, ${STATUS_REVIEW})
           AND version_number > @1`,
-        [requirementId, publishedVersionNumber],
-      )) as Array<Record<string, unknown>>
-      if (newerRows[0]) {
-        throw conflictError(
-          'Cannot initiate archiving while there is a pending draft or review version',
-        )
-      }
+          [requirementId, publishedVersionNumber],
+        )) as Array<Record<string, unknown>>
+        if (newerRows[0]) {
+          throw conflictError(
+            'Cannot initiate archiving while there is a pending draft or review version',
+          )
+        }
 
-      const now = new Date()
-      const updatedRows = (await tx.query(
-        `UPDATE requirement_versions
+        const now = new Date()
+        markWriteStarted()
+        const updatedRows = (await tx.query(
+          `UPDATE requirement_versions
         SET requirement_status_id = ${STATUS_REVIEW},
             archive_initiated_at = @0,
             status_updated_at = @0,
@@ -996,13 +1024,15 @@ export async function initiateArchiving(
         WHERE id = @1
           AND requirement_status_id = ${STATUS_PUBLISHED}
           AND archive_initiated_at IS NULL`,
-        [now, publishedId],
-      )) as Array<Record<string, unknown>>
-      if (!updatedRows[0]) {
-        throw conflictError('No published version found to archive')
-      }
-      await options.audit?.(tx, undefined)
-    }),
+          [now, publishedId],
+        )) as Array<Record<string, unknown>>
+        if (!updatedRows[0]) {
+          throw conflictError('No published version found to archive')
+        }
+        await options.audit?.(tx, undefined)
+      },
+      { attempt: options.attempt, isolation: 'SERIALIZABLE' },
+    ),
   )
 }
 
@@ -1016,37 +1046,40 @@ export async function approveArchiving(
   // Draft/Review version may exist for the same requirement; it must never
   // be the target of approve/cancel.
   await mapLifecycleUniqueIndexConflict(() =>
-    db.transaction('SERIALIZABLE', async manager => {
-      const rows = (await manager.query(
-        `SELECT TOP (1)
+    observedWriteTransaction(
+      db,
+      async (manager, markWriteStarted) => {
+        const rows = (await manager.query(
+          `SELECT TOP (1)
           id,
           requirement_status_id AS statusId,
           archive_initiated_at AS archiveInitiatedAt
         FROM requirement_versions WITH (UPDLOCK, HOLDLOCK)
         WHERE requirement_id = @0 AND archive_initiated_at IS NOT NULL`,
-        [requirementId],
-      )) as Array<Record<string, unknown>>
-      if (!rows[0]) {
-        throw conflictError('No version with archiving initiated found')
-      }
-      if (
-        !isArchivingReviewState({
-          archiveInitiatedAt: rows[0].archiveInitiatedAt as
-            | Date
-            | string
-            | null,
-          statusId: Number(rows[0].statusId),
-        })
-      ) {
-        throw conflictError(
-          'Can only approve archiving from Review status with archiving initiated',
-        )
-      }
-      const versionId = Number(rows[0].id)
-      const now = new Date()
+          [requirementId],
+        )) as Array<Record<string, unknown>>
+        if (!rows[0]) {
+          throw conflictError('No version with archiving initiated found')
+        }
+        if (
+          !isArchivingReviewState({
+            archiveInitiatedAt: rows[0].archiveInitiatedAt as
+              | Date
+              | string
+              | null,
+            statusId: Number(rows[0].statusId),
+          })
+        ) {
+          throw conflictError(
+            'Can only approve archiving from Review status with archiving initiated',
+          )
+        }
+        const versionId = Number(rows[0].id)
+        const now = new Date()
 
-      const updatedRows = (await manager.query(
-        `UPDATE requirement_versions
+        markWriteStarted()
+        const updatedRows = (await manager.query(
+          `UPDATE requirement_versions
         SET requirement_status_id = ${STATUS_ARCHIVED},
             archived_at = @0,
             archive_initiated_at = NULL,
@@ -1056,17 +1089,19 @@ export async function approveArchiving(
         WHERE id = @1
           AND requirement_status_id = ${STATUS_REVIEW}
           AND archive_initiated_at IS NOT NULL`,
-        [now, versionId],
-      )) as Array<Record<string, unknown>>
-      if (!updatedRows[0]) {
-        throw conflictError('No version with archiving initiated found')
-      }
-      await manager.query(
-        `UPDATE requirements SET is_archived = 1 WHERE id = @0`,
-        [requirementId],
-      )
-      await options.audit?.(manager, undefined)
-    }),
+          [now, versionId],
+        )) as Array<Record<string, unknown>>
+        if (!updatedRows[0]) {
+          throw conflictError('No version with archiving initiated found')
+        }
+        await manager.query(
+          `UPDATE requirements SET is_archived = 1 WHERE id = @0`,
+          [requirementId],
+        )
+        await options.audit?.(manager, undefined)
+      },
+      { attempt: options.attempt, isolation: 'SERIALIZABLE' },
+    ),
   )
 }
 
@@ -1080,34 +1115,37 @@ export async function cancelArchiving(
   // Draft/Review version may exist for the same requirement; it must never
   // be the target of approve/cancel.
   await mapLifecycleUniqueIndexConflict(() =>
-    db.transaction('SERIALIZABLE', async manager => {
-      const rows = (await manager.query(
-        `SELECT TOP (1)
+    observedWriteTransaction(
+      db,
+      async (manager, markWriteStarted) => {
+        const rows = (await manager.query(
+          `SELECT TOP (1)
           id,
           requirement_status_id AS statusId,
           archive_initiated_at AS archiveInitiatedAt
         FROM requirement_versions WITH (UPDLOCK, HOLDLOCK)
         WHERE requirement_id = @0 AND archive_initiated_at IS NOT NULL`,
-        [requirementId],
-      )) as Array<Record<string, unknown>>
-      if (!rows[0]) {
-        throw conflictError('No version with archiving initiated found')
-      }
-      if (
-        !isArchivingReviewState({
-          archiveInitiatedAt: rows[0].archiveInitiatedAt as
-            | Date
-            | string
-            | null,
-          statusId: Number(rows[0].statusId),
-        })
-      ) {
-        throw conflictError(
-          'Can only cancel archiving from Review status with archiving initiated',
-        )
-      }
-      const updatedRows = (await manager.query(
-        `UPDATE requirement_versions
+          [requirementId],
+        )) as Array<Record<string, unknown>>
+        if (!rows[0]) {
+          throw conflictError('No version with archiving initiated found')
+        }
+        if (
+          !isArchivingReviewState({
+            archiveInitiatedAt: rows[0].archiveInitiatedAt as
+              | Date
+              | string
+              | null,
+            statusId: Number(rows[0].statusId),
+          })
+        ) {
+          throw conflictError(
+            'Can only cancel archiving from Review status with archiving initiated',
+          )
+        }
+        markWriteStarted()
+        const updatedRows = (await manager.query(
+          `UPDATE requirement_versions
         SET requirement_status_id = ${STATUS_PUBLISHED},
             archive_initiated_at = NULL,
             status_updated_at = @1,
@@ -1116,13 +1154,15 @@ export async function cancelArchiving(
         WHERE id = @0
           AND requirement_status_id = ${STATUS_REVIEW}
           AND archive_initiated_at IS NOT NULL`,
-        [Number(rows[0].id), new Date()],
-      )) as Array<Record<string, unknown>>
-      if (!updatedRows[0]) {
-        throw conflictError('No version with archiving initiated found')
-      }
-      await options.audit?.(manager, undefined)
-    }),
+          [Number(rows[0].id), new Date()],
+        )) as Array<Record<string, unknown>>
+        if (!updatedRows[0]) {
+          throw conflictError('No version with archiving initiated found')
+        }
+        await options.audit?.(manager, undefined)
+      },
+      { attempt: options.attempt, isolation: 'SERIALIZABLE' },
+    ),
   )
 }
 
@@ -1133,61 +1173,72 @@ export async function deleteDraftVersion(
 ): Promise<DeleteDraftResult> {
   let result: DeleteDraftResult | undefined
 
-  await db.transaction(async manager => {
-    const tx: SqlServerTxExecutor = {
-      query: (sql, params) => manager.query(sql, params),
-    }
-    const latest = await getLatestVersionLite(tx, requirementId)
-    if (!latest || !isRequirementDraftStatus(latest.statusId)) {
-      throw conflictError('Only draft versions can be deleted')
-    }
+  await observedWriteTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const tx: SqlServerTxExecutor = {
+        query: (sql, params) => manager.query(sql, params),
+      }
+      const latest = await getLatestVersionLite(tx, requirementId)
+      if (!latest || !isRequirementDraftStatus(latest.statusId)) {
+        throw conflictError('Only draft versions can be deleted')
+      }
 
-    const requirementRows = (await tx.query(
-      `SELECT TOP (1) unique_id AS uniqueId FROM requirements WHERE id = @0`,
-      [requirementId],
-    )) as Array<Record<string, unknown>>
-    const requirementUniqueId = String(requirementRows[0]?.uniqueId ?? '')
-
-    await tx.query(
-      `DELETE FROM requirement_version_requirement_packages WHERE requirement_version_id = @0`,
-      [latest.id],
-    )
-    await tx.query(
-      `DELETE FROM requirement_version_norm_references WHERE requirement_version_id = @0`,
-      [latest.id],
-    )
-    await tx.query(
-      `UPDATE improvement_suggestions SET implementing_requirement_version_id = NULL
-       WHERE implementing_requirement_version_id = @0`,
-      [latest.id],
-    )
-    await tx.query(`DELETE FROM requirement_versions WHERE id = @0`, [
-      latest.id,
-    ])
-
-    const remainingRows = (await tx.query(
-      `SELECT COUNT(*) AS [count] FROM requirement_versions WHERE requirement_id = @0`,
-      [requirementId],
-    )) as Array<Record<string, unknown>>
-    const requirementDeleted = Number(remainingRows[0]?.count ?? 0) === 0
-    const deleted: DeleteDraftResult['deleted'] = [
-      {
-        type: 'draftRequirementVersion',
-        requirementUniqueId,
+      const requirementRows = (await tx.query(
+        `SELECT TOP (1) unique_id AS uniqueId FROM requirements WHERE id = @0`,
+        [requirementId],
+      )) as Array<Record<string, unknown>>
+      const requirementUniqueId = String(requirementRows[0]?.uniqueId ?? '')
+      options.attempt?.setTarget({
+        uniqueId: requirementUniqueId,
         versionNumber: latest.versionNumber,
-      },
-    ]
-    if (requirementDeleted) {
-      deleted.push({ type: 'requirement', requirementUniqueId })
-    }
-    result = {
-      deleted,
-    }
-    await options.audit?.(tx, result)
-    if (requirementDeleted) {
-      await tx.query(`DELETE FROM requirements WHERE id = @0`, [requirementId])
-    }
-  })
+      })
+
+      markWriteStarted()
+      await tx.query(
+        `DELETE FROM requirement_version_requirement_packages WHERE requirement_version_id = @0`,
+        [latest.id],
+      )
+      await tx.query(
+        `DELETE FROM requirement_version_norm_references WHERE requirement_version_id = @0`,
+        [latest.id],
+      )
+      await tx.query(
+        `UPDATE improvement_suggestions SET implementing_requirement_version_id = NULL
+       WHERE implementing_requirement_version_id = @0`,
+        [latest.id],
+      )
+      await tx.query(`DELETE FROM requirement_versions WHERE id = @0`, [
+        latest.id,
+      ])
+
+      const remainingRows = (await tx.query(
+        `SELECT COUNT(*) AS [count] FROM requirement_versions WHERE requirement_id = @0`,
+        [requirementId],
+      )) as Array<Record<string, unknown>>
+      const requirementDeleted = Number(remainingRows[0]?.count ?? 0) === 0
+      const deleted: DeleteDraftResult['deleted'] = [
+        {
+          type: 'draftRequirementVersion',
+          requirementUniqueId,
+          versionNumber: latest.versionNumber,
+        },
+      ]
+      if (requirementDeleted) {
+        deleted.push({ type: 'requirement', requirementUniqueId })
+      }
+      result = {
+        deleted,
+      }
+      await options.audit?.(tx, result)
+      if (requirementDeleted) {
+        await tx.query(`DELETE FROM requirements WHERE id = @0`, [
+          requirementId,
+        ])
+      }
+    },
+    { attempt: options.attempt },
+  )
 
   if (!result) {
     throw conflictError('Only draft versions can be deleted')
@@ -1201,6 +1252,7 @@ export async function transitionStatus(
   newStatusId: number,
   options: RequirementMutationAuditOptions<VersionInsertedRow> = {},
 ): Promise<VersionInsertedRow> {
+  const attempt = options.attempt
   const statusRows = (await db.query(
     `SELECT TOP (1) id FROM requirement_statuses WHERE id = @0`,
     [newStatusId],
@@ -1212,129 +1264,145 @@ export async function transitionStatus(
   let result!: VersionInsertedRow
 
   await mapLifecycleUniqueIndexConflict(() =>
-    db.transaction(async manager => {
-      const tx: SqlServerTxExecutor = {
-        query: (sql, params) => manager.query(sql, params),
-      }
-      const current = await getLatestVersionLite(tx, requirementId)
-      if (!current) {
-        throw notFoundError('No version found for requirement')
-      }
-      const reqRows = (await tx.query(
-        `SELECT TOP (1) CAST(is_archived AS int) AS isArchived FROM requirements WHERE id = @0`,
-        [requirementId],
-      )) as Array<Record<string, unknown>>
-      if (!reqRows[0]) {
-        throw notFoundError('Requirement not found')
-      }
-      const isArchived = toBool(reqRows[0].isArchived)
-
-      const transitionRows = (await tx.query(
-        `SELECT TOP (1) id FROM requirement_status_transitions
-        WHERE from_requirement_status_id = @0 AND to_requirement_status_id = @1`,
-        [current.statusId, newStatusId],
-      )) as Array<Record<string, unknown>>
-      if (!transitionRows[0]) {
-        throw conflictError(
-          `Invalid transition from status ${current.statusId} to ${newStatusId}`,
+    observedWriteTransaction(
+      db,
+      async (manager, markWriteStarted) => {
+        const tx: SqlServerTxExecutor = {
+          query: (sql, params) => manager.query(sql, params),
+        }
+        const current = await getLatestVersionLite(tx, requirementId, {
+          lockForUpdate: attempt != null,
+        })
+        if (!current) {
+          throw notFoundError('No version found for requirement')
+        }
+        const isCancellingArchiving = isArchivingCancellationTransition(
+          current,
+          newStatusId,
         )
-      }
+        if (attempt) {
+          attempt.setOperation(
+            getRequirementTransitionOperation(newStatusId, current),
+          )
+          attempt.setTarget({
+            id: requirementId,
+            versionNumber: current.versionNumber,
+          })
+        }
+        const reqRows = (await tx.query(
+          `SELECT TOP (1) CAST(is_archived AS int) AS isArchived FROM requirements WHERE id = @0`,
+          [requirementId],
+        )) as Array<Record<string, unknown>>
+        if (!reqRows[0]) {
+          throw notFoundError('Requirement not found')
+        }
+        const isArchived = toBool(reqRows[0].isArchived)
 
-      if (isRequirementReviewStatus(current.statusId)) {
-        if (isArchivingReviewState(current)) {
-          if (!canArchivingReviewTransitionTo(newStatusId)) {
-            throw conflictError(
-              'Archiving review can only transition to Archived or back to Published',
-            )
-          }
-        } else if (isRequirementArchivedStatus(newStatusId)) {
+        const transitionRows = (await tx.query(
+          `SELECT TOP (1) id FROM requirement_status_transitions
+        WHERE from_requirement_status_id = @0 AND to_requirement_status_id = @1`,
+          [current.statusId, newStatusId],
+        )) as Array<Record<string, unknown>>
+        if (!transitionRows[0]) {
           throw conflictError(
-            'Cannot archive from publishing review; initiate archiving from Published state first',
+            `Invalid transition from status ${current.statusId} to ${newStatusId}`,
           )
         }
-      }
 
-      const now = new Date()
-      const sets: string[] = ['requirement_status_id = @P_status']
-      const params: Record<string, unknown> = {
-        P_status: newStatusId,
-        P_statusUpdated: now,
-      }
-      sets.push('status_updated_at = @P_statusUpdated')
+        if (isRequirementReviewStatus(current.statusId)) {
+          if (isArchivingReviewState(current)) {
+            if (!canArchivingReviewTransitionTo(newStatusId)) {
+              throw conflictError(
+                'Archiving review can only transition to Archived or back to Published',
+              )
+            }
+          } else if (isRequirementArchivedStatus(newStatusId)) {
+            throw conflictError(
+              'Cannot archive from publishing review; initiate archiving from Published state first',
+            )
+          }
+        }
 
-      if (isArchivingInitiationTransition(current.statusId, newStatusId)) {
-        sets.push('archive_initiated_at = @P_archInit')
-        params.P_archInit = now
-      }
-      const isCancellingArchiving = isArchivingCancellationTransition(
-        current,
-        newStatusId,
-      )
-      if (isCancellingArchiving) {
-        sets.push('archive_initiated_at = NULL')
-      }
-      if (shouldAutoArchivePublishedPredecessor(current, newStatusId)) {
-        sets.push('published_at = @P_published')
-        params.P_published = now
-        await tx.query(
-          `UPDATE requirement_versions
+        const now = new Date()
+        const sets: string[] = ['requirement_status_id = @P_status']
+        const params: Record<string, unknown> = {
+          P_status: newStatusId,
+          P_statusUpdated: now,
+        }
+        sets.push('status_updated_at = @P_statusUpdated')
+
+        if (isArchivingInitiationTransition(current.statusId, newStatusId)) {
+          sets.push('archive_initiated_at = @P_archInit')
+          params.P_archInit = now
+        }
+        if (isCancellingArchiving) {
+          sets.push('archive_initiated_at = NULL')
+        }
+        markWriteStarted()
+        if (shouldAutoArchivePublishedPredecessor(current, newStatusId)) {
+          sets.push('published_at = @P_published')
+          params.P_published = now
+          await tx.query(
+            `UPDATE requirement_versions
           SET requirement_status_id = ${STATUS_ARCHIVED},
               archived_at = @0,
               status_updated_at = @0,
               revision_token = NEWID()
           WHERE requirement_id = @1 AND requirement_status_id = ${STATUS_PUBLISHED}`,
-          [now, requirementId],
-        )
-        await tx.query(
-          `DELETE package_link
+            [now, requirementId],
+          )
+          await tx.query(
+            `DELETE package_link
           FROM requirement_version_requirement_packages AS package_link
           INNER JOIN requirement_versions AS linked_version
             ON linked_version.id = package_link.requirement_version_id
           WHERE linked_version.requirement_id = @0
             AND linked_version.id <> @1`,
-          [requirementId, current.id],
+            [requirementId, current.id],
+          )
+        }
+        if (isRequirementArchivedStatus(newStatusId)) {
+          sets.push('archived_at = @P_archived')
+          sets.push('archive_initiated_at = NULL')
+          params.P_archived = now
+        }
+
+        const nextIsArchived = resolveRequirementArchivedFlag(
+          isArchived,
+          newStatusId,
         )
-      }
-      if (isRequirementArchivedStatus(newStatusId)) {
-        sets.push('archived_at = @P_archived')
-        sets.push('archive_initiated_at = NULL')
-        params.P_archived = now
-      }
-
-      const nextIsArchived = resolveRequirementArchivedFlag(
-        isArchived,
-        newStatusId,
-      )
-        ? 1
-        : 0
-      await tx.query(`UPDATE requirements SET is_archived = @0 WHERE id = @1`, [
-        nextIsArchived,
-        requirementId,
-      ])
-
-      // Convert named placeholders to positional for the version update
-      const positionalValues: unknown[] = []
-      const resolvedSets = sets
-        .map(part =>
-          part.replace(/@P_(\w+)/g, (_match, key) => {
-            positionalValues.push(params[`P_${key}`])
-            return `@${positionalValues.length - 1}`
-          }),
+          ? 1
+          : 0
+        await tx.query(
+          `UPDATE requirements SET is_archived = @0 WHERE id = @1`,
+          [nextIsArchived, requirementId],
         )
-        .join(', ')
-      positionalValues.push(current.id)
-      const idParamIndex = positionalValues.length - 1
 
-      const updateRows = (await tx.query(
-        `UPDATE requirement_versions SET ${resolvedSets}, revision_token = NEWID() ${VERSION_OUTPUT} WHERE id = @${idParamIndex}`,
-        positionalValues,
-      )) as Array<Record<string, unknown>>
-      if (!updateRows[0]) {
-        throw notFoundError('Failed to retrieve updated version')
-      }
-      result = mapVersion(updateRows[0])
-      await options.audit?.(tx, result)
-    }),
+        // Convert named placeholders to positional for the version update
+        const positionalValues: unknown[] = []
+        const resolvedSets = sets
+          .map(part =>
+            part.replace(/@P_(\w+)/g, (_match, key) => {
+              positionalValues.push(params[`P_${key}`])
+              return `@${positionalValues.length - 1}`
+            }),
+          )
+          .join(', ')
+        positionalValues.push(current.id)
+        const idParamIndex = positionalValues.length - 1
+
+        const updateRows = (await tx.query(
+          `UPDATE requirement_versions SET ${resolvedSets}, revision_token = NEWID() ${VERSION_OUTPUT} WHERE id = @${idParamIndex}`,
+          positionalValues,
+        )) as Array<Record<string, unknown>>
+        if (!updateRows[0]) {
+          throw notFoundError('Failed to retrieve updated version')
+        }
+        result = mapVersion(updateRows[0])
+        await options.audit?.(tx, result)
+      },
+      { attempt },
+    ),
   )
 
   return result
@@ -1350,19 +1418,24 @@ export async function restoreVersion(
 ): Promise<VersionInsertedRow> {
   let result!: VersionInsertedRow
 
-  await db.transaction(async manager => {
-    const tx: SqlServerTxExecutor = {
-      query: (sql, params) => manager.query(sql, params),
-    }
-    result = await restoreVersionSqlServer(
-      tx,
-      requirementId,
-      versionId,
-      createdBy,
-      createdByHsaId,
-    )
-    await options.audit?.(tx, result)
-  })
+  await observedWriteTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const tx: SqlServerTxExecutor = {
+        query: (sql, params) => manager.query(sql, params),
+      }
+      result = await restoreVersionSqlServer(
+        tx,
+        requirementId,
+        versionId,
+        createdBy,
+        createdByHsaId,
+        markWriteStarted,
+      )
+      await options.audit?.(tx, result)
+    },
+    { attempt: options.attempt },
+  )
 
   return result
 }
@@ -1387,8 +1460,9 @@ async function restoreVersionSqlServer(
   tx: SqlServerTxExecutor,
   requirementId: number,
   versionId: number,
-  createdBy?: string,
-  createdByHsaId?: string | null,
+  createdBy: string | undefined,
+  createdByHsaId: string | null | undefined,
+  markWriteStarted: () => void,
 ): Promise<VersionInsertedRow> {
   const oldRows = (await tx.query(
     `SELECT TOP (1)
@@ -1426,6 +1500,7 @@ async function restoreVersionSqlServer(
   )
   const now = new Date()
 
+  markWriteStarted()
   const insertRows = (await tx.query(
     `INSERT INTO requirement_versions (
         requirement_id, version_number, description, acceptance_criteria,
@@ -1477,36 +1552,43 @@ export async function reactivateRequirement(
 ): Promise<VersionInsertedRow> {
   let result!: VersionInsertedRow
 
-  await db.transaction(async manager => {
-    const tx: SqlServerTxExecutor = {
-      query: (sql, params) => manager.query(sql, params),
-    }
-    const rows = (await tx.query(
-      `SELECT TOP (1) id, requirement_status_id AS statusId
+  await observedWriteTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const tx: SqlServerTxExecutor = {
+        query: (sql, params) => manager.query(sql, params),
+      }
+      const rows = (await tx.query(
+        `SELECT TOP (1) id, requirement_status_id AS statusId
         FROM requirement_versions WITH (UPDLOCK, HOLDLOCK)
         WHERE requirement_id = @0
         ORDER BY version_number DESC`,
-      [requirementId],
-    )) as Array<Record<string, unknown>>
-    if (!rows[0]) {
-      throw notFoundError('No version found for requirement')
-    }
-    if (!isRequirementArchivedStatus(Number(rows[0].statusId))) {
-      throw conflictError('Only fully archived requirements can be reactivated')
-    }
+        [requirementId],
+      )) as Array<Record<string, unknown>>
+      if (!rows[0]) {
+        throw notFoundError('No version found for requirement')
+      }
+      if (!isRequirementArchivedStatus(Number(rows[0].statusId))) {
+        throw conflictError(
+          'Only fully archived requirements can be reactivated',
+        )
+      }
 
-    result = await restoreVersionSqlServer(
-      tx,
-      requirementId,
-      Number(rows[0].id),
-      createdBy,
-      createdByHsaId,
-    )
-    await tx.query(`UPDATE requirements SET is_archived = 0 WHERE id = @0`, [
-      requirementId,
-    ])
-    await options.audit?.(tx, result)
-  })
+      result = await restoreVersionSqlServer(
+        tx,
+        requirementId,
+        Number(rows[0].id),
+        createdBy,
+        createdByHsaId,
+        markWriteStarted,
+      )
+      await tx.query(`UPDATE requirements SET is_archived = 0 WHERE id = @0`, [
+        requirementId,
+      ])
+      await options.audit?.(tx, result)
+    },
+    { attempt: options.attempt },
+  )
 
   return result
 }

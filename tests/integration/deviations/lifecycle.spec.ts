@@ -38,6 +38,7 @@ const SPECIFICATION_ID = 11
 const SPECIFICATION_HEADING = 'Playwright lifecycle fixtures'
 const MANUAL_SPECIFICATION_ID = 920001
 const MANUAL_SPECIFICATION_HEADING = 'PWT-MANUAL redigerbart kravunderlag'
+const DEVIATION_ERROR_TIMESTAMP = '2026-12-10T12:00:00.000Z'
 
 const viewports = [{ ...DESKTOP_VIEWPORT, name: 'desktop' }] as const
 
@@ -371,6 +372,43 @@ async function assertDeviationStatus(container: Locator, expectedText: string) {
       .filter({ hasText: expectedText })
       .first(),
   ).toBeVisible()
+}
+
+async function failNextDeviationWrite(
+  page: Page,
+  path: string,
+  correlationId: string,
+) {
+  await page.route(
+    path,
+    route =>
+      route.fulfill({
+        status: 500,
+        json: {
+          code: 'sql_failure',
+          correlationId,
+          timestamp: DEVIATION_ERROR_TIMESTAMP,
+          error: 'Private database fixture detail',
+        },
+      }),
+    { times: 1 },
+  )
+}
+
+async function expectDeviationDialogError(
+  page: Page,
+  dialog: Locator,
+  reference: string,
+) {
+  const alert = dialog.getByRole('alert')
+  await expect(alert).toContainText(reference)
+  await expect(alert).toContainText('sql_failure')
+  await expect(alert).toContainText(DEVIATION_ERROR_TIMESTAMP)
+  await expect(alert).not.toContainText('Private database fixture detail')
+  await expect(alert.locator('svg')).toHaveAttribute('aria-hidden', 'true')
+  await expect(
+    page.getByRole('alert').filter({ hasText: reference }),
+  ).toHaveCount(1)
 }
 
 test('A11Y-01: opens and closes field help by keyboard in a form and a dialog', async ({
@@ -748,10 +786,23 @@ for (const viewport of viewports) {
             const dialog = page.getByRole('dialog', {
               name: 'Begär ett avsteg',
             })
-            await dialog.locator('#deviation-motivation').fill(motivation)
-            await dialog
-              .getByRole('button', { name: 'Registrera avsteg' })
-              .click()
+            const motivationField = dialog.locator('#deviation-motivation')
+            const submit = dialog.getByRole('button', {
+              name: 'Registrera avsteg',
+            })
+            await motivationField.fill(motivation)
+            if (deviationCase.caseId === 'DEV-04') {
+              const reference = 'deviation-create-test-reference'
+              await failNextDeviationWrite(
+                page,
+                `**/api/specification-item-deviations/${encodeURIComponent(fixture.itemRef)}`,
+                reference,
+              )
+              await submit.press('Enter')
+              await expectDeviationDialogError(page, dialog, reference)
+              await expect(motivationField).toHaveValue(motivation)
+            }
+            await submit.click()
             await expect(dialog).toBeHidden()
 
             if (deviationCase.itemKind === 'specification-local') {
@@ -833,9 +884,37 @@ for (const viewport of viewports) {
                 .getByLabel('Gäller till och med', { exact: true })
                 .fill('2099-09-30')
             }
-            await decisionDialog
-              .getByRole('button', { name: 'Registrera beslut' })
-              .click()
+            const submit = decisionDialog.getByRole('button', {
+              name: 'Registrera beslut',
+            })
+            if (deviationCase.caseId === 'DEV-04') {
+              const reference = 'deviation-decision-test-reference'
+              await failNextDeviationWrite(
+                reviewer.page,
+                '**/api/deviations/*/decision',
+                reference,
+              )
+              await submit.press('Enter')
+              await expectDeviationDialogError(
+                reviewer.page,
+                decisionDialog,
+                reference,
+              )
+              await expect(
+                decisionDialog.locator('#decision-motivation'),
+              ).toHaveValue(decisionMotivation)
+              await expect(
+                decisionDialog.getByLabel('Villkor för godkännandet', {
+                  exact: true,
+                }),
+              ).toHaveValue('Veckovis behörighetskontroll')
+              await expect(
+                decisionDialog.getByLabel('Gäller till och med', {
+                  exact: true,
+                }),
+              ).toHaveValue('2099-09-30')
+            }
+            await submit.click()
             await expect(decisionDialog).toBeHidden()
 
             if (deviationCase.action === 'approve') {

@@ -226,6 +226,14 @@ Server, Keycloak, and Kong. They do not append a manifest digest to the runtime
 reference. Production, release-smoke, and operator-controlled references keep
 their separate immutable identity policy.
 
+Grafana, Loki, Tempo, Prometheus and the OpenTelemetry Collector each have a
+separate lock and dependency detector. Update the affected component in
+`docker-compose.otel.yml` and its Azure development Quadlet together. Both
+devcontainer profiles extend the shared Compose services. Keep the distroless
+variant for Grafana and Prometheus. Fixes to Go modules compiled into a binary
+require an updated or rebuilt binary. Verify the resulting image with
+`npm run container:vulnerability:check` before promotion.
+
 A coordinated image update changes the lock and every supported development
 reference in one change. Same-tag digest drift remains reportable; review the
 upstream change before updating the evidence recorded in the lock.

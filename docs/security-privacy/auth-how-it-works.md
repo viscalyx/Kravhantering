@@ -37,7 +37,7 @@ For setup and related contracts:
   remain public assets. The public
   `/api-docs/hsa-person-lookup/` route redirects to the generated
   `index.html` without requiring a session.
-- Browser sign-in uses two separate `iron-session` cookies:
+- Browser authentication uses two separate `iron-session` cookies:
   a short-lived login-state cookie from
   [`lib/auth/login-state.ts`](../../lib/auth/login-state.ts) and the main
   encrypted session cookie from
@@ -75,6 +75,9 @@ sequenceDiagram
     Browser->>Login: GET /api/auth/login?returnTo=...
     Login->>Login: Generate PKCE verifier/challenge, state, nonce
     Login->>LoginState: Save verifier, state, nonce,<br/>returnTo, issuedAt
+    opt Interactive login monitoring enabled
+        Login->>LoginState: Include observation key and start timestamps
+    end
     Login-->>Browser: 302 to IdP authorization endpoint
 
     Browser->>IdP: Authorization request with PKCE
@@ -93,6 +96,9 @@ sequenceDiagram
     opt Same subject with changed roles since prior session
         Callback->>Audit: auth.roles.changed
     end
+    opt Interactive login monitoring enabled
+        Callback->>Browser: Set encrypted observation cookie
+    end
     Callback->>LoginState: Destroy login-state cookie
     Callback-->>Browser: 302 returnTo
 ```
@@ -101,8 +107,11 @@ sequenceDiagram
 - The redirect into `/api/auth/login` is usually triggered by `proxy.ts`, not
   by the page itself.
 - The login-state cookie is separate from the main session cookie and has a
-  much shorter lifetime. Its only job is to carry the PKCE verifier, `state`,
-  `nonce`, `returnTo`, and `issuedAt` across the IdP round-trip.
+  much shorter lifetime. It carries the PKCE verifier, `state`, `nonce`,
+  `returnTo`, and `issuedAt` across the IdP round-trip. When interactive login
+  monitoring is enabled, it also carries a short-lived observation key and
+  start timestamps. The callback can also set the
+  [login diagnostics cookie](#login-diagnostics-cookie).
 - If `/api/auth/callback` cannot read that login-state cookie, browser
   navigations are redirected to `/auth/error` instead of seeing raw JSON.
   JSON clients that explicitly ask for `application/json` still receive a
@@ -146,6 +155,44 @@ or role changes therefore do not immediately invalidate the encrypted session.
 A fresh login updates its claims. The callback derives `accessTokenExpiresAt`
 from the token response's positive `expires_in`, falling back to five minutes
 when unavailable; the cookie TTL can end the session earlier.
+
+### Login diagnostics cookie
+
+Kravhantering sets this first-party operational diagnostics cookie after a
+successful callback when interactive login monitoring is enabled. It carries
+an encrypted observation key, timings, expiry, the requested path, and a
+fingerprint of any query string. For report bookmarks, the application uses
+the path and fingerprint to match the requested report. The regular session
+and authorization checks control access.
+
+- The cookie defaults to `kravhantering_session_login_access` in HTTP
+  development and `__Host-kravhantering_session_login_access` in secure HTTPS
+  builds (`prod` and `local-prod`). With a custom session cookie name, the
+  application appends `_login_access` to the effective session cookie name,
+  including its `__Host-` prefix in secure builds.
+- Both variants set `HttpOnly`, `SameSite=Lax`, and `Path=/` and omit
+  `Domain`, so the cookie is host-only. Secure builds also set `Secure`.
+- The persistent cookie has `Max-Age=300` from the successful callback and
+  can survive a browser restart. The server accepts the encrypted marker for
+  up to five minutes after saving the session. Ordinary requests and the
+  first access decision leave the cookie expiry unchanged. A later
+  successful monitored sign-in replaces the cookie with a new marker and
+  lifetime.
+- The browser expires the cookie even after logout. The application has no
+  preference to withdraw use of this cookie. Users can delete it earlier in
+  their browser's site data settings. Deleting only this cookie keeps the
+  browser session and can leave the first access decision unobserved.
+- The server keeps temporary SQL observations on a separate lifecycle.
+  Clearing the cookie only removes the browser copy. A sweep resolves
+  observations with missing stages after their deadline and a 20-second
+  grace period. The server clears the sample after taking it for
+  processing and deletes the remaining record on a successful sweep at
+  least ten minutes after its stored expiry. Exported measurements follow the
+  receiving platform's retention. See
+  [interactive login monitoring](../operations/interactive-login-observability.md).
+
+Users can find the disclosure in **My personal data** in the account menu
+under **Login diagnostics cookie**.
 
 ### Cookie-name migration
 
@@ -378,6 +425,32 @@ sequenceDiagram
   log pipeline to select records where `channel == "security-audit"` and
   forward them to the desired sink, for example a centralized log store, a
   SIEM, a message queue, or a dedicated audit pipeline.
+
+### Protected access diagnostics
+
+[`recordAccessDiagnostic`](../../lib/observability/access-observation.ts)
+writes `auth.access.observed` to the protected Security audit log for these
+access outcomes:
+
+- `logout` covers local logout failures and failures preparing the identity
+  provider handoff after the local session ends.
+- `session` covers technical failures checking a session in the proxy or
+  `/api/auth/me`.
+- `rest` covers permission denials and blocking session or permission failures
+  observed by the registered REST route's access wrapper.
+- `mcp_token` covers blocking failures in authentication configuration,
+  provider discovery, signing-key retrieval, or token validation.
+
+These events use `outcome: failure` and bounded `operation`, `stage`, and
+`reason` detail fields. Actor data is limited to the source (`mcp` or
+`anonymous`). Request data is limited to the HTTP method, pathname without
+query or fragment, and request ID. Authorized Security audit log readers can
+look up a record by request ID and UTC timestamp.
+
+OpenTelemetry emits `access.observed` for completed observed decisions and
+counts them in metrics by access operation and bounded categories. Shared
+Grafana panels show those aggregates. See the
+[access monitoring runbook](../operations/access-observability.md).
 
 ## Network request limits
 

@@ -16,10 +16,18 @@ import StatusIcon from '@/components/StatusIcon'
 import StatusStepper from '@/components/StatusStepper'
 import VersionHistory from '@/components/VersionHistory'
 import { useModalFocus } from '@/hooks/useModalFocus'
-import { useRouter } from '@/i18n/routing'
+import { getPathname, useRouter } from '@/i18n/routing'
 import { isStrictHexColor } from '@/lib/color-contrast'
 import { apiFetch } from '@/lib/http/api-fetch'
-import { readResponseMessage } from '@/lib/http/response-message'
+import {
+  readResponseMessage,
+  readSqlFailureMessage,
+} from '@/lib/http/response-message'
+import {
+  beginLibraryRoutedDetailOpening,
+  type InlineDetailOpening,
+  useLibraryViewObservation,
+} from '@/lib/observability/library-browser'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 import type {
   LibraryRequirementDetailCache,
@@ -87,6 +95,7 @@ interface RequirementDetailClientPropsBase {
   detailPrefetchContext?: RequirementDetailPrefetchContext
   expectedVersionId?: number
   inline?: boolean
+  inlineDetailOpening?: InlineDetailOpening
   onChange?: (detail?: RequirementDetailResponse) => void | Promise<void>
   onClose?: () => void
   onRemoveFromSpecification?: (anchorEl: HTMLElement) => void | Promise<void>
@@ -118,6 +127,7 @@ export default function RequirementDetailClient({
   detailCache,
   detailPrefetchContext,
   inline,
+  inlineDetailOpening,
   onChange,
   onClose,
   onRemoveFromSpecification,
@@ -134,16 +144,19 @@ export default function RequirementDetailClient({
   const tp = useTranslations('specification')
   const router = useRouter()
   const locale = useLocale()
+  const routedDetail = !inline && specificationId === undefined
   const { confirm } = useConfirmModal()
   const workflowStepperAnchorRef = useRef<HTMLDivElement>(null)
   const workflowStepperRestoreFrameRef = useRef<number | null>(null)
 
   const {
     detailState,
+    detailSqlFailure,
     loading,
     refreshRequirement,
     refreshStatuses,
     statusesState,
+    statusesSqlFailure,
     statusesLoading,
     requirement: req,
     statuses,
@@ -158,6 +171,7 @@ export default function RequirementDetailClient({
     ]),
     detailCache,
     detailContext: detailPrefetchContext,
+    observeLibrary: specificationId === undefined,
     requirementId,
   })
   const invalidateRequirementDetail = useCallback(() => {
@@ -179,11 +193,14 @@ export default function RequirementDetailClient({
       detailCache.markUsable(requirementId, detailPrefetchContext)
     }
   }, [detailCache, detailPrefetchContext, req, requirementId])
-  const { isSpecificationItemContext, specificationItemDetail } =
-    useSpecificationItemContext({
-      specificationItemId,
-      specificationId,
-    })
+  const {
+    isSpecificationItemContext,
+    specificationItemDetail,
+    specificationItemSqlFailure,
+  } = useSpecificationItemContext({
+    specificationItemId,
+    specificationId,
+  })
 
   const [isTransitioning, setIsTransitioning] = useState(false)
   const [selectedVersionNumber, setSelectedVersionNumber] = useState<
@@ -201,6 +218,40 @@ export default function RequirementDetailClient({
     }
   }, [displayVersionNumber])
 
+  const detailLocation = useMemo(
+    () => ({ requirementId, defaultVersion, expectedVersionId }),
+    [requirementId, defaultVersion, expectedVersionId],
+  )
+  const requestedVersionMissing =
+    req !== null &&
+    ((routedDetail && defaultVersion !== undefined) ||
+      expectedVersionId !== undefined) &&
+    !findRequestedVersion(req.versions, defaultVersion, expectedVersionId)
+  const waitingForHistoryVersion =
+    routedDetail &&
+    defaultVersion !== undefined &&
+    selectedVersionNumber !== displayVersionNumber
+  useLibraryViewObservation(
+    specificationId === undefined
+      ? defaultVersion === undefined
+        ? 'requirement_detail'
+        : 'requirement_history'
+      : undefined,
+    detailLocation,
+    detailState === 'success'
+      ? displayVersionNumber === null || requestedVersionMissing
+        ? 'rejected'
+        : waitingForHistoryVersion
+          ? undefined
+          : 'success'
+      : detailState === 'error'
+        ? 'read_error'
+        : detailState === 'loading'
+          ? undefined
+          : 'rejected',
+    inlineDetailOpening,
+    routedDetail,
+  )
   const deviationWorkflow = useDeviationWorkflow({
     isSpecificationItemContext,
     onChange,
@@ -317,12 +368,14 @@ export default function RequirementDetailClient({
     (versionNumber: number) => {
       setSelectedVersionNumber(versionNumber)
       if (!inline) {
-        router.replace(`/requirements/${requirementId}/${versionNumber}`, {
-          scroll: false,
-        })
+        const href = `/requirements/${requirementId}/${versionNumber}`
+        if (routedDetail) {
+          beginLibraryRoutedDetailOpening(getPathname({ href, locale }))
+        }
+        router.replace(href, { scroll: false })
       }
     },
-    [inline, requirementId, router],
+    [inline, locale, requirementId, routedDetail, router],
   )
 
   if (detailState === 'loading') {
@@ -369,9 +422,12 @@ export default function RequirementDetailClient({
   if (!req) {
     const emptyContent = (
       <DetailRecovery
-        message={t(
-          `detailRecovery.${detailState === 'success' ? 'error' : detailState}`,
-        )}
+        message={
+          detailSqlFailure ??
+          t(
+            `detailRecovery.${detailState === 'success' ? 'error' : detailState}`,
+          )
+        }
         onRetry={detailState === 'expired' ? undefined : refreshRequirement}
         pending={loading}
       />
@@ -738,10 +794,16 @@ export default function RequirementDetailClient({
           `/api/requirement-suggestions/${req.id}`,
         )
         if (!suggestionsRes.ok) {
-          throw new Error(
-            (await readResponseMessage(suggestionsRes)) ??
-              suggestionsRes.statusText,
-          )
+          await confirm({
+            anchorEl,
+            icon: 'caution',
+            message:
+              (await readSqlFailureMessage(suggestionsRes)) ??
+              t('deleteDraftSuggestionCheckFailed'),
+            showCancel: false,
+            variant: 'danger',
+          })
+          return
         }
         const data = (await suggestionsRes.json()) as {
           suggestions?: unknown[]
@@ -784,20 +846,31 @@ export default function RequirementDetailClient({
       `/api/requirements/${requirementId}/delete-draft`,
       { method: 'POST' },
     )
-    if (res.ok) {
-      const data = (await res.json()) as DeleteDraftResult
-      const requirementDeleted = data.deleted.some(
-        item => item.type === 'requirement',
-      )
-      if (requirementDeleted) {
-        invalidateRequirementDetail()
-        if (onClose) onClose()
-        else router.push('/requirements')
-        await onChange?.()
-      } else {
-        if (!inline && defaultVersion != null) router.refresh()
-        await Promise.all([refreshRequirement(), onChange?.()])
+    if (!res.ok) {
+      const details = await readSqlFailureMessage(res)
+      if (details) {
+        await confirm({
+          anchorEl,
+          icon: 'caution',
+          message: details,
+          showCancel: false,
+        })
       }
+      return
+    }
+
+    const data = (await res.json()) as DeleteDraftResult
+    const requirementDeleted = data.deleted.some(
+      item => item.type === 'requirement',
+    )
+    if (requirementDeleted) {
+      invalidateRequirementDetail()
+      if (onClose) onClose()
+      else router.push('/requirements')
+      await onChange?.()
+    } else {
+      if (!inline && defaultVersion != null) router.refresh()
+      await Promise.all([refreshRequirement(), onChange?.()])
     }
   }
 
@@ -889,10 +962,7 @@ export default function RequirementDetailClient({
     await Promise.all([refreshRequirement(), onChange?.()])
   }
 
-  if (
-    expectedVersionId != null &&
-    !findRequestedVersion(req.versions, defaultVersion, expectedVersionId)
-  ) {
+  if (expectedVersionId !== undefined && requestedVersionMissing) {
     return (
       <p
         className="p-6 text-secondary-700 dark:text-secondary-300"
@@ -947,9 +1017,17 @@ export default function RequirementDetailClient({
       >
         {detailState === 'error' && (
           <DetailRecovery
-            message={t('detailRecovery.stale')}
+            message={[t('detailRecovery.stale'), detailSqlFailure]
+              .filter(Boolean)
+              .join(' ')}
             onRetry={refreshRequirement}
             pending={loading}
+          />
+        )}
+        {specificationItemSqlFailure && (
+          <DetailRecovery
+            message={specificationItemSqlFailure}
+            pending={false}
           />
         )}
         {!inline && (
@@ -1159,11 +1237,14 @@ export default function RequirementDetailClient({
                   statusesState !== 'loading' && (
                     <div className="sm:max-w-xs">
                       <DetailRecovery
-                        message={t(
-                          statusesState === 'denied'
-                            ? 'detailRecovery.statusesDenied'
-                            : 'detailRecovery.statusesError',
-                        )}
+                        message={
+                          statusesSqlFailure ??
+                          t(
+                            statusesState === 'denied'
+                              ? 'detailRecovery.statusesDenied'
+                              : 'detailRecovery.statusesError',
+                          )
+                        }
                         onRetry={refreshStatuses}
                         pending={statusesLoading}
                       />

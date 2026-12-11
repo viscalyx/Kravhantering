@@ -11,6 +11,8 @@ import {
   positiveIntegerSchema,
   positiveIntegerStringSchema,
 } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { createDefaultAuthorizationService } from '@/lib/requirements/auth'
 import { isRequirementsServiceError } from '@/lib/requirements/errors'
 import { createSpecificationRequirementSelectionAnswerMutationWorkflow } from '@/lib/requirements/specification-requirement-selection-answer-mutations'
@@ -30,6 +32,7 @@ const bodySchema = z
   .strict()
 
 export const PUT = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.selection),
   bodySchema,
   paramsSchema,
   policy: requirementsMutationPolicy<

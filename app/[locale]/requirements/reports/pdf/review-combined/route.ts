@@ -1,6 +1,10 @@
 import type { NextRequest } from 'next/server'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
 import {
+  observeGeneratedOutputRequest,
+  observeGeneratedOutputStage,
+} from '@/lib/generated-output/observe'
+import {
   assertPdfItemLimit,
   runSynchronousPdfGeneration,
 } from '@/lib/pdf/synchronous-generation'
@@ -13,6 +17,7 @@ import { buildCombinedReviewReport } from '@/lib/reports/templates/combined-revi
 import {
   authorizeRequirementReportRead,
   createReportRuntime,
+  observeReportAuthorization,
   type ReportRouteParams,
   reportErrorResponse,
   splitCsvParam,
@@ -21,7 +26,7 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: ReportRouteParams },
 ) {
@@ -38,20 +43,25 @@ export async function GET(
     return await runSynchronousPdfGeneration(
       runtime.db,
       runtime.context,
+      'requirements.combined_review_pdf_report',
       request.signal,
       async ({ capacity, itemLimit }) => {
-        assertPdfItemLimit(uniqueIds.length, itemLimit)
-        for (const id of uniqueIds) {
-          await authorizeRequirementReportRead(
-            runtime.authorization,
-            runtime.context,
-            id,
-            'history',
-          )
-        }
-        const requirements = await collectMultipleRequirementsForReport(
-          runtime.db,
-          uniqueIds,
+        const requirements = await observeGeneratedOutputStage(
+          'data',
+          async () => {
+            assertPdfItemLimit(uniqueIds.length, itemLimit)
+            await observeReportAuthorization(async () => {
+              for (const id of uniqueIds) {
+                await authorizeRequirementReportRead(
+                  runtime.authorization,
+                  runtime.context,
+                  id,
+                  'history',
+                )
+              }
+            })
+            return collectMultipleRequirementsForReport(runtime.db, uniqueIds)
+          },
         )
         const label = getReportLabels(locale).filenames.combinedReview
         return renderReportModelPdfResponse(
@@ -66,3 +76,8 @@ export async function GET(
     return reportErrorResponse(error, request)
   }
 }
+
+export const GET = observeGeneratedOutputRequest(
+  'requirements.combined_review_pdf_report',
+  getHandler,
+)

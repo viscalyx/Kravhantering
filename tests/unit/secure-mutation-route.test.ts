@@ -535,7 +535,7 @@ describe('secureMutationRoute', () => {
           { error: 'Not found' },
           { headers: { 'Cache-Control': 'public, max-age=60' }, status: 404 },
         ),
-      policy: customMutationPolicy('allow', () => undefined),
+      policy: authenticatedMutationPolicy('example.missing'),
     })
 
     const response = await route(jsonRequest({}))
@@ -547,40 +547,44 @@ describe('secureMutationRoute', () => {
     expect(auditState.getRequestSqlServerDataSource).not.toHaveBeenCalled()
   })
 
-  it('exposes an explicit authenticated-only custom policy', async () => {
-    const policy = authenticatedMutationPolicy('authenticated.example')
-
-    expect(policy).toMatchObject({
-      kind: 'custom',
-      name: 'authenticated.example',
+  it('allows a signed-in actor without roles under the session policy', async () => {
+    authState.createRequestContext.mockResolvedValueOnce(context([]))
+    const route = secureMutationRoute({
+      bodySchema: z.object({ name: z.string() }),
+      handler: ({ body }) => NextResponse.json({ saved: body.name }),
+      policy: authenticatedMutationPolicy('example.update'),
     })
-    if (policy.kind !== 'custom') {
-      throw new Error('Expected custom policy')
-    }
 
-    await expect(
-      Promise.resolve().then(() =>
-        policy.authorize({
-          body: undefined,
-          context: context(),
-          params: undefined,
-          request: jsonRequest({}),
-        }),
-      ),
-    ).resolves.toBeUndefined()
-    await expect(
-      Promise.resolve().then(() =>
-        policy.authorize({
-          body: undefined,
-          context: {
-            ...context([]),
-            actor: { ...context([]).actor, isAuthenticated: false },
-          },
-          params: undefined,
-          request: jsonRequest({}),
-        }),
-      ),
-    ).rejects.toMatchObject({ status: 401 })
+    const response = await route(jsonRequest({ name: 'Example' }))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ saved: 'Example' })
+    expect(authState.assertAuthorized).not.toHaveBeenCalled()
+  })
+
+  it('audits a missing session before reading the body or invoking the handler', async () => {
+    const actorContext = context([])
+    authState.createRequestContext.mockResolvedValueOnce({
+      ...actorContext,
+      actor: { ...actorContext.actor, isAuthenticated: false },
+    })
+    const bodyReader = vi.fn()
+    const handler = vi.fn()
+    const route = secureMutationRoute({
+      bodyReader,
+      handler,
+      policy: authenticatedMutationPolicy('example.update'),
+    })
+
+    const response = await route(jsonRequest({}))
+
+    expect(response.status).toBe(401)
+    expect(bodyReader).not.toHaveBeenCalled()
+    expect(handler).not.toHaveBeenCalled()
+    expect(auditState.query).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO action_audit_events'),
+      expect.arrayContaining(['example.update.denied', 'session', 'denied']),
+    )
   })
 
   it('returns policy denials without running the handler', async () => {

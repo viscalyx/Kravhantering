@@ -6,6 +6,7 @@ import {
 import { createSqlServerAiAdminStore } from '@/lib/dal/ai-connection-admin'
 import { createSqlServerAiModelVerificationAttemptStore } from '@/lib/dal/ai-model-verification-attempts'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getAdministrationAttempt } from '@/lib/observability/write-attempt'
 import type { RequestContext } from '@/lib/requirements/auth'
 import { createProductionAiAdminExternalOperations } from './admin-external'
 import {
@@ -51,6 +52,7 @@ export function createAiConnectionAdministrationRuntime(
     executor?: Parameters<typeof recordAdminPrivilegedActionSucceeded>[2],
   ): Promise<undefined | (() => void)> => {
     if (executor) {
+      getAdministrationAttempt()?.setStage('audit')
       await recordAdminPrivilegedActionAuditEvent(context, detail, executor)
       return () => recordAdminPrivilegedSecurityEvent(context, detail)
     }

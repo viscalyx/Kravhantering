@@ -40,16 +40,25 @@ describe('DeviationFormModal', () => {
   })
 
   it('submits motivation only after opening', async () => {
+    const error = 'Unable to save. Reference: deviation-test-reference'
+    const onClose = vi.fn()
     const onSubmit = vi.fn()
     const user = userEvent.setup()
     const { rerender } = render(
-      <DeviationFormModal onClose={vi.fn()} onSubmit={onSubmit} open={false} />,
+      <DeviationFormModal
+        error={error}
+        onClose={onClose}
+        onSubmit={onSubmit}
+        open={false}
+      />,
     )
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
     rerender(
       <DeviationFormModal
         affectedRequirementIds={['BEH0001', 'KRAV0001']}
-        onClose={vi.fn()}
+        onClose={onClose}
         onSubmit={onSubmit}
         open={true}
       />,
@@ -79,6 +88,23 @@ describe('DeviationFormModal', () => {
     await user.click(submitButton)
 
     expect(onSubmit).toHaveBeenCalledWith('Needs exception')
+
+    rerender(
+      <DeviationFormModal
+        affectedRequirementIds={['BEH0001', 'KRAV0001']}
+        error={error}
+        onClose={onClose}
+        onSubmit={onSubmit}
+        open
+      />,
+    )
+    const alert = within(dialog).getByRole('alert')
+    expect(alert).toHaveTextContent(error)
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(
+      within(dialog).getByLabelText(/Motivering/, { selector: 'textarea' }),
+    ).toHaveValue('  Needs exception  ')
+    expect(submitButton).toHaveFocus()
   })
 
   it('renders resolved single and bulk priority identities without fallback dots', () => {

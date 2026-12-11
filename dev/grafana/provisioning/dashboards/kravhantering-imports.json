@@ -1,0 +1,507 @@
+{
+  "uid": "kravhantering-imports",
+  "title": "Kravhantering import attempts",
+  "description": "Completed observed writes, their server responses and separate write outcomes.",
+  "tags": ["kravhantering", "opentelemetry"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "timezone": "utc",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Completed attempts",
+      "description": "Completed server responses in the selected environment, entry point, operation and time window.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (operation, source, response_outcome) (((last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) - last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_write_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "legendFormat": "{{operation}} {{source}} {{response_outcome}}",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Technical failure rate",
+      "description": "Technical failures divided by all completed observed attempts per operation and entry point.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum by (operation,source) (((last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\",response_outcome=\"technical_error\"}[$__range]) - last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\",response_outcome=\"technical_error\"}[3m] offset $__range)) or (last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\",response_outcome=\"technical_error\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_write_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) / sum by (operation,source) (((last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) - last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_write_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s))))) and on () (time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "legendFormat": "{{operation}} {{source}}",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Response duration",
+      "description": "Median and p95 in milliseconds across completed attempts for each entry point and operation.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, sum by (le,operation,source) (((last_over_time(kravhantering_write_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) - last_over_time(kravhantering_write_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_write_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) and on (job,instance,environment,operation,source,method,response_outcome) (max_over_time(kravhantering_write_duration_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s))))) and on () (time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "legendFormat": "{{operation}} {{source}} median",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le,operation,source) (((last_over_time(kravhantering_write_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) - last_over_time(kravhantering_write_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_write_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) and on (job,instance,environment,operation,source,method,response_outcome) (max_over_time(kravhantering_write_duration_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s))))) and on () (time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "legendFormat": "{{operation}} {{source}} p95",
+          "range": false,
+          "instant": true,
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Last observation age",
+      "description": "Freshness of the metrics stream in seconds. Treat a value of 180 seconds or more and missing data as unknown.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"})",
+          "legendFormat": "Age",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Known row totals",
+      "description": "Submitted, reviewed and committed rows only where the server established the count.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (row_population,operation,source) (((last_over_time(kravhantering_import_rows_sum{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) - last_over_time(kravhantering_import_rows_sum{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_import_rows_sum{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) and on (job,instance,environment,operation,source,row_population) (max_over_time(kravhantering_import_rows_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "legendFormat": "{{operation}} {{source}} {{row_population}}",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Attempts with known row counts",
+      "description": "One sample per completed attempt and available row-count population.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (row_population,operation,source) (((last_over_time(kravhantering_import_rows_count{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) - last_over_time(kravhantering_import_rows_count{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_import_rows_count{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) and on (job,instance,environment,operation,source,row_population) (max_over_time(kravhantering_import_rows_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "legendFormat": "{{operation}} {{source}} {{row_population}}",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Row count distribution",
+      "description": "Cumulative counts of attempts at or below each bucket boundary. +Inf includes all observations with known counts.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (le,row_population,operation,source) (((last_over_time(kravhantering_import_rows_bucket{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) - last_over_time(kravhantering_import_rows_bucket{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[3m] offset $__range)) or (last_over_time(kravhantering_import_rows_bucket{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__range]) and on (job,instance,environment,operation,source,row_population) (max_over_time(kravhantering_import_rows_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "legendFormat": "{{operation}} {{source}} {{row_population}} ≤ {{le}}",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Technical failures by stage",
+      "description": "Stage reached when the technical failure was observed.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (operation,source,stage,reason) (((last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\",response_outcome=\"technical_error\"}[$__range]) - last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\",response_outcome=\"technical_error\"}[3m] offset $__range)) or (last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\",response_outcome=\"technical_error\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_write_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "legendFormat": "{{operation}} {{source}} {{stage}} {{reason}}",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "Response and write outcomes",
+      "description": "Approved observations only. Expand a log entry to see the reason, stage, write outcome and trace link when sampled.",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "Loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "Loki"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"${service}\"} |= \"write.attempt.completed\" | environment=\"${environment}\" | operation=~\"${operation:regex}\" | source=~\"${source:regex}\"",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "enableLogDetails": true,
+        "showTime": true,
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 10,
+      "title": "Rejection reasons",
+      "description": "Expected rejections, including capacity, quota and stale reviews.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 55,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (operation, source, reason) (((last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\",response_outcome=\"rejected\"}[$__range]) - last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\",response_outcome=\"rejected\"}[3m] offset $__range)) or (last_over_time(kravhantering_write_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\",response_outcome=\"rejected\"}[$__range]) and on (job,instance,environment) (max_over_time(kravhantering_write_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "legendFormat": "{{operation}} {{source}} {{reason}}",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "title": "Response duration over time",
+      "description": "Rolling median and p95 for each observed operation and entry point.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 63,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, sum by (le,operation,source) (rate(kravhantering_write_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__rate_interval]))) and on () (time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "legendFormat": "{{operation}} {{source}} median",
+          "range": true,
+          "instant": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le,operation,source) (rate(kravhantering_write_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",operation=~\"${operation:regex}\",source=~\"${source:regex}\"}[$__rate_interval]))) and on () (time() - max(kravhantering_write_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "legendFormat": "{{operation}} {{source}} p95",
+          "range": true,
+          "instant": false,
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "current": {
+          "text": "kravhantering",
+          "value": "kravhantering"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_write_observation_seconds, job)",
+        "refresh": 1
+      },
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "current": {
+          "text": "development",
+          "value": "development"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_write_observation_seconds{job=\"${service}\"}, environment)",
+        "refresh": 1
+      },
+      {
+        "name": "operation",
+        "label": "Operation",
+        "type": "query",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_write_attempts_total{job=\"${service}\",environment=\"${environment}\",operation=~\"import[.].+\"}, operation)",
+        "refresh": 1,
+        "includeAll": true,
+        "allValue": "import[.].+"
+      },
+      {
+        "name": "source",
+        "label": "Entry point",
+        "type": "custom",
+        "query": "rest,mcp",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "includeAll": true,
+        "allValue": "rest|mcp"
+      }
+    ]
+  }
+}

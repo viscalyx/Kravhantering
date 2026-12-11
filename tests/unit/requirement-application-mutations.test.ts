@@ -369,7 +369,7 @@ describe('requirement application mutation workflow', () => {
       manager,
       31,
       { needsReferenceId: 7, note: 'Shared follow-up' },
-      { agreementId: 20 },
+      { agreementId: 20, markWriteStarted: expect.any(Function) },
     )
     expect(
       dal.updateSpecificationLocalRequirementFieldsWithExecutor,
@@ -380,7 +380,7 @@ describe('requirement application mutation workflow', () => {
         needsReferenceId: 7,
         note: 'Shared follow-up',
       },
-      { agreementId: 20 },
+      { agreementId: 20, markWriteStarted: expect.any(Function) },
     )
     expect(audit.recordSensitiveMutationActionAuditEvent).toHaveBeenCalledWith(
       manager,
@@ -437,7 +437,7 @@ describe('requirement application mutation workflow', () => {
       manager,
       31,
       { note: 'Duplicate update' },
-      { agreementId: undefined },
+      { agreementId: undefined, markWriteStarted: expect.any(Function) },
     )
     expect(audit.recordSensitiveMutationActionAuditEvent).not.toHaveBeenCalled()
   })
@@ -460,13 +460,19 @@ describe('requirement application mutation workflow', () => {
       manager,
       5,
       [31],
-      { actorHsaId: context.actor.hsaId, authorizeDeviationEndings: undefined },
+      expect.objectContaining({
+        actorHsaId: context.actor.hsaId,
+        authorizeDeviationEndings: undefined,
+      }),
     )
     expect(dal.deleteSpecificationLocalRequirementsByIds).toHaveBeenCalledWith(
       manager,
       5,
       [41],
-      { actorHsaId: context.actor.hsaId, authorizeDeviationEndings: undefined },
+      expect.objectContaining({
+        actorHsaId: context.actor.hsaId,
+        authorizeDeviationEndings: undefined,
+      }),
     )
     expect(audit.recordSensitiveMutationActionAuditEvent).not.toHaveBeenCalled()
     expect(audit.recordSensitiveMutationSecurityEvent).not.toHaveBeenCalled()
@@ -520,7 +526,10 @@ describe('requirement application mutation workflow', () => {
       manager,
       5,
       [7, 8],
-      { actorHsaId: context.actor.hsaId, authorizeDeviationEndings: undefined },
+      expect.objectContaining({
+        actorHsaId: context.actor.hsaId,
+        authorizeDeviationEndings: undefined,
+      }),
     )
     expect(audit.recordSensitiveMutationActionAuditEvent).toHaveBeenCalledWith(
       manager,
@@ -569,7 +578,10 @@ describe('requirement application mutation workflow', () => {
       manager,
       5,
       [31],
-      { actorHsaId: context.actor.hsaId, authorizeDeviationEndings: undefined },
+      expect.objectContaining({
+        actorHsaId: context.actor.hsaId,
+        authorizeDeviationEndings: undefined,
+      }),
     )
     expect(audit.recordSensitiveMutationActionAuditEvent).not.toHaveBeenCalled()
   })

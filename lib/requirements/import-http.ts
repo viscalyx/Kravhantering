@@ -3,7 +3,9 @@ import type { ZodType } from 'zod'
 import { getApplicationSettings } from '@/lib/dal/application-settings'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { readBoundedJsonRequest } from '@/lib/http/bounded-json-request'
+import type { SqlFailureContext } from '@/lib/http/safe-errors'
 import { invalidJsonResponse, parseWithSchema } from '@/lib/http/validation'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import {
   isRequirementsServiceError,
   REQUIREMENT_IMPORT_CAPACITY_RETRY_AFTER_SECONDS,
@@ -62,7 +64,7 @@ function stableImportError(
 export async function readRequirementImportRequest<T>(
   request: Request,
   options: ReadRequirementImportRequestOptions<T>,
-) {
+): Promise<import('@/lib/http/validation').BoundedValidationResult<T>> {
   const bounded = await readBoundedJsonRequest(request, {
     maxBytes: REQUIREMENT_IMPORT_TRANSPORT_MAX_BYTES,
   })
@@ -79,6 +81,16 @@ export async function readRequirementImportRequest<T>(
   }
 
   const content = options.content(bounded.data)
+  if (content && typeof content === 'object') {
+    const { requirements, rows } = content as {
+      requirements?: unknown
+      rows?: unknown
+    }
+    const submitted = requirements ?? rows
+    if (Array.isArray(submitted)) {
+      getWriteAttempt()?.setImportRowCount('submitted', submitted.length)
+    }
+  }
   const canonicalContent = JSON.stringify(content)
   const contentBytes =
     canonicalContent === undefined
@@ -110,17 +122,34 @@ export async function readRequirementImportRequest<T>(
 
 export function requirementImportHttpErrorResponse(
   error: unknown,
+  context?: SqlFailureContext,
 ): NextResponse {
-  const { body, status } = toHttpErrorPayload(error)
-  return NextResponse.json(body, {
-    headers:
-      isRequirementsServiceError(error) && error.code === 'import_capacity_busy'
-        ? {
-            'Retry-After': String(
-              REQUIREMENT_IMPORT_CAPACITY_RETRY_AFTER_SECONDS,
-            ),
-          }
-        : undefined,
-    status,
+  const protectedContext = { ...context, protectedContent: true }
+  const { body, status } = toHttpErrorPayload(error, {
+    context: protectedContext,
   })
+  const attempt = getWriteAttempt()
+  if (
+    isRequirementsServiceError(error) &&
+    error.details?.reason === 'stale_requirement_import_preview'
+  ) {
+    attempt?.setExpectedRejectionReason('import_review_stale')
+  }
+  return NextResponse.json(
+    status >= 500 && attempt
+      ? attempt.reference(error, protectedContext)
+      : body,
+    {
+      headers:
+        isRequirementsServiceError(error) &&
+        error.code === 'import_capacity_busy'
+          ? {
+              'Retry-After': String(
+                REQUIREMENT_IMPORT_CAPACITY_RETRY_AFTER_SECONDS,
+              ),
+            }
+          : undefined,
+      status,
+    },
+  )
 }

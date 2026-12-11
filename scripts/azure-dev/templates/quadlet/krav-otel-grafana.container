@@ -1,0 +1,32 @@
+[Unit]
+Description=Kravhantering development telemetry (grafana)
+PartOf=krav-otel-collector.service
+
+[Container]
+ContainerName=krav-otel-grafana
+Image=docker.io/grafana/grafana:13.4.0-distroless
+Network=krav-otel.network
+PodmanArgs=--network-alias=grafana
+EnvironmentFile=/workspace/dev/otel/grafana-development.env
+Environment=GF_AUTH_ANONYMOUS_ENABLED=false
+Environment=GF_PLUGINS_PREINSTALL_DISABLED=true
+Environment=GF_PATHS_PLUGINS=/tmp/grafana-plugins
+PublishPort=127.0.0.1:3300:3000
+Volume=krav-otel-grafana.volume:/var/lib/grafana
+Volume=/workspace/dev/grafana/provisioning/datasources.yml:/etc/grafana/provisioning/datasources/kravhantering.yml:ro
+Volume=/workspace/dev/grafana/provisioning/dashboard-provider.yml:/etc/grafana/provisioning/dashboards/kravhantering.yml:ro
+Volume=/workspace/dev/grafana/provisioning/dashboards:/etc/grafana/dashboards:ro
+Volume=/workspace/dev/grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
+
+[Service]
+# The image runs as a different UID; grant read access only to mounted config.
+WorkingDirectory=/workspace/dev/grafana/provisioning
+ExecStartPre=/bin/sh -ec 'chmod a+rx dashboards alerting && chmod a+r datasources.yml dashboard-provider.yml dashboards/*.json alerting/*.yml'
+Environment=HOME=%h
+Environment=XDG_CONFIG_HOME=%h/.config
+Environment=XDG_DATA_HOME=%h/.local/share
+Environment=XDG_RUNTIME_DIR=%t
+Environment=CONTAINERS_CONF=%h/.config/containers/containers.conf
+Environment=CONTAINERS_STORAGE_CONF=%h/.config/containers/storage.conf
+Restart=on-failure
+TimeoutStartSec=900

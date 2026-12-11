@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import {
   DEVCONTAINER_BASE_TAG_PATTERN,
   discoverDockerfileInputs,
+  OBSERVABILITY_REPOSITORIES,
   parseUbiNodeTag,
   readUbiSelection,
   UBI_NODE_IMAGES,
@@ -87,6 +88,25 @@ export const IMAGE_CONFIGS = {
     registryRepository: 'devcontainers/base',
     versionSortValue: version => [version.major, version.minor, version.patch],
   },
+  ...Object.fromEntries(
+    Object.entries(OBSERVABILITY_REPOSITORIES).map(([name, repository]) => [
+      name,
+      {
+        name,
+        image: `docker.io/${repository}`,
+        registryHost: 'registry-1.docker.io',
+        registryRepository: repository,
+        lockPath: `containers/${name}/image.lock.json`,
+        listTags: () => fetchRegistryTags('registry-1.docker.io', repository),
+        parseTag: tag => parseObservabilityTag(name, tag),
+        versionSortValue: version => [
+          version.major,
+          version.minor,
+          version.patch,
+        ],
+      },
+    ]),
+  ),
   nginx: {
     image: 'docker.io/library/nginx',
     listTags: () => fetchRegistryTags('registry-1.docker.io', 'library/nginx'),
@@ -195,8 +215,23 @@ export function parseArgs(argv, env) {
   return options
 }
 
+function parseObservabilityTag(name, tag) {
+  const match = /^(v?)(\d+\.\d+\.\d+)(-distroless)?$/u.exec(tag)
+  if (!match) return null
+  const [, prefix, version, suffix = ''] = match
+  if (prefix !== (name === 'prometheus' ? 'v' : '')) return null
+  const distroless = name === 'prometheus' || name === 'grafana'
+  if (suffix !== (distroless ? '-distroless' : '')) return null
+  const [major, minor, patch] = version.split('.').map(Number)
+  return { major, minor, patch, tag }
+}
+
 export function parseDevcontainerBaseTag(tag) {
-  const match = tag.match(DEVCONTAINER_BASE_TAG_PATTERN)
+  return parseReleaseTag(tag, DEVCONTAINER_BASE_TAG_PATTERN)
+}
+
+function parseReleaseTag(tag, pattern) {
+  const match = tag.match(pattern)
   if (!match?.groups) return null
   return {
     major: Number(match.groups.major),

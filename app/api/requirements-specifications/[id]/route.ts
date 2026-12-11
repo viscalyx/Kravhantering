@@ -8,12 +8,20 @@ import {
   listSpecificationCoAuthorHsaIds,
 } from '@/lib/dal/requirements-specifications'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   contextMutationPolicy,
   customMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema, parseRouteParams } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import {
+  observeRestWrite,
+  observeSpecificationRead,
+  specificationSaveOperation,
+} from '@/lib/observability/write-ingress'
 import {
   createDefaultAuthorizationService,
   createRequestContext,
@@ -39,10 +47,7 @@ function isAdmin(roles: readonly string[]): boolean {
   return roles.includes('Admin')
 }
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Params },
-) {
+async function read(request: NextRequest, { params }: { params: Params }) {
   const parsedParams = await parseRouteParams(params, specificationParamSchema)
   if (!parsedParams.ok) {
     return parsedParams.response
@@ -78,6 +83,7 @@ export async function GET(
 export const PUT = secureMutationRoute({
   bodySchema: updateSpecificationSchema,
   paramsSchema: specificationParamSchema,
+  observe: observeRestWrite(specificationSaveOperation),
   policy: contextMutationPolicy(
     'specification.update',
     async ({ context, params }) => {
@@ -85,6 +91,7 @@ export const PUT = secureMutationRoute({
       const { id } = params as z.infer<typeof specificationParamSchema>
       const spec = await getSpecificationById(db, id)
       if (!spec) return
+      getWriteAttempt()?.setTarget({ id: spec.id })
 
       const allowed = await canAuthorSpecification(
         db,
@@ -103,16 +110,20 @@ export const PUT = secureMutationRoute({
     const { id } = params
     const db = await getRequestSqlServerDataSource()
 
+    const attempt = getWriteAttempt()
     try {
       const result = await updateSpecificationWithAudit(db, id, body, context)
       if (result.status === 'not_found') {
         return NextResponse.json({ error: 'Not found' }, { status: 404 })
       }
+      attempt?.setStage('response')
       return NextResponse.json(result.specification)
     } catch (error) {
       const response = toSpecificationMutationErrorResponse(error)
-      if (response) return response
-      throw error
+      if (!response) throw error
+
+      attempt?.setExpectedRejectionReason('specification_code_taken')
+      return response
     }
   },
 })
@@ -152,3 +163,7 @@ export const DELETE = secureMutationRoute({
     return NextResponse.json({ ok: true })
   },
 })
+
+export const GET = withRestResponsePolicy(
+  observeSpecificationRead(specificationOperations.detail, read),
+)

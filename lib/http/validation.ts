@@ -36,6 +36,7 @@ export interface ReadBoundedJsonWithSchemaOptions {
   allowEmptyObject?: boolean
   maxBytes: number
   maxDepth?: number
+  onDecodedBody?: (body: unknown) => void
   requestBytesExceededResponse: () => NextResponse
 }
 
@@ -214,12 +215,21 @@ export function parseWithSchema<T>(
 export async function readJsonWithSchema<T>(
   request: Request,
   schema: ZodType<T>,
-  { maxBytes = DEFAULT_MUTATION_JSON_MAX_BYTES, allowEmptyObject = false } = {},
+  {
+    maxBytes = DEFAULT_MUTATION_JSON_MAX_BYTES,
+    allowEmptyObject = false,
+    onDecodedBody,
+  }: {
+    maxBytes?: number
+    allowEmptyObject?: boolean
+    onDecodedBody?: (body: unknown) => void
+  } = {},
 ): Promise<BoundedValidationResult<T>> {
   return readBoundedJsonWithSchema(request, schema, {
     maxBytes,
     maxDepth: 32,
     allowEmptyObject,
+    onDecodedBody,
     requestBytesExceededResponse: () =>
       NextResponse.json(
         {
@@ -280,6 +290,7 @@ export async function readBoundedJsonWithSchema<T>(
       ]),
     }
   }
+  options.onDecodedBody?.(bounded.data)
   return parseWithSchema(schema, bounded.data)
 }
 

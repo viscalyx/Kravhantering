@@ -2,6 +2,10 @@ import type { NextRequest } from 'next/server'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
 import { getSpecificationItemById } from '@/lib/dal/requirements-specifications'
 import {
+  observeGeneratedOutputRequest,
+  observeGeneratedOutputStage,
+} from '@/lib/generated-output/observe'
+import {
   createPdfItemLimitError,
   runSynchronousPdfGeneration,
 } from '@/lib/pdf/synchronous-generation'
@@ -16,13 +20,14 @@ import { buildDeviationReviewReport } from '@/lib/reports/templates/deviation-re
 import {
   authorizeSpecificationReportRead,
   createReportRuntime,
+  observeReportAuthorization,
   type ReportRouteParams,
   reportErrorResponse,
 } from '../../route-helpers'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: ReportRouteParams<{ id: string }> },
 ) {
@@ -36,34 +41,34 @@ export async function GET(
 
     const runtime = await createReportRuntime(request)
     const specificationItemId = parseLibrarySpecificationItemId(item)
-    const specificationItem = await getSpecificationItemById(
-      runtime.db,
-      specificationItemId,
-    )
-    if (!specificationItem) {
-      throw new ReportDataError(`Item not found: ${item}`, 404)
-    }
-    await authorizeSpecificationReportRead(
-      runtime.authorization,
-      runtime.context,
-      specificationItem.specificationId,
-    )
+    await observeReportAuthorization(async () => {
+      const specificationItem = await getSpecificationItemById(
+        runtime.db,
+        specificationItemId,
+      )
+      if (!specificationItem) {
+        throw new ReportDataError(`Item not found: ${item}`, 404)
+      }
+      await authorizeSpecificationReportRead(
+        runtime.authorization,
+        runtime.context,
+        specificationItem.specificationId,
+      )
+    })
     return await runSynchronousPdfGeneration(
       runtime.db,
       runtime.context,
+      'requirements.deviation_review_pdf_report',
       request.signal,
       async ({ capacity, itemLimit }) => {
-        await assertRequirementReportItemLimit(runtime.db, id, {
-          collection: 'versions',
-          createItemLimitError: createPdfItemLimitError,
-          maxItems: itemLimit,
+        const data = await observeGeneratedOutputStage('data', async () => {
+          await assertRequirementReportItemLimit(runtime.db, id, {
+            collection: 'versions',
+            createItemLimitError: createPdfItemLimitError,
+            maxItems: itemLimit,
+          })
+          return collectDeviationForReport(runtime.db, id, item, locale)
         })
-        const data = await collectDeviationForReport(
-          runtime.db,
-          id,
-          item,
-          locale,
-        )
         const label = getReportLabels(locale).filenames.deviationReview
         return renderReportModelPdfResponse(
           buildDeviationReviewReport(data, locale),
@@ -77,3 +82,8 @@ export async function GET(
     return reportErrorResponse(error, request)
   }
 }
+
+export const GET = observeGeneratedOutputRequest(
+  'requirements.deviation_review_pdf_report',
+  getHandler,
+)

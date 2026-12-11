@@ -34,12 +34,12 @@ import HsaPersonChangeModal, {
   type HsaPersonChangeSubmitResult,
 } from '@/components/HsaPersonChangeModal'
 import type { HsaPersonVerification } from '@/components/HsaPersonVerifyField'
+import LibraryDetailLink from '@/components/LibraryDetailLink'
 import ListWorkspace from '@/components/ListWorkspace'
 import { modalResizableTextareaClassName } from '@/components/modal-textarea-class'
 import RequirementPackagePurposeTooltip from '@/components/RequirementPackagePurposeTooltip'
 import StatusBadge from '@/components/StatusBadge'
 import { useCrudAdminResource } from '@/hooks/useCrudAdminResource'
-import { Link } from '@/i18n/routing'
 
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
@@ -884,12 +884,12 @@ export default function RequirementPackagesClient() {
                     key={`${requirement.id}-v${requirement.versionNumber}`}
                   >
                     <td className="px-3 py-2 font-medium">
-                      <Link
+                      <LibraryDetailLink
                         className="inline-flex min-h-11 min-w-11 items-center text-primary-700 hover:underline dark:text-primary-300"
                         href={`/requirements/${requirement.uniqueId}/${requirement.versionNumber}`}
                       >
                         {requirement.uniqueId}
-                      </Link>
+                      </LibraryDetailLink>
                     </td>
                     <td
                       className="max-w-xs px-3 py-2 text-secondary-600 dark:text-secondary-400"

@@ -1,3 +1,7 @@
+import type {
+  BulkRefreshOutcome,
+  DeviationBatchObservation,
+} from '@/lib/observability/specification-bulk-contract'
 import {
   DEFAULT_REQUIREMENT_SORT,
   type FilterValues,
@@ -74,10 +78,12 @@ export interface SpecificationEditorWorkflowAdapter {
     reviewedNeedsReferences: ReviewedNeedsReference[],
     agreementId?: number,
   ): Promise<void>
+  beginDeviationBatch?(): DeviationBatchObservation | undefined
   createDeviation(
     itemRef: string,
     motivation: string,
     agreementId?: number,
+    traceParent?: string,
   ): Promise<void>
   loadItems(
     request: SpecificationEditorWorkflowItemPageRequest,
@@ -606,43 +612,64 @@ export function createSpecificationEditorWorkflow({
     motivation: string,
     itemRefs: ReadonlySet<string> = state.selectedItemRefs,
   ): Promise<SpecificationEditorBulkOutcome> => {
-    publish({
-      bulkAction: { operation: 'create-deviations', phase: 'resolving' },
-    })
-    const items = await resolveItemRefs(itemRefs)
-    publish({
-      bulkAction: { operation: 'create-deviations', phase: 'mutating' },
-    })
-    const results = await allSettledInBatches(
-      items,
-      BULK_DEVIATION_CONCURRENCY,
-      async item => {
-        if (!item.itemRef) {
-          throw new Error(item.uniqueId)
-        }
-        await adapter.createDeviation(
-          item.itemRef,
-          motivation,
-          currentQuery.agreementId,
-        )
-        return item
-      },
-    )
-    return finishBulkAction(
-      'create-deviations',
-      results.map((result, index) => ({
-        item: items[index],
-        ...(result.status === 'rejected' &&
-        result.reason instanceof SpecificationEditorSaveError
-          ? { error: result.reason.message }
-          : {}),
-        outcome:
-          result.status === 'fulfilled'
-            ? 'succeeded'
-            : saveFailureOutcome(result.reason),
-      })),
-      () => refreshItemsOrThrow(),
-    )
+    const observation = adapter.beginDeviationBatch?.()
+    let refresh: BulkRefreshOutcome = 'unknown'
+    try {
+      publish({
+        bulkAction: { operation: 'create-deviations', phase: 'resolving' },
+      })
+      const items = await resolveItemRefs(itemRefs)
+      publish({
+        bulkAction: { operation: 'create-deviations', phase: 'mutating' },
+      })
+      const results = await allSettledInBatches(
+        items,
+        BULK_DEVIATION_CONCURRENCY,
+        async item => {
+          if (!item.itemRef) throw new Error(item.uniqueId)
+          observation?.sent()
+          try {
+            await adapter.createDeviation(
+              item.itemRef,
+              motivation,
+              currentQuery.agreementId,
+              observation?.traceParent,
+            )
+            observation?.settle('confirmed')
+          } catch (error) {
+            observation?.settle(
+              saveFailureOutcome(error) === 'failed' ? 'rejected' : 'uncertain',
+            )
+            throw error
+          }
+          return item
+        },
+      )
+      const outcome = await finishBulkAction(
+        'create-deviations',
+        results.map((result, index) => ({
+          item: items[index],
+          ...(result.status === 'rejected' &&
+          result.reason instanceof SpecificationEditorSaveError
+            ? { error: result.reason.message }
+            : {}),
+          outcome:
+            result.status === 'fulfilled'
+              ? 'succeeded'
+              : saveFailureOutcome(result.reason),
+        })),
+        refreshItemsOrThrow,
+      )
+      refresh = outcome.refreshFailed
+        ? 'failed'
+        : outcome.succeededCount > 0
+          ? 'success'
+          : 'not_attempted'
+      if (items.some(item => !item.itemRef)) refresh = 'unknown'
+      return outcome
+    } finally {
+      observation?.finish(refresh)
+    }
   }
 
   const assignNeedsReference = async (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resetDemoSqlServerData } from '@/scripts/db-sqlserver-admin.mjs'
-import { seedDemoDatabase } from '@/typeorm/seed.mjs'
+import { DEMO_SEED_TABLES, seedDemoDatabase } from '@/typeorm/seed.mjs'
 import { useSqlIntegrationDatabase } from './helpers/sql-test-database'
 
 describe('disposable demo reset', () => {
@@ -20,9 +20,13 @@ describe('disposable demo reset', () => {
       appDb().query('DELETE FROM rfi_question_suggestions'),
     ).rejects.toThrow('Only draft RFI question suggestions can be deleted.')
 
+    const loginObservationCount =
+      'SELECT COUNT(*) AS count FROM interactive_login_observations'
+    expect(await appDb().query(loginObservationCount)).toEqual([{ count: 1 }])
     await expect(resetDemoSqlServerData(appDb())).resolves.toEqual({
-      tablesCleared: 63,
+      tablesCleared: DEMO_SEED_TABLES.length,
     })
+    expect(await appDb().query(loginObservationCount)).toEqual([{ count: 0 }])
     expect(
       await appDb().query(
         'SELECT COUNT(*) AS count FROM rfi_question_suggestions',

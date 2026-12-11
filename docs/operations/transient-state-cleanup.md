@@ -186,6 +186,9 @@ journalctl --user -u kravhantering-host-cleanup.service \
 Each target emits `kind`, `outcome`, `expired_row_count`,
 `expired_stored_bytes`, `oldest_expired_age_ms`, `deleted_rows`,
 `deletion_count_status`, `remaining_expired_row_count` and `duration_ms`.
+`remaining_oldest_expired_age_ms` measures the oldest remaining item at
+the final inspection. Older cleanup images can report the remaining count
+without the final age, which Grafana shows as unknown for a nonempty backlog.
 `deleted_rows` retains the target's acknowledged batch counts. Interpret
 `deletion_count_status` as follows:
 
@@ -227,6 +230,74 @@ A successful bounded run can leave a backlog. Check that the remaining count
 and oldest age decrease over successive schedules and that the next timer
 execution is scheduled. Investigate a growing backlog or any failure. No MCP
 or other request traffic is needed for scheduled progress.
+
+### Connect Scheduled Cleanup to Grafana
+
+Provision the **Kravhantering scheduled cleanup** dashboard and its two
+alert rules using the
+[Grafana files for the release](observability-provisioning.md#provision-grafana).
+Run `scripts/observability/cleanup-monitor.mjs` from the
+[matching release source](observability-provisioning.md#prepare-host-tools)
+with its runtime dependencies installed. Run one monitor per cleanup host
+in the same systemd user manager as the cleanup timer. The
+monitor reads the timer and journal with that account. It does not need SQL
+access. Set `OTEL_EXPORTER_OTLP_ENDPOINT` to the site's approved metrics
+collector and pass the private configuration file as its only argument.
+
+```json
+{
+  "environment": "production",
+  "host": "cleanup-primary",
+  "unit": "kravhantering-host-cleanup",
+  "intervalSeconds": 300,
+  "graceSeconds": 100,
+  "windowSeconds": 900
+}
+```
+
+Use a short, stable host label approved for operational dashboards. Match
+the interval to a UTC-aligned calendar schedule. The standard timer runs
+every five minutes. Allow for its 30-second accuracy and up to 60 seconds
+of randomized delay when choosing the grace period. If a site changes its
+timer, update the monitor configuration at the same time. Set the rolling
+window long enough to cover the repeated-failure threshold and retain the
+journal for at least the window plus one schedule interval.
+
+Compare the expected slot, actual service start, timer triggers, latest
+service exit, and target backlog. The technical failure denominator is all
+completed service invocations in the configured rolling window. The monitor
+uses each invocation once, including services that fail before writing a
+cleanup terminal record. Missed starts are shown against the expected slot.
+Missing final records, missing measurements and stale source polls appear
+as unknown. The dashboard uses a 45-second source freshness limit. It retains
+the last observation time while the receiver still holds that sample.
+
+Use the timestamp, host and configured service to narrow the protected
+journal. Only authorized operators may read individual journal records.
+The shared receiver gets bounded labels, time values, outcome codes,
+aggregate counts and the oldest age for each approved target.
+
+Route missed starts and failed services to operations. Route two or more
+failures in the rolling window or an oldest remaining age above one hour to
+platform on-call by default. Review the thresholds and grace periods for the
+site, confirm receipt at both destinations and replace overlapping alerts.
+An administrator or operator can pause these enabled rules during planned
+maintenance and resume them after checking the timer, service and backlog.
+
+### Follow Other One-Shot Jobs
+
+For a database job, join the service exit status to the protected JSON
+produced by `db-job migrate --json`. Check preflight, execution,
+final schema and permission status against the selected operation. For
+release jobs, match the recorded exit status to the saved job run and
+its step output. The deployment operator can follow the failed step from
+that evidence.
+
+For HSA certificate renewal in development, use the development
+provisioner's service result and protected journal at the run time. Check
+the provisioner's recorded certificate verification when it is available.
+Report the renewal outcome as unknown when there was no observation and
+report replacement as unknown when the run has no replacement evidence.
 
 ## Upgrade, Rollback and Recovery Set
 

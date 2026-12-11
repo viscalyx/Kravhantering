@@ -48,6 +48,8 @@ Every `secureMutationRoute` call needs an authorization `policy`:
   as the PrivacyOfficer role. The wrapper audits denials before reading JSON.
 - `customMutationPolicy` for route-specific authorization, such as privacy
   self-export or assigned access-review reviewers. Do not use a no-op policy.
+- `authenticatedMutationPolicy` for routes such as browser telemetry where a
+  verified session satisfies the wrapper's authorization requirement.
 
 Use wrapper-provided `context`, `params`, `body`, and `request`. Validate route
 parameters with `paramsSchema` and JSON bodies with `bodySchema`. The wrapper

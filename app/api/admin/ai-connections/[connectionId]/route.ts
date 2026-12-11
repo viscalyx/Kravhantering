@@ -32,6 +32,7 @@ export const PATCH = secureMutationRoute({
   errorMessage: 'Failed to update AI connection.',
   paramsSchema: aiConnectionParamsSchema,
   policy: adminMutationPolicy(),
+  protectedSqlErrors: true,
   handler: async ({ body, context, params }) => {
     const { revisionToken, ...connection } = body
     const db = await getRequestSqlServerDataSource()

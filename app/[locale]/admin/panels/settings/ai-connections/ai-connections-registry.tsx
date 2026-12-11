@@ -33,6 +33,7 @@ import type {
 import type { AiRunProfileKey } from '@/lib/ai/profile-resolver'
 
 import { apiFetch } from '@/lib/http/api-fetch'
+import { readSqlFailureMessage } from '@/lib/http/response-message'
 import { AttestationForm, ConnectionForm, SecretForm } from './connection-forms'
 import { FinancialStatusProvider } from './financial-status-context'
 import FinancialStatusPanel from './financial-status-panel'
@@ -199,7 +200,7 @@ function PendingModelVerifications({
       AiAdminConnectionDetail['pendingVerifications']
     >[number],
   ): void
-  onUnavailable(): void
+  onUnavailable(details?: string | null): void
 }) {
   const t = useTranslations('admin.aiConnections')
   const [now, setNow] = useState(Date.now)
@@ -223,7 +224,10 @@ function PendingModelVerifications({
       const response = await apiFetch(
         `/api/admin/ai-connections/${connection.id}`,
       )
-      if (!response.ok) throw new Error('pending_unavailable')
+      if (!response.ok) {
+        onUnavailable(await readSqlFailureMessage(response))
+        return
+      }
       const current: AiAdminConnectionDetail = await response.json()
       const pending = current.pendingVerifications?.find(
         attempt =>
@@ -930,8 +934,8 @@ export default function AiConnectionsPanel() {
                                 model: null,
                               })
                             }
-                            onUnavailable={() => {
-                              setMessage(t('pending.unavailable'))
+                            onUnavailable={details => {
+                              setMessage(details ?? t('pending.unavailable'))
                               void loadRegistry()
                             }}
                           />

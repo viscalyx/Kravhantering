@@ -583,6 +583,7 @@ describe('detail cache browser adapters', () => {
     ).resolves.toEqual({ description: 'Lokalt krav' })
 
     expect(apiFetch).toHaveBeenNthCalledWith(1, '/api/requirements/102', {
+      headers: { 'x-kravhantering-library-source': 'initial' },
       signal: expect.any(AbortSignal),
     })
     expect(apiFetch).toHaveBeenNthCalledWith(

@@ -1344,6 +1344,7 @@ retries unavailable quality characteristics”.
   },
   "reference": "Använd lokala testdata. Skriv upp ursprungliga inställningar och använd tillfälliga poster när du sparar ändringar.",
   "outcomes": [
+    "Felrutan beskriver databasfelet på svenska och visar felreferensen och UTC-tiden.",
     "Rubriken och de svenska kravtypskorten ligger kvar. Ett felmeddelande identifierar bara kvalitetsegenskaperna och deras säkra felorsak. Kvalitetssektionerna visar att data inte är tillgängliga, aldrig `Inga resultat hittades`. Försök igen är inaktiverad under omladdningen. Efter återställning visas de lokaliserade kvalitetsegenskaperna och en synlig statusbekräftelse."
   ]
 }
@@ -1354,12 +1355,16 @@ retries unavailable quality characteristics”.
 **Steg:**
 
 1. Öppna `/sv/requirement-types` som Admin och simulera att den första
-   inläsningen av kvalitetsegenskaper misslyckas medan kravtyperna läses in.
-1. Kontrollera felinformationen och kravtypskorten.
+   inläsningen av kvalitetsegenskaper ger ett SQL-felsvar medan kravtyperna
+   läses in. Ge felsvaret `sql_failure`, felreferens och UTC-tid.
+1. Läs felmeddelandet och kontrollera felreferensen, UTC-tiden och
+   kravtypskorten.
 1. Välj `Försök igen` och låt kvalitetsegenskaperna läsas in.
 
 **Förväntat resultat:**
 
+- Felrutan beskriver databasfelet på svenska och visar felreferensen och
+  UTC-tiden.
 - Rubriken och de svenska kravtypskorten ligger kvar.
   Ett felmeddelande identifierar bara kvalitetsegenskaperna och deras säkra
   felorsak. Kvalitetssektionerna visar att data inte är tillgängliga, aldrig
@@ -2294,7 +2299,7 @@ verification and recovers uncertain saves”.
   "reference": "Använd en lokal AI-testanslutning med en delad verifiering från testadaptern. Använd inga externa leverantörer. Återställ felregeln och rensa testanslutningen efter provet.",
   "outcomes": [
     "En ändring i extern version kräver ny verifiering. Efter ett osäkert sparande leder varningen till den uppdaterade modellistan. En bekräftad kassering tar bort det delade granskningsunderlaget.",
-    "Ett osäkert sparande uppmanar till kontroll av modellistan före nytt försök. Dubblettnamn eller ofullständig verifiering visar det vanliga felet. En avvisning för ett utgånget eller ändrat försök kräver ny verifiering."
+    "Ett osäkert sparande uppmanar till kontroll av modellistan före nytt försök. Om servern returnerar en felreferens visar dialogen referensen och UTC-tiden. Dubblettnamn eller ofullständig verifiering visar det vanliga felet. En avvisning för ett utgånget eller ändrat försök kräver ny verifiering."
   ]
 }
 ```
@@ -2325,6 +2330,9 @@ verification and recovers uncertain saves”.
    och gör om med `attempt_mismatch`.
 4. Prova även testets svar för redan upptaget modellnamn och ofullständig
    verifiering. Anteckna när **Spara modellrevision** kan användas igen.
+5. Låt ett sparförsök returnera HTTP 500 med en `write_failure`, en
+   `correlationId` och en UTC-tid i `timestamp`. Kontrollera uppgifterna i
+   dialogen.
 
 **Förväntat resultat:**
 
@@ -2332,6 +2340,7 @@ verification and recovers uncertain saves”.
   sparande leder varningen till den uppdaterade modellistan. En bekräftad
   kassering tar bort det delade granskningsunderlaget.
 - Ett osäkert sparande uppmanar till kontroll av modellistan före nytt försök.
+  Om servern returnerar en felreferens visar dialogen referensen och UTC-tiden.
   Dubblettnamn eller ofullständig verifiering visar det vanliga felet. En
   avvisning för ett utgånget eller ändrat försök kräver ny verifiering.
 
@@ -2921,3 +2930,319 @@ retain safe references without automatic retry”.
 
 - Dialogen visar felreferensen och tidpunkten. Intern SQL-information visas
   inte, och ett nytt försök startar först efter en ny åtgärd.
+
+## Loggning
+
+<a id="admin-57"></a>
+
+### ADMIN-57: Förhandsgranska logglagring och öppna en skyddad post
+
+**Syfte:** Bekräfta den nya lagringstiden innan en förkortning kan börja gälla
+och hitta en plattformspost utan giltig händelsetid.
+
+**Användare:** Ada Admin med läsbehörighet i plattformsjournalen.
+
+**Förutsättningar:** Använd en isolerad utvecklingsmiljö med en ansluten
+loggtjänst. Lagringstiden för säkerhetsloggen ska vara 30 dagar. Lägg minst
+50 ofarliga poster i en källa som den skyddade journalen läser. Lägg sedan
+till den oläsbara testposten så att den visas bland de nyaste posterna.
+
+**Separat förberedelse:** Använd konfigurationen och testposten under
+[Prova i utvecklingsmiljön](../operations/platform-logging.md#prova-i-utvecklingsmiljön).
+Använd en lokal testproxy för att hålla tillbaka svaren på POST och PATCH
+till `/api/admin/logging` samt på GET till samma adress med parametern
+`record` respektive `before`. Släpp igenom varje svar i stegen nedan.
+Ta bort fördröjningen och återställ testströmmen till 30 dagar efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+[logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-57.
+Provet använder kontrollerade svar från loggtjänsten.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "spec": "tests/integration/admin/logging.spec.ts",
+    "caseId": "ADMIN-57"
+  },
+  "reference": "Administratör vid 1440 × 1200 med en skyddad källa och kontrollerade plattformssvar. Svaren för förhandsgranskning, sparning, öppning av posten och hämtning av äldre poster hålls tillbaka tillfälligt.",
+  "outcomes": [
+    "Hjälp i huvudnavigeringen visar hur operatören granskar brytdatumet i UTC, väljer samlat eller separat testprov och kontrollerar mottagningen med referensen. Fälthjälpen för loggström och lagringstid förklarar vad fälten styr.",
+    "Spara lagringstid visar att lagringstiden måste ändras. Knappen kan fokuseras med Tab och Enter startar ingen begäran före en ändring.",
+    "Dialogen visar den första gallringens brytdatum i UTC med millisekunder, beskriver hur brytdatumet sedan flyttas fram och fokuserar Avbryt. Enter lämnar den sparade tiden oförändrad.",
+    "Under beräkning och sparning går det inte att byta ström, redigera lagringstiden eller starta en ny begäran med Enter. Sparknappen behåller fokus och statusen visar förloppet.",
+    "Efter bekräftat sparande går det att byta ström. Den ändrade lagringstiden visas när den sparade strömmen väljs igen.",
+    "En post utan händelsetid är märkt med mottagningstid. Medan posten öppnas visar knappen Öppnar post…, behåller fokus och spärrar sidbyte. När posten visas flyttas fokus till rubriken Loggpost.",
+    "Medan äldre poster hämtas visar knappen Läser in äldre poster… och det går inte att öppna en post. När äldre poster visas är postdetaljen stängd, journalens rubrik har fokus och Nyaste posterna kan väljas."
+  ]
+}
+```
+-->
+
+<!-- markdownlint-enable MD013 -->
+
+1. Öppna **Administrationscenter → Loggning → Inställningar**. Välj
+   säkerhetsloggen och kontrollera miljö, källa, destinationsuppgifter,
+   tillåtna fält, läsroller och att lagringstiden är 30 dagar.
+2. Öppna **Hjälp** i huvudnavigeringen. Under **Loggning** ska
+   **Inställningar** förklara att brytdatumet granskas i UTC. Läs
+   **Test** och kontrollera att hjälpen förklarar när du väljer
+   **OTLP och säkerhetslogg**, **Säkerhetslogg** eller **Kapacitetslogg**
+   och hur du använder referensen för att kontrollera mottagningen.
+   Stäng hjälpdialogen. Öppna hjälpen vid **Loggström** och
+   **Lagringstid i dagar** och kontrollera vad strömvalet visar och hur
+   lagringstiden anges.
+3. Gå från lagringstiden till **Spara lagringstid** med Tab innan du
+   ändrar värdet. Läs **Ändra lagringstiden innan du sparar.** och prova
+   Enter. Ingen begäran ska starta.
+4. Ange 5 dagar, fokusera **Spara lagringstid** och tryck på Enter. Medan
+   svaret hålls tillbaka ska knappen behålla fokus och visa
+   **Beräknar brytdatum…**. Prova Enter igen. Den nya knapptryckningen ska
+   inte starta en till förhandsgranskning. **Loggström** ska vara
+   inaktiverad och lagringstiden skrivskyddad. Släpp igenom svaret,
+   kontrollera att dialogen visar den första gallringens brytdatum i UTC
+   med millisekunder och förklarar att brytdatumet sedan flyttas fram.
+   Kontrollera att **Avbryt** har fokus. Tryck Enter för att avbryta.
+   Kontrollera att sparknappen får tillbaka fokus, att det går att byta
+   loggström och att den sparade tiden fortfarande är 30 dagar.
+5. Begär samma ändring igen, kontrollera brytdatumet och bekräfta. Medan
+   svaret hålls tillbaka ska sparknappen ha fokus och visa
+   **Sparar lagringstid…**. Prova Enter igen. Den nya knapptryckningen ska
+   inte starta en till sparning. **Loggström** ska vara inaktiverad och
+   lagringstiden skrivskyddad. Släpp igenom svaret och kontrollera att
+   gränssnittet bekräftar sparandet. Byt till en annan loggström och sedan
+   tillbaka. Kontrollera att den sparade strömmen visar 5 dagar.
+6. Hitta posten utan kanal i **Skyddad plattformsjournal**. Kontrollera
+   märkningen **mottagningstid**. Fokusera **Öppna post** och tryck på
+   Enter. Medan svaret hålls tillbaka ska knappen visa **Öppnar post…**
+   och behålla fokus. **Äldre poster** ska vara inaktiverad. Släpp igenom
+   svaret, kontrollera att fokus flyttas till rubriken **Loggpost** och läs
+   testposten.
+7. Fokusera **Äldre poster** och tryck på Enter. Under väntan ska knappen
+   visa **Läser in äldre poster…** och **Öppna post** vara inaktiverad.
+   Släpp igenom svaret. Kontrollera att äldre poster visas, att
+   postdetaljen är stängd, att journalens rubrik har fokus och att
+   **Nyaste posterna** kan väljas.
+
+<a id="admin-58"></a>
+
+### ADMIN-58: Hitta testobservationer hos mottagaren
+
+**Syfte:** Se överlämningens kvittens och slutmottagningens besked för samma
+miljö och följ ett syntetiskt prov med sin testreferens.
+
+**Användare:** Ada Admin och operatör med läsrätt hos mottagarna.
+
+**Förutsättningar:** Använd en separat utvecklingsmiljö enligt
+[Verifiera leverans](../operations/platform-logging.md#verify-delivery).
+Konfigurera gemensam och skyddad OTLP. Ordna ett kort avbrott för den skyddade
+insamlaren medan gemensam OTLP fortsätter.
+
+**Separat förberedelse:** Använd en lokal testproxy för att kunna hålla
+tillbaka och släppa igenom svaret på POST till `/api/admin/logging/tests` samt
+GET-svaren när du öppnar **Test** och när du sedan väljer att kontrollera
+mottagningen. Låt den automatiska kontrollen direkt efter sändningen gå
+igenom. Ta bort fördröjningen efter
+provet. För avbrottet hos slutmottagaren, använd en lokal testproxy framför
+Grafanas Prometheus-uppslag. Förbered ett HTTP 503-svar följt av ett
+giltigt men tomt svar från samma läskonfiguration. Släpp sedan igenom
+uppslaget för att se ett färskt prov. För bytet av läsare, förbered en annan
+godkänd gemensam mottagare där provet inte finns. Förbered också ett
+tillfälligt byte av token för provuppslag på loggtjänsten så att
+applikationens uppslag i säkerhetsloggen nekas. Återställ de ursprungliga
+inställningarna efter provet.
+
+Inaktivera webbläsarens cache. När **Loggning → Inställningar** har laddats,
+ställ in testproxyn så att den håller tillbaka svar för JavaScript-filer
+under `/_next/static/chunks/` på applikationens adress. Öppna **Rendering**
+i Chromes utvecklarverktyg och leta upp emuleringen av
+`prefers-reduced-motion`. Stäng av minskad rörelse i operativsystemet och
+välj **No emulation** i Chrome. Återställ de ursprungliga inställningarna i
+operativsystemet och webbläsaren efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+[logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-58.
+Provet använder kontrollerade mottagarsvar.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "spec": "tests/integration/admin/logging.spec.ts",
+    "caseId": "ADMIN-58"
+  },
+  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Valet mellan Inställningar och Test kontrolleras i ljust och mörkt tema. JavaScript-filerna för Test hålls tillbaka så att symbolens animation kan kontrolleras med och utan minskad rörelse under samma laddning. API-svaren vid den inledande leveranskontrollen, sändningen och den manuella mottagningskontrollen hålls tillbaka separat. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Provet omfattar även avbrott och tomt svar från samma gemensamma mottagare, byte av gemensam läsare och nekad läsning i säkerhetsloggen.",
+  "outcomes": [
+    "Bockmarkeringen flyttar från Inställningar till Test när Test väljs med Enter. Fokus stannar på Test. Markeringen syns i ljust och mörkt tema.",
+    "Medan JavaScript-filerna för Test laddas visas Laddar Test… och fokus stannar på Test. Laddningssymbolen roterar utan minskad rörelse och står still när minskad rörelse aktiveras.",
+    "Hjälpen för Testreferens beskriver hur en tidigare referens används.",
+    "Hjälpen för Typ av observation kan öppnas med Enter och förklarar det samlade OTLP-provet och de separata loggproven. Tab flyttar fokus till fältet.",
+    "Statusen visar Kontrollerar leverans…, Skickar testobservationer… och Kontrollerar mottagning… vid respektive väntan. Testreferensen är skrivskyddad tills svaret kommer.",
+    "Den aktiva knappen behåller fokus vid sändning och kontroll. Enter startar ingen ny begäran medan den första pågår.",
+    "Statusmeddelandet anger aktuell mottagning för varje signal och slutmottagare och skiljer gemensam och skyddad OTLP åt.",
+    "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse.",
+    "Den skyddade raden är märkt syntetiskt prov. Den visar provets överlämningsfel och har okänd mottagning även efter kvitterad överlämning och bekräftad gemensam mottagning.",
+    "Samma gemensamma mottagare visar okänd mottagning under avbrottet och efter ett tomt svar. Den tidigare UTC-tiden finns kvar tills ett färskt prov hittas och får en egen tid.",
+    "Efter bytet av gemensam läsare visas okänd aktuell mottagning med den tidigare UTC-tiden kvar.",
+    "När uppslaget i säkerhetsloggen nekas visas okänd aktuell mottagning med skyddad journal kvitterad och den tidigare UTC-tiden kvar.",
+    "Säkerhetslogg och Kapacitetslogg kan väljas och skickas var för sig. Varje prov har en egen referens och en tidsatt bekräftelse från sin slutmottagare.",
+    "Det engelska gränssnittet meddelar aktuell mottagning för Kapacitetslogg hos operations på engelska."
+  ]
+}
+```
+-->
+
+<!-- markdownlint-enable MD013 -->
+
+1. Använd ljust tema och öppna **Administrationscenter → Loggning**.
+   Kontrollera att bara **Inställningar** har en bock. Fokusera knappen
+   **Test** och tryck på Enter. Kontrollera att bocken flyttar till
+   **Test** och att knappen behåller fokus. Medan filerna hålls tillbaka
+   ska **Laddar Test…** visas med en roterande laddningssymbol. Välj
+   `prefers-reduced-motion: reduce` utan att ladda om sidan. Kontrollera att
+   samma meddelande visas och att symbolen står still. Byt tillbaka till
+   **No emulation** och släpp igenom filerna. Medan det första API-svaret
+   hålls tillbaka ska **Kontrollerar leverans…** visas,
+   **Testreferens** vara skrivskyddad och båda åtgärderna vara inaktiverade.
+   Släpp igenom svaret och kontrollera att fältet kan redigeras. Öppna
+   hjälpen vid **Testreferens** och kontrollera att den beskriver hur du
+   använder en tidigare referens.
+2. Fokusera hjälpknappen för **Typ av observation** och tryck på Enter.
+   Kontrollera att hjälpen beskriver **OTLP och säkerhetslogg** samt de
+   separata alternativen **Säkerhetslogg** och **Kapacitetslogg**. Tryck på
+   Tab för att flytta fokus till fältet och välj **OTLP och säkerhetslogg**.
+   Fokusera **Skicka testobservationer** och tryck på Enter. Medan svaret
+   hålls tillbaka ska knappen ha fokus och visa
+   **Skickar testobservationer…**. **Testreferens** ska vara skrivskyddad och
+   **Kontrollera mottagning** inaktiverad. Tryck på Enter igen och
+   kontrollera att bara ett nytt prov visas när du släpper igenom svaret.
+   Spara testreferensen. Kontrollera att en kvitterad överlämning
+   fortfarande kan ha okänd slutmottagning. Läs **Gemensam · Mått** och
+   **Skyddad styrning · Mått (syntetiskt prov)** var för sig. Det skyddade
+   provets överlämning visar **Misslyckad** med **Okänd** slutmottagning.
+3. Återställ leveransen, fokusera **Kontrollera mottagning** och tryck på
+   Enter. Medan svaret hålls tillbaka ska knappen ha fokus och visa
+   **Kontrollerar mottagning…**. **Testreferens** ska vara skrivskyddad och
+   **Skicka testobservationer** inaktiverad. Ett nytt tryck på Enter ska
+   inte starta en ny kontroll. Släpp igenom svaret och kontrollera att
+   fältet kan redigeras igen. Om provet inte kom fram
+   under avbrottet, skicka ett färskt prov och kontrollera dess mottagning.
+   När mottagarna hittar provet visas en egen UTC-tid för varje signal.
+   Kontrollera att den skyddade mottagningen kan stå kvar som **Okänd** efter
+   en kvitterad överlämning och bekräftad gemensam mottagning. Skicka ett
+   färskt prov för att bekräfta mottagning längs den skyddade vägen.
+4. Medan mottagningstiden är färsk, slå på HTTP 503 för gemensamma mått och
+   välj **Kontrollera mottagning**. **Gemensam · Mått** visar **Okänd** och
+   behåller tidigare UTC-tid. Återställ läsningen med ett tomt svar och välj
+   **Kontrollera mottagning** igen. Kontrollera att samma rad fortfarande
+   visar **Okänd** och samma UTC-tid. Släpp igenom uppslag, skicka ett
+   färskt prov och kontrollera att raden visar **Bekräftad** när provet
+   hittas, med det färska provets UTC-tid.
+5. Byt den gemensamma läskonfigurationen och starta om applikationen medan
+   provet är färskt. Öppna **Test**, fyll i den sparade testreferensen och
+   välj **Kontrollera mottagning**. På **Gemensam · Mått** visas aktuell
+   mottagning som **Okänd** och den tidigare UTC-tiden finns kvar.
+6. Medan provet fortfarande är färskt, byt token för provuppslag på
+   loggtjänsten. Välj **Kontrollera mottagning** för samma testreferens.
+   Kontrollera att **Säkerhetslogg** visar **Okänd** aktuell mottagning,
+   att den tidigare UTC-tiden finns kvar och att den skyddade journalen
+   fortfarande visas som **Kvitterad**.
+7. Återställ token för provuppslag. Välj **Säkerhetslogg** och skicka ett
+   nytt prov. Spara den nya testreferensen. Kontrollera att raden
+   **Säkerhetslogg** visar **Bekräftad** och mottagningstiden för provet.
+   Välj sedan **Kapacitetslogg** och upprepa. Kontrollera att raden
+   **Kapacitetslogg** visar slutmottagaren **operations**, **Bekräftad** och
+   sin egen mottagningstid. Kontrollera mottagningen igen om insamlingen
+   fortfarande pågår.
+8. Byt till mörkt tema och engelska. Öppna **Admin center → Logging**.
+   Kontrollera att bara **Settings** har en bock. Fokusera knappen
+   **Tests** och tryck på Enter. Kontrollera att bocken flyttar till
+   **Tests** och att knappen behåller fokus. Klistra in kapacitetsloggens
+   testreferens och välj **Check reception**.
+   **Kräver mänsklig observation.** Lyssna med skärmläsare efter
+   **Current reception**, **Capacity log at operations** och det aktuella
+   utfallet på engelska.
+9. **Kräver mänsklig observation.** Sök upp respektive testreferens med
+   läsrätt hos slutmottagarna. Öppna också båda posterna i den skyddade
+   journalen under **Inställningar** och jämför källa, kanal, tid och
+   händelsetyp. Följ uppslagsstegen i
+   [Verifiera leverans](../operations/platform-logging.md#verify-delivery).
+   Kontrollera med en driftläsare att säkerhetsposten inte kan läsas.
+   Vid ett bekräftat avbrott för Säkerhetsloggen kontrollerar du att
+   plattformsjouren fick larmet i sin jourkanal.
+10. **Kräver mänsklig observation.** Använd den privata journalens läsrätt
+   för att kontrollera senaste överlämning av verkliga skyddade OTLP-batcher.
+   Jämför signal, mottagare, UTC-tid och utfall med provets kvittens och
+   mottagning. Följ [Verifiera skyddad leverans][private-delivery]. Bekräfta
+   att plattformsoperatören nekas åtkomst till de faktiska utfallen.
+11. **Kräver mänsklig observation.** Upprepa sändning och kontroll med
+   skärmläsare. Låt fokus vara kvar på knappen. Lyssna efter
+   **Aktuell mottagning** följt av signal, slutmottagare och aktuellt utfall
+   för varje rad. Kontrollera att gemensam och skyddad OTLP går att skilja åt
+   och att samma resultat inte läses upp flera gånger per kontroll.
+
+[private-delivery]: ../operations/governance-observability.md#verify-private-delivery
+
+<a id="admin-59"></a>
+
+### ADMIN-59: Läs statusen när den skyddade journalen är tom
+
+**Syfte:** Se att journalen har lästs in och saknar bevarade poster.
+
+**Användare:** Ada Admin med läsbehörighet i plattformsjournalen.
+
+**Förutsättningar:** Använd en isolerad utvecklingsmiljö med minst en
+loggström. Använd en skärmläsare för att kontrollera uppläsningen.
+
+**Separat förberedelse:** Använd en lokal testproxy för att hålla tillbaka
+svaret på GET till `/api/admin/logging?view=journal`. Förbered ett HTTP
+200-svar med `{"rows":[],"next":null}`. Låt övriga anrop gå igenom och ta
+bort ersättningssvaret efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+[logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-59.
+Provet använder ett kontrollerat journalsvar.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "spec": "tests/integration/admin/logging.spec.ts",
+    "caseId": "ADMIN-59"
+  },
+  "reference": "Utvecklingsmiljö vid 1440 × 1200 med ett kontrollerat tomt journalsvar som hålls tillbaka under inläsningen.",
+  "outcomes": [
+    "Läser in journalen… visas medan svaret hålls tillbaka.",
+    "Journalen har inga bevarade poster. visas en gång som status, utan tabell eller felmeddelande. Fokus ligger kvar på fliken Loggning."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna **Administrationscenter** och välj fliken **Loggning**. Kontrollera
+   journalen medan svaret hålls tillbaka och placera tangentbordsfokus på den
+   valda fliken.
+2. Släpp igenom det tomma svaret och kontrollera journalens status. Låt
+   fokus ligga kvar på fliken **Loggning**.
+3. **Kräver mänsklig observation.** Upprepa med skärmläsaren aktiv. Lyssna
+   när det tomma svaret kommer och håll kvar fokus på fliken **Loggning**.
+
+**Förväntat resultat:**
+
+- **Läser in journalen…** visas medan svaret hålls tillbaka.
+- **Journalen har inga bevarade poster.** visas en gång i journalen, utan
+  tabell eller felmeddelande. Fokus ligger kvar på fliken **Loggning**.
+- Skärmläsaren läser upp **Journalen har inga bevarade poster.** en gång
+  när inläsningen är klar, utan att fokus behöver flyttas till journalen.

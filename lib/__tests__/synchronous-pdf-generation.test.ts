@@ -46,6 +46,7 @@ describe('synchronous PDF generation utility', () => {
     const generation = runSynchronousPdfGeneration(
       {} as never,
       {} as never,
+      'requirements.review_pdf_report',
       request.signal,
       () =>
         new Promise<Response>(resolve => {

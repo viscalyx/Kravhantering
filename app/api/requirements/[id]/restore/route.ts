@@ -8,8 +8,10 @@ import {
   positiveIntegerSchema,
   refOrPositiveIntegerSegmentSchema,
 } from '@/lib/http/validation'
+import { requirementWriteOperations } from '@/lib/observability/requirement-write-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
-import { toHttpErrorPayload } from '@/lib/requirements/service'
 import { parseRequirementRef } from '../../parse-requirement-ref'
 
 export const dynamic = 'force-dynamic'
@@ -27,6 +29,7 @@ const restoreBodySchema = z
   .strict()
 
 export const POST = secureMutationRoute({
+  observe: observeRestWrite(requirementWriteOperations.restore_version),
   bodySchema: restoreBodySchema,
   paramsSchema: requirementRefParamsSchema,
   policy: requirementsMutationPolicy<
@@ -40,22 +43,18 @@ export const POST = secureMutationRoute({
     }),
   }),
   handler: async ({ body, context, params, request }) => {
-    try {
-      const { service } = await createRequirementsRestRuntime(request, {
-        context,
-      })
-      const { id } = params
-      const { versionNumber } = body
-      const ref = parseRequirementRef(id)
-      const result = await service.manageRequirement(context, {
-        ...ref,
-        operation: 'restore_version',
-        versionNumber,
-      })
-      return NextResponse.json({ ok: true, version: result.result })
-    } catch (error) {
-      const { body: errorBody, status } = toHttpErrorPayload(error)
-      return NextResponse.json(errorBody, { status })
-    }
+    const { service } = await createRequirementsRestRuntime(request, {
+      context,
+    })
+    const { id } = params
+    const { versionNumber } = body
+    const ref = parseRequirementRef(id)
+    const result = await service.manageRequirement(context, {
+      ...ref,
+      operation: 'restore_version',
+      versionNumber,
+    })
+    getWriteAttempt()?.setStage('response')
+    return NextResponse.json({ ok: true, version: result.result })
   },
 })

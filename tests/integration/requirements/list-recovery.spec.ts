@@ -13,8 +13,13 @@ test.describe('Requirements Library list recovery', () => {
       if (listRequests <= 2) {
         await route.fulfill({
           contentType: 'application/json',
-          json: { error: 'Temporary failure' },
-          status: 503,
+          json: {
+            code: 'sql_failure',
+            correlationId: `list-test-${listRequests}`,
+            timestamp: '2026-12-10T12:00:00.000Z',
+            error: 'Private database fixture detail',
+          },
+          status: 500,
         })
         return
       }
@@ -37,7 +42,9 @@ test.describe('Requirements Library list recovery', () => {
     await test.step('verify the initial list failure', async () => {
       await page.goto('/sv/requirements')
 
-      await expect(alert).toHaveCount(1)
+      await expect(alert).toContainText('list-test-1')
+      await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+      await expect(alert).not.toContainText('Private database fixture detail')
       await expect(
         page.getByRole('table', { name: 'Lista över krav' }),
       ).toHaveCount(0)
@@ -48,6 +55,7 @@ test.describe('Requirements Library list recovery', () => {
       await retryButton.click()
 
       await expect(retryButton).toBeFocused()
+      await expect(alert).toContainText('list-test-2')
       expect(listRequests).toBe(2)
     })
 
@@ -60,6 +68,83 @@ test.describe('Requirements Library list recovery', () => {
       await expect(page.getByText('Inga resultat hittades')).toHaveCount(1)
       await expect(alert).toHaveCount(0)
       expect(listRequests).toBe(3)
+    })
+  })
+
+  test('REQ-111: a failed deep-link read keeps its SQL reference and can be retried', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(globalThis, 'fetchLater', {
+        configurable: true,
+        value: undefined,
+      })
+    })
+    const detailObservation = (outcome: 'read_error' | 'success') =>
+      page.waitForResponse(response => {
+        if (new URL(response.url()).pathname !== '/api/telemetry/library') {
+          return false
+        }
+        const observation = response.request().postDataJSON()
+        return (
+          observation.view === 'requirement_detail' &&
+          observation.outcome === outcome
+        )
+      })
+    await page.route('**/api/requirements?*', route =>
+      route.fulfill({
+        json: {
+          pagination: { hasMore: false, nextCursor: null },
+          requirements: [],
+        },
+      }),
+    )
+    let fail = true
+    await page.route('**/api/requirements/INT0001', route =>
+      fail
+        ? route.fulfill({
+            status: 500,
+            json: {
+              code: 'sql_failure',
+              correlationId: 'pinned-detail-reference',
+              timestamp: '2026-12-10T12:00:00.000Z',
+            },
+          })
+        : route.continue(),
+    )
+    const alert = page.getByRole('alert').filter({
+      hasText: 'pinned-detail-reference',
+    })
+
+    await test.step('open the link and read the SQL error reference', async () => {
+      const failed = detailObservation('read_error')
+      await page.goto('/sv/requirements?selected=INT0001')
+      await expect(alert.locator('svg')).toHaveAttribute('aria-hidden', 'true')
+      await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+      await expect(page).toHaveURL('/sv/requirements')
+      expect((await failed).status()).toBe(204)
+    })
+
+    await test.step('read the linked requirement recovery instructions in Help', async () => {
+      await page.getByRole('button', { name: 'Hjälp', exact: true }).click()
+      const help = page.getByRole('dialog', { name: 'Kravbibliotek' })
+      await expect(
+        help.getByRole('heading', { name: 'Öppna ett länkat krav igen' }),
+      ).toHaveCount(1)
+      await expect(help).toContainText('spara felreferensen och UTC-tiden')
+      await expect(help).toContainText('Välj Försök igen i felrutan')
+      await help.getByRole('button', { name: 'Stäng' }).click()
+    })
+
+    await test.step('retry the linked requirement and clear the error', async () => {
+      fail = false
+      const opened = detailObservation('success')
+      await alert.getByRole('button', { name: 'Försök igen' }).click()
+      await expect(
+        page.getByRole('button', { name: 'Dela', exact: true }),
+      ).toBeEnabled()
+      await expect(alert).toHaveCount(0)
+      expect((await opened).status()).toBe(204)
     })
   })
 

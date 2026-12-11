@@ -1,0 +1,488 @@
+{
+  "uid": "kravhantering-ai-runs",
+  "title": "AI runs",
+  "tags": ["ai", "kravhantering"],
+  "description": "AI run, queue, provider and reported usage observations. Use the restricted operational logs to follow sampled runs to Tempo.",
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "editable": true,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "query": "label_values(kravhantering_ai_observation_seconds, environment)",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1,
+        "multi": true
+      },
+      {
+        "name": "job",
+        "label": "Job",
+        "type": "query",
+        "query": "label_values(kravhantering_ai_observation_seconds, job)",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1,
+        "multi": true
+      },
+      {
+        "name": "run_type",
+        "label": "Run Type",
+        "type": "query",
+        "query": "label_values(kravhantering_ai_attempts_total, run_type)",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1,
+        "multi": true
+      },
+      {
+        "name": "adapter",
+        "label": "Adapter",
+        "type": "query",
+        "query": "label_values(kravhantering_ai_attempts_total, adapter_type)",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1,
+        "multi": true
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Completed runs and provider attempts",
+      "description": "Each terminal is counted once. The provider population begins after local checks enable a call.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (operation, outcome) (((last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) - last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180))",
+          "legendFormat": "{{operation}} · {{outcome}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Technical failure share",
+      "description": "Technical failures divided by all observed terminals for each operation. Missing or stale evidence displays as Unknown.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum by (operation) (((last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",technical=\"true\"}[$__range]) - last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",technical=\"true\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",technical=\"true\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180)) or (sum by (operation) (((last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) - last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180)) * 0)) / (sum by (operation) (((last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) - last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180)) > 0)",
+          "legendFormat": "{{operation}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Run latency",
+      "description": "Coordinator start through completion, failure or cancellation.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, sum by (le, operation) (((last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=\"run\"}[$__range]) - last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=\"run\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=\"run\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180)))",
+          "legendFormat": "Median",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le, operation) (((last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=\"run\"}[$__range]) - last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=\"run\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=\"run\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180)))",
+          "legendFormat": "p95",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Run queue and provider latency",
+      "description": "The first queue interval and each actual provider call have their own measurements. Provider timings include response, failure and observed cancellation.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, sum by (le, operation) (((last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=~\"queue|provider_attempt\"}[$__range]) - last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=~\"queue|provider_attempt\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=~\"queue|provider_attempt\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180)))",
+          "legendFormat": "{{operation}} median",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le, operation) (((last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=~\"queue|provider_attempt\"}[$__range]) - last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=~\"queue|provider_attempt\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_duration_milliseconds_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=~\"queue|provider_attempt\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180)))",
+          "legendFormat": "{{operation}} p95",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Observed starts and terminals",
+      "description": "A run crossing the window boundary or lacking a terminal contributes its start only in the selected window.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(((last_over_time(kravhantering_ai_run_starts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) - last_over_time(kravhantering_ai_run_starts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_run_starts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180))",
+          "legendFormat": "Run starts",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(((last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=\"run\"}[$__range]) - last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=\"run\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",operation=\"run\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180))",
+          "legendFormat": "Run terminals",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Failure reasons by operation",
+      "description": "Expected request, capability and rate-limit rejections appear beside technical failures.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (operation, reason) (((last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",outcome=\"failed\"}[$__range]) - last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",outcome=\"failed\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_attempts_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\",outcome=\"failed\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180))",
+          "legendFormat": "{{operation}} · {{reason}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Reported token distribution per run",
+      "description": "Provider-reported input, output, analysis and total are separate measurements.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, sum by (le, metric) (((last_over_time(kravhantering_ai_tokens_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) - last_over_time(kravhantering_ai_tokens_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_tokens_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180)))",
+          "legendFormat": "{{metric}} median",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le, metric) (((last_over_time(kravhantering_ai_tokens_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) - last_over_time(kravhantering_ai_tokens_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_tokens_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180)))",
+          "legendFormat": "{{metric}} p95",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Reported cost distribution per run",
+      "description": "Each currency has its own distribution. Zero is a reported amount. Some failed provider attempts may have incurred unreported cost.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, sum by (le, currency) (((last_over_time(kravhantering_ai_cost_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) - last_over_time(kravhantering_ai_cost_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_cost_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180)))",
+          "legendFormat": "{{currency}} median",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le, currency) (((last_over_time(kravhantering_ai_cost_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) - last_over_time(kravhantering_ai_cost_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_cost_bucket{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180)))",
+          "legendFormat": "{{currency}} p95",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Coverage of reported usage by field",
+      "description": "Each field has one reported or unknown observation per run. Their sum is its denominator.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (metric, coverage) (((last_over_time(kravhantering_ai_usage_coverage_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) - last_over_time(kravhantering_ai_usage_coverage_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[2m] offset $__range)) or (last_over_time(kravhantering_ai_usage_coverage_total{environment=~\"$environment\",job=~\"$job\",run_type=~\"$run_type\",adapter_type=~\"$adapter\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_ai_started_seconds{environment=~\"$environment\",job=~\"$job\"}[$__range]) >= time() - ${__range_s} or last_over_time(kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"}[2m] offset $__range)))) and on (job, environment) ((time() - max by (environment, job) (kravhantering_ai_observation_seconds{environment=~\"$environment\",job=~\"$job\"})) < 180))",
+          "legendFormat": "{{metric}} · {{coverage}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    }
+  ]
+}

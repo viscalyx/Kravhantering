@@ -16,6 +16,7 @@ import {
   adminMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
+import { reportAdministrationSqlFailure } from '@/lib/observability/write-attempt'
 import { createRequestContext } from '@/lib/requirements/auth'
 import {
   forbiddenError,
@@ -213,7 +214,7 @@ export const PATCH = secureMutationRoute({
         const { body, status } = toHttpErrorPayload(error)
         return NextResponse.json(body, { status })
       }
-      const failure = reportSqlFailure(error, {
+      const failure = reportAdministrationSqlFailure(error, {
         ...context,
         operation: 'application-settings.update',
       })

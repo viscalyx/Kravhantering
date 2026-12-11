@@ -6,7 +6,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
 import RequirementForm from '@/components/RequirementForm'
 import { requirementEditSnapshot } from '@/components/requirement-edit-reconciliation'
-import { readResponseMessage } from '@/lib/http/response-message'
+import {
+  readResponseMessage,
+  readSqlFailureMessage,
+} from '@/lib/http/response-message'
 import type { RequirementDetailResponse } from '@/lib/requirements/types'
 
 const EDIT_REQUIREMENT_HELP: HelpContent = {
@@ -182,7 +185,7 @@ export default function EditRequirementClient({
                 throw new Error(
                   res.status === 403
                     ? t('reconciliation.restricted')
-                    : tc('error'),
+                    : ((await readSqlFailureMessage(res)) ?? tc('error')),
                 )
               const snapshot = requirementEditSnapshot(
                 (await res.json()) as RequirementDetailResponse,

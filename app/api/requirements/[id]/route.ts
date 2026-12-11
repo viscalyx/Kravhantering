@@ -1,6 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { observeLoginRequirementDecision } from '@/lib/auth/interactive-login-observation'
 import { getTransitionsFrom } from '@/lib/dal/requirement-statuses'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
@@ -13,6 +15,10 @@ import {
   refOrPositiveIntegerSegmentSchema,
   uniquePositiveIntegerArraySchema,
 } from '@/lib/http/validation'
+import { observeLibraryRead } from '@/lib/observability/library-observation'
+import { requirementWriteOperations } from '@/lib/observability/requirement-write-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { canAuthorize } from '@/lib/requirements/can-authorize'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
 import { toHttpErrorPayload } from '@/lib/requirements/service'
@@ -64,7 +70,7 @@ const requirementEditSchema = z
   })
   .strict()
 
-export async function GET(
+async function readRequirement(
   _request: NextRequest,
   { params }: { params: Params },
 ) {
@@ -179,7 +185,17 @@ export async function GET(
   }
 }
 
+async function getHandler(request: NextRequest, context: { params: Params }) {
+  const receivedAt = Date.now()
+  const response = await observeLibraryRead(request, 'detail', () =>
+    readRequirement(request, context),
+  )
+  await observeLoginRequirementDecision(request, response, receivedAt)
+  return response
+}
+
 export const PUT = secureMutationRoute({
+  observe: observeRestWrite(requirementWriteOperations.edit),
   bodySchema: requirementEditSchema,
   paramsSchema: requirementRefParamsSchema,
   policy: requirementsMutationPolicy<
@@ -192,44 +208,41 @@ export const PUT = secureMutationRoute({
     },
   }),
   handler: async ({ body, context, params, request }) => {
-    try {
-      const { service } = await createRequirementsRestRuntime(request, {
-        context,
-      })
-      const { id } = params
-      const ref = parseRequirementRef(id)
-      const result = await service.manageRequirement(context, {
-        ...ref,
-        operation: 'edit',
-        requirement: {
-          acceptanceCriteria: body.acceptanceCriteria,
-          areaId: body.areaId,
-          baseRevisionToken: body.baseRevisionToken,
-          baseVersionId: body.baseVersionId,
-          categoryId: body.categoryId,
-          description: body.description,
-          normReferenceIds: body.normReferenceIds,
-          verifiable: body.verifiable,
-          verificationMethod: body.verificationMethod,
-          requirementPackageIds: body.requirementPackageIds,
-          qualityCharacteristicId: body.qualityCharacteristicId,
-          priorityLevelId: body.priorityLevelId,
-          typeId: body.typeId,
-        },
-      })
-      return NextResponse.json({
-        id: result.detail?.id ?? ref.id ?? null,
-        uniqueId: result.detail?.uniqueId,
-        version: result.result,
-      })
-    } catch (error) {
-      const { body: errorBody, status } = toHttpErrorPayload(error)
-      return NextResponse.json(errorBody, { status })
-    }
+    const { service } = await createRequirementsRestRuntime(request, {
+      context,
+    })
+    const { id } = params
+    const ref = parseRequirementRef(id)
+    const result = await service.manageRequirement(context, {
+      ...ref,
+      operation: 'edit',
+      requirement: {
+        acceptanceCriteria: body.acceptanceCriteria,
+        areaId: body.areaId,
+        baseRevisionToken: body.baseRevisionToken,
+        baseVersionId: body.baseVersionId,
+        categoryId: body.categoryId,
+        description: body.description,
+        normReferenceIds: body.normReferenceIds,
+        verifiable: body.verifiable,
+        verificationMethod: body.verificationMethod,
+        requirementPackageIds: body.requirementPackageIds,
+        qualityCharacteristicId: body.qualityCharacteristicId,
+        priorityLevelId: body.priorityLevelId,
+        typeId: body.typeId,
+      },
+    })
+    getWriteAttempt()?.setStage('response')
+    return NextResponse.json({
+      id: result.detail?.id ?? ref.id ?? null,
+      uniqueId: result.detail?.uniqueId,
+      version: result.result,
+    })
   },
 })
 
 export const DELETE = secureMutationRoute({
+  observe: observeRestWrite(requirementWriteOperations.archive),
   paramsSchema: requirementRefParamsSchema,
   policy: requirementsMutationPolicy<
     unknown,
@@ -239,26 +252,24 @@ export const DELETE = secureMutationRoute({
     return { ...ref, kind: 'manage_requirement', operation: 'archive' }
   }),
   handler: async ({ context, params, request }) => {
-    try {
-      const { service } = await createRequirementsRestRuntime(request, {
-        context,
-      })
-      const { id } = params
-      const ref = parseRequirementRef(id)
-      const result = await service.manageRequirement(context, {
-        ...ref,
-        operation: 'archive',
-      })
-      const detail = result.detail ?? null
-      return NextResponse.json({
-        detail,
-        id: detail?.id ?? ref.id ?? null,
-        ok: true,
-        uniqueId: detail?.uniqueId ?? ref.uniqueId ?? null,
-      })
-    } catch (error) {
-      const { body, status } = toHttpErrorPayload(error)
-      return NextResponse.json(body, { status })
-    }
+    const { service } = await createRequirementsRestRuntime(request, {
+      context,
+    })
+    const { id } = params
+    const ref = parseRequirementRef(id)
+    const result = await service.manageRequirement(context, {
+      ...ref,
+      operation: 'archive',
+    })
+    const detail = result.detail ?? null
+    getWriteAttempt()?.setStage('response')
+    return NextResponse.json({
+      detail,
+      id: detail?.id ?? ref.id ?? null,
+      ok: true,
+      uniqueId: detail?.uniqueId ?? ref.uniqueId ?? null,
+    })
   },
 })
+
+export const GET = withRestResponsePolicy(getHandler)

@@ -22,6 +22,8 @@ applyTo: "{app/api/**/route.ts,lib/http/secure-mutation-route.ts,tests/unit/secu
   `requirementsMutationPolicy({ fromParams })`.
 - Use `customMutationPolicy` when authorization needs the validated payload,
   such as privacy self-export or assigned access-review reviewers.
+- Use `authenticatedMutationPolicy` when a verified session is the route's
+  only wrapper-level authorization requirement, such as for browser telemetry.
 - Do not introduce an allow-all policy, an omitted policy, or a no-op custom
   policy.
 - Run provider calls, throttling, DAL writes, and service mutations only inside

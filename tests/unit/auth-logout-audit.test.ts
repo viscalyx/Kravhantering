@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetAuthConfigForTests } from '@/lib/auth/config'
+import { setAccessOtelRecorder } from '@/lib/observability/access-observation'
 
 const COOKIE_PASSWORD =
   'test-cookie-password-must-be-at-least-32-characters-long'
@@ -64,6 +65,7 @@ describe('auth logout security audit events', () => {
   afterEach(() => {
     infoSpy.mockRestore()
     warnSpy.mockRestore()
+    setAccessOtelRecorder(undefined)
   })
 
   function emittedSecurityEvents(): Array<Record<string, unknown>> {
@@ -175,6 +177,8 @@ describe('auth logout security audit events', () => {
 
   it('logs a warning and falls back to the local redirect when discovery fails', async () => {
     const destroy = vi.fn()
+    const recorded = vi.fn()
+    setAccessOtelRecorder(recorded)
     getSessionMock.mockResolvedValue({ destroy })
     getOidcConfigurationMock.mockRejectedValue(new Error('discovery failed'))
 
@@ -183,6 +187,16 @@ describe('auth logout security audit events', () => {
 
     expect(response.headers.get('location')).toBe('http://localhost:3000/')
     expect(destroy).toHaveBeenCalledOnce()
+    expect(recorded).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        operation: 'logout',
+        outcome: 'technical_error',
+        reason: 'logout_handoff_failed',
+        stage: 'provider_logout',
+      }),
+      expect.any(Array),
+    )
+    expect(recorded.mock.calls[0][0].blocking).toBeUndefined()
     expect(warnSpy).toHaveBeenCalledWith(
       'OIDC end_session_endpoint discovery/build failed',
       expect.objectContaining({

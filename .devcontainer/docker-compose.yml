@@ -6,6 +6,8 @@ services:
       context: ..
       dockerfile: .devcontainer/Dockerfile
     depends_on:
+      otel-collector:
+        condition: service_started
       db:
         condition: service_healthy
       idp:
@@ -69,6 +71,10 @@ services:
       CLAUDE_CONFIG_DIR: /home/vscode/.claude
       NODE_ENV: ${NODE_ENV:-development}
       NEXT_TELEMETRY_DISABLED: ${NEXT_TELEMETRY_DISABLED:-1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
+      OTEL_SDK_ENABLED: ${OTEL_SDK_ENABLED:-true}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-kravhantering}
       DOTNET_CLI_TELEMETRY_OPTOUT: ${DOTNET_CLI_TELEMETRY_OPTOUT:-1}
       DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: ${DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE:-true}
       DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK: ${DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK:-true}
@@ -263,7 +269,36 @@ services:
       start_period: 10s
       timeout: 5s
 
+  grafana:
+    extends:
+      file: ../docker-compose.otel.yml
+      service: grafana
+
+  loki:
+    extends:
+      file: ../docker-compose.otel.yml
+      service: loki
+
+  tempo:
+    extends:
+      file: ../docker-compose.otel.yml
+      service: tempo
+
+  prometheus:
+    extends:
+      file: ../docker-compose.otel.yml
+      service: prometheus
+
+  otel-collector:
+    extends:
+      file: ../docker-compose.otel.yml
+      service: otel-collector
+
 volumes:
+  otel-grafana:
+  otel-loki:
+  otel-tempo:
+  otel-prometheus:
   sqlserver-devcontainer-data:
   codex-tmp:
   codex-state:

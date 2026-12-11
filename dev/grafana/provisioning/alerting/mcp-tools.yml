@@ -1,0 +1,137 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: MCP tools
+    folder: Kravhantering
+    interval: 1m
+    rules:
+      - uid: mcp-tool-sustained-impact
+        title: Sustained impact for an MCP tool
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        labels:
+          area: mcp_tool
+          receiver: integration_on_call
+          severity: page
+        annotations:
+          summary: 'Sustained impact for {{ $labels.tool }}'
+          description: >-
+            Start with
+            {{ if eq $values.A.Value 1.0 }}validation{{ else if eq $values.A.Value 2.0 }}execution{{ else if eq $values.A.Value 3.0 }}service{{ else if eq $values.A.Value 4.0 }}result{{ else }}the last observed stage{{ end }}
+            for {{ $labels.tool }} in {{ $labels.environment }}.
+            Check the matching SDK or service operation in the protected trace, then contact the integration owner.
+          __dashboardUid__: kravhantering-mcp-tools
+          __panelId__: '5'
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                # The +Inf bucket counts all successes and technical failures, including timeouts.
+                # Subtract only the successes at or below the selected duration threshold.
+                # Use a series without a baseline only if its first observation was in the window.
+                sum by (environment, job, tool) (
+                  (
+                    topk by (environment, job, tool) (
+                      1,
+                      sum by (environment, job, tool, stage) (
+                        (
+                          clamp_min(
+                            last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="+Inf",outcome=~"success|technical_error|timeout"}[15m])
+                            - last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="+Inf",outcome=~"success|technical_error|timeout"}[3m] offset 15m),
+                            0
+                          )
+                          or
+                          last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="+Inf",outcome=~"success|technical_error|timeout"}[15m])
+                          and on (environment, job, instance, tool, outcome, stage)
+                            (max_over_time(kravhantering_mcp_tool_duration_started_seconds{outcome=~"success|technical_error|timeout"}[15m]) >= time() - 900)
+                        )
+                        or
+                        (
+                          clamp_min(
+                            last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="2500",outcome="success"}[15m])
+                            - last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="2500",outcome="success"}[3m] offset 15m),
+                            0
+                          )
+                          or
+                          last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="2500",outcome="success"}[15m])
+                          and on (environment, job, instance, tool, outcome, stage)
+                            (max_over_time(kravhantering_mcp_tool_duration_started_seconds{outcome="success"}[15m]) >= time() - 900)
+                        ) * -1
+                      )
+                    ) > bool 0
+                  )
+                  * on (stage) group_left () (
+                    # Put the stage in the annotation and keep the alert labels stable.
+                    label_replace(vector(1), "stage", "validation", "__name__", ".*")
+                    or label_replace(vector(2), "stage", "execution", "__name__", ".*")
+                    or label_replace(vector(3), "stage", "service", "__name__", ".*")
+                    or label_replace(vector(4), "stage", "result", "__name__", ".*")
+                  )
+                )
+                * on (environment, job, tool) (
+                  sum by (environment, job, tool) (
+                    (
+                      clamp_min(
+                        last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="+Inf",outcome=~"success|technical_error|timeout"}[15m])
+                        - last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="+Inf",outcome=~"success|technical_error|timeout"}[3m] offset 15m),
+                        0
+                      )
+                      or
+                      last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="+Inf",outcome=~"success|technical_error|timeout"}[15m])
+                      and on (environment, job, instance, tool, outcome, stage)
+                        (max_over_time(kravhantering_mcp_tool_duration_started_seconds{outcome=~"success|technical_error|timeout"}[15m]) >= time() - 900)
+                    )
+                    or
+                    (
+                      clamp_min(
+                        last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="2500",outcome="success"}[15m])
+                        - last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="2500",outcome="success"}[3m] offset 15m),
+                        0
+                      )
+                      or
+                      last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{le="2500",outcome="success"}[15m])
+                      and on (environment, job, instance, tool, outcome, stage)
+                        (max_over_time(kravhantering_mcp_tool_duration_started_seconds{outcome="success"}[15m]) >= time() - 900)
+                    ) * -1
+                  )
+                  >= bool 3
+                )
+                and on (environment, job)
+                  (time() - max by (environment, job) (kravhantering_mcp_tool_observation_seconds) < 180)
+              instant: true
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator: and
+                  query:
+                    params: [C]
+                  reducer:
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: C
+              type: threshold

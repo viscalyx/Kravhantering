@@ -11,6 +11,7 @@ import { ConfirmModalProvider } from '@/components/ConfirmModal'
 
 import Footer from '@/components/Footer'
 import { HelpProvider } from '@/components/HelpPanel'
+import LibraryRoutedDetailLocation from '@/components/LibraryRoutedDetailLocation'
 import LocaleStorageSync from '@/components/LocaleStorageSync'
 import Navigation from '@/components/Navigation'
 import SkipToMainContent from '@/components/SkipToMainContent'
@@ -84,6 +85,7 @@ export default async function LocaleLayout({
         <HelpProvider>
           <LocaleStorageSync />
           <AuthExpiryGuard />
+          <LibraryRoutedDetailLocation />
           <div className="min-h-screen">
             <SkipToMainContent />
             <Navigation buildMetadata={buildMetadata} />

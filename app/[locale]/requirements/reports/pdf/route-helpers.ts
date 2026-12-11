@@ -1,5 +1,15 @@
 import { NextResponse } from 'next/server'
+import { readLoginPageDecision } from '@/lib/auth/interactive-login-observation'
 import { getSpecificationById } from '@/lib/dal/requirements-specifications'
+import { isGeneratedOutputError } from '@/lib/generated-output/errors'
+import {
+  observeGeneratedOutputError,
+  setGeneratedOutputRequestCorrelation,
+} from '@/lib/generated-output/observe'
+import {
+  ClientCancelledGeneratedOutputError,
+  GeneratedOutputTimeoutError,
+} from '@/lib/generated-output/operation'
 import { positiveIntegerStringSchema } from '@/lib/http/validation'
 import { synchronousPdfErrorResponse } from '@/lib/pdf/synchronous-generation'
 import { ReportDataError } from '@/lib/reports/data/server'
@@ -7,6 +17,7 @@ import type {
   AuthorizationService,
   RequestContext,
 } from '@/lib/requirements/auth'
+import { isRequirementsServiceError } from '@/lib/requirements/errors'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
 import { authorize } from '@/lib/requirements/service-shared'
@@ -36,7 +47,38 @@ export function requirementReportRef(id: string): {
 export async function createReportRuntime(
   request: Request,
 ): Promise<ReportRuntime> {
-  return createRequirementsRestRuntime(request)
+  const runtime = await createRequirementsRestRuntime(request)
+  setGeneratedOutputRequestCorrelation(runtime.context)
+  return runtime
+}
+
+export async function observeReportAuthorization<T>(
+  authorizeReport: () => Promise<T>,
+): Promise<T> {
+  const decide = await readLoginPageDecision()
+  if (!decide) return authorizeReport()
+
+  try {
+    const result = await authorizeReport()
+    decide('allowed')
+    return result
+  } catch (error) {
+    const status =
+      error instanceof ReportDataError || isRequirementsServiceError(error)
+        ? error.status
+        : 500
+    if (status === 401 || status === 403) {
+      decide('denied')
+    } else if (
+      status >= 500 &&
+      !isGeneratedOutputError(error) &&
+      !(error instanceof ClientCancelledGeneratedOutputError) &&
+      !(error instanceof GeneratedOutputTimeoutError)
+    ) {
+      decide('technical_error')
+    }
+    throw error
+  }
 }
 
 export async function authorizeRequirementReportRead(
@@ -99,14 +141,18 @@ export function reportErrorResponse(
   request?: Request,
 ): Response {
   const generatedResponse = synchronousPdfErrorResponse(error, request)
-  if (generatedResponse) return generatedResponse
+  if (generatedResponse)
+    return observeGeneratedOutputError(error, generatedResponse)
 
   if (!(error instanceof ReportDataError)) {
     const { body, status } = toHttpErrorPayload(error)
-    return NextResponse.json(body, {
-      headers: { 'Cache-Control': 'no-store' },
-      status,
-    })
+    return observeGeneratedOutputError(
+      error,
+      NextResponse.json(body, {
+        headers: { 'Cache-Control': 'no-store' },
+        status,
+      }),
+    )
   }
 
   const status = error.status
@@ -115,9 +161,12 @@ export function reportErrorResponse(
       ? error.message
       : 'Failed to generate PDF'
 
-  return NextResponse.json(
-    { error: message },
-    { headers: { 'Cache-Control': 'no-store' }, status },
+  return observeGeneratedOutputError(
+    error,
+    NextResponse.json(
+      { error: message },
+      { headers: { 'Cache-Control': 'no-store' }, status },
+    ),
   )
 }
 

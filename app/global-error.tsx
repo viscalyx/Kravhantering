@@ -8,6 +8,8 @@ import {
 } from '@/lib/error-boundary-recovery'
 import '@/app/globals.css'
 
+import { useLibraryRenderError } from '@/lib/observability/library-browser'
+
 interface GlobalErrorProps {
   error: Error & { digest?: string }
   reset: () => void
@@ -20,6 +22,7 @@ export default function GlobalError({
   unstable_retry,
 }: GlobalErrorProps) {
   const pathname = usePathname()
+  useLibraryRenderError(pathname, error)
   const locale = getErrorRecoveryLocale(pathname)
   const copy = getErrorRecoveryCopy(locale)
 

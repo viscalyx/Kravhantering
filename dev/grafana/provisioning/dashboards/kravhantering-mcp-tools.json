@@ -1,0 +1,418 @@
+{
+  "description": "Compare MCP tool outcomes, response time and timeouts across adjacent equal periods.",
+  "editable": true,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Completed attempts",
+      "description": "Each registered tool call counts once, even if the tool result contains an error and HTTP returns 200.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((sum (((clamp_min(last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range]) - last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[3m] offset $__range), 0)) or (last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_mcp_tool_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s))))) and on () ((time() - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m]))) < 180)) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Selected period",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((sum (((clamp_min(last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range] offset $__range) - last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[3m] offset (2 * $__range_s * 1s)), 0)) or (last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range] offset $__range) and on (job, instance, environment) (max_over_time(kravhantering_mcp_tool_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range] offset $__range) >= time() - 2 * $__range_s))))) and on () ((time() - $__range_s - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m] offset $__range))) < 180)) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Previous period",
+          "range": false,
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Median duration",
+      "description": "Time to interpreted result for completed attempts with the selected outcome.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((histogram_quantile(0.5, sum by (le) (((clamp_min(last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range]) - last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[3m] offset $__range), 0)) or (last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range]) and on (job, instance, environment, tool, outcome, stage) (max_over_time(kravhantering_mcp_tool_duration_started_seconds{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range]) >= time() - $__range_s))))) >= 0) and on () ((time() - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m]))) < 180)) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Selected period",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((histogram_quantile(0.5, sum by (le) (((clamp_min(last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range] offset $__range) - last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[3m] offset (2 * $__range_s * 1s)), 0)) or (last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range] offset $__range) and on (job, instance, environment, tool, outcome, stage) (max_over_time(kravhantering_mcp_tool_duration_started_seconds{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range] offset $__range) >= time() - 2 * $__range_s))))) >= 0) and on () ((time() - $__range_s - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m] offset $__range))) < 180)) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Previous period",
+          "range": false,
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "p95 duration",
+      "description": "95th percentile of time to interpreted result with the selected outcome. Compare the timeout count with successful durations.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((histogram_quantile(0.95, sum by (le) (((clamp_min(last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range]) - last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[3m] offset $__range), 0)) or (last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range]) and on (job, instance, environment, tool, outcome, stage) (max_over_time(kravhantering_mcp_tool_duration_started_seconds{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range]) >= time() - $__range_s))))) >= 0) and on () ((time() - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m]))) < 180)) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Selected period",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((histogram_quantile(0.95, sum by (le) (((clamp_min(last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range] offset $__range) - last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[3m] offset (2 * $__range_s * 1s)), 0)) or (last_over_time(kravhantering_mcp_tool_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range] offset $__range) and on (job, instance, environment, tool, outcome, stage) (max_over_time(kravhantering_mcp_tool_duration_started_seconds{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=\"${outcome}\"}[$__range] offset $__range) >= time() - 2 * $__range_s))))) >= 0) and on () ((time() - $__range_s - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m] offset $__range))) < 180)) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Previous period",
+          "range": false,
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Timeouts",
+      "description": "Observed timeouts for the selected tool, across all outcomes and stages.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((sum (((clamp_min(last_over_time(kravhantering_mcp_tool_timeouts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[$__range]) - last_over_time(kravhantering_mcp_tool_timeouts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[3m] offset $__range), 0)) or (last_over_time(kravhantering_mcp_tool_timeouts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_mcp_tool_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s))))) and on () ((time() - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m]))) < 180)) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Selected period",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((sum (((clamp_min(last_over_time(kravhantering_mcp_tool_timeouts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[$__range] offset $__range) - last_over_time(kravhantering_mcp_tool_timeouts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[3m] offset (2 * $__range_s * 1s)), 0)) or (last_over_time(kravhantering_mcp_tool_timeouts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[$__range] offset $__range) and on (job, instance, environment) (max_over_time(kravhantering_mcp_tool_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range] offset $__range) >= time() - 2 * $__range_s))))) and on () ((time() - $__range_s - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m] offset $__range))) < 180)) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Previous period",
+          "range": false,
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Technical failure rate",
+      "description": "Technical failures and timeouts divided by all terminal attempts for the selected tool.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 5,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((100 * sum (((clamp_min(last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=~\"technical_error|timeout\"}[$__range]) - last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=~\"technical_error|timeout\"}[3m] offset $__range), 0)) or (last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=~\"technical_error|timeout\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_mcp_tool_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) / (sum (((clamp_min(last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[$__range]) - last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[3m] offset $__range), 0)) or (last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_mcp_tool_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) > 0)) and on () ((time() - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m]))) < 180)) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Selected period",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((100 * sum (((clamp_min(last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=~\"technical_error|timeout\"}[$__range] offset $__range) - last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=~\"technical_error|timeout\"}[3m] offset (2 * $__range_s * 1s)), 0)) or (last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\",outcome=~\"technical_error|timeout\"}[$__range] offset $__range) and on (job, instance, environment) (max_over_time(kravhantering_mcp_tool_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range] offset $__range) >= time() - 2 * $__range_s)))) / (sum (((clamp_min(last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[$__range] offset $__range) - last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[3m] offset (2 * $__range_s * 1s)), 0)) or (last_over_time(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\",tool=\"${tool}\"}[$__range] offset $__range) and on (job, instance, environment) (max_over_time(kravhantering_mcp_tool_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range] offset $__range) >= time() - 2 * $__range_s)))) > 0)) and on () ((time() - $__range_s - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m] offset $__range))) < 180)) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Previous period",
+          "range": false,
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Observation age",
+      "description": "Seconds since the selected service last exported its MCP tool observation marker. Missing or stale measurements yield unknown values in the comparison panels.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 5,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((time() - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m])))) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Selected period end",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((time() - $__range_s - max(last_over_time(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\",job=\"${service}\"}[3m] offset $__range)))) or vector(-1)",
+          "instant": true,
+          "legendFormat": "Previous period end",
+          "range": false,
+          "refId": "B"
+        }
+      ]
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "tags": ["kravhantering", "mcp"],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_mcp_tool_observation_seconds, environment)",
+        "refresh": 1
+      },
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_mcp_tool_observation_seconds{environment=\"${environment}\"}, job)",
+        "refresh": 1
+      },
+      {
+        "name": "tool",
+        "label": "Tool",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_mcp_tool_attempts_total{environment=\"${environment}\",job=\"${service}\"}, tool)",
+        "refresh": 1
+      },
+      {
+        "name": "outcome",
+        "label": "Outcome",
+        "type": "custom",
+        "query": "success,rejected,technical_error,timeout,cancelled",
+        "current": {
+          "text": "success",
+          "value": "success"
+        }
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timezone": "utc",
+  "title": "Kravhantering MCP tools",
+  "uid": "kravhantering-mcp-tools",
+  "version": 1
+}

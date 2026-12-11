@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { useConfirmModal } from '@/components/ConfirmModal'
 import { apiFetch } from '@/lib/http/api-fetch'
-import { readResponseMessage } from '@/lib/http/response-message'
+import { readSqlFailureMessage } from '@/lib/http/response-message'
 import type { RequirementDetailResponse } from '@/lib/requirements/types'
 import type { SuggestionData, SuggestionStep } from './types'
 
@@ -133,7 +133,9 @@ export function useSuggestionWorkflow({
         if (!isLatestRequest()) return
         setSuggestionItems(data.suggestions ?? [])
       } else {
-        setSuggestionError(suggestionFetchFailed)
+        const details = await readSqlFailureMessage(res)
+        if (!isLatestRequest()) return
+        setSuggestionError(details ?? suggestionFetchFailed)
       }
     } catch {
       if (!isLatestRequest()) return
@@ -158,29 +160,26 @@ export function useSuggestionWorkflow({
   const performSuggestionMutation = useCallback(
     async (
       input: RequestInfo,
-      init?: RequestInit,
-      errorMessage?: string,
+      init: RequestInit,
+      errorMessage: string,
     ): Promise<boolean> => {
+      setSuggestionError(null)
       try {
         const res = await apiFetch(input, init)
         if (!res.ok) {
-          const details = await readResponseMessage(res)
+          const details = await readSqlFailureMessage(res)
           console.error(
             'Suggestion mutation failed:',
             details ?? res.statusText,
           )
-          setSuggestionError(errorMessage ?? details ?? res.statusText)
+          setSuggestionError(details ?? errorMessage)
           return false
         }
         await Promise.all([fetchSuggestions(), onChange?.()])
         return true
       } catch (caughtError) {
         console.error('Suggestion mutation failed:', caughtError)
-        const details =
-          caughtError instanceof Error
-            ? caughtError.message
-            : String(caughtError)
-        setSuggestionError(errorMessage ?? details)
+        setSuggestionError(errorMessage)
         return false
       }
     },

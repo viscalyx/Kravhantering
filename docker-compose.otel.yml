@@ -1,0 +1,55 @@
+name: kravhantering-otel-dev
+
+services:
+  grafana:
+    image: docker.io/grafana/grafana:13.4.0-distroless
+    env_file:
+      - ./dev/otel/grafana-development.env
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_PATHS_PLUGINS: /tmp/grafana-plugins
+    ports:
+      - "127.0.0.1:${OTEL_GRAFANA_HOST_PORT:-3300}:3000"
+    volumes:
+      - otel-grafana:/var/lib/grafana
+      - ./dev/grafana/provisioning/datasources.yml:/etc/grafana/provisioning/datasources/kravhantering.yml:ro
+      - ./dev/grafana/provisioning/dashboard-provider.yml:/etc/grafana/provisioning/dashboards/kravhantering.yml:ro
+      - ./dev/grafana/provisioning/dashboards:/etc/grafana/dashboards:ro
+      - ./dev/grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
+
+  loki:
+    image: docker.io/grafana/loki:3.7.11
+    volumes:
+      - otel-loki:/loki
+
+  tempo:
+    image: docker.io/grafana/tempo:3.1.1
+    command: ["-config.file=/etc/tempo.yml"]
+    volumes:
+      - otel-tempo:/var/tempo
+      - ./dev/otel/tempo.yml:/etc/tempo.yml:ro
+
+  prometheus:
+    image: docker.io/prom/prometheus:v3.16.0-distroless
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-otlp-receiver
+    volumes:
+      - otel-prometheus:/prometheus
+
+  otel-collector:
+    image: docker.io/otel/opentelemetry-collector-contrib:0.166.0
+    depends_on: [grafana, loki, tempo, prometheus]
+    ports:
+      - "127.0.0.1:${OTEL_GRPC_HOST_PORT:-14317}:4317"
+      - "127.0.0.1:${OTEL_HTTP_HOST_PORT:-14318}:4318"
+    volumes:
+      - ./dev/otel/collector.yml:/etc/otelcol-contrib/config.yaml:ro
+
+volumes:
+  otel-grafana:
+  otel-loki:
+  otel-tempo:
+  otel-prometheus:

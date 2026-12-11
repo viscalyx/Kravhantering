@@ -136,6 +136,13 @@ flowchart LR
 - Issue ID tokens with non-empty `sub`, `given_name`, and `family_name`, and
   `employeeHsaId` matching the [HSA-id syntax](../reference/hsa-id.md).
   Optional `email` is used only when `email_verified` is the boolean `true`.
+- When the IdP knows the sign-in required no MFA challenge, it may include
+  `kravhantering_mfa_challenge` with the string value `none` in the ID token.
+  The app reads this optional claim from the verified ID token solely for
+  login monitoring. A missing claim or any other value leaves MFA challenge
+  coverage unknown. The IdP enforces MFA and assurance requirements
+  independently. See
+  [MFA coverage in interactive login monitoring](../operations/interactive-login-observability.md#check-mfa-coverage-and-assign-follow-up).
 - For Keycloak realms, keep the underlying user attribute named `hsaId` and
   map it to the token claim `employeeHsaId`. Newer Keycloak admin consoles
   expose that field through the realm user-profile configuration.

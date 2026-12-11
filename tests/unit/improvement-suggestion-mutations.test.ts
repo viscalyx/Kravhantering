@@ -87,11 +87,24 @@ describe('Improvement suggestion mutations', () => {
     await revertImprovementSuggestionToDraft(db as never, 77)
 
     expect(transaction).toHaveBeenCalledTimes(3)
-    expect(mocks.updateSuggestion).toHaveBeenCalledWith(manager, 77, {
-      content: 'Updated',
-    })
-    expect(mocks.requestReview).toHaveBeenCalledWith(manager, 77)
-    expect(mocks.revertToDraft).toHaveBeenCalledWith(manager, 77)
+    expect(mocks.updateSuggestion).toHaveBeenCalledWith(
+      manager,
+      77,
+      {
+        content: 'Updated',
+      },
+      expect.any(Function),
+    )
+    expect(mocks.requestReview).toHaveBeenCalledWith(
+      manager,
+      77,
+      expect.any(Function),
+    )
+    expect(mocks.revertToDraft).toHaveBeenCalledWith(
+      manager,
+      77,
+      expect.any(Function),
+    )
   })
 
   it('commits resolution and Action log evidence before the platform event', async () => {
@@ -128,6 +141,7 @@ describe('Improvement suggestion mutations', () => {
       manager,
       77,
       expect.objectContaining({ resolution: 2 }),
+      expect.any(Function),
     )
     expect(mocks.recordSensitiveMutationActionAuditEvent).toHaveBeenCalledWith(
       manager,
@@ -191,7 +205,11 @@ describe('Improvement suggestion mutations', () => {
       deleteImprovementSuggestionWithAudit(db as never, 77, context),
     ).resolves.toBe(target)
 
-    expect(mocks.deleteSuggestion).toHaveBeenCalledWith(manager, 77)
+    expect(mocks.deleteSuggestion).toHaveBeenCalledWith(
+      manager,
+      77,
+      expect.any(Function),
+    )
     expect(order).toEqual([
       'transaction:start',
       'suggestion:deleted',

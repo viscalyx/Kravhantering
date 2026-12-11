@@ -16,12 +16,14 @@ import {
   isSignedIn,
   type LoggedInSession,
 } from '@/lib/auth/session'
+import { observedAdministrationTransaction } from '@/lib/dal/observed-administration-write'
 import {
   getRequestSqlServerDataSource,
   type SqlServerDatabase,
   type SqlServerEntityManager,
 } from '@/lib/db'
 import { resolveRequestCorrelationIds } from '@/lib/observability/request-ids'
+import { getAdministrationAttempt } from '@/lib/observability/write-attempt'
 import type { ActorContext, RequestContext } from '@/lib/requirements/auth'
 
 export type AdminPrivilegedActionOperation =
@@ -319,6 +321,13 @@ export async function withPrivilegedMutationAudit<T>(
       executor: QueryExecutor,
       detail: AdminPrivilegedActionDetail | DelegatedPrivilegedActionDetail,
     ) => {
+      const attempt = getAdministrationAttempt()
+      if (attempt) {
+        attempt.setStage('audit')
+        if (typeof detail.resourceId === 'number') {
+          attempt.setTarget({ id: detail.resourceId })
+        }
+      }
       if ('actorRole' in detail) {
         await recordDelegatedPrivilegedActionAuditEvent(
           context,
@@ -346,6 +355,6 @@ export function runPrivilegedMutation<T>(
   ) => Promise<T>,
 ): Promise<T> {
   return withPrivilegedMutationAudit(context, audit =>
-    db.transaction(manager => mutation(manager, audit)),
+    observedAdministrationTransaction(db, manager => mutation(manager, audit)),
   )
 }

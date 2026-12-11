@@ -2,7 +2,9 @@
 
 This guide describes the optional disposable Azure VM development environment.
 The VM is for one developer, runs the app directly in `/workspace`, and runs
-only SQL Server, Keycloak, Kong, and HSA support services in rootless Podman.
+SQL Server, Keycloak, Kong and HSA support services in rootless Podman.
+Grafana, Prometheus, Loki, Tempo and the OpenTelemetry Collector start with
+the VM and provide development monitoring.
 
 Use the devcontainer for normal local work. Use this VM when you need a larger
 remote Linux host opened from VS Code Remote SSH.
@@ -1161,8 +1163,68 @@ Print or explicitly apply the managed SSH block:
 ./scripts/azure-dev.ps1 ssh-config -Apply
 ```
 
-Forwarded ports are `3000`, `3001`, `4443`, `1433`, `8080`, `18000`, `9323`,
-and `51204`.
+Forwarded ports are `3000`, `3001`, `3300`, `4443`, `1433`, `8080`, `18000`,
+`9323`, and `51204`.
+
+### Browse the capacity dashboard
+
+Bootstrap installs and starts the monitoring stack. On subsequent VM starts,
+the user systemd manager starts the Collector and its four dependencies
+alongside SQL Server and Keycloak, before you run the app.
+
+To update an existing development VM from the current checkout, run as
+`vscode` in the VM terminal:
+
+```sh
+cd /workspace
+install -Dm644 -t ~/.config/containers/systemd \
+  scripts/azure-dev/templates/quadlet/krav-otel*
+systemctl --user daemon-reload
+systemctl --user restart krav-otel-collector.service
+curl -fo /dev/null --retry 45 --retry-delay 2 --retry-all-errors \
+  http://127.0.0.1:3300/api/health
+```
+
+With the managed SSH connection open, browse to [Grafana](http://localhost:3300).
+Sign in with username `ada.admin` and password `devpass`. Azure VM
+provisioning creates this Grafana administrator on a new volume. The account
+persists across VM restarts and reprovisioning that retains the volume.
+Use these public credentials only in development, never in test or production.
+For an older volume, follow the
+[existing account instructions](devcontainer-developer-workflow.md#local-capacity-dashboard).
+
+Open **Dashboards → Kravhantering** or **Alerting → Alert rules**. You can
+read alert state there and optionally configure a personal notification channel.
+Application telemetry appears after you start the app and use it.
+The Collector routes metrics to Prometheus, logs to Loki and traces to Tempo.
+The host app defaults to `http://127.0.0.1:14318` for OTLP.
+
+On an existing workstation, apply the updated SSH block and reconnect, or use
+the VS Code **Ports** view to forward VM port 3300. OTLP stays on VM loopback.
+The images are for personal development evaluation. Promotion to a shared
+environment requires a passing
+[image gate](./trusted-container-publishing.md#vulnerability-promotion-policy)
+or an approved exception.
+
+Grafana, Loki, Tempo and Prometheus each keep a named volume. For diagnostics,
+use `journalctl --user -u 'krav-otel-*.service'`. If Loki reports throttled
+writes, check free space on the Podman data disk. Loki pauses ingestion at
+90% usage and resumes after space becomes available.
+
+If several dashboards show a plugin error, run these checks in the VM terminal.
+The first checks Prometheus through Grafana and prompts for the Grafana
+password. The second checks DNS and query execution on the telemetry network.
+
+```sh
+curl --fail --user ada.admin \
+  http://127.0.0.1:3300/api/datasources/uid/Prometheus/health
+podman exec krav-otel-prometheus /bin/promtool query instant \
+  http://prometheus:9090 'vector(1)'
+```
+
+The expected results are `"status":"OK"` and a value of 1, even before
+the application sends telemetry. At that point,
+an idle dashboard can display **Unknown** or **No data** without a panel error.
 
 ## Step 9: Add Another Workstation
 

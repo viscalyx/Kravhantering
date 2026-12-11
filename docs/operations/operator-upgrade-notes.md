@@ -13,6 +13,224 @@ changes.
 
 ## Unreleased
 
+### Provision monitoring for the release
+
+Use the [monitoring provisioning guide](observability-provisioning.md) to
+find release-matched Grafana files and prepare the host monitoring tools.
+
+### Application readiness monitoring
+
+Configure one readiness monitor per traffic pool from the approved probe
+network. Connect each instance to the load balancer's management status
+source. Provision the readiness dashboard and its enabled alert. Set the
+environment's freshness limit and minimum number of ready instances in
+traffic. Verify that the alert reaches application on-call when the load
+balancer holds all active instances out of traffic. Confirm that an edge-limited
+probe for an admitted instance leaves the pool count unknown. Follow the
+[readiness monitoring procedure](readiness-probe-boundary.md#monitor-readiness-and-traffic).
+
+### CSP collector and edge monitoring
+
+Approve the nginx CSP completion stream for Operations and provision the
+collector dashboard. Provision the CSP report dashboard and its separate
+datasource for approved Security log readers. Verify the request and report
+populations separately with the procedure in
+[CSP violation reporting](csp-reporting.md#monitor-the-collector-and-the-protected-receiver).
+
+### Scheduled cleanup monitoring
+
+Run the cleanup monitor with the user that owns the host cleanup timer
+and has access to its journal. Provision the dashboard and route the
+enabled rules to operations and platform on-call. Align the window and
+grace period with the host timer and replace overlapping alerts. Earlier
+cleanup images can leave the age of a nonempty backlog unknown. See
+[Scheduled cleanup monitoring](transient-state-cleanup.md#connect-scheduled-cleanup-to-grafana).
+
+### AI control monitoring
+
+Provision the AI controls dashboard and route the enabled active-profile
+rule to the product administrator and AI service owner. Replace overlapping
+active-profile notifications. Group by environment, service and run type.
+Use the approved Security log and AI-forensic evidence access for
+individual safety checks. See
+[AI control monitoring](ai-control-monitoring.md).
+
+### Administration write monitoring
+
+Provision the administration dashboard and its enabled alert. Route the
+rule to application on-call, adjust its threshold and window for the
+environment, and replace overlapping rules for the same operations.
+Keep the SQL reference lookup and Action log under their approved roles.
+Follow [administration monitoring](write-observability.md#monitor-administration-writes).
+
+### MCP tool monitoring
+
+Provision the MCP tool dashboard and active alert in Grafana. Set the
+threshold and window for the environment, route alerts to the integration
+on-call destination and confirm receipt for latency and technical failures.
+Match any notification policy on environment, service and tool. The alert
+description carries the stage to check first. Check the dashboard's
+observation age and give authorized support access to the approved log and
+trace receivers. Follow [MCP tool monitoring](mcp-tool-observability.md).
+
+### AI run monitoring
+
+Provision the AI runs dashboard and its two enabled runtime rules. Deploy
+the rules with the matching application version. Verify that an authentication
+failure that opens the breaker sends one notice to both owners. Verify that
+an independent breaker opening reaches the AI service owner. Replace
+overlapping rules and verify receipt in the deployment's configured channels.
+Follow
+[AI run monitoring](ai-connections.md#ai-run-dashboard).
+
+### Interactive login monitoring
+
+Apply the database migration before verifying the dashboard. The runtime
+role needs access to the transient login observation store. Run the usual
+runtime permission reconciliation and confirm a fresh store sweep appears
+in Grafana. Provision the interactive login dashboard and confirm both an
+allowed and a denied sign-in. If the identity provider supplies approved
+MFA measurements, verify that their environment matches the application
+selection. Follow [interactive login monitoring](interactive-login-observability.md).
+
+### HSA verification monitoring
+
+Provision the HSA verification dashboard and rules. Route the first quota
+coordination failure to operations and sustained impact to the application
+on-call destination. Replace overlapping quota and lookup alert routes.
+Set the response time, failure count and evaluation windows for the
+environment. Verify both routes and access to the protected correlation
+record. Follow [HSA verification monitoring](hsa-verification-observability.md).
+
+### Verify telemetry delivery from Admin Center
+
+Use a role-protected Grafana with approved Prometheus, Loki and Tempo data
+sources and supply its read credential to the application. Provision the
+separate synthetic Security log lookup credential in the platform log service
+and application. Route the default Security log delivery rule to the platform
+on-call destination. See [Verify delivery](platform-logging.md#verify-delivery).
+
+### Verify private governance telemetry delivery
+
+When private governance export is configured, the application also needs a
+read credential from its private Grafana to confirm final receipt. Keep that
+credential and the private data sources separate from shared operations.
+Verify the private probe handoff and receipt for metrics, logs, and traces in
+Logging. Have the authorized governance operator check actual private batch
+handoffs with the private journal credential. Follow the
+[private delivery verification procedure](governance-observability.md#verify-private-delivery).
+
+### Application access monitoring
+
+Provision the application access dashboard and route the enabled access
+rule to the application on-call destination. Match notification policies on
+environment, service and access path. The stage appears in the notification
+description. Set the window, threshold and pending duration for the
+environment. Confirm receipt in development and verify that authorized
+readers can access the Security audit log. Follow
+[application access monitoring](access-observability.md).
+
+### Requirements Library monitoring
+
+Provision the Requirements Library dashboard and its enabled opening
+failure rule with the matching application release. Route the rule to
+application on-call. Set the threshold and window for the environment and
+replace overlapping opening failure rules. During rollout, use the
+dashboard to review server failures from earlier releases. The updated
+rule uses the terminal server failure marker from the matching release.
+Confirm receipt with failed openings in development and compare browser
+and server outcomes for the affected release. Browser reports from tabs
+loaded before release attribution was available appear under the `unknown`
+release during the rollout. Follow
+[Requirements Library monitoring](library-observability.md).
+
+### Platform logging settings
+
+To enable the new Logging panel, run the platform collector with the approved
+source selectors, a private state directory, and dedicated reader credentials.
+Configure the app server connection and verify access and the default retention
+for each source. Give the separate private journal credential only to operators
+who can read all selected sources. Verify that an approved operator can open a
+restricted record and that a product administrator and an operations reader
+cannot discover it. Follow the [platform logging guide](platform-logging.md).
+
+### Protected governance monitoring
+
+Provision a private receiver and Grafana data sources before enabling governance
+monitoring. Give access only to readers approved for access review, privacy,
+archive, and retention. Verify an approved reader can open each source and a
+common operations reader is denied. Follow
+[protected governance monitoring](governance-observability.md).
+
+### Report and export monitoring
+
+Provision the report dashboard and its three rules. Match `receiver` within
+`area=generated_output` to route repeated report failures to
+`application_on_call` and storage or quota coordination to `operations`.
+Use environment, service, report family and format to group report alerts.
+Set the windows and thresholds for the environment. Replace duplicate quota
+and temporary storage rules. Keep restricted export observations in the
+protected journal and verify them with approved readers.
+Provision the updated dashboard and rules with the new application version.
+Verify a zero count for a quiet report family with current metric delivery.
+Follow [report and export monitoring](capacity-management.md#reports-and-exports-in-grafana).
+
+### Capacity monitoring
+
+Keep local capacity JSON collection active after you verify OpenTelemetry
+export. Remove the retired capacity JSON disable setting from the deployment.
+Check retention and access to the local service journal independently of the
+collector. When export is enabled, verify the configured environment and
+receiver aliases and check the latest handoff for each signal in the journal.
+
+### Requirement import monitoring
+
+Provision the import dashboard and active import rule in Grafana. Route the
+rule to the application on-call destination and set the window and threshold
+for the environment. The rule combines technical failures at different
+stages for each operation and entry point. Route and group by environment,
+operation and entry point where needed. Verify receipt with controlled
+failures at different stages of an import. Check access to the Action log
+and protected import diagnostics before advising support to investigate an
+uncertain import. Follow
+[requirement import monitoring](import-observability.md).
+
+### Review decision monitoring
+
+After rollout, confirm that Grafana receives the deviation and improvement
+suggestion operations. Verify that designated support staff can check the
+saved decision in the protected review flow and that an authorized Action
+log reader can corroborate a library decision. Follow
+[review decision monitoring](write-observability.md#verify-a-review-decision-after-an-interrupted-response).
+
+### Stewardship monitoring
+
+After rollout, verify that Grafana shows stewardship operations in the
+server attempt dashboard. Confirm that an authorized support reader can
+compare a saved RFI list lock with its revision in the Action log before
+advising a retry. Follow the
+[stewardship monitoring guide](stewardship-observability.md).
+
+### Specification saves and requirement publication
+
+After rollout, set the environment name for write observations. Provision
+the dashboard and publication alert in Grafana. Route the rule to the
+application on-call destination, set the thresholds for the environment, and
+confirm receipt.
+
+During rollout, verify one completed attempt for each REST save to a
+specification's own details. Confirm that operators can read the response and
+write outcomes in the dashboard. Keep the save error reference and UTC time
+searchable in the restricted diagnostic stream. Check that the shared
+dashboard hides the details of individual saves. Give support access to the restricted write diagnostics
+through the approved role. Follow [write monitoring](write-observability.md).
+
+After rollout, check that the write dashboard receives separate list,
+detail, specification mutation, and bulk deviation observations. Verify
+that operations can follow a bulk deviation observation to the applicable
+server attempts and that support can inspect saved changes with the approved
+role. Confirm that shared views contain counts and fixed outcomes.
+
 ### Runtime diagnostic tools
 
 After you deploy the new release images, you can use curl and RPM again in
@@ -22,9 +240,10 @@ Apply security updates by deploying the complete release images.
 ### JSON request body limits
 
 Before rollout, align external ingress limits with the application. Ordinary
-JSON mutations accept 256 KiB. HSA-id prefix lists, co-author updates,
-visibility rules, import, AI and MCP have separate limits. Check the largest supported request for each
-flow after rollout. See the
+JSON mutations accept 256 KiB. Logging retention, Logging delivery tests,
+browser reports, HSA-id prefix lists, co-author updates, visibility rules,
+import, AI and MCP have separate limits. Check the largest supported request
+for each flow after rollout. See the
 [request body limits](./capacity-management.md#json-request-body-limits).
 
 ### Bundled Keycloak image update

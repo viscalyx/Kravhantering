@@ -8,6 +8,7 @@ import {
 } from '@/app/[locale]/specifications/[specificationId]/specification-editor-workflow'
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readResponseMessage } from '@/lib/http/response-message'
+import { beginDeviationBatchObservation } from '@/lib/observability/specification-bulk-browser'
 import { buildRequirementListParams } from '@/lib/requirements/list-view'
 import type {
   SpecificationItemsPageData,
@@ -43,6 +44,7 @@ export function createHttpSpecificationEditorAdapter({
 
   return {
     refreshSavedDetails,
+    beginDeviationBatch: beginDeviationBatchObservation,
     async assignNeedsReference(
       itemRefs,
       needsReferenceId,
@@ -68,7 +70,7 @@ export function createHttpSpecificationEditorAdapter({
       if (receipt?.ok !== true || receipt.updatedCount !== itemRefs.length)
         throw new Error('Uncertain assignment receipt')
     },
-    async createDeviation(itemRef, motivation, agreementId) {
+    async createDeviation(itemRef, motivation, agreementId, traceParent) {
       const response = await apiFetch(
         `/api/specification-item-deviations/${encodeURIComponent(itemRef)}`,
         {
@@ -76,7 +78,10 @@ export function createHttpSpecificationEditorAdapter({
             motivation,
             ...(agreementId === undefined ? {} : { agreementId }),
           }),
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(traceParent ? { traceparent: traceParent } : {}),
+          },
           method: 'POST',
         },
       )

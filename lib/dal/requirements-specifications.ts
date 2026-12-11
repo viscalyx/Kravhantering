@@ -6,6 +6,8 @@ import {
   upsertRequirementResponsibilityPerson,
 } from '@/lib/dal/requirement-responsibility-people'
 import type { SqlServerDatabase } from '@/lib/db'
+import { specificationTransaction } from '@/lib/observability/specification-write-transaction'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import type { AssignmentActor } from '@/lib/requirements/auth'
 import {
   conflictError,
@@ -948,12 +950,28 @@ export async function getSpecificationCodeById(
 export async function findSpecificationIdentity(
   db: SqlExecutor,
   specificationId: number,
-): Promise<{ id: number } | null> {
-  const rows = (await db.query(
-    `SELECT TOP (1) id FROM requirements_specifications WHERE id = @0`,
-    [specificationId],
-  )) as Array<{ id: number }>
-  return rows[0] ? { id: Number(rows[0].id) } : null
+  expectedCode?: string,
+): Promise<{ id: number; matchesExpectedCode?: boolean } | null> {
+  // SQL Server applies the same code collation as the specification code lookup.
+  const codeMatch =
+    expectedCode === undefined
+      ? ''
+      : ', CASE WHEN specification_code = @1 THEN 1 ELSE 0 END AS matchesExpectedCode'
+  const rows: Array<{ id: number; matchesExpectedCode?: number }> =
+    await db.query(
+      `SELECT TOP (1) id${codeMatch} FROM requirements_specifications WHERE id = @0`,
+      expectedCode === undefined
+        ? [specificationId]
+        : [specificationId, expectedCode],
+    )
+  const row = rows[0]
+  if (!row) return null
+  return {
+    id: Number(row.id),
+    ...(row.matchesExpectedCode === undefined
+      ? {}
+      : { matchesExpectedCode: row.matchesExpectedCode === 1 }),
+  }
 }
 
 export async function getSpecificationByCode(
@@ -1386,17 +1404,18 @@ export async function updateSpecificationResponsible(
     responsiblePerson?: RequirementResponsibilityPersonRecord | null
   },
   actor: AssignmentActor,
-) {
-  return db.transaction('SERIALIZABLE', async manager => {
+): Promise<SpecificationRecord | null> {
+  const transaction = specificationTransaction(db, 'SERIALIZABLE')
+  return transaction(async (manager, markWriteStarted) => {
     const responsibleHsaId = normalizeRequiredResponsibleHsaId(
       data.responsibleHsaId,
     )
     const oldRows = (await manager.query(
       `
-        SELECT responsible_hsa_id AS responsibleHsaId
-        FROM requirements_specifications WITH (UPDLOCK, HOLDLOCK)
-        WHERE id = @0
-      `,
+      SELECT responsible_hsa_id AS responsibleHsaId
+      FROM requirements_specifications WITH (UPDLOCK, HOLDLOCK)
+      WHERE id = @0
+    `,
       [id],
     )) as Array<{ responsibleHsaId: string }>
     if (oldRows.length === 0) return null
@@ -1404,11 +1423,11 @@ export async function updateSpecificationResponsible(
 
     const coAuthorRows = (await manager.query(
       `
-        SELECT TOP (1) specification_id AS specificationId
-        FROM specification_co_authors WITH (UPDLOCK, HOLDLOCK)
-        WHERE specification_id = @0
-          AND hsa_id = @1
-      `,
+      SELECT TOP (1) specification_id AS specificationId
+      FROM specification_co_authors WITH (UPDLOCK, HOLDLOCK)
+      WHERE specification_id = @0
+        AND hsa_id = @1
+    `,
       [id, responsibleHsaId],
     )) as Array<{ specificationId: number }>
     if (coAuthorRows.length > 0) {
@@ -1418,6 +1437,7 @@ export async function updateSpecificationResponsible(
       )
     }
 
+    markWriteStarted()
     if (data.responsiblePerson) {
       await upsertRequirementResponsibilityPerson(
         manager,
@@ -1529,13 +1549,14 @@ export async function replaceSpecificationCoAuthors(
   },
   actor: AssignmentActor,
 ): Promise<{ coAuthorHsaIds: string[]; specificationId: number } | undefined> {
-  return db.transaction('SERIALIZABLE', async manager => {
+  const transaction = specificationTransaction(db, 'SERIALIZABLE')
+  return transaction(async (manager, markWriteStarted) => {
     const specificationRows = (await manager.query(
       `
-        SELECT responsible_hsa_id AS responsibleHsaId
-        FROM requirements_specifications WITH (UPDLOCK, HOLDLOCK)
-        WHERE id = @0
-      `,
+      SELECT responsible_hsa_id AS responsibleHsaId
+      FROM requirements_specifications WITH (UPDLOCK, HOLDLOCK)
+      WHERE id = @0
+    `,
       [specificationId],
     )) as Array<{ responsibleHsaId: string }>
     const specification = specificationRows[0]
@@ -1556,6 +1577,7 @@ export async function replaceSpecificationCoAuthors(
       )
     }
 
+    markWriteStarted()
     const coAuthorHsaIdSet = new Set(normalizedCoAuthorHsaIds)
     for (const coAuthorPerson of data.coAuthorPeople ?? []) {
       if (
@@ -1917,6 +1939,7 @@ async function createSpecificationNeedsReferenceWithMetadata(
   db: SqlExecutor,
   specificationId: number,
   data: SpecificationNeedsReferenceMutationInput,
+  observation?: { beforeInsert(): void; afterInsert?(): void },
 ): Promise<SpecificationNeedsReferenceSummary> {
   const normalized = normalizeSpecificationNeedsReferenceInput(data)
   await assertSpecificationNeedsReferenceTextAvailable(
@@ -1926,6 +1949,7 @@ async function createSpecificationNeedsReferenceWithMetadata(
   )
 
   const now = new Date()
+  observation?.beforeInsert()
   const rows = (await db.query(
     `
       INSERT INTO specification_needs_references (
@@ -1948,6 +1972,7 @@ async function createSpecificationNeedsReferenceWithMetadata(
     [specificationId, normalized.text, normalized.description, now],
   )) as Row[]
 
+  observation?.afterInsert?.()
   const row = rows[0]
   if (!row) {
     throw new Error('Failed to create specification needs reference')
@@ -1961,10 +1986,21 @@ export async function createSpecificationNeedsReference(
   specificationId: number,
   data: SpecificationNeedsReferenceMutationInput,
 ): Promise<SpecificationNeedsReferenceSummary> {
+  const attempt = getWriteAttempt()
+  attempt?.setStage('read')
   return createSpecificationNeedsReferenceWithMetadata(
     db,
     specificationId,
     data,
+    {
+      beforeInsert() {
+        attempt?.setStage('write')
+        attempt?.setWriteOutcome('unknown')
+      },
+      afterInsert() {
+        attempt?.setWriteOutcome('committed')
+      },
+    },
   )
 }
 
@@ -1974,7 +2010,8 @@ export async function updateSpecificationNeedsReference(
   id: number,
   data: SpecificationNeedsReferenceMutationInput,
 ): Promise<SpecificationNeedsReferenceSummary> {
-  return db.transaction(async manager => {
+  const transaction = specificationTransaction(db)
+  return transaction(async (manager, markWriteStarted) => {
     await manager.query(
       'SELECT id FROM requirements_specifications WITH (UPDLOCK, HOLDLOCK) WHERE id = @0',
       [specificationId],
@@ -1997,12 +2034,13 @@ export async function updateSpecificationNeedsReference(
       id,
     )
 
+    markWriteStarted()
     await manager.query(
       `
-      UPDATE specification_needs_references
-      SET text = @0, description = @1, updated_at = @2
-      WHERE id = @3 AND specification_id = @4
-    `,
+    UPDATE specification_needs_references
+    SET text = @0, description = @1, updated_at = @2
+    WHERE id = @3 AND specification_id = @4
+  `,
       [
         normalized.text,
         normalized.description,
@@ -2029,6 +2067,8 @@ export async function deleteSpecificationNeedsReference(
   specificationId: number,
   id: number,
 ): Promise<boolean> {
+  const attempt = getWriteAttempt()
+  attempt?.setStage('read')
   const existingSummary = await getSpecificationNeedsReference(
     db,
     specificationId,
@@ -2049,6 +2089,8 @@ export async function deleteSpecificationNeedsReference(
     )
   }
 
+  attempt?.setStage('write')
+  attempt?.setWriteOutcome('unknown')
   const rows = (await db.query(
     `
       DELETE FROM specification_needs_references
@@ -2058,6 +2100,7 @@ export async function deleteSpecificationNeedsReference(
     [id, specificationId],
   )) as Array<{ id: number }>
 
+  attempt?.setWriteOutcome(rows.length > 0 ? 'committed' : 'not_started')
   return rows.length > 0
 }
 
@@ -2399,22 +2442,24 @@ export async function createSpecificationLocalRequirement(
   db: SqlServerDatabase,
   specificationId: number,
   data: SpecificationLocalRequirementMutationInput,
-) {
+): Promise<SpecificationLocalRequirementDetail> {
   const normalized = await normalizeSpecificationLocalRequirementInput(
     db,
     specificationId,
     data,
   )
 
-  const createdId = await db.transaction(async (manager: SqlExecutor) => {
+  const transaction = specificationTransaction(db)
+  const createdId = await transaction(async (manager, markWriteStarted) => {
     await assertSpecificationContentEditable(manager, specificationId)
+    markWriteStarted()
     const sequenceRows = (await manager.query(
       `
-        UPDATE requirements_specifications
-        SET local_requirement_next_sequence = local_requirement_next_sequence + 1
-        OUTPUT INSERTED.local_requirement_next_sequence AS nextSequence
-        WHERE id = @0
-      `,
+      UPDATE requirements_specifications
+      SET local_requirement_next_sequence = local_requirement_next_sequence + 1
+      OUTPUT INSERTED.local_requirement_next_sequence AS nextSequence
+      WHERE id = @0
+    `,
       [specificationId],
     )) as Array<{ nextSequence: number }>
 
@@ -2431,26 +2476,26 @@ export async function createSpecificationLocalRequirement(
 
     const insertedRows = (await manager.query(
       `
-        INSERT INTO specification_local_requirements (
-          specification_id,
-          unique_id,
-          sequence_number,
-          description,
-          acceptance_criteria,
-          requirement_category_id,
-          requirement_type_id,
-          quality_characteristic_id,
-          priority_level_id,
-          is_verifiable,
-          verification_method,
-          needs_reference_id,
-          specification_item_status_id,
-          created_at,
-          updated_at
-        )
-        OUTPUT INSERTED.id AS id
-        VALUES (@0, @1, @2, @3, @4, @5, @6, @7, @8, @9, @10, @11, @12, @13, @13)
-      `,
+      INSERT INTO specification_local_requirements (
+        specification_id,
+        unique_id,
+        sequence_number,
+        description,
+        acceptance_criteria,
+        requirement_category_id,
+        requirement_type_id,
+        quality_characteristic_id,
+        priority_level_id,
+        is_verifiable,
+        verification_method,
+        needs_reference_id,
+        specification_item_status_id,
+        created_at,
+        updated_at
+      )
+      OUTPUT INSERTED.id AS id
+      VALUES (@0, @1, @2, @3, @4, @5, @6, @7, @8, @9, @10, @11, @12, @13, @13)
+    `,
       [
         specificationId,
         uniqueId,
@@ -2483,6 +2528,7 @@ export async function createSpecificationLocalRequirement(
     return Number(insertedRow.id)
   })
 
+  getWriteAttempt()?.setStage('readback')
   const created = await getSpecificationLocalRequirementDetail(
     db,
     specificationId,
@@ -2680,9 +2726,10 @@ export async function updateSpecificationLocalRequirement(
   data: SpecificationLocalRequirementMutationInput,
   actorHsaId: string | null = null,
   options: { authorizeDeviationEndings?: boolean } = {},
-) {
+): Promise<SpecificationLocalRequirementDetail> {
   const updatedAt = new Date()
-  const successorId = await db.transaction(async (manager: SqlExecutor) => {
+  const transaction = specificationTransaction(db)
+  const successorId = await transaction(async (manager, markWriteStarted) => {
     await assertSpecificationContentEditable(manager, specificationId)
     const existing = await getSpecificationLocalRequirementDetail(
       manager,
@@ -2726,6 +2773,7 @@ export async function updateSpecificationLocalRequirement(
       false,
       {
         operation: 'replace',
+        markWriteStarted,
         actorHsaId,
         authorizeDeviationEndings: options.authorizeDeviationEndings,
       },
@@ -2733,11 +2781,11 @@ export async function updateSpecificationLocalRequirement(
     if (!retired) throw conflictError('The local requirement binding changed')
     const successors = await manager.query<Array<{ id: number }>>(
       `INSERT INTO specification_local_requirements
-      (specification_id, unique_id, sequence_number, description, note, specification_item_status_id,
-       created_at, updated_at, valid_from, binding_created_by_hsa_id, source_requirement_version_id)
-      OUTPUT INSERTED.id AS id
-      SELECT specification_id, unique_id, sequence_number, description, note, 1,
-        @1, @1, valid_until, @2, source_requirement_version_id FROM specification_local_requirements WHERE id = @0`,
+    (specification_id, unique_id, sequence_number, description, note, specification_item_status_id,
+     created_at, updated_at, valid_from, binding_created_by_hsa_id, source_requirement_version_id)
+    OUTPUT INSERTED.id AS id
+    SELECT specification_id, unique_id, sequence_number, description, note, 1,
+      @1, @1, valid_until, @2, source_requirement_version_id FROM specification_local_requirements WHERE id = @0`,
       [specificationLocalRequirementId, updatedAt, actorHsaId],
     )
     const newId = successors[0]?.id
@@ -2745,20 +2793,20 @@ export async function updateSpecificationLocalRequirement(
       throw new Error('Local successor insertion did not return its identity')
     await manager.query(
       `
-        UPDATE specification_local_requirements
-        SET
-          description = @0,
-          acceptance_criteria = @1,
-          needs_reference_id = @2,
-          quality_characteristic_id = @3,
-          requirement_category_id = @4,
-          requirement_type_id = @5,
-          is_verifiable = @6,
-          priority_level_id = @7,
-          verification_method = @8,
-          updated_at = @9
-        WHERE id = @10 AND specification_id = @11
-      `,
+      UPDATE specification_local_requirements
+      SET
+        description = @0,
+        acceptance_criteria = @1,
+        needs_reference_id = @2,
+        quality_characteristic_id = @3,
+        requirement_category_id = @4,
+        requirement_type_id = @5,
+        is_verifiable = @6,
+        priority_level_id = @7,
+        verification_method = @8,
+        updated_at = @9
+      WHERE id = @10 AND specification_id = @11
+    `,
       [
         normalized.description,
         normalized.acceptanceCriteria,
@@ -2779,6 +2827,7 @@ export async function updateSpecificationLocalRequirement(
     return newId
   })
 
+  getWriteAttempt()?.setStage('readback')
   const updated = await getSpecificationLocalRequirementDetail(
     db,
     specificationId,
@@ -2798,7 +2847,8 @@ export async function deleteSpecificationLocalRequirement(
   specificationLocalRequirementId: number,
   options: WorkingRequirementChangeOptions = {},
 ): Promise<boolean> {
-  return db.transaction(async manager => {
+  const transaction = specificationTransaction(db)
+  return transaction(async (manager, markWriteStarted) => {
     await assertSpecificationContentEditable(manager, specificationId)
     return (
       (await retireSpecificationApplications(
@@ -2807,7 +2857,7 @@ export async function deleteSpecificationLocalRequirement(
         'specificationLocal',
         [specificationLocalRequirementId],
         false,
-        options,
+        { ...options, markWriteStarted },
       )) > 0
     )
   })
@@ -2885,26 +2935,27 @@ export async function graduateSpecificationLocalRequirementToLibrary(
     ) => Promise<void>
   } = {},
 ): Promise<GraduatedRequirementResult> {
-  return db.transaction(async (manager: SqlExecutor) => {
+  const transaction = specificationTransaction(db)
+  return transaction(async (manager, markWriteStarted) => {
     await assertSpecificationContentEditable(manager, data.specificationId)
     const sourceRows = (await manager.query(
       `
-        SELECT TOP (1)
-          local_requirement.id AS id,
-          local_requirement.specification_id AS specificationId,
-          local_requirement.unique_id AS uniqueId,
-          local_requirement.description AS description,
-          local_requirement.acceptance_criteria AS acceptanceCriteria,
-          local_requirement.requirement_category_id AS requirementCategoryId,
-          local_requirement.requirement_type_id AS requirementTypeId,
-          local_requirement.quality_characteristic_id AS qualityCharacteristicId,
-          local_requirement.priority_level_id AS priorityLevelId,
-          CAST(local_requirement.is_verifiable AS int) AS verifiable,
-          local_requirement.verification_method AS verificationMethod
-        FROM current_specification_local_requirements local_requirement WITH (UPDLOCK, HOLDLOCK)
-        WHERE local_requirement.id = @0
-          AND local_requirement.specification_id = @1
-      `,
+      SELECT TOP (1)
+        local_requirement.id AS id,
+        local_requirement.specification_id AS specificationId,
+        local_requirement.unique_id AS uniqueId,
+        local_requirement.description AS description,
+        local_requirement.acceptance_criteria AS acceptanceCriteria,
+        local_requirement.requirement_category_id AS requirementCategoryId,
+        local_requirement.requirement_type_id AS requirementTypeId,
+        local_requirement.quality_characteristic_id AS qualityCharacteristicId,
+        local_requirement.priority_level_id AS priorityLevelId,
+        CAST(local_requirement.is_verifiable AS int) AS verifiable,
+        local_requirement.verification_method AS verificationMethod
+      FROM current_specification_local_requirements local_requirement WITH (UPDLOCK, HOLDLOCK)
+      WHERE local_requirement.id = @0
+        AND local_requirement.specification_id = @1
+    `,
       [data.specificationLocalRequirementId, data.specificationId],
     )) as Row[]
 
@@ -2918,23 +2969,24 @@ export async function graduateSpecificationLocalRequirementToLibrary(
 
     const normReferenceRows = (await manager.query(
       `
-          SELECT norm_reference_id AS normReferenceId
-          FROM specification_local_requirement_norm_references
-          WHERE specification_local_requirement_id = @0
-        `,
+        SELECT norm_reference_id AS normReferenceId
+        FROM specification_local_requirement_norm_references
+        WHERE specification_local_requirement_id = @0
+      `,
       [data.specificationLocalRequirementId],
     )) as Row[]
     const source = mapGraduationSourceRow(sourceRow, normReferenceRows)
 
+    markWriteStarted()
     const sequenceRows = (await manager.query(
       `
-        UPDATE requirement_areas
-        SET next_sequence = next_sequence + 1
-        OUTPUT
-          INSERTED.next_sequence - 1 AS sequenceNumber,
-          INSERTED.prefix AS prefix
-        WHERE id = @0
-      `,
+      UPDATE requirement_areas
+      SET next_sequence = next_sequence + 1
+      OUTPUT
+        INSERTED.next_sequence - 1 AS sequenceNumber,
+        INSERTED.prefix AS prefix
+      WHERE id = @0
+    `,
       [data.targetRequirementAreaId],
     )) as Row[]
 
@@ -2955,20 +3007,20 @@ export async function graduateSpecificationLocalRequirementToLibrary(
 
     const requirementRows = (await manager.query(
       `
-        INSERT INTO requirements (
-          unique_id,
-          requirement_area_id,
-          sequence_number,
-          is_archived,
-          created_at
-        )
-        OUTPUT
-          INSERTED.id AS id,
-          INSERTED.unique_id AS uniqueId,
-          INSERTED.requirement_area_id AS requirementAreaId,
-          INSERTED.sequence_number AS sequenceNumber
-        VALUES (@0, @1, @2, 0, @3)
-      `,
+      INSERT INTO requirements (
+        unique_id,
+        requirement_area_id,
+        sequence_number,
+        is_archived,
+        created_at
+      )
+      OUTPUT
+        INSERTED.id AS id,
+        INSERTED.unique_id AS uniqueId,
+        INSERTED.requirement_area_id AS requirementAreaId,
+        INSERTED.sequence_number AS sequenceNumber
+      VALUES (@0, @1, @2, 0, @3)
+    `,
       [uniqueId, data.targetRequirementAreaId, sequenceNumber, now],
     )) as Row[]
 
@@ -2980,35 +3032,35 @@ export async function graduateSpecificationLocalRequirementToLibrary(
     const requirementId = Number(requirementRow.id)
     const versionRows = (await manager.query(
       `
-        INSERT INTO requirement_versions (
-          requirement_id,
-          version_number,
-          description,
-          acceptance_criteria,
-          requirement_category_id,
-          requirement_type_id,
-          quality_characteristic_id,
-          priority_level_id,
-          requirement_status_id,
-          is_verifiable,
-          verification_method,
-          created_at,
-          edited_at,
-          published_at,
-          archived_at,
-          archive_initiated_at,
-          created_by,
-          created_by_hsa_id,
-          status_updated_at,
-          has_specification_item_history
-        )
-        OUTPUT
-          INSERTED.id AS id,
-          INSERTED.requirement_id AS requirementId,
-          INSERTED.version_number AS versionNumber,
-          INSERTED.requirement_status_id AS statusId
-        VALUES (@0, 1, @1, @2, @3, @4, @5, @6, @7, @8, @9, @10, @10, NULL, NULL, NULL, @11, @12, @10, 0)
-      `,
+      INSERT INTO requirement_versions (
+        requirement_id,
+        version_number,
+        description,
+        acceptance_criteria,
+        requirement_category_id,
+        requirement_type_id,
+        quality_characteristic_id,
+        priority_level_id,
+        requirement_status_id,
+        is_verifiable,
+        verification_method,
+        created_at,
+        edited_at,
+        published_at,
+        archived_at,
+        archive_initiated_at,
+        created_by,
+        created_by_hsa_id,
+        status_updated_at,
+        has_specification_item_history
+      )
+      OUTPUT
+        INSERTED.id AS id,
+        INSERTED.requirement_id AS requirementId,
+        INSERTED.version_number AS versionNumber,
+        INSERTED.requirement_status_id AS statusId
+      VALUES (@0, 1, @1, @2, @3, @4, @5, @6, @7, @8, @9, @10, @10, NULL, NULL, NULL, @11, @12, @10, 0)
+    `,
       [
         requirementId,
         source.description,
@@ -3182,7 +3234,8 @@ export async function linkRequirementsToSpecificationAtomically(
     )
   }
 
-  return db.transaction(async (manager: SqlExecutor) => {
+  const transaction = specificationTransaction(db)
+  return transaction(async (manager, markWriteStarted) => {
     await assertSpecificationContentEditable(
       manager,
       specificationId,
@@ -3202,6 +3255,7 @@ export async function linkRequirementsToSpecificationAtomically(
             description: needsReferenceDescription,
             text: normalizedNeedsReferenceText,
           },
+          { beforeInsert: markWriteStarted },
         )
 
       const addedCount = await linkRequirementsToSpecification(
@@ -3217,9 +3271,9 @@ export async function linkRequirementsToSpecificationAtomically(
       if (addedCount === 0) {
         await manager.query(
           `
-            DELETE FROM specification_needs_references
-            WHERE id = @0 AND specification_id = @1
-          `,
+          DELETE FROM specification_needs_references
+          WHERE id = @0 AND specification_id = @1
+        `,
           [resolvedNeedsReference.id, specificationId],
         )
       }
@@ -3237,6 +3291,7 @@ export async function linkRequirementsToSpecificationAtomically(
             needsReferenceId,
           )
 
+    markWriteStarted()
     const addedCount = await linkRequirementsToSpecification(
       manager,
       specificationId,
@@ -3473,6 +3528,7 @@ export async function updateSpecificationItemFieldsWithExecutor(
   options: {
     agreementId?: number
     reviewedNeedsReferenceId?: number | null
+    markWriteStarted?: () => void
   } = {},
 ): Promise<number> {
   await assertApplicationFollowupAllowed(
@@ -3537,6 +3593,7 @@ export async function updateSpecificationItemFieldsWithExecutor(
   params.push(itemId)
 
   const baselinePredicate = needsReferenceBaselinePredicate(params, options)
+  options.markWriteStarted?.()
   const rows = (await db.query(
     `
       UPDATE requirements_specification_items
@@ -3574,6 +3631,7 @@ export async function updateSpecificationLocalRequirementFieldsWithExecutor(
   options: {
     agreementId?: number
     reviewedNeedsReferenceId?: number | null
+    markWriteStarted?: () => void
   } = {},
 ): Promise<number> {
   await assertApplicationFollowupAllowed(
@@ -3639,6 +3697,7 @@ export async function updateSpecificationLocalRequirementFieldsWithExecutor(
   params.push(specificationLocalRequirementId)
 
   const baselinePredicate = needsReferenceBaselinePredicate(params, options)
+  options.markWriteStarted?.()
   const rows = (await db.query(
     `
       UPDATE specification_local_requirements

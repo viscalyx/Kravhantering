@@ -1,13 +1,18 @@
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { getMcpAuthConfig } from '@/lib/auth/config'
-import { McpAuthError } from '@/lib/auth/mcp-token'
+import { describeMcpAccessFailure, McpAuthError } from '@/lib/auth/mcp-token'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
   createMcpAuthenticationErrorResponse,
   handleRequirementsMcpRequest,
 } from '@/lib/mcp/http'
+import {
+  AccessAttempt,
+  recordAccessDiagnostic,
+} from '@/lib/observability/access-observation'
 
 async function handleRequest(request: Request) {
+  const access = new AccessAttempt('mcp_token')
   try {
     if (getMcpAuthConfig() === null) {
       return new Response(null, { status: 404 })
@@ -20,9 +25,11 @@ async function handleRequest(request: Request) {
       outcome: 'failure',
       request,
     })
-    return createMcpAuthenticationErrorResponse(
-      new McpAuthError('auth_configuration_invalid'),
-    )
+    const error = new McpAuthError('auth_configuration_invalid')
+    const result = describeMcpAccessFailure(error)
+    access.finish(result)
+    recordAccessDiagnostic(request, 'mcp_token', result)
+    return createMcpAuthenticationErrorResponse(error)
   }
   return handleRequirementsMcpRequest(request, getRequestSqlServerDataSource)
 }

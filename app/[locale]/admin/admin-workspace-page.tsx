@@ -13,6 +13,7 @@ import {
   type ActionAuditLogSearchParams,
   actionAuditLogFiltersFromSearchParams,
 } from '@/lib/audit/action-audit-query'
+import { readLoginPageDecision } from '@/lib/auth/interactive-login-observation'
 import { canAccessAdminCenter } from '@/lib/auth/roles'
 import { getSession, isSignedIn } from '@/lib/auth/session'
 import { getRequestSqlServerDataSource } from '@/lib/db'
@@ -54,13 +55,16 @@ export default async function AdminWorkspacePage({
   tab,
 }: AdminWorkspacePageProps) {
   const [{ locale }, session] = await Promise.all([params, getSession()])
+  const decision = await readLoginPageDecision()
   const currentUserRoles = isSignedIn(session) ? session.roles : []
 
   if (!canAccessAdminCenter(currentUserRoles)) {
+    decision?.('denied')
     return AdminAccessDenied({ locale })
   }
 
   if (!canAccessAdminTab(tab, currentUserRoles)) {
+    decision?.('denied')
     const fallbackTab = firstAuthorizedAdminTab(currentUserRoles)
     if (fallbackTab === undefined) {
       return AdminAccessDenied({ locale })
@@ -74,6 +78,7 @@ export default async function AdminWorkspacePage({
     redirect(`/${locale}/admin?${fallbackQuery.toString()}`)
   }
 
+  decision?.('allowed')
   let panel = children
   if (tab === 'actionAuditLog') {
     const query = searchParams ? await searchParams : {}

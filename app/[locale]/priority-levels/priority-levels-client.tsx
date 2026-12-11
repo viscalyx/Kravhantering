@@ -10,14 +10,16 @@ import FieldHelpButton from '@/components/FieldHelpButton'
 import FormActionRow from '@/components/FormActionRow'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
 import IconPicker from '@/components/IconPicker'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
+import LibraryDetailLink from '@/components/LibraryDetailLink'
 import ListWorkspace from '@/components/ListWorkspace'
 import RequiredFieldMarker from '@/components/RequiredFieldMarker'
 import StatusBadge from '@/components/StatusBadge'
 import { useCrudAdminResource } from '@/hooks/useCrudAdminResource'
-import { Link } from '@/i18n/routing'
 import { getBadgeContrastColors, isStrictHexColor } from '@/lib/color-contrast'
 
 import { apiFetch } from '@/lib/http/api-fetch'
+import { readSqlFailureMessage } from '@/lib/http/response-message'
 import { offsetPanelMotion } from '@/lib/reduced-motion'
 
 const PRIORITY_LEVELS_HELP: HelpContent = {
@@ -134,6 +136,10 @@ export default function PriorityLevelsClient() {
   >([])
   const [linkedRequirementsLoading, setLinkedRequirementsLoading] =
     useState(false)
+  const [linkedRequirementsError, setLinkedRequirementsError] = useState<
+    string | null
+  >(null)
+  const linkedRequirementsFallback = tc('error')
   const linkedReqRequestId = useRef(0)
 
   const getName = (priorityLevel: PriorityLevel) =>
@@ -195,13 +201,17 @@ export default function PriorityLevelsClient() {
     async (priorityLevelId: number) => {
       const requestId = ++linkedReqRequestId.current
       setLinkedRequirementsLoading(true)
+      setLinkedRequirementsError(null)
       try {
         const response = await apiFetch(
           `/api/priority-levels/${priorityLevelId}`,
         )
         if (requestId !== linkedReqRequestId.current) return
         if (!response.ok) {
+          const message = await readSqlFailureMessage(response)
+          if (requestId !== linkedReqRequestId.current) return
           setLinkedRequirements([])
+          setLinkedRequirementsError(message ?? linkedRequirementsFallback)
           return
         }
         const data = (await response.json()) as {
@@ -212,6 +222,7 @@ export default function PriorityLevelsClient() {
       } catch {
         if (requestId === linkedReqRequestId.current) {
           setLinkedRequirements([])
+          setLinkedRequirementsError(linkedRequirementsFallback)
         }
       } finally {
         if (requestId === linkedReqRequestId.current) {
@@ -219,7 +230,7 @@ export default function PriorityLevelsClient() {
         }
       }
     },
-    [],
+    [linkedRequirementsFallback],
   )
 
   const openEdit = (priorityLevel: PriorityLevel) => {
@@ -656,6 +667,10 @@ export default function PriorityLevelsClient() {
                       <p className="text-sm text-secondary-500 dark:text-secondary-400">
                         {tc('loading')}
                       </p>
+                    ) : linkedRequirementsError ? (
+                      <InlineErrorNotice>
+                        {linkedRequirementsError}
+                      </InlineErrorNotice>
                     ) : linkedRequirements.length === 0 ? (
                       <p className="text-sm text-secondary-500 dark:text-secondary-400">
                         {tc('noneAvailable')}
@@ -693,12 +708,12 @@ export default function PriorityLevelsClient() {
                                   key={`${requirement.id}-v${requirement.versionNumber}`}
                                 >
                                   <td className="py-2 px-3 font-medium">
-                                    <Link
+                                    <LibraryDetailLink
                                       className="inline-flex items-center min-h-11 min-w-11 text-primary-700 dark:text-primary-300 hover:underline"
                                       href={`/requirements/${requirement.uniqueId}/${requirement.versionNumber}`}
                                     >
                                       {requirement.uniqueId}
-                                    </Link>
+                                    </LibraryDetailLink>
                                   </td>
                                   <td
                                     className="py-2 px-3 text-secondary-600 dark:text-secondary-400 max-w-xs"

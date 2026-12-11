@@ -20,6 +20,8 @@ import {
   type GeneratedOutputKind,
 } from '@/lib/generated-output/errors'
 
+import { markGeneratedOutputFileReady } from './observation-context'
+
 const OWNED_DIRECTORY_PREFIX = 'kravhantering-output-'
 const STALE_DIRECTORY_AGE_MS = (600 + 5 * 60) * 1000
 const startupCleanupByBase = new Map<string, Promise<void>>()
@@ -66,8 +68,14 @@ export class BoundedGeneratedOutputWriter {
     maxBytes: number,
     output: GeneratedOutputKind,
   ): Promise<BoundedGeneratedOutputWriter> {
-    const file = await open(filePath, 'w', 0o600)
-    return new BoundedGeneratedOutputWriter(file, maxBytes, output)
+    try {
+      const file = await open(filePath, 'w', 0o600)
+      return new BoundedGeneratedOutputWriter(file, maxBytes, output)
+    } catch (error) {
+      if (isStorageCapacityError(error))
+        throw temporaryStorageError(output, error)
+      throw error
+    }
   }
 
   get byteCount(): number {
@@ -89,7 +97,7 @@ export class BoundedGeneratedOutputWriter {
       )
     }
     try {
-      await this.#file.write(bytes)
+      await this.#file.writeFile(bytes)
       this.#byteCount += bytes.byteLength
     } catch (error) {
       if (isStorageCapacityError(error)) {
@@ -104,6 +112,11 @@ export class BoundedGeneratedOutputWriter {
     this.#closed = true
     try {
       await this.#file.sync()
+    } catch (error) {
+      if (isStorageCapacityError(error)) {
+        throw temporaryStorageError(this.output, error)
+      }
+      throw error
     } finally {
       await this.#file.close()
     }
@@ -211,6 +224,7 @@ export async function createGeneratedOutputFileResponse(
     throw new Error('Generated output file is empty or missing')
   }
   spool.releaseGeneration()
+  markGeneratedOutputFileReady(file.size)
 
   const responseHeaders = new Headers(headers)
   responseHeaders.set('Cache-Control', 'no-store')
@@ -235,33 +249,21 @@ export async function writeBoundedFile(
   output: GeneratedOutputKind,
   signal?: AbortSignal,
 ): Promise<number> {
-  const file = await open(filePath, 'w', 0o600)
-  let byteCount = 0
+  const writer = await BoundedGeneratedOutputWriter.open(
+    filePath,
+    maxBytes,
+    output,
+  )
   try {
     for await (const chunk of chunks) {
-      if (signal?.aborted) throw signal.reason
-      const bytes =
-        typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk
-      if (byteCount + bytes.byteLength > maxBytes) {
-        throw new GeneratedOutputError(
-          'output_limit_exceeded',
-          'byte_limit_exceeded',
-          { limit: maxBytes, limitKind: 'bytes', output },
-        )
-      }
-      await file.write(bytes)
-      byteCount += bytes.byteLength
+      signal?.throwIfAborted()
+      await writer.write(chunk)
     }
-    await file.sync()
-    return byteCount
   } catch (error) {
-    if (isStorageCapacityError(error)) {
-      throw temporaryStorageError(output, error)
-    }
+    await writer.close().catch(() => {})
     throw error
-  } finally {
-    await file.close()
   }
+  return writer.close()
 }
 
 export async function cleanupStaleGeneratedOutputDirectories(
@@ -367,7 +369,14 @@ function isOwnedDirectory(entry: Dirent): boolean {
 
 function isStorageCapacityError(error: unknown): boolean {
   if (!error || typeof error !== 'object' || !('code' in error)) return false
-  return error.code === 'ENOSPC' || error.code === 'EFBIG'
+  return (
+    error.code === 'ENOSPC' ||
+    error.code === 'EDQUOT' ||
+    error.code === 'EFBIG' ||
+    error.code === 'EACCES' ||
+    error.code === 'EPERM' ||
+    error.code === 'EROFS'
+  )
 }
 
 function temporaryStorageError(

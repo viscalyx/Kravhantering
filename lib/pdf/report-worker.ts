@@ -1,5 +1,6 @@
 import { Worker } from 'node:worker_threads'
 import { GeneratedOutputError } from '@/lib/generated-output/errors'
+import { observeGeneratedOutputStage } from '@/lib/generated-output/observation-context'
 import type {
   PdfReportWorkerMessage,
   PdfWorkerData,
@@ -35,36 +36,40 @@ interface RenderPdfInWorkerOptions {
 export async function renderReportInWorker(
   options: RenderReportInWorkerOptions,
 ): Promise<number> {
-  return renderPdfInWorker({
-    maxBytes: options.maxBytes,
-    memoryLimitMib: options.memoryLimitMib,
-    signal: options.signal,
-    workerData: {
-      locale: options.locale,
+  return observeGeneratedOutputStage('pdf_worker', () =>
+    renderPdfInWorker({
       maxBytes: options.maxBytes,
-      model: options.model,
-      outputPath: options.outputPath,
-    },
-  })
+      memoryLimitMib: options.memoryLimitMib,
+      signal: options.signal,
+      workerData: {
+        locale: options.locale,
+        maxBytes: options.maxBytes,
+        model: options.model,
+        outputPath: options.outputPath,
+      },
+    }),
+  )
 }
 
 export async function renderDataSubjectExportInWorker(
   options: RenderDataSubjectExportInWorkerOptions,
 ): Promise<number> {
-  return renderPdfInWorker({
-    maxBytes: options.maxBytes,
-    memoryLimitMib: options.memoryLimitMib,
-    signal: options.signal,
-    workerData: {
-      document: {
-        exportData: options.exportData,
-        kind: 'data-subject-export',
-        locale: options.locale,
-      },
+  return observeGeneratedOutputStage('pdf_worker', () =>
+    renderPdfInWorker({
       maxBytes: options.maxBytes,
-      outputPath: options.outputPath,
-    },
-  })
+      memoryLimitMib: options.memoryLimitMib,
+      signal: options.signal,
+      workerData: {
+        document: {
+          exportData: options.exportData,
+          kind: 'data-subject-export',
+          locale: options.locale,
+        },
+        maxBytes: options.maxBytes,
+        outputPath: options.outputPath,
+      },
+    }),
+  )
 }
 
 async function renderPdfInWorker(

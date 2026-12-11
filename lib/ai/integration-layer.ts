@@ -1,3 +1,4 @@
+import { recordAiControl } from '@/lib/observability/ai-control-observation'
 import type { AiConnectionAdapterRegistry } from './adapter-registry'
 import {
   type AiResolvedRunProfile,
@@ -18,7 +19,11 @@ import {
   createAiAdapterRunContext,
   guardAiRunEventStream,
 } from './run-contracts'
-import type { AiRunCoordinator, AiRunTelemetry } from './run-coordinator'
+import type {
+  AiProviderAttemptObservation,
+  AiRunCoordinator,
+  AiRunTelemetry,
+} from './run-coordinator'
 import type { AiPreparedRun, AiRunTrustBoundary } from './run-trust-boundary'
 
 const HEALTH_PROBE_PROMPT_VERSION = 'ai-health-probe-v1'
@@ -185,11 +190,46 @@ async function* runInAdapterConfigurationScope(
   attemptContext: {
     abortSignal: AbortSignal
     deadlineAt: string
+    observeProviderAttempt?: (event: AiProviderAttemptObservation) => void
   },
   onAdapterContext: (
     context: ReturnType<typeof createAiAdapterRunContext>,
   ) => void,
 ): AsyncIterable<AiRunEvent> {
+  const { abortSignal, observeProviderAttempt } = attemptContext
+  let providerStartedAt: number | undefined
+  let providerFinished = false
+  const markProviderStarted = observeProviderAttempt
+    ? () => {
+        if (!abortSignal.aborted) providerStartedAt ??= performance.now()
+      }
+    : undefined
+  function finishProvider(terminal?: AiRunEvent, error?: unknown): void {
+    if (providerStartedAt === undefined || providerFinished) return
+    providerFinished = true
+    const end = performance.now()
+    observeProviderAttempt?.({
+      durationMs: Math.round(end - providerStartedAt),
+      endedAt: Math.round(performance.timeOrigin + end),
+      failureCategory:
+        terminal?.type === 'failed'
+          ? terminal.failure.category
+          : error
+            ? 'adapter_failure'
+            : undefined,
+      outcome:
+        terminal && isTerminalEvent(terminal)
+          ? terminal.type
+          : error
+            ? 'failed'
+            : 'cancelled',
+      usage: terminal?.type === 'completed' ? terminal.usage : undefined,
+    })
+  }
+  const abortProvider = () => finishProvider()
+  if (observeProviderAttempt) {
+    abortSignal.addEventListener('abort', abortProvider, { once: true })
+  }
   const iteratorReady = deferred<AsyncIterator<AiRunEvent>>()
   const releaseScope = deferred<void>()
   let scopeEntered = false
@@ -204,7 +244,12 @@ async function* runInAdapterConfigurationScope(
             abortSignal: attemptContext.abortSignal,
             deadlineAt: attemptContext.deadlineAt,
           },
-          prepared.egress,
+          markProviderStarted
+            ? {
+                fetch: (input, init) =>
+                  prepared.egress.fetch(input, init, markProviderStarted),
+              }
+            : prepared.egress,
         )
         onAdapterContext(context)
         stream = adapter.run({
@@ -212,6 +257,7 @@ async function* runInAdapterConfigurationScope(
           context,
           limits: profile.limits,
           modelRevision: configuredProfile.modelRevision,
+          onLocalProviderCallStarted: markProviderStarted,
           privacyPolicy: AI_REQUEST_PRIVACY_MINIMUM,
           runProfileConfigurationVersion: profile.profileConfigurationVersion,
           runProfileId: profile.profileId,
@@ -248,6 +294,7 @@ async function* runInAdapterConfigurationScope(
       }
       if (isTerminalEvent(result.value)) {
         terminalEvent = result.value
+        finishProvider(terminalEvent)
       } else {
         yield result.value
       }
@@ -255,6 +302,8 @@ async function* runInAdapterConfigurationScope(
   } catch (error) {
     iterationError = error
   } finally {
+    abortSignal.removeEventListener('abort', abortProvider)
+    finishProvider(terminalEvent, iterationError)
     try {
       if (!iteratorCompleted) await iterator?.return?.()
     } catch {
@@ -520,9 +569,52 @@ export function createAiIntegrationLayer(
     async *run(request: AiIntegrationRunRequest): AsyncIterable<AiRunEvent> {
       await options.trustBoundary.preflightSafetyRules()
       let profile: Readonly<AiResolvedRunProfile>
+      const checkStarted = performance.now()
+      const control = {
+        control: 'profile_resolution',
+        runType: request.type,
+      } as const
       try {
         profile = await options.profileResolver.resolve(request.type)
       } catch (error) {
+        const code =
+          error instanceof AiRunProfileResolutionError ? error.code : undefined
+        const blocked =
+          error instanceof AiRunProfileResolutionError &&
+          error.code === 'profile_blocked' &&
+          error.identity !== undefined
+        if (blocked) {
+          recordAiControl(
+            control,
+            {
+              outcome: 'rejected',
+              result: 'blocked',
+              activeProfileImpact: 'blocked',
+            },
+            checkStarted,
+          )
+        } else if (code === 'profile_suspended' || code === 'profile_missing') {
+          recordAiControl(
+            control,
+            {
+              outcome: 'rejected',
+              result:
+                code === 'profile_suspended' ? 'suspended' : 'unconfigured',
+              activeProfileImpact: 'none',
+            },
+            checkStarted,
+          )
+        } else {
+          recordAiControl(
+            control,
+            {
+              outcome: 'technical_error',
+              result: 'failed',
+              activeProfileImpact: 'unknown',
+            },
+            checkStarted,
+          )
+        }
         if (
           error instanceof AiRunProfileResolutionError &&
           error.code === 'profile_blocked' &&
@@ -546,6 +638,15 @@ export function createAiIntegrationLayer(
         }
         throw error
       }
+      recordAiControl(
+        control,
+        {
+          outcome: 'success',
+          result: 'available',
+          activeProfileImpact: 'none',
+        },
+        checkStarted,
+      )
       const adapter = resolveExactAdapter(
         options.adapterRegistry,
         profile.adapterType,
@@ -593,7 +694,7 @@ export function createAiIntegrationLayer(
           requestId: request.context.requestId ?? request.context.correlationId,
           runType: request.type,
         },
-        (_attempt, abortSignal, deadlineAt) =>
+        (_attempt, abortSignal, deadlineAt, observeProviderAttempt) =>
           runInAdapterConfigurationScope(
             adapter,
             profile,
@@ -603,6 +704,7 @@ export function createAiIntegrationLayer(
             {
               abortSignal,
               deadlineAt,
+              observeProviderAttempt,
             },
             context => {
               forceCloseAttempt = () =>

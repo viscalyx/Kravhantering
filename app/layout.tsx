@@ -3,6 +3,8 @@ import { headers } from 'next/headers'
 import { ThemeProvider } from 'next-themes'
 import '@/app/globals.css'
 import ThemeRootSync from '@/components/ThemeRootSync'
+import { libraryReleaseWindowKey } from '@/lib/observability/library-contract'
+import { issueLibraryReleaseProof } from '@/lib/observability/library-release'
 import { getRequestNonce, THEME_STORAGE_KEY } from '@/lib/theme'
 
 // Configured per-environment via `.env*` (see .env.example). Required at
@@ -61,11 +63,18 @@ export default async function RootLayout({
     headersList.get('x-nonce'),
     headersList.get('x-middleware-request-x-nonce'),
   ])
+  const releaseProof = issueLibraryReleaseProof()
 
   return (
     <html data-scroll-behavior="smooth" lang="sv" suppressHydrationWarning>
       <head>
         <meta content="light dark" name="color-scheme" />
+        {/* Preserve the serving release if a browser error replaces the root. */}
+        {releaseProof && (
+          <script nonce={nonce}>
+            {`window.${libraryReleaseWindowKey} = ${JSON.stringify(releaseProof)}`}
+          </script>
+        )}
       </head>
       <body className="min-h-screen bg-white dark:bg-secondary-950 text-secondary-900 dark:text-secondary-100 antialiased">
         <ThemeProvider

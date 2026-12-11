@@ -85,6 +85,10 @@ or external integration is available.
 
 ## Application SQL verification gate
 
+Use the [application readiness dashboard](#monitor-readiness-and-traffic) for
+ongoing monitoring. Use the load balancer's management interface to admit
+instances after the readiness gate passes.
+
 Production images require `DB_RUNTIME_USER` in `app.env`: the intended database
 user, independently configured from the connection credential. Set the same
 name in `db-job.env` for permission reconciliation. Keep each credential in its
@@ -158,3 +162,99 @@ rollout, keep liveness and normal traffic available only for previously verified
 instances. Keep new instances out of user traffic until readiness returns HTTP
 200. Correct the probe file, reinstall the topology, and repeat verification.
 Do not widen the boundary to `/0` as a recovery measure.
+
+## Monitor readiness and traffic
+
+Run one readiness monitor per environment and traffic pool from an approved
+probe network. Use a stable operator-assigned alias for each pool and instance.
+Use dedicated per-instance readiness URLs that reach the normal management
+ingress. A pooled URL can report a different member's readiness and cannot
+serve as a per-instance probe.
+
+Use the load balancer's management source for traffic membership. Supply a
+status URL for each configured instance. Its HTTP 200 JSON response must have
+a `status` of `in_traffic` or `out_of_traffic`. If the load balancer uses a
+different response format, expose this representation from a management-side
+adapter that reads its current membership. Keep this endpoint on the protected
+management network. Readiness alone cannot provide traffic membership. An
+unreachable or unrecognized membership response shows **Unknown**.
+
+Use this example as a starting point for the monitor configuration.
+
+```json
+{
+  "environment": "production",
+  "pool": "application",
+  "targets": [
+    {
+      "name": "app-east",
+      "readinessUrl": "https://app-east.manage.example.com/api/ready",
+      "trafficUrl": "https://balancer.manage.example.com/members/app-east"
+    }
+  ]
+}
+```
+
+Set `probeEnabled` to `false` to observe traffic membership while pausing an
+instance's readiness probe. Restart the monitor after inventory changes. Use
+HTTPS for remote endpoints, and use the configured CA trust on the monitor
+host. Keep passwords, query parameters, real hostnames, and raw management
+responses out of metric labels or log records.
+
+Start the monitor from the
+[matching release source](observability-provisioning.md#prepare-host-tools)
+with its Node runtime and dependencies installed. Set the approved OpenTelemetry
+receiver endpoint and run the monitor under the host's normal service supervisor.
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.manage.example.com \
+  node scripts/observability/readiness-monitor.mjs /etc/kravhantering/readiness.json
+```
+
+Provision **Application readiness and traffic** and **Too few ready
+application instances** using the
+[Grafana files for the release](observability-provisioning.md#provision-grafana).
+The monitor checks readiness every 15 seconds. Latest outcomes and traffic
+membership have a default freshness limit of 120 seconds. The dashboard keeps
+the latest completed probe time visible for up to 24 hours. Unknown entries
+identified by their reason distinguish a paused probe, a transport failure,
+an unexpected response, and an edge limit. Use the selection period for the
+terminal probe counts. Divide dependency, transport, and unexpected-response
+failures by all completed probe attempts. A limit at the edge counts as one
+completed attempt with its own outcome.
+
+Route the enabled alert to application on-call. By default, it alerts if a
+pool has fewer than one ready instance in traffic for two minutes. It counts
+instances with a fresh ready result and a fresh management observation
+confirming admission to the same pool. A fresh observation that shows an
+instance held out of traffic contributes zero. A fresh result that confirms an
+admitted instance is unavailable also contributes zero.
+
+The count is unknown when an admitted instance has an edge-limited, missing,
+stale, or otherwise unknown readiness result. The count is also unknown when
+traffic membership is unknown for an active probe, or the pool has no fresh,
+known traffic membership. The rule excludes a deliberately paused probe with a
+fresh unknown membership result. If the load balancer reports that the paused
+instance is in traffic, its readiness is unknown and so is the pool count.
+An unknown count produces no page from this rule. Use the traffic and readiness
+panels to investigate missing observations.
+
+Choose the minimum, freshness limit, and pending duration for the environment.
+Match the dashboard freshness to the alert freshness, and replace overlapping
+rules for the same pool. An administrator or operator can pause the rule.
+Pause it for planned pool retirement.
+
+During rollout verification, use a test pool to confirm that zero ready
+instances in traffic pages application on-call. With an admitted instance,
+compare an edge-limited probe and missing or stale readiness with a confirmed
+dependency failure. Check that only the confirmed failure contributes zero.
+When ready instances return to traffic, verify the page resolves.
+
+When the rule fires, check actual traffic membership, the readiness timeline,
+and the affected instance's protected runtime warning at the observation time.
+Readiness responses have a generic body. Keep individual dependency diagnostics
+in the existing authorized runtime log. Use `/api/health` for a separate
+liveness check. After deployment and during troubleshooting, read `status`
+from the authenticated `/api/database-schema-status` response. HTTP 200 can
+carry a schema mismatch. Verify the public documentation over its
+[public HTTPS address](./api-docs-edge-verification.md).

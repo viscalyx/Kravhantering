@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -3182,12 +3183,12 @@ describe('RequirementSelectionQuestionsClient', () => {
 
     fetchMock.mockImplementation(async (url: string) => {
       if (url === '/api/requirement-packages') {
-        return { ok: false, status: 503, statusText: 'Unavailable' }
+        return Response.json({ error: 'Access denied' }, { status: 403 })
       }
       return okJson({})
     })
     render(<RequirementSelectionQuestionsClient />)
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect((await screen.findByRole('alert')).textContent).toBe(
       'Something went wrong.',
     )
     cleanup()
@@ -3197,6 +3198,51 @@ describe('RequirementSelectionQuestionsClient', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Something went wrong.',
     )
+  })
+
+  it('shows localized SQL failure references while keeping catalogue diagnostics restricted', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/requirement-areas') {
+        return Response.json(
+          {
+            code: 'sql_failure',
+            correlationId: 'areas-reference',
+            error: 'Restricted area diagnostics',
+            timestamp: '2026-12-10T11:00:00.000Z',
+          },
+          { status: 500 },
+        )
+      }
+      if (url === '/api/requirement-selection-questions?includeArchived=true') {
+        return Response.json(
+          {
+            sqlFailure: {
+              code: 'sql_failure',
+              correlationId: 'questions-reference',
+              timestamp: '2026-12-10T12:00:00.000Z',
+            },
+          },
+          { status: 500 },
+        )
+      }
+      return okJson({})
+    })
+
+    const originalLang = document.documentElement.lang
+    document.documentElement.lang = 'sv'
+    try {
+      render(<RequirementSelectionQuestionsClient />)
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent(
+        'Referens: areas-reference. Kod: sql_failure. Tidpunkt: 2026-12-10T11:00:00.000Z.',
+      )
+      expect(alert).toHaveTextContent(
+        'Referens: questions-reference. Kod: sql_failure. Tidpunkt: 2026-12-10T12:00:00.000Z.',
+      )
+      expect(alert).not.toHaveTextContent('Restricted area diagnostics')
+    } finally {
+      document.documentElement.lang = originalLang
+    }
   })
 
   it('surfaces question, answer, and lifecycle mutation failures', async () => {
@@ -3457,9 +3503,12 @@ describe('RequirementSelectionQuestionsClient', () => {
       name: 'Open requirement details SEC-001',
     })
     fireEvent.click(openDetail)
-    expect(
-      await within(dialog).findByText('Something went wrong'),
-    ).toBeInTheDocument()
+    const detailAlert = await within(dialog).findByRole('alert')
+    expect(detailAlert).toHaveTextContent('Something went wrong')
+    expect(detailAlert.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
 
     fireEvent.click(openDetail)
     detailMode = 'sparse'
@@ -3614,7 +3663,7 @@ describe('RequirementSelectionQuestionsClient', () => {
       }
       if (url.startsWith('/api/requirements?')) {
         if (searchFails) {
-          return { ok: false, status: 503, statusText: 'Unavailable' }
+          return Response.json({ error: 'Access denied' }, { status: 403 })
         }
         return okJson({})
       }
@@ -3654,8 +3703,13 @@ describe('RequirementSelectionQuestionsClient', () => {
       name: /Requirement IDs/,
     })
     fireEvent.change(requirementSearch, { target: { value: 'ZZ' } })
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+    const searchAlert = await within(dialog).findByRole('alert')
+    expect(searchAlert.textContent?.trim()).toBe(
       'Could not load requirements in selection.',
+    )
+    expect(searchAlert.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
     )
 
     searchFails = false
@@ -3674,11 +3728,70 @@ describe('RequirementSelectionQuestionsClient', () => {
     fireEvent.click(
       await within(dialog).findByRole('checkbox', { name: samplePackage.name }),
     )
-    expect(
-      await within(dialog).findByText(
-        'Could not load requirements in selection.',
-      ),
-    ).toBeInTheDocument()
+    const previewAlert = await within(dialog).findByRole('alert')
+    expect(previewAlert).toHaveTextContent(
+      'Could not load requirements in selection.',
+    )
+    expect(previewAlert.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
+  })
+
+  it('keeps the current requirement search SQL message when an older failure arrives', async () => {
+    const oldFailure = Promise.withResolvers<unknown>()
+    const readOldFailure = vi.fn(() => oldFailure.promise)
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/requirement-selection-questions?includeArchived=true') {
+        return okJson({ questions: [sampleQuestion] })
+      }
+      if (url === '/api/requirement-areas') {
+        return okJson({ areas: [sampleArea] })
+      }
+      if (url.startsWith('/api/requirements?')) {
+        const params = new URL(url, 'http://localhost').searchParams
+        if (params.get('uniqueIdSearch') === 'older') {
+          return { ok: false, status: 500, json: readOldFailure }
+        }
+        if (params.get('uniqueIdSearch') === 'current') {
+          return Response.json(
+            {
+              code: 'sql_failure',
+              correlationId: 'current-search-reference',
+              timestamp: '2026-12-10T12:00:00.000Z',
+            },
+            { status: 500 },
+          )
+        }
+        return Response.json({ error: 'Access denied' }, { status: 403 })
+      }
+      return okJson({})
+    })
+
+    render(<RequirementSelectionQuestionsClient />)
+    await screen.findByText(sampleQuestion.text)
+    const card = expandQuestion(sampleQuestion.text)
+    fireEvent.click(within(card).getByRole('button', { name: 'Add answer' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Add answer' }))
+    const search = dialog.getByRole('textbox', { name: /Requirement IDs/ })
+
+    fireEvent.change(search, { target: { value: 'older' } })
+    await waitFor(() => expect(readOldFailure).toHaveBeenCalled())
+    fireEvent.change(search, { target: { value: 'current' } })
+    const supportMessage =
+      'The database operation could not be confirmed. Check saved state before repeating the operation. ' +
+      'Reference: current-search-reference. Code: sql_failure. Timestamp: 2026-12-10T12:00:00.000Z.'
+    const alert = await dialog.findByRole('alert')
+    expect(alert.textContent?.trim()).toBe(supportMessage)
+
+    await act(async () => {
+      oldFailure.resolve({
+        code: 'sql_failure',
+        correlationId: 'old-search-reference',
+        timestamp: '2026-12-10T11:00:00.000Z',
+      })
+    })
+    expect(dialog.getByRole('alert').textContent?.trim()).toBe(supportMessage)
   })
 
   it('keeps and then discards an incomplete standalone visibility draft', async () => {

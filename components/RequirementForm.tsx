@@ -25,11 +25,13 @@ import {
   useTaxonomyOptions,
 } from '@/hooks/useTaxonomyOptions'
 import { useUnsavedRequirementEdit } from '@/hooks/useUnsavedRequirementEdit'
-import { useRouter } from '@/i18n/routing'
+import { getPathname, useRouter } from '@/i18n/routing'
 
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { apiFetch } from '@/lib/http/api-fetch'
+import { getResponseMessage } from '@/lib/http/response-message'
 import { ARRAY_INPUT_MAX_ITEMS } from '@/lib/http/validation-constants'
+import { beginLibraryRoutedDetailOpening } from '@/lib/observability/library-browser'
 import { offsetPanelMotion } from '@/lib/reduced-motion'
 
 interface RequirementFormProps {
@@ -54,7 +56,6 @@ interface RequirementEditErrorPayload {
     latest?: LatestEditConflictSummary | null
     reason?: string
   }
-  error?: string
 }
 
 interface LatestEditConflictSummary {
@@ -406,7 +407,10 @@ export default function RequirementForm({
           setStaleConflict({ latest: null })
           if (res.status === 403) setRestriction(t('reconciliation.restricted'))
         }
-        setError(err?.error ?? res.statusText)
+        setError(
+          getResponseMessage(err, locale === 'sv' ? 'sv' : 'en', res) ??
+            res.statusText,
+        )
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -586,6 +590,9 @@ export default function RequirementForm({
                       )
                         return
                       allowNavigation()
+                      beginLibraryRoutedDetailOpening(
+                        getPathname({ href: latestConflictHref, locale }),
+                      )
                       router.push(latestConflictHref)
                     }}
                     type="button"

@@ -15,6 +15,7 @@ import { getClientIp, isValidClientIp } from './client-ip'
 
 export type SecurityEventName =
   | 'security.csp.violation_reported'
+  | 'security.delivery.probe'
   | 'access_review.cancelled'
   | 'access_review.completed'
   | 'access_review.created'
@@ -36,6 +37,7 @@ export type SecurityEventName =
   | 'admin.archiving.previewed'
   | 'admin.privileged_action.succeeded'
   | 'delegated.privileged_action.succeeded'
+  | 'auth.access.observed'
   | 'auth.login.succeeded'
   | 'auth.login.failed'
   | 'auth.logout'

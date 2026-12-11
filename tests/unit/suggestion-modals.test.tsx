@@ -17,6 +17,31 @@ vi.mock('@/hooks/useDiscardChangesConfirmation', () => ({
   useDiscardChangesConfirmation: () => confirmDiscardChangesMock,
 }))
 
+it.each([
+  ['form', SuggestionFormModal],
+  ['decision', SuggestionResolutionModal],
+] as const)(
+  'marks a failed suggestion %s with an icon without moving focus',
+  async (_kind, Modal) => {
+    const props = { onClose: vi.fn(), onSubmit: vi.fn(), open: true }
+    const { rerender } = render(<Modal {...props} />)
+    const dialog = screen.getByRole('dialog')
+    const field = within(dialog).getByRole('textbox')
+    await waitFor(() => expect(field).toHaveFocus())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    const reference = 'suggestion-error-'.repeat(12)
+    const message = `The change could not be saved. Reference: ${reference}. UTC: 2026-12-10T12:00:00.000Z.`
+    rerender(<Modal {...props} error={message} />)
+
+    const alert = screen.getByRole('alert')
+    expect(dialog).toContainElement(alert)
+    expect(alert).toHaveTextContent(message)
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(field).toHaveFocus()
+  },
+)
+
 describe('SuggestionFormModal', () => {
   beforeEach(() => {
     vi.clearAllMocks()

@@ -10,6 +10,12 @@ import { parseActionAuditDate } from '@/lib/audit/action-audit-query'
 import { isValidClientIp } from '@/lib/auth/client-ip'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { runBoundedCsvOutput } from '@/lib/generated-output/csv-runner'
+import { actionLogOutputOperation } from '@/lib/generated-output/ingress'
+import {
+  observeGeneratedOutputError,
+  observeGeneratedOutputRequest,
+  setGeneratedOutputRequestCorrelation,
+} from '@/lib/generated-output/observe'
 import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import { logSanitizedError, reportSqlFailure } from '@/lib/http/safe-errors'
 import { parseSearchParams } from '@/lib/http/validation'
@@ -86,6 +92,7 @@ async function getHandler(request: NextRequest) {
 
   try {
     const context = await createRequestContext(request, 'rest')
+    setGeneratedOutputRequestCorrelation(context)
     assertAdminForActionAudit(context)
     const db = await getRequestSqlServerDataSource()
     const filters = {
@@ -133,17 +140,32 @@ async function getHandler(request: NextRequest) {
   } catch (error) {
     if (isRequirementsServiceError(error)) {
       const { body, status } = toHttpErrorPayload(error)
-      return NextResponse.json(body, { status })
+      return observeGeneratedOutputError(
+        error,
+        NextResponse.json(body, { status }),
+      )
     }
     logSanitizedError('Failed to list action log events', error)
-    return NextResponse.json(
-      reportSqlFailure(error, {
-        source: 'rest',
-        operation: 'admin/audit-events',
-      }) ?? { error: 'Failed to list action log events' },
-      { status: 500 },
+    return observeGeneratedOutputError(
+      error,
+      NextResponse.json(
+        reportSqlFailure(error, {
+          source: 'rest',
+          operation: 'admin/audit-events',
+        }) ?? { error: 'Failed to list action log events' },
+        { status: 500 },
+      ),
     )
   }
 }
 
-export const GET = withRestResponsePolicy(getHandler)
+const observeCsvExport = observeGeneratedOutputRequest(
+  'admin.action_log_csv_export',
+  getHandler,
+)
+
+export const GET = withRestResponsePolicy((request: NextRequest) => {
+  return actionLogOutputOperation(new URL(request.url).searchParams)
+    ? observeCsvExport(request)
+    : getHandler(request)
+})

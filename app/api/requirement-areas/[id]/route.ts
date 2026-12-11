@@ -10,6 +10,7 @@ import {
   updateAreaWithOwnerCheck,
 } from '@/lib/dal/requirement-areas'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import { isForeignKeyViolation } from '@/lib/http/safe-errors'
 import {
   adminMutationPolicy,
@@ -74,7 +75,7 @@ function isAdmin(roles: readonly string[]): boolean {
   return roles.includes('Admin')
 }
 
-export async function GET(request: Request, { params }: { params: Params }) {
+async function getHandler(request: Request, { params }: { params: Params }) {
   const parsedParams = await parseRouteParams(params, idParamSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
@@ -105,6 +106,8 @@ export async function GET(request: Request, { params }: { params: Params }) {
     },
   })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const PUT = secureMutationRoute({
   bodySchema: updateAreaSchema,

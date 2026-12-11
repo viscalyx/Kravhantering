@@ -200,13 +200,22 @@ ingår i kravunderlaget.
 `rita.reviewer` (granskare) för beslutet.
 
 **Förutsättningar:** Förbered ett tillfälligt kravunderlag med ett
-bibliotekskrav. Inled med ett avsteg där granskning har begärts enligt DEV-02.
-Använd skilda webbläsarprofiler för Ada och Rita.
+bibliotekskrav utan pågående avsteg. Använd skilda webbläsarprofiler för Ada
+och Rita.
+
+**Separat förberedelse:** Låt en lokal testproxy ge status 500 på det första
+anropet som registrerar avsteget och på det första anropet som registrerar
+beslutet. Använd `POST /api/specification-item-deviations/{id}` för avsteget
+och `POST /api/deviations/{id}/decision` för beslutet. Sätt `code` till
+`sql_failure`, `correlationId` till olika felreferenser och `timestamp` till en
+tid i UTC. Släpp igenom nästa försök för varje åtgärd.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · användarflöde. Granskarens godkännande sparas med motivering. Det
-registrerade klockslaget följer webbläsarens tidszon.
+Utveckling · användarflöde. Båda dialogerna visar en varningsikon och en
+felreferens vid ett kontrollerat SQL-fel. Granskarens godkännande sparas med
+motivering vid nästa försök. Det registrerade klockslaget följer
+webbläsarens tidszon.
 [lifecycle.spec.ts](../../tests/integration/deviations/lifecycle.spec.ts)
 ”chromium > Deviation lifecycle — desktop (1440×1200) > DEV-04: can approve a
 library requirement deviation after review is requested”.
@@ -222,11 +231,12 @@ library requirement deviation after review is requested”.
     "spec": "tests/integration/deviations/lifecycle.spec.ts",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Granskarens godkännande sparas med motivering. Det registrerade klockslaget följer webbläsarens tidszon.",
+    "purpose": "Båda dialogerna visar en varningsikon och en felreferens vid ett kontrollerat SQL-fel. Granskarens godkännande sparas med motivering vid nästa försök. Det registrerade klockslaget följer webbläsarens tidszon.",
     "caseId": "DEV-04"
   },
-  "reference": "Förbered ett tillfälligt kravunderlag med ett bibliotekskrav. Inled med ett avsteg där granskning har begärts enligt DEV-02. Använd skilda webbläsarprofiler för Ada och Rita.",
+  "reference": "Använd ett tillfälligt kravunderlag med ett bibliotekskrav. Prova ett kontrollerat SQL-fel när Ada sparar avsteget och när Rita registrerar beslutet.",
   "outcomes": [
+    "Varje SQL-fel visas en gång, i den öppna dialogen, med varningsikon, referens, felkod och UTC-tid. Inmatningen finns kvar inför nästa försök.",
     "Beslutet sparas som **Godkänd**, med motivering och eventuella villkor. Datumet anges som ”Gäller till och med” och omfattar hela den svenska dagen. Datumet är detsamma efter tidszonsbytet. Registrerat klockslag visas i webbläsarens tidszon.",
     "Ett beslut utan tidsbegränsning börjar gälla vid beslutet och har inget sista giltighetsdatum."
   ]
@@ -237,16 +247,23 @@ library requirement deviation after review is requested”.
 
 **Steg:**
 
-1. Öppna bibliotekskravet som Rita. Välj **Registrera beslut** och sedan
+1. Öppna bibliotekskravet som Ada och välj **Begär ett avsteg**. Fyll i en
+   motivering och välj **Registrera avsteg**. Läs felbeskedet i dialogen och
+   kontrollera motiveringen. Välj **Registrera avsteg** igen och begär
+   granskning enligt [DEV-02](#dev-02).
+2. Öppna bibliotekskravet som Rita. Välj **Registrera beslut** och sedan
    **Godkänn**. Skriv en motivering och ange villkor och slutdatum. Välj
-   **Registrera beslut**.
-2. Öppna beslutet igen och läs villkoren och datumet. Byt webbläsarens
+   **Registrera beslut**. Läs felbeskedet i dialogen, kontrollera
+   inmatningen och välj **Registrera beslut** igen.
+3. Öppna beslutet igen och läs villkoren och datumet. Byt webbläsarens
    tidszon. Jämför datumet och det registrerade klockslaget.
-3. Upprepa med ett bibliotekskrav utan tidsbegränsning. Använd ett separat
+4. Upprepa med ett bibliotekskrav utan tidsbegränsning. Använd ett separat
    tillfälligt avsteg.
 
 **Förväntat resultat:**
 
+- Varje SQL-fel visas en gång i den öppna dialogen, med varningsikon,
+  referens, felkod och UTC-tid. Inmatningen finns kvar inför nästa försök.
 - Beslutet sparas som **Godkänd**, med motivering och eventuella villkor.
   Datumet anges som ”Gäller till och med” och omfattar hela den svenska dagen.
   Datumet är detsamma efter tidszonsbytet. Registrerat klockslag visas i

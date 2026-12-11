@@ -30,7 +30,9 @@ describe('visible HSA-id prefixes route', () => {
       { label: 'Demo', prefix: 'SE5560000001' },
     ])
 
-    const response = await GET()
+    const response = await GET(
+      new Request('http://localhost/api/hsa-id-prefixes'),
+    )
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
@@ -47,7 +49,9 @@ describe('visible HSA-id prefixes route', () => {
       new Error('database password leaked'),
     )
 
-    const response = await GET()
+    const response = await GET(
+      new Request('http://localhost/api/hsa-id-prefixes'),
+    )
 
     expect(response.status).toBe(500)
     await expect(response.json()).resolves.toEqual({

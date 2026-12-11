@@ -13,8 +13,10 @@ import {
   reactivateNormReference,
   updateNormReference,
 } from '@/lib/dal/norm-references'
+import { stewardshipTransaction } from '@/lib/dal/observed-stewardship-write'
 import type { SqlServerDatabase } from '@/lib/db'
 import { getErrorMessage } from '@/lib/http/safe-errors'
+import { getStewardshipAttempt } from '@/lib/observability/write-attempt'
 import type { RequestContext } from '@/lib/requirements/auth'
 import { conflictError } from '@/lib/requirements/errors'
 
@@ -65,9 +67,11 @@ async function createNormReferenceAndAudit(
   data: NormReferenceCreateData,
   context: RequestContext,
 ): Promise<NormReferenceRow> {
-  return db.transaction(async manager => {
+  return stewardshipTransaction(db, async (manager, markWriteStarted) => {
+    markWriteStarted()
     const transactionDb = asSqlServerDatabase(manager)
     const normReference = await createNormReference(transactionDb, data)
+    getStewardshipAttempt()?.setStage('audit')
     await recordAllowedActionAuditEvent(manager, context, {
       action: 'norm_reference.create',
       details: { changedFields: Object.keys(data) },
@@ -125,18 +129,25 @@ export async function updateNormReferenceWithAudit(
   data: NormReferenceUpdateData,
   context: RequestContext,
 ): Promise<NormReferenceRow | undefined> {
-  return db.transaction(async manager => {
-    const transactionDb = asSqlServerDatabase(manager)
-    const normReference = await updateNormReference(transactionDb, id, data)
-    if (!normReference) return undefined
-    await recordAllowedActionAuditEvent(manager, context, {
-      action: 'norm_reference.update',
-      details: { changedFields: Object.keys(data) },
-      targetId: id,
-      targetKind: 'norm_reference',
-    })
-    return normReference
-  })
+  const result = await stewardshipTransaction<NormReferenceRow | undefined>(
+    db,
+    async (manager, markWriteStarted) => {
+      markWriteStarted()
+      const transactionDb = asSqlServerDatabase(manager)
+      const normReference = await updateNormReference(transactionDb, id, data)
+      if (!normReference) return undefined
+      getStewardshipAttempt()?.setStage('audit')
+      await recordAllowedActionAuditEvent(manager, context, {
+        action: 'norm_reference.update',
+        details: { changedFields: Object.keys(data) },
+        targetId: id,
+        targetKind: 'norm_reference',
+      })
+      return normReference
+    },
+  )
+  if (!result) getStewardshipAttempt()?.setWriteOutcome('not_started')
+  return result
 }
 
 export async function deleteNormReferenceWithAudit(
@@ -144,25 +155,34 @@ export async function deleteNormReferenceWithAudit(
   id: number,
   context: RequestContext,
 ): Promise<DeleteNormReferenceWithAuditResult> {
-  return db.transaction(async manager => {
-    const transactionDb = asSqlServerDatabase(manager)
-    const deletedCount = await deleteNormReference(transactionDb, id)
-    if (deletedCount === 0) {
-      const existing = await getNormReferenceById(transactionDb, id)
-      if (!existing) {
-        return { status: 'not_found' }
-      }
-      const usage = await getNormReferenceUsage(transactionDb, id)
-      return { status: 'in_use', usage }
-    }
+  const result =
+    await stewardshipTransaction<DeleteNormReferenceWithAuditResult>(
+      db,
+      async (manager, markWriteStarted) => {
+        markWriteStarted()
+        const transactionDb = asSqlServerDatabase(manager)
+        const deletedCount = await deleteNormReference(transactionDb, id)
+        if (deletedCount === 0) {
+          const existing = await getNormReferenceById(transactionDb, id)
+          if (!existing) {
+            return { status: 'not_found' }
+          }
+          const usage = await getNormReferenceUsage(transactionDb, id)
+          return { status: 'in_use', usage }
+        }
 
-    await recordAllowedActionAuditEvent(manager, context, {
-      action: 'norm_reference.delete',
-      targetId: id,
-      targetKind: 'norm_reference',
-    })
-    return { status: 'deleted' }
-  })
+        getStewardshipAttempt()?.setStage('audit')
+        await recordAllowedActionAuditEvent(manager, context, {
+          action: 'norm_reference.delete',
+          targetId: id,
+          targetKind: 'norm_reference',
+        })
+        return { status: 'deleted' }
+      },
+    )
+  if (result.status !== 'deleted')
+    getStewardshipAttempt()?.setWriteOutcome('not_started')
+  return result
 }
 
 export async function archiveNormReferenceWithAudit(
@@ -170,19 +190,26 @@ export async function archiveNormReferenceWithAudit(
   id: number,
   context: RequestContext,
 ): Promise<NormReferenceRow | undefined> {
-  return db.transaction(async manager => {
-    const normReference = await archiveNormReference(
-      asSqlServerDatabase(manager),
-      id,
-    )
-    if (!normReference) return undefined
-    await recordAllowedActionAuditEvent(manager, context, {
-      action: 'norm_reference.archive',
-      targetId: id,
-      targetKind: 'norm_reference',
-    })
-    return normReference
-  })
+  const result = await stewardshipTransaction<NormReferenceRow | undefined>(
+    db,
+    async (manager, markWriteStarted) => {
+      markWriteStarted()
+      const normReference = await archiveNormReference(
+        asSqlServerDatabase(manager),
+        id,
+      )
+      if (!normReference) return undefined
+      getStewardshipAttempt()?.setStage('audit')
+      await recordAllowedActionAuditEvent(manager, context, {
+        action: 'norm_reference.archive',
+        targetId: id,
+        targetKind: 'norm_reference',
+      })
+      return normReference
+    },
+  )
+  if (!result) getStewardshipAttempt()?.setWriteOutcome('not_started')
+  return result
 }
 
 export async function reactivateNormReferenceWithAudit(
@@ -190,17 +217,24 @@ export async function reactivateNormReferenceWithAudit(
   id: number,
   context: RequestContext,
 ): Promise<NormReferenceRow | undefined> {
-  return db.transaction(async manager => {
-    const normReference = await reactivateNormReference(
-      asSqlServerDatabase(manager),
-      id,
-    )
-    if (!normReference) return undefined
-    await recordAllowedActionAuditEvent(manager, context, {
-      action: 'norm_reference.reactivate',
-      targetId: id,
-      targetKind: 'norm_reference',
-    })
-    return normReference
-  })
+  const result = await stewardshipTransaction<NormReferenceRow | undefined>(
+    db,
+    async (manager, markWriteStarted) => {
+      markWriteStarted()
+      const normReference = await reactivateNormReference(
+        asSqlServerDatabase(manager),
+        id,
+      )
+      if (!normReference) return undefined
+      getStewardshipAttempt()?.setStage('audit')
+      await recordAllowedActionAuditEvent(manager, context, {
+        action: 'norm_reference.reactivate',
+        targetId: id,
+        targetKind: 'norm_reference',
+      })
+      return normReference
+    },
+  )
+  if (!result) getStewardshipAttempt()?.setWriteOutcome('not_started')
+  return result
 }

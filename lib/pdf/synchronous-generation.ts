@@ -1,24 +1,24 @@
 import { getApplicationSettings } from '@/lib/dal/application-settings'
 import type { SqlServerDatabase } from '@/lib/db'
-import { runWithExportActorQuota } from '@/lib/generated-output/actor-quota'
 import {
   type GeneratedOutputCapacity,
   runWithGeneratedOutputCapacity,
 } from '@/lib/generated-output/capacity'
+import { synchronousGeneratedOutputErrorResponse } from '@/lib/generated-output/error-response'
+import { GeneratedOutputError } from '@/lib/generated-output/errors'
 import {
-  GeneratedOutputError,
-  type GeneratedOutputKind,
-  generatedOutputErrorResponse,
-  isGeneratedOutputError,
-} from '@/lib/generated-output/errors'
+  observeGeneratedOutputStage,
+  runObservedGeneratedOutput,
+  setGeneratedOutputMetrics,
+} from '@/lib/generated-output/observe'
 import {
-  ClientCancelledGeneratedOutputError,
   createGenerationDeadline,
-  GeneratedOutputTimeoutError,
-  generatedOutputErrorFromTimeout,
+  type GeneratedOutputOperation,
   throwIfGenerationAborted,
 } from '@/lib/generated-output/operation'
 import type { RequestContext } from '@/lib/requirements/auth'
+
+export { synchronousGeneratedOutputErrorResponse } from '@/lib/generated-output/error-response'
 
 export interface SynchronousPdfGenerationContext {
   capacity: GeneratedOutputCapacity
@@ -43,7 +43,14 @@ async function generateSynchronousPdf<T>(
   requestSignal: AbortSignal | undefined,
   work: (context: SynchronousPdfGenerationContext) => Promise<T>,
 ): Promise<T> {
-  const settings = await getApplicationSettings(db)
+  const settings = await observeGeneratedOutputStage('admission', () =>
+    getApplicationSettings(db),
+  )
+  setGeneratedOutputMetrics(() => ({
+    itemLimit: settings.pdfReportMaxRequirements,
+    concurrencyLimit: settings.pdfReportConcurrencyPerNode,
+    timeoutMs: settings.pdfReportTimeoutSeconds * 1000,
+  }))
   const deadline = createGenerationDeadline(
     settings.pdfReportTimeoutSeconds,
     requestSignal,
@@ -78,35 +85,18 @@ export function synchronousPdfErrorResponse(
   return synchronousGeneratedOutputErrorResponse('pdf', error, request)
 }
 
-export function synchronousGeneratedOutputErrorResponse(
-  output: GeneratedOutputKind,
-  error: unknown,
-  request?: Request,
-): Response | undefined {
-  if (error instanceof GeneratedOutputTimeoutError) {
-    return generatedOutputErrorResponse(
-      generatedOutputErrorFromTimeout(output, error),
-    )
-  }
-  if (isGeneratedOutputError(error)) {
-    return generatedOutputErrorResponse(error, request)
-  }
-  if (error instanceof ClientCancelledGeneratedOutputError) {
-    return new Response(null, {
-      headers: { 'Cache-Control': 'no-store' },
-      status: 499,
-    })
-  }
-  return undefined
-}
-
 export async function runSynchronousPdfGeneration(
   db: SqlServerDatabase,
   context: RequestContext,
+  operation: GeneratedOutputOperation,
   requestSignal: AbortSignal | undefined,
   work: (context: SynchronousPdfGenerationContext) => Promise<Response>,
 ): Promise<Response> {
-  return runWithExportActorQuota(db, context, 'pdf', requestSignal, signal =>
-    generateSynchronousPdf(db, signal, work),
+  return runObservedGeneratedOutput(
+    db,
+    context,
+    operation,
+    requestSignal,
+    signal => generateSynchronousPdf(db, signal, work),
   )
 }

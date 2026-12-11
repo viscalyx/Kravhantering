@@ -28,6 +28,8 @@ vi.mock('@/app/[locale]/requirements/reports/pdf/route-helpers', () => ({
     context: {},
     db: {},
   })),
+  observeReportAuthorization: (authorize: () => Promise<unknown>) =>
+    authorize(),
   reportErrorResponse: vi.fn(() => new Response('error', { status: 500 })),
   resolveReportSpecification: vi.fn(async () => ({
     id: 7,

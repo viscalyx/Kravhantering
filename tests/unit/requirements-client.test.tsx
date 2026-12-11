@@ -7,7 +7,9 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Component, type ReactNode, StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import LocaleError from '@/app/[locale]/error'
 import RequirementsClient from '@/app/[locale]/requirements/requirements-client'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import type { RequirementsTableProps } from '@/components/RequirementsTable'
@@ -41,6 +43,7 @@ const tableState = vi.hoisted(() => ({
     number,
     (detail?: RequirementDetailResponse) => void | Promise<void>
   >(),
+  detailRenderFault: undefined as (() => never) | undefined,
   renderSpy: vi.fn(),
 }))
 
@@ -70,6 +73,7 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/sv/requirements',
   useSearchParams: () => navigationState.searchParams,
 }))
 
@@ -301,6 +305,7 @@ vi.mock('@/app/[locale]/requirements/[id]/requirement-detail-client', () => ({
     onClose?: () => void
     requirementId?: number
   }) => {
+    tableState.detailRenderFault?.()
     if (requirementId != null && onChange) {
       tableState.detailChangeHandlers.set(requirementId, onChange)
     }
@@ -621,6 +626,25 @@ function latestFloatingActions(): FloatingAction[] {
   return calls.at(-1)?.[0].floatingActions ?? []
 }
 
+class LibraryErrorBoundary extends Component<
+  { children: ReactNode },
+  { error: Error | null }
+> {
+  state = { error: null }
+
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+
+  render() {
+    return this.state.error ? (
+      <LocaleError error={this.state.error} reset={() => undefined} />
+    ) : (
+      this.props.children
+    )
+  }
+}
+
 describe('RequirementsClient', () => {
   beforeEach(() => {
     localeState.value = 'sv'
@@ -637,6 +661,7 @@ describe('RequirementsClient', () => {
     storageSetItem.mockReset()
     tableState.renderSpy.mockReset()
     tableState.detailChangeHandlers.clear()
+    tableState.detailRenderFault = undefined
     aiGeneratorState.renderSpy.mockReset()
     importDialogState.renderSpy.mockReset()
     pdfDownloadState.clearError.mockReset()
@@ -666,6 +691,48 @@ describe('RequirementsClient', () => {
       writable: true,
     })
     window.history.replaceState({}, '', '/')
+  })
+
+  it('reports the selected detail as a timed render failure when its first render throws', async () => {
+    mockCommonFetches()
+    vi.stubGlobal('fetch', fetchMock)
+    const schedule = vi.fn((_url: string, _init: RequestInit) => undefined)
+    vi.stubGlobal('fetchLater', schedule)
+    let now = 100
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now)
+    const error = new Error('First detail render failed')
+    tableState.detailRenderFault = () => {
+      now = 537
+      throw error
+    }
+
+    try {
+      render(
+        <StrictMode>
+          <LibraryErrorBoundary>
+            <RequirementsClient />
+          </LibraryErrorBoundary>
+        </StrictMode>,
+        { onCaughtError: () => undefined },
+      )
+
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole('button', { name: 'row-1' }))
+      expect(await screen.findByRole('alert', { name: 'title' })).toBeVisible()
+      expect(
+        schedule.mock.calls.map(([, init]) => JSON.parse(String(init.body))),
+      ).toEqual([
+        { view: 'requirements_library', outcome: 'success', durationMs: 0 },
+        {
+          view: 'requirement_detail',
+          outcome: 'render_error',
+          durationMs: 437,
+        },
+      ])
+    } finally {
+      clock.mockRestore()
+      vi.unstubAllGlobals()
+    }
   })
 
   it('registers help content for inline detail and lifecycle guidance', () => {
@@ -778,6 +845,11 @@ describe('RequirementsClient', () => {
           kind: 'text',
           bodyKey: 'requirements.recovery.body',
           headingKey: 'requirements.recovery.heading',
+        },
+        {
+          kind: 'text',
+          bodyKey: 'requirements.linkedRecovery.body',
+          headingKey: 'requirements.linkedRecovery.heading',
         },
         {
           kind: 'text',
@@ -2718,57 +2790,169 @@ describe('RequirementsClient', () => {
     await waitFor(() => expect(window.location.search).toBe(''))
   })
 
-  it('keeps the URL-selected pin when hydration resolves before row refresh detail', async () => {
-    navigationState.searchParams = new URLSearchParams('selected=PWT0009')
-    window.history.replaceState({}, '', '/sv/requirements?selected=PWT0009')
-
-    const hydrationDetail =
-      createDeferredJsonResponse<ReturnType<typeof makeRequirementDetail>>()
-    const refreshDetail =
-      createDeferredJsonResponse<ReturnType<typeof makeRequirementDetail>>()
-    let selectedDetailFetchCount = 0
-
-    fetchMock.mockImplementation((input: RequestInfo | URL) => {
+  it('marks a filter load failure with an icon and readable support details', async () => {
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
       const url = String(input)
-
       if (url.startsWith('/api/requirements?')) {
-        return Promise.resolve(
-          okJson({
-            pagination: { hasMore: false },
-            requirements: [makeRequirementRow(1)],
-          }),
+        return okJson({ requirements: [makeRequirementRow(1)] })
+      }
+      if (url === '/api/requirement-categories') {
+        return Response.json(
+          {
+            code: 'sql_failure',
+            correlationId: 'filter-catalog-reference',
+            timestamp: '2026-12-10T12:00:00.000Z',
+          },
+          { status: 500 },
         )
       }
-
-      if (url === '/api/requirements/PWT0009') {
-        selectedDetailFetchCount += 1
-        return selectedDetailFetchCount === 1
-          ? hydrationDetail.promise
-          : refreshDetail.promise
-      }
-
-      const metadataResponse = mockMetadataFetch(url)
-      if (metadataResponse) {
-        return metadataResponse
-      }
-
-      throw new Error(`Unhandled fetch: ${url}`)
+      return mockMetadataFetch(url)
     })
     vi.stubGlobal('fetch', fetchMock)
 
     render(<RequirementsClient />)
 
-    await waitFor(() => expect(selectedDetailFetchCount).toBeGreaterThan(1))
-
-    hydrationDetail.resolve(makeRequirementDetail(9, { uniqueId: 'PWT0009' }))
-    refreshDetail.resolve(makeRequirementDetail(9, { uniqueId: 'PWT0009' }))
-
-    await waitFor(() =>
-      expect(screen.getByText('detail-refresh-9')).toBeInTheDocument(),
-    )
-    expect(screen.getByTestId('row-ids').textContent).toContain('PWT0009')
-    await waitFor(() => expect(window.location.search).toBe(''))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('filter-catalog-reference')
+    expect(alert).toHaveTextContent('2026-12-10T12:00:00.000Z')
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(
+      await screen.findByRole('button', { name: 'row-1' }),
+    ).toBeInTheDocument()
   })
+
+  it.each([
+    { status: 500, outcome: 'read_error' },
+    { status: 500, outcome: 'read_error', reference: 'linked-detail-123' },
+    { status: 403, outcome: 'rejected' },
+    { status: 404, outcome: 'rejected' },
+    { status: null, outcome: 'read_error' },
+  ])(
+    'reports one $outcome for a linked detail failure ($status, $reference)',
+    async ({ status, outcome, reference }) => {
+      navigationState.searchParams = new URLSearchParams('selected=INT0009')
+      window.history.replaceState({}, '', '/sv/requirements?selected=INT0009')
+      fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.startsWith('/api/requirements?')) {
+          return okJson({ requirements: [makeRequirementRow(1)] })
+        }
+        if (url === '/api/requirements/INT0009') {
+          if (status === null) throw new TypeError('Network unavailable')
+          return Response.json(
+            reference
+              ? {
+                  code: 'sql_failure',
+                  correlationId: reference,
+                  timestamp: '2026-12-10T12:00:00.000Z',
+                }
+              : { error: 'Linked requirement unavailable' },
+            { status },
+          )
+        }
+        return mockMetadataFetch(url)
+      })
+      const schedule = vi.fn((_url: string, _init: RequestInit) => undefined)
+      vi.stubGlobal('fetch', fetchMock)
+      vi.stubGlobal('fetchLater', schedule)
+      try {
+        const { rerender } = render(<RequirementsClient />)
+
+        await screen.findByRole('button', { name: 'row-1' })
+        await waitFor(() => expect(window.location.search).toBe(''))
+        // Next reflects the consumed selection in useSearchParams.
+        navigationState.searchParams = new URLSearchParams(
+          window.location.search,
+        )
+        rerender(<RequirementsClient />)
+        if (reference) {
+          const alert = screen.getByRole('alert')
+          expect(alert).toHaveTextContent(reference)
+          expect(alert).toHaveTextContent('2026-12-10T12:00:00.000Z')
+          expect(alert.querySelector('svg')).toHaveAttribute(
+            'aria-hidden',
+            'true',
+          )
+        }
+        const detailReports = schedule.mock.calls
+          .map(([, init]) => JSON.parse(String(init.body)))
+          .filter(report => report.view === 'requirement_detail')
+        expect(detailReports).toEqual([
+          {
+            view: 'requirement_detail',
+            outcome,
+            durationMs: expect.any(Number),
+          },
+        ])
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    },
+  )
+
+  it.each([200, 502])(
+    'keeps the URL-selected detail when hydration succeeds and pinning returns %i',
+    async pinStatus => {
+      navigationState.searchParams = new URLSearchParams('selected=PWT0009')
+      window.history.replaceState({}, '', '/sv/requirements?selected=PWT0009')
+
+      const hydrationDetail =
+        createDeferredJsonResponse<ReturnType<typeof makeRequirementDetail>>()
+      const refreshDetail = Promise.withResolvers<Response>()
+      let selectedDetailFetchCount = 0
+
+      fetchMock.mockImplementation((input: RequestInfo | URL) => {
+        const url = String(input)
+
+        if (url.startsWith('/api/requirements?')) {
+          return Promise.resolve(
+            okJson({
+              pagination: { hasMore: false },
+              requirements: [makeRequirementRow(1)],
+            }),
+          )
+        }
+
+        if (url === '/api/requirements/PWT0009') {
+          selectedDetailFetchCount += 1
+          return selectedDetailFetchCount === 1
+            ? hydrationDetail.promise
+            : refreshDetail.promise
+        }
+
+        const metadataResponse = mockMetadataFetch(url)
+        if (metadataResponse) {
+          return metadataResponse
+        }
+
+        throw new Error(`Unhandled fetch: ${url}`)
+      })
+      vi.stubGlobal('fetch', fetchMock)
+
+      render(<RequirementsClient />)
+
+      await waitFor(() => expect(selectedDetailFetchCount).toBeGreaterThan(1))
+
+      const detail = makeRequirementDetail(9, { uniqueId: 'PWT0009' })
+      if (pinStatus === 200) {
+        hydrationDetail.resolve(detail)
+        refreshDetail.resolve(okJson(detail))
+      } else {
+        await act(async () => {
+          refreshDetail.resolve(new Response(null, { status: pinStatus }))
+        })
+        hydrationDetail.resolve(detail)
+      }
+
+      await waitFor(() =>
+        expect(screen.getByText('detail-refresh-9')).toBeInTheDocument(),
+      )
+      expect(
+        screen.getByRole('row', { name: 'requirement PWT0009' }),
+      ).toBeInTheDocument()
+      await waitFor(() => expect(window.location.search).toBe(''))
+    },
+  )
 
   it('keeps a user row click when delayed URL hydration resolves afterward', async () => {
     navigationState.searchParams = new URLSearchParams('selected=PWT0009')

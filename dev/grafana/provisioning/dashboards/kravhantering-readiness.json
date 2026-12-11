@@ -1,0 +1,391 @@
+{
+  "uid": "kravhantering-readiness",
+  "title": "Application readiness and traffic",
+  "tags": ["kravhantering", "operations", "readiness"],
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Readiness by instance",
+      "description": "Latest completed probe. Open the protected runtime warning for the failing dependency. HTTP 503 with Retry-After: 1 marks readiness as Unknown due to an edge limit. Missing and stale observations also show Unknown. The alert leaves the pool count unknown when an admitted instance has unknown readiness.",
+      "type": "state-timeline",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max by (environment, readiness_pool, readiness_target) ((kravhantering_readiness_result{environment=~\"${environment:regex}\",readiness_pool=~\"${pool:regex}\"} and on (job, instance, environment, readiness_pool, readiness_target) (time() - kravhantering_readiness_observed_at_seconds{environment=~\"${environment:regex}\",readiness_pool=~\"${pool:regex}\"} < ${max_age})) or (kravhantering_readiness_result{environment=~\"${environment:regex}\",readiness_pool=~\"${pool:regex}\"} == -2 and on (job, instance, environment, readiness_pool, readiness_target) (time() - kravhantering_readiness_checked_at_seconds{environment=~\"${environment:regex}\",readiness_pool=~\"${pool:regex}\"} < ${max_age}))) or (max by (environment, readiness_pool, readiness_target) (last_over_time(kravhantering_readiness_checked_at_seconds{environment=~\"${environment:regex}\",readiness_pool=~\"${pool:regex}\"}[24h])) * 0 - 5)",
+          "refId": "A",
+          "legendFormat": "{{readiness_pool}} · {{readiness_target}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.85,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unavailable · dependency failure",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Ready",
+                  "color": "green"
+                },
+                "-5": {
+                  "text": "Unknown",
+                  "color": "gray"
+                },
+                "-4": {
+                  "text": "Unknown · unexpected response",
+                  "color": "orange"
+                },
+                "-3": {
+                  "text": "Unknown · transport error",
+                  "color": "orange"
+                },
+                "-2": {
+                  "text": "Unknown · disabled",
+                  "color": "gray"
+                },
+                "-1": {
+                  "text": "Unknown · edge limited (Retry-After: 1)",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Load-balancer traffic membership",
+      "description": "Status from the configured load-balancer management source. Compare this with readiness before enabling traffic. Missing and stale observations show Unknown.",
+      "type": "state-timeline",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max by (environment, readiness_pool, readiness_target) (kravhantering_readiness_traffic_state{environment=~\"${environment:regex}\",readiness_pool=~\"${pool:regex}\"} and on (job, instance, environment, readiness_pool, readiness_target) (time() - kravhantering_readiness_checked_at_seconds{environment=~\"${environment:regex}\",readiness_pool=~\"${pool:regex}\"} < ${max_age})) or (max by (environment, readiness_pool, readiness_target) (last_over_time(kravhantering_readiness_checked_at_seconds{environment=~\"${environment:regex}\",readiness_pool=~\"${pool:regex}\"}[24h])) * 0 - 1)",
+          "refId": "A",
+          "legendFormat": "{{readiness_pool}} · {{readiness_target}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.85,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Out of traffic",
+                  "color": "orange"
+                },
+                "1": {
+                  "text": "In traffic",
+                  "color": "green"
+                },
+                "-1": {
+                  "text": "Unknown",
+                  "color": "gray"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Latest completed probe (UTC)",
+      "description": "Most recent retained completion. Use the time and instance alias to find the dependency warning in the protected runtime log.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 14
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "1000 * (max by (environment, readiness_pool, readiness_target) (last_over_time(kravhantering_readiness_observed_at_seconds{environment=~\"${environment:regex}\",readiness_pool=~\"${pool:regex}\"}[24h])) > 0)",
+          "refId": "A",
+          "legendFormat": "{{readiness_pool}} · {{readiness_target}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false,
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsIso",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Age of latest completed probe",
+      "description": "Compare the age with the freshness limit.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 14
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "time() - (max by (environment, readiness_pool, readiness_target) (last_over_time(kravhantering_readiness_observed_at_seconds{environment=~\"${environment:regex}\",readiness_pool=~\"${pool:regex}\"}[24h])) > 0)",
+          "refId": "A",
+          "legendFormat": "{{readiness_pool}} · {{readiness_target}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false,
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Completed probes by outcome",
+      "description": "One record per completed monitoring request in the selected range. Disabled probes and missing observations add no attempts.",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "Loki"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "Loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (environment, readiness_pool, readiness_target, outcome) (count_over_time({service_name=\"kravhantering-readiness-monitor\"} |= \"Readiness probe completed\" | environment=~\"${environment:regex}\" | readiness_pool=~\"${pool:regex}\" [$__range]))",
+          "refId": "A",
+          "legendFormat": "{{readiness_pool}} · {{readiness_target}} · {{outcome}}",
+          "queryType": "instant"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false,
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Technical failure share",
+      "description": "Dependency, transport and unexpected-response failures divided by all completed monitoring requests in the selected range. Edge limits appear as a separate outcome.",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "Loki"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "Loki"
+          },
+          "editorMode": "code",
+          "expr": "(sum by (environment, readiness_pool, readiness_target) (count_over_time({service_name=\"kravhantering-readiness-monitor\"} |= \"Readiness probe completed\" | environment=~\"${environment:regex}\" | readiness_pool=~\"${pool:regex}\" | outcome=~\"dependency_failure|transport_error|unexpected_response\" [$__range])) or (0 * sum by (environment, readiness_pool, readiness_target) (count_over_time({service_name=\"kravhantering-readiness-monitor\"} |= \"Readiness probe completed\" | environment=~\"${environment:regex}\" | readiness_pool=~\"${pool:regex}\" [$__range])))) / sum by (environment, readiness_pool, readiness_target) (count_over_time({service_name=\"kravhantering-readiness-monitor\"} |= \"Readiness probe completed\" | environment=~\"${environment:regex}\" | readiness_pool=~\"${pool:regex}\" [$__range]))",
+          "refId": "A",
+          "legendFormat": "{{readiness_pool}} · {{readiness_target}}",
+          "queryType": "instant"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false,
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "current": {
+          "text": "development",
+          "value": "development"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_readiness_checked_at_seconds, environment)",
+        "refresh": 1
+      },
+      {
+        "name": "pool",
+        "label": "Traffic pool",
+        "type": "query",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_readiness_checked_at_seconds{environment=~\"${environment:regex}\"}, readiness_pool)",
+        "includeAll": true,
+        "allValue": ".+",
+        "refresh": 1
+      },
+      {
+        "name": "max_age",
+        "label": "Freshness (seconds)",
+        "type": "custom",
+        "current": {
+          "text": "120",
+          "value": "120"
+        },
+        "query": "30,60,120,180,300"
+      }
+    ]
+  }
+}

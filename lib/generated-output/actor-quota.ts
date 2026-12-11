@@ -8,6 +8,8 @@ import {
   GeneratedOutputError,
   type GeneratedOutputKind,
 } from '@/lib/generated-output/errors'
+import { observeGeneratedOutputStage } from '@/lib/generated-output/observation-context'
+import { reportSqlFailure } from '@/lib/http/safe-errors'
 import { recordCapacityEvent } from '@/lib/observability/capacity'
 import type { RequestContext } from '@/lib/requirements/auth'
 import { requirementResponsibilityPersonTargetFingerprint } from '@/lib/requirements/responsibility-person-verification'
@@ -25,6 +27,7 @@ export async function runWithExportActorQuota<T extends OutputResult>(
   output: GeneratedOutputKind,
   requestSignal: AbortSignal | undefined,
   work: (signal: AbortSignal) => Promise<T>,
+  restricted = false,
 ): Promise<T> {
   const startedAt = process.hrtime.bigint()
   const controller = new AbortController()
@@ -41,11 +44,13 @@ export async function runWithExportActorQuota<T extends OutputResult>(
   let timer: ReturnType<typeof setTimeout> | undefined
   let id: string | undefined
   let finishing: Promise<void> | undefined
+  let workStarted = false
   const recordFailure = (error: GeneratedOutputError) =>
     recordCapacityEvent({
       correlationId: context.correlationId,
       requestId: context.requestId,
       source: context.source,
+      restricted,
       capacityReason: error.capacityReason,
       event:
         error.status === 429
@@ -64,7 +69,12 @@ export async function runWithExportActorQuota<T extends OutputResult>(
       if (id) {
         try {
           await releaseExportActor(db, id)
-        } catch {
+        } catch (error) {
+          reportSqlFailure(error, {
+            correlationId: context.correlationId,
+            operation: 'generated_output.actor_admission',
+            protectedContent: restricted,
+          })
           recordFailure(unavailable())
         }
       }
@@ -86,11 +96,18 @@ export async function runWithExportActorQuota<T extends OutputResult>(
     try {
       if (!context.actor.isAuthenticated || !context.actor.hsaId)
         throw unavailable()
-      admission = await admitExportActor(
-        db,
-        requirementResponsibilityPersonTargetFingerprint(context.actor.hsaId),
+      const fingerprint = requirementResponsibilityPersonTargetFingerprint(
+        context.actor.hsaId,
       )
-    } catch {
+      admission = await observeGeneratedOutputStage('admission', () =>
+        admitExportActor(db, fingerprint),
+      )
+    } catch (error) {
+      reportSqlFailure(error, {
+        correlationId: context.correlationId,
+        operation: 'generated_output.actor_admission',
+        protectedContent: restricted,
+      })
       throw unavailable()
     }
     if (!admission.allowed)
@@ -107,6 +124,7 @@ export async function runWithExportActorQuota<T extends OutputResult>(
       correlationId: context.correlationId,
       requestId: context.requestId,
       source: context.source,
+      restricted,
       operation: 'generated_output.actor_admission',
       event: 'capacity.operation.completed',
       outcome: 'success',
@@ -125,6 +143,7 @@ export async function runWithExportActorQuota<T extends OutputResult>(
       controller.abort(unavailable())
 
     signal.throwIfAborted()
+    workStarted = true
     const result = await work(signal)
     const response = result instanceof Response ? result : result.response
     if (signal.aborted) {
@@ -190,7 +209,8 @@ export async function runWithExportActorQuota<T extends OutputResult>(
       result instanceof Response ? held : { ...result, response: held }
     ) as T
   } catch (error) {
-    if (error instanceof GeneratedOutputError) recordFailure(error)
+    if (!workStarted && error instanceof GeneratedOutputError)
+      recordFailure(error)
     await finish()
     throw error
   }

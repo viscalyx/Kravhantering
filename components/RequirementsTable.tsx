@@ -53,11 +53,12 @@ import RequirementsPackageFilter from '@/components/RequirementsPackageFilter'
 import RequirementsPanelHeader from '@/components/RequirementsPanelHeader'
 import StatusBadge from '@/components/StatusBadge'
 import TableScrollRegion from '@/components/TableScrollRegion'
-import { Link, useRouter } from '@/i18n/routing'
+import { getPathname, Link, useRouter } from '@/i18n/routing'
 import { getReadableTextColors, isStrictHexColor } from '@/lib/color-contrast'
 
 import { getStatusIconComponent } from '@/lib/icons/status-icon-components'
 import { modalPortalTarget } from '@/lib/modal-focus'
+import { beginLibraryRoutedDetailOpening } from '@/lib/observability/library-browser'
 import { getScrollBehavior } from '@/lib/reduced-motion'
 import {
   type AreaOption,
@@ -1296,9 +1297,11 @@ export default function RequirementsTable({
         return
       }
 
-      router.push(`/requirements/${row?.uniqueId ?? id}`)
+      const href = `/requirements/${row?.uniqueId ?? id}`
+      beginLibraryRoutedDetailOpening(getPathname({ href, locale }))
+      router.push(href)
     },
-    [onRowActivate, onRowClick, router, rows],
+    [locale, onRowActivate, onRowClick, router, rows],
   )
   const handleBodyRowClick = useCallback(
     (event: ReactMouseEvent<HTMLTableRowElement>, id: number) => {
