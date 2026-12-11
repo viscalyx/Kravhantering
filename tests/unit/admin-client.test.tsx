@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { type ComponentProps, StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminClientShell from '@/app/[locale]/admin/admin-composed-client'
@@ -2774,6 +2775,8 @@ describe('AdminClient', () => {
   })
 
   it('exports the privacy preview target as structured JSON', async () => {
+    const subjectExport = Promise.withResolvers<Response>()
+    const user = userEvent.setup()
     searchParamsMock.current = new URLSearchParams('tab=privacy')
     fetchMock
       .mockResolvedValueOnce(
@@ -2796,7 +2799,7 @@ describe('AdminClient', () => {
           totalCount: 1,
         }),
       )
-      .mockResolvedValueOnce(okJson(dataSubjectExportBody()))
+      .mockReturnValueOnce(subjectExport.promise)
 
     render(
       <ConfirmModalProvider>
@@ -2807,20 +2810,32 @@ describe('AdminClient', () => {
       </ConfirmModalProvider>,
     )
 
-    fireEvent.change(screen.getByLabelText('admin.privacy.targetHsaId'), {
-      target: { value: 'SE5560000001-kalle2' },
-    })
+    fireEvent.change(
+      await screen.findByLabelText('admin.privacy.targetHsaId'),
+      {
+        target: { value: 'SE5560000001-kalle2' },
+      },
+    )
     fireEvent.click(
       screen.getByRole('button', { name: 'admin.privacy.preview' }),
     )
 
-    await screen.findByRole('button', {
+    const json = await screen.findByRole('button', {
       name: 'admin.privacy.exportJson',
     })
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'admin.privacy.exportJson' }),
-    )
+    const pdf = screen.getByRole('button', { name: 'admin.privacy.exportPdf' })
+    try {
+      await user.click(json)
+      expect(
+        screen.getByRole('button', { name: 'common.cancel' }),
+      ).toHaveFocus()
+      expect(pdf).toBeDisabled()
+      expect(pdf).toHaveAccessibleDescription('admin.privacy.exportingJson')
+      await user.click(pdf)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    } finally {
+      subjectExport.resolve(okJson(dataSubjectExportBody()))
+    }
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenLastCalledWith(
@@ -2835,6 +2850,7 @@ describe('AdminClient', () => {
         }),
       ),
     )
+    await waitFor(() => expect(pdf).toBeEnabled())
     expect(createObjectURLMock).toHaveBeenCalledTimes(1)
     await expectLastCreatedBlobStartsWithUtf8Bom()
     expect(anchorClickMock).toHaveBeenCalledTimes(1)

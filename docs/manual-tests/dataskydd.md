@@ -196,6 +196,11 @@ PRIV-02.
 **Förutsättningar:** Använd en kravansvarsperson med uppdrag som både
 kravområdesansvarig och kravpaketsansvarig. Anteckna personens HSA-id.
 
+**Separat förberedelse:** Använd en lokal testproxy för att hålla tillbaka
+svaret på det första POST-anropet till `/api/privacy/data-subject-export`.
+Släpp igenom svaret efter kontrollen av vänteläget och ta sedan bort
+fördröjningen.
+
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
 Utveckling · användarflöde. Både PDF och JSON hämtas för personen i
@@ -218,8 +223,9 @@ preview target”.
     "purpose": "Både PDF och JSON hämtas för personen i förhandsgranskningen.",
     "caseId": "PRIV-03"
   },
-  "reference": "Använd en kravansvarsperson med uppdrag som både kravområdesansvarig och kravpaketsansvarig. Anteckna personens HSA-id.",
+  "reference": "Använd en kravansvarsperson med båda uppdragen. Håll tillbaka det första exportsvaret tillfälligt.",
   "outcomes": [
+    "Dialogen visar att JSON-export förbereds och Avbryt har fokus. PDF-exporten är inaktiverad tills JSON-exporten är klar.",
     "JSON och PDF laddas ned och avser samma målperson. PDF-filen visar Kravområdesansvarig och Kravpaketsansvarig under Aktiva uppdrag."
   ]
 }
@@ -229,13 +235,19 @@ preview target”.
 
 **Steg:**
 
-1. Kör dataskyddsförhandsgranskning och exportera i båda formaten.
-2. Öppna PDF-filen och läs rubrikerna under **Aktiva uppdrag**.
+1. Kör dataskyddsförhandsgranskningen och aktivera **Exportera JSON**
+   med Enter.
+2. Kontrollera att dialogen visar **Förbereder JSON-export …**, att
+   **Avbryt** har fokus och att **Exportera PDF** är inaktiverad.
+   Släpp igenom svaret.
+3. Välj **Exportera PDF** när JSON-exporten är klar. Öppna PDF-filen och
+   läs rubrikerna under **Aktiva uppdrag**.
 
 **Förväntat resultat:**
 
 - JSON och PDF laddas ned och avser samma målperson. PDF-filen visar
   **Kravområdesansvarig** och **Kravpaketsansvarig** under **Aktiva uppdrag**.
+- PDF-exporten blir tillgänglig när JSON-exporten är klar.
 
 <a id="priv-04"></a>
 

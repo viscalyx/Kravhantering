@@ -120,7 +120,7 @@ export default function LoggingTests() {
         className={buttonClass}
         disabled={pending !== null && pending !== 'send'}
         onClick={() => void update('send')}
-        title={pending === 'send' ? undefined : pendingLabel}
+        title={pendingLabel}
         type="button"
       >
         {t(pending === 'send' ? 'sending' : 'send')}
@@ -145,6 +145,7 @@ export default function LoggingTests() {
             }}
             readOnly={pending !== null}
             spellCheck={false}
+            title={pendingLabel}
             value={reference}
           />
         </div>
@@ -152,7 +153,7 @@ export default function LoggingTests() {
           aria-disabled={pending === 'check' || undefined}
           className={buttonClass}
           disabled={pending !== null && pending !== 'check'}
-          title={pending === 'check' ? undefined : pendingLabel}
+          title={pendingLabel}
           type="submit"
         >
           {t(pending === 'check' ? 'checking' : 'check')}

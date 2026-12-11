@@ -2965,6 +2965,7 @@ Provet använder kontrollerade svar från loggtjänsten.
   "reference": "Administratör vid 1440 × 1200 med en skyddad källa och kontrollerade plattformssvar. Svaren för förhandsgranskning, sparning, öppning av posten och hämtning av äldre poster hålls tillbaka tillfälligt.",
   "outcomes": [
     "Hjälpen för loggström och lagringstid förklarar vad fälten styr.",
+    "Spara lagringstid visar att lagringstiden måste ändras. Knappen kan fokuseras med Tab och Enter startar ingen begäran före en ändring.",
     "Brytdatum i UTC måste visas före en kortare lagringstid och Avbryt lämnar den sparade tiden oförändrad.",
     "Under beräkning och sparning går det inte att byta ström, redigera lagringstiden eller starta en ny begäran med Enter. Sparknappen behåller fokus och statusen visar förloppet.",
     "Efter bekräftat sparande går det att byta ström. Den ändrade lagringstiden visas när den sparade strömmen väljs igen.",
@@ -2982,7 +2983,10 @@ Provet använder kontrollerade svar från loggtjänsten.
    tillåtna fält, läsroller och att lagringstiden är 30 dagar.
 2. Öppna hjälpen vid **Loggström** och **Lagringstid i dagar**. Kontrollera
    att den förklarar vad strömvalet visar och hur lagringstiden anges.
-3. Ange 5 dagar, fokusera **Spara lagringstid** och tryck på Enter. Medan
+3. Gå från lagringstiden till **Spara lagringstid** med Tab innan du
+   ändrar värdet. Läs **Ändra lagringstiden innan du sparar.** och prova
+   Enter. Ingen begäran ska starta.
+4. Ange 5 dagar, fokusera **Spara lagringstid** och tryck på Enter. Medan
    svaret hålls tillbaka ska knappen behålla fokus och visa
    **Beräknar brytdatum…**. Prova Enter igen. Den nya knapptryckningen ska
    inte starta en till förhandsgranskning. **Loggström** ska vara
@@ -2990,20 +2994,20 @@ Provet använder kontrollerade svar från loggtjänsten.
    kontrollera brytdatumet i UTC och välj **Avbryt**. Kontrollera att
    sparknappen får tillbaka fokus, att det går att byta loggström och att
    den sparade tiden fortfarande är 30 dagar.
-4. Begär samma ändring igen, kontrollera brytdatumet och bekräfta. Medan
+5. Begär samma ändring igen, kontrollera brytdatumet och bekräfta. Medan
    svaret hålls tillbaka ska sparknappen ha fokus och visa
    **Sparar lagringstid…**. Prova Enter igen. Den nya knapptryckningen ska
    inte starta en till sparning. **Loggström** ska vara inaktiverad och
    lagringstiden skrivskyddad. Släpp igenom svaret och kontrollera att
    gränssnittet bekräftar sparandet. Byt till en annan loggström och sedan
    tillbaka. Kontrollera att den sparade strömmen visar 5 dagar.
-5. Hitta posten utan kanal i **Skyddad plattformsjournal**. Kontrollera
+6. Hitta posten utan kanal i **Skyddad plattformsjournal**. Kontrollera
    märkningen **mottagningstid**. Fokusera **Öppna post** och tryck på
    Enter. Medan svaret hålls tillbaka ska knappen visa **Öppnar post…**
    och behålla fokus. **Äldre poster** ska vara inaktiverad. Släpp igenom
    svaret, kontrollera att fokus flyttas till rubriken **Loggpost** och läs
    testposten.
-6. Fokusera **Äldre poster** och tryck på Enter. Under väntan ska knappen
+7. Fokusera **Äldre poster** och tryck på Enter. Under väntan ska knappen
    visa **Läser in äldre poster…** och **Öppna post** vara inaktiverad.
    Släpp igenom svaret. Kontrollera att äldre poster visas, att
    postdetaljen är stängd, att journalens rubrik har fokus och att

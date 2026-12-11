@@ -38,6 +38,7 @@ describe('PrivacyPanel', () => {
   })
 
   it('previews diverse occurrences, exports evidence, and executes actions', async () => {
+    const execution = Promise.withResolvers<Response>()
     const groups = [
       {
         affectedReferences: ['Area one'],
@@ -96,16 +97,7 @@ describe('PrivacyPanel', () => {
           { headers: { 'Content-Type': 'application/json' }, status: 200 },
         )
       }
-      return new Response(
-        JSON.stringify({
-          actions: { anonymize: 0, delete: 0, skip: 3, switch: 2 },
-          groups: [],
-          requestId: 'erase-1',
-          targetFingerprint: 'fingerprint',
-          totalCount: 5,
-        }),
-        { headers: { 'Content-Type': 'application/json' }, status: 201 },
-      )
+      return execution.promise
     })
 
     renderAdminPanel(<PrivacyPanel />, { confirmModal: true })
@@ -173,6 +165,27 @@ describe('PrivacyPanel', () => {
       within(confirmDialog).getByRole('button', {
         name: 'admin.privacy.execute',
       }),
+    )
+    expect(
+      screen.getByText('admin.privacy.exportBlockedByOperation'),
+    ).toHaveAttribute('role', 'status')
+    expect(
+      screen.getByRole('button', { name: 'admin.privacy.exportJson' }),
+    ).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'admin.privacy.exportPdf' }),
+    ).toHaveAccessibleDescription('admin.privacy.exportBlockedByOperation')
+    execution.resolve(
+      Response.json(
+        {
+          actions: { anonymize: 0, delete: 0, skip: 3, switch: 2 },
+          groups: [],
+          requestId: 'erase-1',
+          targetFingerprint: 'fingerprint',
+          totalCount: 5,
+        },
+        { status: 201 },
+      ),
     )
     expect(
       await screen.findByText('admin.privacy.executeSuccess'),

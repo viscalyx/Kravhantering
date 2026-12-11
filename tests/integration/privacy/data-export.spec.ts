@@ -391,11 +391,13 @@ test('PRIV-03: admin privacy preview can export JSON and PDF for the preview tar
   page,
 }) => {
   const exportRequests: unknown[] = []
+  const firstExport = Promise.withResolvers<void>()
 
   await test.step('set up the export route mock', async () => {
     await page.route('**/api/privacy/data-subject-export', async route => {
       const body = route.request().postDataJSON()
       exportRequests.push(body)
+      if (exportRequests.length === 1) await firstExport.promise
       const hsaId =
         typeof body === 'object' &&
         body !== null &&
@@ -427,8 +429,20 @@ test('PRIV-03: admin privacy preview can export JSON and PDF for the preview tar
   })
 
   await test.step('export JSON for the preview target', async () => {
-    await page.getByRole('button', { name: 'Exportera JSON' }).click()
-
+    try {
+      await page.getByRole('button', { name: 'Exportera JSON' }).press('Enter')
+      const progress = page.getByRole('dialog', {
+        name: 'Förbereder JSON-export …',
+      })
+      await expect(
+        progress.getByRole('button', { name: 'Avbryt' }),
+      ).toBeFocused()
+      const pdf = page.getByText('Exportera PDF', { exact: true })
+      await expect(pdf).toBeDisabled()
+      await expect(pdf).toHaveAttribute('title', 'Exporterar JSON…')
+    } finally {
+      firstExport.resolve()
+    }
     await expect.poll(() => exportRequests.length).toBe(1)
     expect(exportRequests[0]).toMatchObject({
       delivery: 'json',
@@ -437,7 +451,9 @@ test('PRIV-03: admin privacy preview can export JSON and PDF for the preview tar
   })
 
   await test.step('export PDF for the preview target', async () => {
-    await page.getByRole('button', { name: 'Exportera PDF' }).click()
+    const pdf = page.getByRole('button', { name: 'Exportera PDF' })
+    await expect(pdf).toBeEnabled()
+    await pdf.click()
     await expect.poll(() => exportRequests.length).toBe(2)
     expect(exportRequests[1]).toMatchObject({
       delivery: 'pdf',

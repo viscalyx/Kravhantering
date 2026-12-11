@@ -207,9 +207,7 @@ function Journal() {
                           event.currentTarget,
                         )
                       }
-                      title={
-                        openingRecordId === row.id ? undefined : pendingLabel
-                      }
+                      title={pendingLabel}
                       type="button"
                     >
                       {t(
@@ -237,7 +235,7 @@ function Journal() {
                 event.currentTarget,
               )
             }
-            title={pending?.kind === 'loadingNewest' ? undefined : pendingLabel}
+            title={pendingLabel}
             type="button"
           >
             {t(pending?.kind === 'loadingNewest' ? 'loadingNewest' : 'newest')}
@@ -254,7 +252,7 @@ function Journal() {
                 event.currentTarget,
               )
             }
-            title={pending?.kind === 'loadingOlder' ? undefined : pendingLabel}
+            title={pendingLabel}
             type="button"
           >
             {t(pending?.kind === 'loadingOlder' ? 'loadingOlder' : 'older')}
@@ -307,6 +305,11 @@ function LoggingSettings() {
   const days = draft ?? String(selected?.retentionDays ?? '')
   const pendingLabel =
     pending === 'previewing' || pending === 'saving' ? t(pending) : undefined
+  const pendingReason =
+    pending === 'confirming' ? t('confirmBeforeSaving') : pendingLabel
+  const unchanged = Number(days) === selected?.retentionDays
+  const saveDisabledReason =
+    pendingReason ?? (unchanged ? t('changeRetentionToSave') : undefined)
   const statusText = pendingLabel ?? (status === 'saved' ? t('saved') : '')
 
   useEffect(() => {
@@ -431,7 +434,7 @@ function LoggingSettings() {
                 setDraft(null)
                 setStatus(null)
               }}
-              title={pendingLabel}
+              title={pendingReason}
               value={selected.id}
             >
               {settings.rules.map(rule => (
@@ -485,21 +488,24 @@ function LoggingSettings() {
                 }}
                 readOnly={pending !== null}
                 required
+                title={pendingReason}
                 type="number"
                 value={days}
               />
               <button
-                aria-disabled={
-                  pending !== null || Number(days) === selected.retentionDays
-                    ? true
-                    : undefined
-                }
+                aria-disabled={Boolean(saveDisabledReason) || undefined}
                 className={`${buttonClass} aria-disabled:opacity-50`}
+                title={saveDisabledReason}
                 type="submit"
               >
                 {pendingLabel ?? t('save')}
               </button>
             </div>
+            {unchanged && pending === null && status !== 'saved' && (
+              <p className="text-sm text-gray-700 dark:text-gray-300">
+                {saveDisabledReason}
+              </p>
+            )}
             {status === 'failed' && <p role="alert">{t('saveFailed')}</p>}
             <p
               className={status === 'saved' ? undefined : 'sr-only'}

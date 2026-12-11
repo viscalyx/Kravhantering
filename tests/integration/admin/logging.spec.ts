@@ -113,6 +113,22 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
   const days = retention.getByRole('spinbutton', {
     name: 'Lagringstid i dagar',
   })
+  await test.step('learn how to enable Save from the keyboard', async () => {
+    await days.focus()
+    await page.keyboard.press('Tab')
+    await expect(save).toBeFocused()
+    await expect(save).toBeDisabled()
+    await expect(save).toHaveAccessibleDescription(
+      'Ändra lagringstiden innan du sparar.',
+    )
+    await expect(
+      retention.getByText('Ändra lagringstiden innan du sparar.'),
+    ).toBeVisible()
+    await page.keyboard.press('Enter')
+    expect(previews).toBe(0)
+    expect(changes).toHaveLength(0)
+  })
+
   await test.step('lock the stream during the preview and cancel without saving', async () => {
     await days.fill('5')
     try {
@@ -122,6 +138,7 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
       })
       await expect(previewing).toBeDisabled()
       await expect(previewing).toBeFocused()
+      await expect(previewing).toHaveAttribute('title', 'Beräknar brytdatum…')
       await expect(stream).toBeDisabled()
       await expect(days).toHaveAttribute('readonly', '')
       await expect(retention.getByRole('status')).toHaveText(
@@ -132,6 +149,10 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
       previewResponse.resolve()
     }
     await expect(dialog).toContainText('5 dec. 2026 18:00:00 UTC')
+    await expect(stream).toHaveAttribute(
+      'title',
+      'Bekräfta eller avbryt den kortare lagringstiden.',
+    )
     await dialog.getByRole('button', { name: 'Avbryt' }).click()
     await expect(save).toBeFocused()
     await expect(stream).toBeEnabled()
@@ -149,6 +170,7 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
       })
       await expect(saving).toBeDisabled()
       await expect(saving).toBeFocused()
+      await expect(saving).toHaveAttribute('title', 'Sparar lagringstid…')
       await expect(stream).toBeDisabled()
       await expect(days).toHaveAttribute('readonly', '')
       await expect(retention.getByRole('status')).toHaveText(

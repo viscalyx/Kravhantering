@@ -76,6 +76,17 @@ describe('LoggingPanel', () => {
       name: 'adminLogging.retentionDays',
     })
     expect(days).toHaveValue(30)
+    const formSave = screen.getByRole('button', { name: 'adminLogging.save' })
+    await user.click(days)
+    await user.tab()
+    expect(formSave).toHaveFocus()
+    expect(formSave).toHaveAccessibleDescription(
+      'adminLogging.changeRetentionToSave',
+    )
+    await user.keyboard('{Enter}')
+    expect(
+      fetcher.mock.calls.some(([, options]) => options?.method === 'PATCH'),
+    ).toBe(false)
     const streamHelp = screen.getByRole('button', {
       name: 'common.help: adminLogging.stream',
     })
@@ -118,6 +129,7 @@ describe('LoggingPanel', () => {
     expect(days).toHaveAttribute('readonly')
     expect(save).toHaveAttribute('aria-disabled', 'true')
     expect(save).toHaveFocus()
+    expect(save).toHaveAttribute('title', 'adminLogging.previewing')
     expect(status).toHaveTextContent('adminLogging.previewing')
     await user.keyboard('{Enter}')
     expect(
@@ -133,6 +145,7 @@ describe('LoggingPanel', () => {
     )
     const dialog = await screen.findByRole('alertdialog')
     expect(stream).toBeDisabled()
+    expect(stream).toHaveAttribute('title', 'adminLogging.confirmBeforeSaving')
     expect(dialog).toHaveTextContent(/Dec 5, 2026/)
     expect(
       fetcher.mock.calls.some(([, options]) => options?.method === 'PATCH'),
@@ -143,6 +156,7 @@ describe('LoggingPanel', () => {
     expect(save).toHaveAccessibleName('adminLogging.saving')
     expect(save).toHaveAttribute('aria-disabled', 'true')
     expect(save).toHaveFocus()
+    expect(save).toHaveAttribute('title', 'adminLogging.saving')
     expect(stream).toBeDisabled()
     expect(status).toHaveTextContent('adminLogging.saving')
     await user.keyboard('{Enter}')

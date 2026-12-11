@@ -35,6 +35,13 @@ export default function PrivacySubjectExport({
       targetHsaId,
     },
   )
+  const activeOutput = outputs.find(output => output.delivery === downloading)
+  const operationInProgress = disabled
+    ? t('privacy.exportBlockedByOperation')
+    : undefined
+  const disabledReason = activeOutput
+    ? t(activeOutput.pendingLabel)
+    : operationInProgress
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -44,12 +51,23 @@ export default function PrivacySubjectExport({
           disabled={disabled || downloading !== null}
           key={delivery}
           onClick={() => void download({ delivery })}
+          title={disabledReason}
           type="button"
         >
           <Icon aria-hidden="true" className="h-4 w-4" />
           {t(downloading === delivery ? pendingLabel : label)}
         </button>
       ))}
+      <span
+        className={
+          operationInProgress && !activeOutput
+            ? 'w-full text-sm text-secondary-700 dark:text-secondary-200'
+            : 'sr-only'
+        }
+        role="status"
+      >
+        {operationInProgress && !activeOutput && operationInProgress}
+      </span>
       {error ? (
         <span
           className="text-sm font-medium text-red-700 dark:text-red-300"
