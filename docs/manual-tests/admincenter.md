@@ -3055,8 +3055,12 @@ tillfälligt byte av token för provuppslag på loggtjänsten så att
 applikationens uppslag i säkerhetsloggen nekas. Återställ de ursprungliga
 inställningarna efter provet.
 
-För att hinna se laddningssymbolen, inaktivera webbläsarens cache och
-begränsa nätverkshastigheten före första öppningen av **Test**.
+Inaktivera webbläsarens cache. När **Loggning → Inställningar** har laddats,
+ställ in testproxyn så att den håller tillbaka svar för JavaScript-filer
+under `/_next/static/chunks/` på applikationens adress. Öppna **Rendering**
+i Chromes utvecklarverktyg och leta upp emuleringen av
+`prefers-reduced-motion`. Börja med `no-preference` och återställ de
+ursprungliga webbläsarinställningarna efter provet.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 [logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-58.
@@ -3072,9 +3076,10 @@ Provet använder kontrollerade mottagarsvar.
     "spec": "tests/integration/admin/logging.spec.ts",
     "caseId": "ADMIN-58"
   },
-  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Valet mellan Inställningar och Test kontrolleras i ljust och mörkt tema. Svaren vid första laddningen, sändning och manuell kontroll hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Provet omfattar även avbrott och tomt svar från samma gemensamma mottagare, byte av gemensam läsare och nekad läsning i säkerhetsloggen.",
+  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Valet mellan Inställningar och Test kontrolleras i ljust och mörkt tema. JavaScript-filerna för Test hålls tillbaka så att symbolens animation kan kontrolleras med och utan minskad rörelse under samma laddning. API-svaren vid den inledande leveranskontrollen, sändningen och den manuella mottagningskontrollen hålls tillbaka separat. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras. Provet omfattar även avbrott och tomt svar från samma gemensamma mottagare, byte av gemensam läsare och nekad läsning i säkerhetsloggen.",
   "outcomes": [
     "Bockmarkeringen flyttar från Inställningar till Test när Test väljs med Enter. Fokus stannar på Test. Markeringen syns i ljust och mörkt tema.",
+    "Medan JavaScript-filerna för Test laddas visas Laddar Test… och fokus stannar på Test. Laddningssymbolen roterar utan minskad rörelse och står still när minskad rörelse aktiveras.",
     "Hjälpen för Testreferens beskriver hur en tidigare referens används.",
     "Hjälpen för Typ av observation kan öppnas med Enter och förklarar det samlade OTLP-provet och de separata loggproven. Tab flyttar fokus till fältet.",
     "Statusen visar Kontrollerar leverans…, Skickar testobservationer… och Kontrollerar mottagning… vid respektive väntan. Testreferensen är skrivskyddad tills svaret kommer.",
@@ -3097,10 +3102,12 @@ Provet använder kontrollerade mottagarsvar.
 1. Använd ljust tema och öppna **Administrationscenter → Loggning**.
    Kontrollera att bara **Inställningar** har en bock. Fokusera knappen
    **Test** och tryck på Enter. Kontrollera att bocken flyttar till
-   **Test** och att knappen behåller fokus. Under väntan på vyn ska en
-   laddningssymbol visas bredvid **Laddar Test…**. Återställ
-   webbläsarens nätverksinställningar när vyn har öppnats. Medan det första
-   svaret hålls tillbaka ska **Kontrollerar leverans…** visas,
+   **Test** och att knappen behåller fokus. Medan filerna hålls tillbaka
+   ska **Laddar Test…** visas med en roterande laddningssymbol. Byt till
+   `reduce` i utvecklarverktygen utan att ladda om sidan. Kontrollera att
+   samma meddelande visas och att symbolen står still. Byt tillbaka till
+   `no-preference` och släpp igenom filerna. Medan det första API-svaret
+   hålls tillbaka ska **Kontrollerar leverans…** visas,
    **Testreferens** vara skrivskyddad och båda åtgärderna vara inaktiverade.
    Släpp igenom svaret och kontrollera att fältet kan redigeras. Öppna
    hjälpen vid **Testreferens** och kontrollera att den beskriver hur du
