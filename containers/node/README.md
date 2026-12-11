@@ -84,8 +84,9 @@ packages, so these packages need no additional helper update. The base also
 includes the fixed `krb5-libs-1.21.3-11.el10_3.2` package from
 [the Red Hat Kerberos advisory](https://access.redhat.com/errata/RHSA-2026:99624).
 The shared helper upgrades the inherited OpenSSL library. The provisioner
-installs its locked OpenSSL 3.5.10 CLI package from the public UBI 10 BaseOS
-repository. The container vulnerability policy evaluates the completed images.
+installs its locked OpenSSL 3.5.10 CLI and library packages from the public UBI
+10 BaseOS repository and skips the helper's OpenSSL upgrade. The container
+vulnerability policy evaluates the completed images.
 
 The helper removes the inherited development-only Nodemon RPM. Runtime images
 start Node.js directly and do not use this runner. Removing it also removes its
