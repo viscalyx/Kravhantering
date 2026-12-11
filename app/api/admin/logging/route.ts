@@ -7,7 +7,10 @@ import {
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { requestPlatformLogging } from '@/lib/observability/platform-logging-client'
-import { MAX_LOG_RETENTION_DAYS } from '@/lib/observability/platform-logging-contract'
+import {
+  MAX_LOG_RETENTION_DAYS,
+  PLATFORM_LOG_PAGE_CURSOR_PATTERN,
+} from '@/lib/observability/platform-logging-contract'
 import { getAdministrationAttempt } from '@/lib/observability/write-attempt'
 import { createRequestContext } from '@/lib/requirements/auth'
 
@@ -20,10 +23,7 @@ const retentionFields = {
 }
 const browseSchema = z
   .object({
-    before: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z~[a-f0-9]{64}$/u)
-      .optional(),
+    before: z.string().regex(PLATFORM_LOG_PAGE_CURSOR_PATTERN).optional(),
     record: z
       .string()
       .regex(/^[a-f0-9]{64}$/u)

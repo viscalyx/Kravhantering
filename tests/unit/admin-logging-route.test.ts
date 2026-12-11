@@ -73,6 +73,41 @@ describe('Admin Logging API', () => {
     )
   })
 
+  it('forwards a protected journal cursor to the collector', async () => {
+    const before = `2026-12-10T18:00:00.000Z~${'a'.repeat(64)}`
+    const cursorQuery = `before=${encodeURIComponent(before)}`
+    const request = new NextRequest(
+      `http://localhost:3000/api/admin/logging?view=journal&${cursorQuery}`,
+    )
+    const page = { rows: [], next: null }
+    platformRequest.mockResolvedValue({ status: 200, data: page })
+
+    const response = await GET(request)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(page)
+    expect(platformRequest).toHaveBeenCalledWith(
+      `/records/protected-journal?${cursorQuery}`,
+      undefined,
+      undefined,
+    )
+  })
+
+  it.each(['', `2026-12-10T18:00:00.000Z~${'A'.repeat(64)}`])(
+    'rejects an invalid protected journal cursor %j',
+    async before => {
+      const request = new NextRequest(
+        `http://localhost:3000/api/admin/logging?view=journal&before=${encodeURIComponent(before)}`,
+      )
+
+      const response = await GET(request)
+
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({ error: 'Invalid request' })
+      expect(platformRequest).not.toHaveBeenCalled()
+    },
+  )
+
   it('sends an authorized retention preview and audits the confirmed change', async () => {
     const retention = { id: 'web~security-audit', days: 7 }
     expect((await POST(mutation('POST', retention))).status).toBe(200)

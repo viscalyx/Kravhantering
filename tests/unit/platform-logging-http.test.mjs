@@ -65,6 +65,47 @@ async function expectError(response, status, error) {
 }
 
 describe('platform logging HTTP interface', () => {
+  it('returns older protected journal records using the cursor from the first page', async () => {
+    for (let secondsAgo = 0; secondsAgo < 51; secondsAgo++) {
+      await store.ingest(
+        'app',
+        'Synthetic journal entry',
+        new Date(Date.parse(now) - secondsAgo * 1000),
+        `entry-${secondsAgo}`,
+      )
+    }
+
+    const path = '/records/protected-journal'
+    const firstResponse = await request(path)
+    expect(firstResponse.status).toBe(200)
+    const first = await firstResponse.json()
+    expect(first.rows).toHaveLength(50)
+    expect(first.rows[0]).toMatchObject({ time: now })
+    expect(first.rows.at(-1)).toMatchObject({
+      time: '2026-12-10T17:59:11.000Z',
+    })
+    expect(first.next).toEqual(expect.any(String))
+    expect(await (await request(`${path}?before=`)).json()).toEqual(first)
+
+    const nextResponse = await request(
+      `${path}?before=${encodeURIComponent(first.next)}`,
+    )
+    expect(nextResponse.status).toBe(200)
+    expect(await nextResponse.json()).toEqual({
+      rows: [expect.objectContaining({ time: '2026-12-10T17:59:10.000Z' })],
+      next: null,
+    })
+  })
+
+  it('rejects a malformed protected journal cursor', async () => {
+    const before = encodeURIComponent(`${now}~${'A'.repeat(64)}`)
+    await expectError(
+      await request(`/records/protected-journal?before=${before}`),
+      400,
+      'Invalid cursor',
+    )
+  })
+
   it('registers delivery probes and returns the recorded receipts in the requested environment', async () => {
     const body = JSON.stringify({ probe: target, kind: 'automatic' })
     expect(

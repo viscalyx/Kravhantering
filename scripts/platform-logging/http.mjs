@@ -1,9 +1,8 @@
 import { createServer } from 'node:http'
+import { PLATFORM_LOG_PAGE_CURSOR_PATTERN } from '../../lib/observability/platform-logging-contract.ts'
 import { createPlatformLogAccess } from './access.mjs'
 import { probeReference, probeService } from './delivery.mjs'
 import { parseSourceRecord } from './rules.mjs'
-
-const cutoffCursor = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z~[a-f0-9]{64}$/u
 
 function fail(status, message) {
   return Object.assign(new Error(message), { status })
@@ -108,7 +107,7 @@ export function createPlatformLoggingServer(store, env) {
       if (request.method === 'GET' && match) {
         const id = match[2]
         const before = url.searchParams.get('before')
-        if (before && !cutoffCursor.test(before))
+        if (before && !PLATFORM_LOG_PAGE_CURSOR_PATTERN.test(before))
           throw fail(400, 'Invalid cursor')
         const result = id
           ? await store.read(receiver, id)
