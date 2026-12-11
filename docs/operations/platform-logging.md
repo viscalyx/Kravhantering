@@ -59,7 +59,7 @@ distinct value of at least 32 URL-safe characters for each credential.
 | Credential | Receiver access |
 | --- | --- |
 | `PLATFORM_LOG_OPERATOR_TOKEN` | Ordinary settings and protected journal |
-| `PLATFORM_LOG_PRIVATE_JOURNAL_TOKEN` | All retained records, private settings and retention |
+| `PLATFORM_LOG_PRIVATE_JOURNAL_TOKEN` | All retained records, actual private OTLP handoffs, private settings and retention |
 | `PLATFORM_LOG_OPERATIONS_TOKEN` | Approved operational records |
 | `PLATFORM_LOG_SECURITY_TOKEN` | Approved Security log records |
 | `PLATFORM_LOG_SERVICE_JOURNAL_TOKEN` | Approved transient-cleanup records |
@@ -156,9 +156,10 @@ Open **Admin Center → Logging → Tests** and choose an **Observation type**.
 and logs and the ordinary Security audit log. Choose **Security audit log**
 or **Capacity log** to send one ordinary log probe and get its own reference.
 Shared and private governance OTLP appear on separate rows. The private
-rows show the startup and recurring synthetic handoffs from the protected
-journal. Final reception comes from an authenticated search at the configured
-receiver. Search the reference again after the exporters and receivers have run.
+rows are marked **synthetic probe** and show startup and recurring probe
+handoffs from the protected journal. Final test reception comes from an
+authenticated search at the configured receiver. Search the reference again
+after the exporters and receivers have run.
 
 Configure these private settings for the application and the platform.
 
@@ -210,8 +211,8 @@ credential returns only a synthetic timestamp and record identifier.
   and compare source, channel, event type and time with the approved receiver.
 
 After an exporter failure, send a fresh probe to verify final reception.
-For the private route, collect actual batch handoff records only under the
-authorized journal readers described in
+For the private route, use the qualified journal reader to check the latest
+actual batch handoff separately from the test shown in Admin Center. Follow
 [Protected governance monitoring](governance-observability.md#verify-private-delivery).
 An old confirmed receipt remains historical evidence. The current OTLP
 status requires a recent handoff and a recent receipt verified with the

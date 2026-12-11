@@ -3058,7 +3058,7 @@ Provet använder kontrollerade mottagarsvar.
     "Statusen visar Kontrollerar leverans…, Skickar testobservationer… och Kontrollerar mottagning… vid respektive väntan. Testreferensen är skrivskyddad tills svaret kommer.",
     "Den aktiva knappen behåller fokus vid sändning och kontroll. Enter startar ingen ny begäran medan den första pågår.",
     "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse.",
-    "Den skyddade raden visar sitt överlämningsfel och har okänd mottagning även efter kvitterad överlämning och bekräftad gemensam mottagning.",
+    "Den skyddade raden är märkt syntetiskt prov. Den visar provets överlämningsfel och har okänd mottagning även efter kvitterad överlämning och bekräftad gemensam mottagning.",
     "Efter bytet av gemensam läsare visas okänd aktuell mottagning med den tidigare UTC-tiden kvar.",
     "När uppslaget i säkerhetsloggen nekas visas okänd aktuell mottagning med skyddad journal kvitterad och den tidigare UTC-tiden kvar.",
     "Säkerhetslogg och Kapacitetslogg kan väljas och skickas var för sig. Varje prov har en egen referens och en tidsatt bekräftelse från sin slutmottagare."
@@ -3083,8 +3083,8 @@ Provet använder kontrollerade mottagarsvar.
    kontrollera att bara ett nytt prov visas när du släpper igenom svaret.
    Spara testreferensen. Kontrollera att en kvitterad överlämning
    fortfarande kan ha okänd slutmottagning. Läs **Gemensam · Mått** och
-   **Skyddad styrning · Mått** var för sig. Den skyddade överlämningen visar
-   **Misslyckad** med **Okänd** slutmottagning.
+   **Skyddad styrning · Mått (syntetiskt prov)** var för sig. Det skyddade
+   provets överlämning visar **Misslyckad** med **Okänd** slutmottagning.
 3. Återställ leveransen, fokusera **Kontrollera mottagning** och tryck på
    Enter. Medan svaret hålls tillbaka ska knappen ha fokus och visa
    **Kontrollerar mottagning…**. **Testreferens** ska vara skrivskyddad och
@@ -3120,3 +3120,10 @@ Provet använder kontrollerade mottagarsvar.
    Kontrollera med en driftläsare att säkerhetsposten inte kan läsas.
    Vid ett bekräftat avbrott för Säkerhetsloggen kontrollerar du att
    plattformsjouren fick larmet i sin jourkanal.
+8. **Kräver mänsklig observation.** Använd den privata journalens läsrätt
+   för att kontrollera senaste överlämning av verkliga skyddade OTLP-batcher.
+   Jämför signal, mottagare, UTC-tid och utfall med provets kvittens och
+   mottagning. Följ [Verifiera skyddad leverans][private-delivery]. Bekräfta
+   att plattformsoperatören nekas åtkomst till de faktiska utfallen.
+
+[private-delivery]: ../operations/governance-observability.md#verify-private-delivery

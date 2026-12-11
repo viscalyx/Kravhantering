@@ -18,10 +18,17 @@ const target = {
 const deliveryQuery = '?environment=development&service=app'
 const operator = 'o'.repeat(40)
 const operations = 'p'.repeat(40)
+const privateJournal = 'j'.repeat(40)
+const securityProbe = 's'.repeat(40)
 const config = {
   environment: 'development',
   sources: {
-    app: ['otlp-export', 'security-audit', 'capacity-observability'],
+    app: [
+      'otlp-export',
+      'security-audit',
+      'capacity-observability',
+      'restricted-otlp-export',
+    ],
     edge: ['csp-edge'],
   },
 }
@@ -39,6 +46,8 @@ beforeEach(async () => {
   server = createPlatformLoggingServer(store, {
     PLATFORM_LOG_OPERATOR_TOKEN: operator,
     PLATFORM_LOG_OPERATIONS_TOKEN: operations,
+    PLATFORM_LOG_PRIVATE_JOURNAL_TOKEN: privateJournal,
+    PLATFORM_LOG_SECURITY_PROBE_TOKEN: securityProbe,
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -194,6 +203,87 @@ describe('platform logging HTTP interface', () => {
       await request(`/delivery/protected-journal/${target.reference}`),
       404,
       'Probe unavailable',
+    )
+  })
+
+  it('shows actual private handoffs to the qualified journal reader and keeps probe status separate', async () => {
+    const handoff = {
+      channel: 'restricted-otlp-export',
+      event: 'otlp.export.completed',
+      service: 'app',
+      environment: 'development',
+      receiver: 'private-otlp-collector',
+      route: 'private',
+      signal: 'logs',
+      kind: 'batch',
+      outcome: 'acknowledged',
+    }
+    const records = [
+      { ts: '2026-12-10T17:59:58.000Z', outcome: 'failed' },
+      { ts: '2026-12-10T17:59:57.000Z' },
+      { ts: now, signal: 'metrics' },
+      { ts: now, signal: 'traces', service: 'other-app' },
+      { ts: now, signal: 'traces', environment: 'other' },
+      { ts: now, signal: 'traces', route: 'shared' },
+      { ts: now, signal: 'traces', kind: 'probe' },
+      { ts: '2026-12-10T18:00:01.000Z', signal: 'traces' },
+      { ts: '2026-12-10T17:54:59.000Z', signal: 'traces' },
+      { ts: now, channel: 'otlp-export', kind: 'probe' },
+    ]
+    for (const [index, record] of records.entries()) {
+      await store.ingest(
+        'app',
+        JSON.stringify({ ...handoff, ...record }),
+        new Date(now),
+        `private-handoff-${index}`,
+      )
+    }
+
+    const path = '/delivery/private-handoffs'
+    await expectError(
+      await fetch(`${base}${path}${deliveryQuery}`),
+      401,
+      'Authentication required',
+    )
+    for (const token of [operator, operations, securityProbe]) {
+      await expectError(
+        await request(`${path}${deliveryQuery}`, { token }),
+        403,
+        'Access denied',
+      )
+    }
+    const response = await request(`${path}${deliveryQuery}`, {
+      token: privateJournal,
+    })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.json()).toEqual({
+      logs: {
+        at: '2026-12-10T17:59:58.000Z',
+        receiver: 'private-otlp-collector',
+        outcome: 'failed',
+      },
+      metrics: {
+        at: now,
+        receiver: 'private-otlp-collector',
+        outcome: 'acknowledged',
+      },
+    })
+    expect(
+      await (await request(`/delivery/handoffs${deliveryQuery}`)).json(),
+    ).toEqual({
+      'private-logs': {
+        at: now,
+        receiver: 'private-otlp-collector',
+        outcome: 'acknowledged',
+      },
+    })
+    await expectError(
+      await request(`${path}?environment=other&service=app`, {
+        token: privateJournal,
+      }),
+      400,
+      'Invalid delivery environment',
     )
   })
 

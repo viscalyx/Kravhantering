@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { PLATFORM_LOG_PAGE_CURSOR_PATTERN } from '../../lib/observability/platform-logging-contract.ts'
 import { createPlatformLogAccess } from './access.mjs'
 import { probeReference, probeService } from './delivery.mjs'
-import { parseSourceRecord } from './rules.mjs'
+import { parseSourceRecord, privateJournal } from './rules.mjs'
 
 function fail(status, message) {
   return Object.assign(new Error(message), { status })
@@ -47,7 +47,10 @@ export function createPlatformLoggingServer(store, env) {
       const csp = /^\/metrics\/csp-(edge|security)$/u.exec(path)?.[1]
       const cspReceiver =
         csp && (csp === 'edge' ? 'operations' : 'security-log')
-      const receiver = match?.[1] ?? proof?.[1] ?? cspReceiver
+      const privateHandoffs = path === '/delivery/private-handoffs'
+      const receiver = privateHandoffs
+        ? privateJournal
+        : (match?.[1] ?? proof?.[1] ?? cspReceiver)
       const { privateOperator } = authorize(request.headers.authorization, {
         path,
         receiver,
@@ -85,7 +88,8 @@ export function createPlatformLoggingServer(store, env) {
       }
       if (
         request.method === 'GET' &&
-        ['/delivery/probes', '/delivery/handoffs'].includes(path) &&
+        (privateHandoffs ||
+          ['/delivery/probes', '/delivery/handoffs'].includes(path)) &&
         url.searchParams.get('environment') !== store.settings().environment
       )
         throw fail(400, 'Invalid delivery environment')
@@ -97,11 +101,17 @@ export function createPlatformLoggingServer(store, env) {
         )
         return
       }
-      if (request.method === 'GET' && path === '/delivery/handoffs') {
+      if (
+        request.method === 'GET' &&
+        (path === '/delivery/handoffs' || privateHandoffs)
+      ) {
         const service = url.searchParams.get('service')
         if (!probeService.test(service ?? ''))
           throw fail(400, 'Invalid service')
-        respond(response, 200, await store.deliveryHandoffs(service))
+        const handoffs = privateHandoffs
+          ? await store.privateBatchHandoffs(service)
+          : await store.deliveryHandoffs(service)
+        respond(response, 200, handoffs)
         return
       }
       if (request.method === 'POST' && path === '/delivery/probes') {

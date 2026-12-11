@@ -48,11 +48,22 @@ journal. You can set bounded receiver names per signal with
 `OTEL_GOVERNANCE_OTLP_METRICS_RECEIVER`, `OTEL_GOVERNANCE_OTLP_LOGS_RECEIVER`
 and `OTEL_GOVERNANCE_OTLP_TRACES_RECEIVER`.
 
-Use the private rows to read the handoff and find synthetic samples at the
-private receiver. If you need actual private batch evidence, read the
-`restricted-otlp-export` channel with a reader approved for governance
-operations. Route this channel only to the private journal. Each record gives
-the exporter's outcome and time, without case identifiers or batch contents.
+The private rows in Admin Center show synthetic probe handoffs and test
+receipts. To check actual batch handoffs, use the private journal reader
+credential at the platform log service. For the `kravhantering` service in
+development, request
+`GET /delivery/private-handoffs?environment=development&service=kravhantering`.
+The response gives the latest actual batch outcome, receiver and UTC time
+for each observed signal in the previous five minutes. An omitted signal
+has unknown current batch handoff. A receiver can acknowledge a probe and
+fail an actual batch, so compare the two outcomes before confirming delivery.
+
+Use the `restricted-otlp-export` channel in `/records/private-journal` for
+older evidence. Route this channel only to the private journal. Its records
+give the exporter's outcome and time, without case identifiers or batch
+contents. Verify the synthetic sample separately at the approved final
+receiver when checking reception. The private journal reader credential
+belongs on the platform service and with qualified governance operators.
 
 ## Read a selected population
 

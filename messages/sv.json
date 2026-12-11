@@ -1702,7 +1702,7 @@
     "results": "Telemetrileverans",
     "signal": "Signal",
     "sharedSignal": "Gemensam · {signal}",
-    "privateSignal": "Skyddad styrning · {signal}",
+    "privateSignal": "Skyddad styrning · {signal} (syntetiskt prov)",
     "receiver": "Slutmottagare",
     "handoff": "Senaste överlämning",
     "receipt": "Senaste hittade prov",

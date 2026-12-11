@@ -18,6 +18,7 @@ import {
 } from '../../lib/observability/platform-logging-contract.ts'
 import {
   capacityDeliveryProbeEvent,
+  otlpSignals,
   securityDeliveryProbeEvent,
 } from '../../lib/observability/telemetry-delivery-contract.ts'
 import { cspMetrics, cspWindowMs } from './csp-observations.mjs'
@@ -40,6 +41,7 @@ const dayMs = 86_400_000
 const pageSize = 50
 const previewLifetimeMs = 300_000
 const previewLimit = 1000
+const handoffWindowMs = 300_000
 const recordId = /^[0-9a-f]{64}$/u
 
 function failure(status, message) {
@@ -413,32 +415,40 @@ export async function createPlatformLogStore(directory, config) {
     return cspMetrics(kind, cspRows(kind, now), config.environment)
   }
 
+  function readHandoff(row, service) {
+    const message =
+      typeof row.payload === 'string'
+        ? parseSourceRecord(row.payload)
+        : row.payload
+    if (
+      message?.event !== 'otlp.export.completed' ||
+      message.service !== service ||
+      message.environment !== config.environment ||
+      !otlpSignals.includes(message.signal) ||
+      !['acknowledged', 'failed'].includes(message.outcome) ||
+      typeof message.receiver !== 'string' ||
+      !/^[A-Za-z0-9_-]{1,40}$/u.test(message.receiver)
+    ) {
+      return undefined
+    }
+    return message
+  }
+
   function deliveryHandoffs(service, now = new Date()) {
     return serialized(async () => {
       const results = {}
       for await (const row of recentChannelRows(
         'protected-journal',
         'otlp-export',
-        now.getTime() - 300_000,
+        now.getTime() - handoffWindowMs,
         now,
       )) {
-        const message =
-          typeof row.payload === 'string'
-            ? parseSourceRecord(row.payload)
-            : row.payload
-        if (
-          message?.event !== 'otlp.export.completed' ||
-          message.service !== service ||
-          message.environment !== config.environment
-        )
-          continue
+        const message = readHandoff(row, service)
+        if (!message) continue
         const { route = 'shared', signal, outcome, receiver } = message
         if (
-          !['metrics', 'logs', 'traces'].includes(signal) ||
           !['shared', 'private'].includes(route) ||
-          (route === 'private' && message.kind !== 'probe') ||
-          !['acknowledged', 'failed'].includes(outcome) ||
-          !/^[A-Za-z0-9_-]{1,40}$/u.test(receiver ?? '')
+          (route === 'private' && message.kind !== 'probe')
         )
           continue
         const key = route === 'private' ? `private-${signal}` : signal
@@ -470,6 +480,27 @@ export async function createPlatformLogStore(directory, config) {
     })
   }
 
+  function privateBatchHandoffs(service, now = new Date()) {
+    return serialized(async () => {
+      const results = {}
+      const until = now.toISOString()
+      for await (const row of recentChannelRows(
+        privateJournal,
+        'restricted-otlp-export',
+        now.getTime() - handoffWindowMs,
+        now,
+      )) {
+        if (row.time > until) continue
+        const message = readHandoff(row, service)
+        if (message?.route !== 'private' || message.kind !== 'batch') continue
+        const { signal, receiver, outcome } = message
+        if (results[signal]?.at > row.time) continue
+        results[signal] = { at: row.time, receiver, outcome }
+      }
+      return results
+    })
+  }
+
   async function cursor() {
     try {
       return await readFile(cursorPath, 'utf8')
@@ -492,6 +523,7 @@ export async function createPlatformLogStore(directory, config) {
     cursor,
     delivery,
     deliveryHandoffs,
+    privateBatchHandoffs,
     lookupSecurityProbe,
     lookupCapacityProbe,
     ingest,

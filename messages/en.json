@@ -1702,7 +1702,7 @@
     "results": "Telemetry delivery",
     "signal": "Signal",
     "sharedSignal": "Shared · {signal}",
-    "privateSignal": "Private governance · {signal}",
+    "privateSignal": "Private governance · {signal} (synthetic probe)",
     "receiver": "Final receiver",
     "handoff": "Latest handoff",
     "receipt": "Latest receipt found",

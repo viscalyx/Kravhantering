@@ -387,7 +387,7 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
   })
   const privateMetric = panel.getByRole('row').filter({
     has: page.getByRole('rowheader', {
-      name: 'Skyddad styrning · Mått',
+      name: 'Skyddad styrning · Mått (syntetiskt prov)',
     }),
   })
   const securityLog = panel.getByRole('row').filter({
