@@ -9,6 +9,12 @@ import {
   getSessionFromRequestWithDiagnostics,
   isSignedIn,
 } from '@/lib/auth/session'
+import {
+  generatedOutputIngressStartedAtHeader,
+  pageGeneratedOutputIngress,
+  recordGeneratedOutputAdmissionFailure,
+  restGeneratedOutputIngress,
+} from '@/lib/generated-output/ingress'
 import { applyRestResponsePolicy } from '@/lib/http/response-policy'
 import { resolveRestPolicy } from '@/lib/http/route-security-policy'
 import {
@@ -49,13 +55,23 @@ const LOCALES = ['sv', 'en'] as const
 const DEFAULT_LOCALE: (typeof LOCALES)[number] = 'sv'
 const API_DOCS_SWAGGER_ROOT = '/api-docs/hsa-person-lookup/'
 
-// Inbound headers that an attacker could try to use to impersonate a user.
-// Always stripped before requests reach app handlers.
-const STRIPPED_REQUEST_HEADERS = ['x-user-id', 'x-user-roles']
+// The proxy owns identity and admission timing headers passed to handlers.
+const STRIPPED_REQUEST_HEADERS = [
+  'x-user-id',
+  'x-user-roles',
+  generatedOutputIngressStartedAtHeader,
+]
 
-function stripUserHeaders(headers: Headers): Headers {
+function prepareProxyRequestHeaders(
+  request: NextRequest,
+  outputStartedAt?: number,
+): Headers {
+  const headers = new Headers(request.headers)
   for (const name of STRIPPED_REQUEST_HEADERS) {
     headers.delete(name)
+  }
+  if (outputStartedAt !== undefined) {
+    headers.set(generatedOutputIngressStartedAtHeader, String(outputStartedAt))
   }
   return headers
 }
@@ -445,6 +461,7 @@ async function applyPageHeaders(
   request: NextRequest,
   ids: RequestCorrelationIds,
   receivedAt: number,
+  outputStartedAt?: number,
 ): Promise<NextResponse> {
   // The unlocalized root page (`app/page.tsx`) renders a client-side
   // <RootLocaleRedirect> that picks the locale from localStorage. Skip
@@ -460,8 +477,7 @@ async function applyPageHeaders(
   crypto.getRandomValues(nonceBytes)
   const nonce = btoa(String.fromCharCode(...nonceBytes)).replace(/=+$/, '')
   const csp = USE_DEV_CSP ? buildDevCsp(nonce) : buildCsp(nonce)
-  const requestHeaders = new Headers(request.headers)
-  stripUserHeaders(requestHeaders)
+  const requestHeaders = prepareProxyRequestHeaders(request, outputStartedAt)
   await observeLoginPageIngress(request, requestHeaders, receivedAt)
 
   applyRequestCorrelationHeaders(requestHeaders, ids)
@@ -523,6 +539,14 @@ export default async function proxy(request: NextRequest) {
     isApiPath(request.nextUrl.pathname) && !isMcpPath(request.nextUrl.pathname)
       ? resolveRestPolicy(request)
       : undefined
+  const generatedOutput = policy
+    ? restGeneratedOutputIngress(policy, request.nextUrl.searchParams)
+    : pageGeneratedOutputIngress(
+        request.method,
+        ensureLocalePath(request.nextUrl.pathname).replace(/^\/[^/]+/, ''),
+      )
+  const knownOutput = generatedOutput === 'body' ? undefined : generatedOutput
+  const outputStartedAt = generatedOutput ? startedAt : undefined
   const governance = isGovernanceOperation(writeOperation)
   const restAccess =
     !governance && policy?.auth === 'session' && policy.registered
@@ -543,6 +567,13 @@ export default async function proxy(request: NextRequest) {
     }
     if (denied) {
       const response = finalizeResponse(request, denied, ids)
+      if (knownOutput)
+        recordGeneratedOutputAdmissionFailure(
+          knownOutput,
+          ids,
+          startedAt,
+          response.status,
+        )
       if (libraryRead) {
         recordLibraryServerOutcome(
           libraryServerRead(request, libraryRead),
@@ -563,6 +594,8 @@ export default async function proxy(request: NextRequest) {
       return response
     }
   } catch (error) {
+    if (knownOutput)
+      recordGeneratedOutputAdmissionFailure(knownOutput, ids, startedAt, 500)
     if (restAccess)
       new AccessAttempt('rest', startedAt).finish({
         ...unavailableSession,
@@ -621,7 +654,7 @@ export default async function proxy(request: NextRequest) {
   }
 
   if (isApiPath(request.nextUrl.pathname)) {
-    const cleaned = stripUserHeaders(new Headers(request.headers))
+    const cleaned = prepareProxyRequestHeaders(request, outputStartedAt)
     cleaned.delete(accessIngressStartedAtHeader)
     if (restAccess || logout)
       cleaned.set(accessIngressStartedAtHeader, String(startedAt))
@@ -642,7 +675,7 @@ export default async function proxy(request: NextRequest) {
 
   return finalizeResponse(
     request,
-    await applyPageHeaders(request, ids, startedAt),
+    await applyPageHeaders(request, ids, startedAt, outputStartedAt),
     ids,
   )
 }

@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { getSpecificationById } from '@/lib/dal/requirements-specifications'
+import { specificationJsonOutputOperation } from '@/lib/generated-output/ingress'
 import {
   observeGeneratedOutputError,
   observeGeneratedOutputRequest,
@@ -22,7 +23,6 @@ import { ReportDataError } from '@/lib/reports/data/server'
 import { collectCompleteSpecificationOutputData } from '@/lib/reports/data/specification-output'
 import {
   getSpecificationReportProfileForLifecycleStatus,
-  parseSpecificationReportProfile,
   SPECIFICATION_REPORT_PROFILES,
 } from '@/lib/reports/specification-profiles'
 import { buildSpecificationProfileReport } from '@/lib/reports/templates/specification-profile-template'
@@ -134,16 +134,11 @@ async function getHandler(
 
 export const GET = withRestResponsePolicy(
   (request: NextRequest, args: { params: Params }) => {
-    const profiles = request.nextUrl.searchParams.getAll('profile')
-    const profile =
-      profiles.length === 1
-        ? parseSpecificationReportProfile(profiles[0])
-        : null
-    if (!profile) return getHandler(request, args)
-
-    return observeGeneratedOutputRequest(
-      `requirements.specification_${profile}_json`,
-      getHandler,
-    )(request, args)
+    const operation = specificationJsonOutputOperation(
+      request.nextUrl.searchParams,
+    )
+    return operation
+      ? observeGeneratedOutputRequest(operation, getHandler)(request, args)
+      : getHandler(request, args)
   },
 )

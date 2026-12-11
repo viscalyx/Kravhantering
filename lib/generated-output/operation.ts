@@ -261,12 +261,15 @@ export function createGeneratedOutputTerminalRecorder(
         (error && typeof error === 'object' && 'status' in error
           ? error.status
           : undefined)
+      // The proxy redirects browser report requests to sign-in on denial.
       const status =
-        typeof candidateStatus === 'number' &&
-        candidateStatus >= 400 &&
-        candidateStatus < 600
-          ? candidateStatus
-          : 500
+        responseStatus === 302
+          ? responseStatus
+          : typeof candidateStatus === 'number' &&
+              candidateStatus >= 400 &&
+              candidateStatus < 600
+            ? candidateStatus
+            : 500
       record('capacity.operation.failed', 'failure', status, metrics, error)
     },
   }

@@ -10,6 +10,7 @@ import { parseActionAuditDate } from '@/lib/audit/action-audit-query'
 import { isValidClientIp } from '@/lib/auth/client-ip'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { runBoundedCsvOutput } from '@/lib/generated-output/csv-runner'
+import { actionLogOutputOperation } from '@/lib/generated-output/ingress'
 import {
   observeGeneratedOutputError,
   observeGeneratedOutputRequest,
@@ -164,8 +165,7 @@ const observeCsvExport = observeGeneratedOutputRequest(
 )
 
 export const GET = withRestResponsePolicy((request: NextRequest) => {
-  const formats = new URL(request.url).searchParams.getAll('format')
-  return formats.length === 1 && formats[0] === 'csv'
+  return actionLogOutputOperation(new URL(request.url).searchParams)
     ? observeCsvExport(request)
     : getHandler(request)
 })

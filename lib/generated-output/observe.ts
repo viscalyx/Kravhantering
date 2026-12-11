@@ -1,4 +1,4 @@
-import { ROOT_CONTEXT, SpanStatusCode, trace } from '@opentelemetry/api'
+import { SpanStatusCode } from '@opentelemetry/api'
 import type { SqlServerDatabase } from '@/lib/db'
 import {
   type RequestCorrelationIds,
@@ -6,10 +6,11 @@ import {
 } from '@/lib/observability/request-ids'
 import type { RequestContext } from '@/lib/requirements/auth'
 import { runWithExportActorQuota } from './actor-quota'
+import { readGeneratedOutputIngressStart } from './ingress'
 import {
+  createGeneratedOutputAttempt,
   type GeneratedOutputAttempt,
   generatedOutputAttempts,
-  getGeneratedOutputTracer,
   startGeneratedOutputStage,
 } from './observation-context'
 import {
@@ -18,7 +19,6 @@ import {
 } from './observation-contract'
 import {
   ClientCancelledGeneratedOutputError,
-  createGeneratedOutputTerminalRecorder,
   type GeneratedOutputOperation,
   type GeneratedOutputState,
 } from './operation'
@@ -47,10 +47,11 @@ export function observeGeneratedOutputRequest<
 >(
   operation: GeneratedOutputOperation,
   handler: (request: TRequest, ...args: TArgs) => Promise<Response>,
-  startedAt?: number,
+  routeStartedAt?: number,
 ): (request: TRequest, ...args: TArgs) => Promise<Response> {
-  return (request, ...args) =>
-    observeGeneratedOutput(
+  return (request, ...args) => {
+    const startedAt = readGeneratedOutputIngressStart(request) ?? routeStartedAt
+    return observeGeneratedOutput(
       resolveRequestCorrelationIds(request.headers),
       operation,
       request.signal,
@@ -63,6 +64,7 @@ export function observeGeneratedOutputRequest<
       },
       startedAt,
     )
+  }
 }
 
 export function setGeneratedOutputRequestCorrelation(
@@ -114,44 +116,12 @@ async function observeGeneratedOutput<T extends OutputResult>(
   work: (attempt: GeneratedOutputAttempt) => Promise<T>,
   startedAt?: number,
 ): Promise<T> {
-  const [family, output] = generatedOutputDefinition(operation)
-  const state: GeneratedOutputState = {
-    stage: 'admission',
-    generated: false,
-    transfer: 'not_started',
-    durations: {},
-  }
-
-  const restricted = isRestrictedReportFamily(family)
-  const tracer = getGeneratedOutputTracer(restricted)
-  const span = tracer?.startSpan(
-    'generated_output.request',
-    {
-      attributes: { operation, report_family: family, output_format: output },
-      startTime: startedAt,
-    },
-    ROOT_CONTEXT,
-  )
-  const spanContext = span ? trace.setSpan(ROOT_CONTEXT, span) : undefined
-  const correlation = {
-    correlationId: requestContext.correlationId,
-    requestId: requestContext.requestId,
-  }
-  const terminal = createGeneratedOutputTerminalRecorder(
+  const { attempt, span, terminal } = createGeneratedOutputAttempt(
+    requestContext,
     operation,
-    correlation,
-    state,
-    spanContext,
     startedAt,
   )
-  const attempt: GeneratedOutputAttempt = {
-    correlation,
-    operation,
-    state,
-    tracer,
-    metrics: () => ({}),
-    traceContext: spanContext,
-  }
+  const { state, tracer, traceContext: spanContext } = attempt
   const fail = (error: unknown, ...status: [responseStatus?: number]): void => {
     if (!(error instanceof ClientCancelledGeneratedOutputError))
       span?.setStatus({ code: SpanStatusCode.ERROR })

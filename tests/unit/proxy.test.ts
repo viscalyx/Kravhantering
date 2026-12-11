@@ -7,7 +7,13 @@ import {
   REVIEWED_PROXY_BYPASS_EXACT_PATHS,
   REVIEWED_PROXY_BYPASS_PREFIXES,
 } from '@/lib/auth/proxy-public-paths'
+import { generatedOutputIngressStartedAtHeader } from '@/lib/generated-output/ingress'
+import { observeGeneratedOutputRequest } from '@/lib/generated-output/observe'
 import { setAccessOtelRecorder } from '@/lib/observability/access-observation'
+import {
+  setCapacityOtelRecorder,
+  setPrivateCapacityOtelRecorder,
+} from '@/lib/observability/capacity-otel'
 import { writeIngressStartedAtHeader } from '@/lib/observability/write-ingress'
 
 // cSpell:ignore PROPFIND
@@ -114,10 +120,11 @@ async function writeSignedInCookie(
   return response.headers.get('set-cookie')?.split(';')[0] ?? ''
 }
 
-function parseSecurityEvents(
-  infoSpy: ReturnType<typeof vi.spyOn>,
+function parseLoggedEvents(
+  logSpy: ReturnType<typeof vi.spyOn>,
+  channel: string,
 ): Array<Record<string, unknown>> {
-  return infoSpy.mock.calls
+  return logSpy.mock.calls
     .map((call: unknown[]) => {
       try {
         return JSON.parse(String(call[0])) as Record<string, unknown>
@@ -129,11 +136,352 @@ function parseSecurityEvents(
       (
         event: Record<string, unknown> | null,
       ): event is Record<string, unknown> =>
-        event !== null && event.channel === 'security-audit',
+        event !== null && event.channel === channel,
     )
 }
 
+function parseSecurityEvents(infoSpy: ReturnType<typeof vi.spyOn>) {
+  return parseLoggedEvents(infoSpy, 'security-audit')
+}
+
 describe('proxy', () => {
+  it('records a single library CSV admission denial with the response correlation IDs', async () => {
+    const restoreEnv = withEnv(AUTH_ON_ENV)
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const response = await proxy(
+        buildRequest(
+          'http://localhost/api/requirements/export?search=private-marker',
+        ),
+      )
+
+      expect(response.status).toBe(401)
+      const records = parseLoggedEvents(errorSpy, 'capacity-observability')
+      expect(records).toEqual([
+        expect.objectContaining({
+          channel: 'capacity-observability',
+          event: 'capacity.operation.failed',
+          operation: 'requirements.library_csv_export',
+          output_stage: 'admission',
+          report_family: 'library_requirements',
+          output_format: 'csv',
+          output_outcome: 'rejected',
+          output_reason: 'request_rejected',
+          status_code: 401,
+          admission_ms: expect.any(Number),
+          generated_file: 'not_ready',
+          server_transfer: 'not_started',
+          client_receipt: 'unknown',
+          request_id: response.headers.get('x-request-id'),
+          correlation_id: response.headers.get('x-correlation-id'),
+        }),
+      ])
+      expect(JSON.stringify(records)).not.toContain('private-marker')
+    } finally {
+      errorSpy.mockRestore()
+      restoreEnv()
+    }
+  })
+
+  it.each([
+    ['/api/admin/audit-events?format=csv', 'admin.action_log_csv_export'],
+    [
+      '/api/requirements-specifications/7/exports',
+      'requirements.specification_csv_export',
+    ],
+    [
+      '/api/requirements-specifications/7/report-output?profile=procurement',
+      'requirements.specification_procurement_json',
+    ],
+    [
+      '/api/requirements-specifications/7/report-output?profile=progress',
+      'requirements.specification_progress_json',
+    ],
+    [
+      '/api/requirements-specifications/7/report-output?profile=management',
+      'requirements.specification_management_json',
+    ],
+    [
+      '/api/requirements-specifications/7/rfi-list/export',
+      'requirements.rfi_list_csv_export',
+    ],
+    [
+      '/api/requirements-specifications/7/rfi-list/export?format=pdf',
+      'requirements.rfi_list_pdf_export',
+    ],
+    ['/sv/requirements/reports/pdf/list', 'requirements.list_pdf_report'],
+    [
+      '/sv/requirements/reports/pdf/review-combined',
+      'requirements.combined_review_pdf_report',
+    ],
+    [
+      '/sv/requirements/reports/pdf/history/example-id',
+      'requirements.history_pdf_report',
+    ],
+    [
+      '/sv/requirements/reports/pdf/review/example-id',
+      'requirements.review_pdf_report',
+    ],
+    [
+      '/sv/requirements/reports/pdf/deviation-review/example-id',
+      'requirements.deviation_review_pdf_report',
+    ],
+    [
+      '/sv/requirements/reports/pdf/suggestion-history/example-id',
+      'requirements.suggestion_history_pdf_report',
+    ],
+    [
+      '/en/specifications/7/reports/pdf/procurement',
+      'requirements.specification_procurement_pdf',
+    ],
+    [
+      '/en/specifications/7/reports/pdf/progress',
+      'requirements.specification_progress_pdf',
+    ],
+    [
+      '/en/specifications/7/reports/pdf/management',
+      'requirements.specification_management_pdf',
+    ],
+    [
+      '/en/specifications/7/reports/pdf/traceability',
+      'requirements.specification_traceability_pdf',
+    ],
+  ])('observes the sign-in denial for %s', async (path, operation) => {
+    const restoreEnv = withEnv(AUTH_ON_ENV)
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const response = await proxy(buildRequest(`http://localhost${path}`))
+      const status = path.startsWith('/api/') ? 401 : 302
+
+      expect(response.status).toBe(status)
+      expect(parseLoggedEvents(errorSpy, 'capacity-observability')).toEqual([
+        expect.objectContaining({
+          operation,
+          output_stage: 'admission',
+          output_outcome: 'rejected',
+          status_code: status,
+        }),
+      ])
+    } finally {
+      errorSpy.mockRestore()
+      restoreEnv()
+    }
+  })
+
+  it('records the fixed archive format privately when the proxy denies the request origin', async () => {
+    const restoreEnv = withEnv({
+      ...AUTH_ON_ENV,
+      OTEL_SDK_ENABLED: 'true',
+      OTEL_EXPORTER_OTLP_ENDPOINT: 'http://otel.example.test',
+    })
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const sharedRecorder = vi.fn()
+    const privateRecorder = vi.fn()
+    setCapacityOtelRecorder(sharedRecorder)
+    setPrivateCapacityOtelRecorder(privateRecorder)
+    try {
+      const request = buildRequest(
+        'http://localhost/api/admin/archiving/exports',
+        {
+          method: 'POST',
+          cookie: await writeSignedInCookie(),
+          origin: 'https://other.example.test',
+          xRequestedWith: 'XMLHttpRequest',
+        },
+      )
+      const response = await proxy(request)
+
+      expect(response.status).toBe(403)
+      const records = parseLoggedEvents(
+        errorSpy,
+        'restricted-report-observability',
+      )
+      expect(records).toEqual([
+        expect.objectContaining({
+          operation: 'admin.archive_json_export',
+          output_format: 'json',
+          output_stage: 'admission',
+          output_outcome: 'rejected',
+          status_code: 403,
+        }),
+      ])
+      expect(records[0]).not.toHaveProperty('request_id')
+      expect(records[0]).not.toHaveProperty('correlation_id')
+      expect(privateRecorder).toHaveBeenCalledExactlyOnceWith(
+        records[0],
+        undefined,
+        expect.anything(),
+      )
+      expect(sharedRecorder).not.toHaveBeenCalled()
+    } finally {
+      setCapacityOtelRecorder(undefined)
+      setPrivateCapacityOtelRecorder(undefined)
+      errorSpy.mockRestore()
+      restoreEnv()
+    }
+  })
+
+  it.each([
+    ['GET', '/api/admin/audit-events'],
+    [
+      'GET',
+      '/api/requirements-specifications/7/report-output?profile=management&profile=progress',
+    ],
+    ['GET', '/api/requirements-specifications/7/rfi-list/export?format=xml'],
+    ['GET', '/en/specifications/7/reports/pdf/unknown'],
+    ['OPTIONS', '/api/requirements/export'],
+    ['POST', '/api/admin/access-reviews/7/export'],
+    ['POST', '/api/privacy/data-subject-export'],
+  ])(
+    'leaves %s %s outside classified reports when ingress denies access',
+    async (method, path) => {
+      const restoreEnv = withEnv(AUTH_ON_ENV)
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        const request = new NextRequest(`http://localhost${path}`, {
+          method,
+          body: method === 'POST' ? '{"delivery":"json"}' : undefined,
+          headers: { accept: 'application/json' },
+        })
+        const response = await proxy(request)
+
+        expect(response.status).toBe(401)
+        expect(request.bodyUsed).toBe(false)
+        expect(parseLoggedEvents(errorSpy, 'capacity-observability')).toEqual(
+          [],
+        )
+        expect(
+          parseLoggedEvents(errorSpy, 'restricted-report-observability'),
+        ).toEqual([])
+      } finally {
+        errorSpy.mockRestore()
+        restoreEnv()
+      }
+    },
+  )
+
+  it('records unavailable session verification as one technical admission failure', async () => {
+    const restoreEnv = withEnv({
+      ...AUTH_ON_ENV,
+      AUTH_SESSION_COOKIE_PASSWORD: 'short',
+    })
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await expect(
+        proxy(
+          buildRequest('http://localhost/api/requirements/export', {
+            method: 'HEAD',
+          }),
+        ),
+      ).rejects.toThrow('AUTH_SESSION_COOKIE_PASSWORD')
+      const records = parseLoggedEvents(errorSpy, 'capacity-observability')
+      expect(records).toEqual([
+        expect.objectContaining({
+          operation: 'requirements.library_csv_export',
+          output_stage: 'admission',
+          output_outcome: 'technical_error',
+          output_reason: 'unexpected_failure',
+          status_code: 500,
+        }),
+      ])
+      expect(JSON.stringify(records)).not.toContain(
+        'AUTH_SESSION_COOKIE_PASSWORD',
+      )
+    } finally {
+      errorSpy.mockRestore()
+      restoreEnv()
+    }
+  })
+
+  it.each([
+    ['GET', '/api/requirements/export', true],
+    ['GET', '/sv/requirements/reports/pdf/list', true],
+    ['POST', '/api/privacy/data-subject-export', true],
+    ['GET', '/api/requirements', false],
+    ['GET', '/sv/requirements', false],
+  ])(
+    'overwrites or strips untrusted admission timing on %s %s',
+    async (method, path, tracked) => {
+      const restoreEnv = withEnv(AUTH_ON_ENV)
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        const request = buildRequest(`http://localhost${path}`, {
+          method,
+          cookie: await writeSignedInCookie(),
+          origin: 'http://localhost',
+          xRequestedWith: 'XMLHttpRequest',
+        })
+        request.headers.set(generatedOutputIngressStartedAtHeader, '1')
+        const start = performance.timeOrigin + performance.now()
+        const response = await proxy(request)
+        const passed = response.headers.get(
+          `x-middleware-request-${generatedOutputIngressStartedAtHeader}`,
+        )
+
+        expect(response.status).toBe(200)
+        if (tracked) {
+          expect(Number(passed)).toBeGreaterThanOrEqual(start)
+          expect(Number(passed)).toBeLessThanOrEqual(
+            performance.timeOrigin + performance.now(),
+          )
+        } else {
+          expect(passed).toBeNull()
+        }
+        expect(parseLoggedEvents(errorSpy, 'capacity-observability')).toEqual(
+          [],
+        )
+        expect(
+          parseLoggedEvents(errorSpy, 'restricted-report-observability'),
+        ).toEqual([])
+      } finally {
+        errorSpy.mockRestore()
+        restoreEnv()
+      }
+    },
+  )
+
+  it('includes admission time before reaching the route in its single terminal record', async () => {
+    const restoreEnv = withEnv(AUTH_ON_ENV)
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const now = Date.now
+    const clockSpy = vi.spyOn(Date, 'now')
+    try {
+      const request = buildRequest('http://localhost/api/requirements/export', {
+        cookie: await writeSignedInCookie(),
+      })
+      const admitted = await proxy(request)
+      const passed = admitted.headers.get(
+        `x-middleware-request-${generatedOutputIngressStartedAtHeader}`,
+      )
+      expect(passed).not.toBeNull()
+      const routeRequest = new Request(request.url, {
+        headers: { [generatedOutputIngressStartedAtHeader]: passed ?? '' },
+      })
+
+      clockSpy.mockImplementation(() => now() + 250)
+      const handle = observeGeneratedOutputRequest(
+        'requirements.library_csv_export',
+        async () => Response.json({}, { status: 400 }),
+      )
+      expect((await handle(routeRequest)).status).toBe(400)
+      const records = parseLoggedEvents(errorSpy, 'capacity-observability')
+      expect(records).toEqual([
+        expect.objectContaining({
+          operation: 'requirements.library_csv_export',
+          admission_ms: expect.any(Number),
+          duration_ms: expect.any(Number),
+          status_code: 400,
+        }),
+      ])
+      expect(records[0]?.admission_ms).toBeGreaterThanOrEqual(249)
+      expect(records[0]?.duration_ms).toBeGreaterThanOrEqual(249)
+    } finally {
+      clockSpy.mockRestore()
+      errorSpy.mockRestore()
+      restoreEnv()
+    }
+  })
+
   it.each([
     { method: 'PUT', signedIn: false, status: 401 },
     { method: 'PATCH', signedIn: true, status: 403 },

@@ -1,19 +1,23 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import {
   type Context,
+  ROOT_CONTEXT,
   type Span,
   SpanStatusCode,
   type Tracer,
   trace,
 } from '@opentelemetry/api'
 import type { RequestCorrelationIds } from '@/lib/observability/request-ids'
-import type {
-  GeneratedOutputOperation,
-  GeneratedOutputStage,
+import {
+  type GeneratedOutputOperation,
+  type GeneratedOutputStage,
+  generatedOutputDefinition,
+  isRestrictedReportFamily,
 } from './observation-contract'
-import type {
-  GeneratedOutputState,
-  GeneratedOutputTerminalMetrics,
+import {
+  createGeneratedOutputTerminalRecorder,
+  type GeneratedOutputState,
+  type GeneratedOutputTerminalMetrics,
 } from './operation'
 
 export interface GeneratedOutputAttempt {
@@ -44,12 +48,52 @@ export function setPrivateGeneratedOutputTracer(
   runtime.kravPrivateGeneratedOutputTracer = tracer
 }
 
-export function getGeneratedOutputTracer(
-  restricted: boolean,
-): Tracer | undefined {
+function getGeneratedOutputTracer(restricted: boolean): Tracer | undefined {
   return restricted
     ? runtime.kravPrivateGeneratedOutputTracer
     : runtime.kravGeneratedOutputTracer
+}
+
+export function createGeneratedOutputAttempt(
+  requestContext: RequestCorrelationIds,
+  operation: GeneratedOutputOperation,
+  startedAt?: number,
+) {
+  const [family, output] = generatedOutputDefinition(operation)
+  const state: GeneratedOutputState = {
+    stage: 'admission',
+    generated: false,
+    transfer: 'not_started',
+    durations: {},
+  }
+  const tracer = getGeneratedOutputTracer(isRestrictedReportFamily(family))
+  const span = tracer?.startSpan(
+    'generated_output.request',
+    {
+      attributes: { operation, report_family: family, output_format: output },
+      startTime: startedAt,
+    },
+    ROOT_CONTEXT,
+  )
+  const traceContext = span ? trace.setSpan(ROOT_CONTEXT, span) : undefined
+  const { correlationId, requestId } = requestContext
+  const correlation = { correlationId, requestId }
+  const terminal = createGeneratedOutputTerminalRecorder(
+    operation,
+    correlation,
+    state,
+    traceContext,
+    startedAt,
+  )
+  const attempt: GeneratedOutputAttempt = {
+    correlation,
+    operation,
+    state,
+    tracer,
+    metrics: () => ({}),
+    traceContext,
+  }
+  return { attempt, span, terminal }
 }
 
 export function setGeneratedOutputMetrics(

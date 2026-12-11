@@ -6,6 +6,7 @@ import {
 } from '@/app/api/rfi-questions/_schemas'
 import { getSpecificationById } from '@/lib/dal/requirements-specifications'
 import { getSpecificationRfiList } from '@/lib/dal/rfi-questions'
+import { rfiListOutputOperation } from '@/lib/generated-output/ingress'
 import {
   observeGeneratedOutputError,
   observeGeneratedOutputRequest,
@@ -146,15 +147,9 @@ async function getHandler(
 
 export const GET = withRestResponsePolicy(
   (request: NextRequest, args: { params: Params }) => {
-    const formats = request.nextUrl.searchParams.getAll('format')
-    const format = rfiListExportQuerySchema.shape.format.safeParse(
-      formats.length > 1 ? formats : formats[0],
-    )
-    if (!format.success) return getHandler(request, args)
-
-    return observeGeneratedOutputRequest(
-      `requirements.rfi_list_${format.data}_export`,
-      getHandler,
-    )(request, args)
+    const operation = rfiListOutputOperation(request.nextUrl.searchParams)
+    return operation
+      ? observeGeneratedOutputRequest(operation, getHandler)(request, args)
+      : getHandler(request, args)
   },
 )
