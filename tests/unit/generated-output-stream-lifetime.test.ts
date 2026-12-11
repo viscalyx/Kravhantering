@@ -95,7 +95,7 @@ it('returns CSV metadata for HEAD and releases the spool and actor slot before r
       async () => {
         const spool = await acquireGeneratedOutputSpool(
           { concurrencyLimit: 1, maxFileBytes: 1024, output: 'csv' },
-          { KRAVHANTERING_EXPORT_TEMP_DIR: root },
+          { NODE_ENV: 'test', KRAVHANTERING_EXPORT_TEMP_DIR: root },
         )
         await writeFile(spool.filePath, 'payload')
         return createGeneratedOutputFileResponse(spool, {
