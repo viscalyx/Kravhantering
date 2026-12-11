@@ -8,6 +8,7 @@ import {
 import {
   AggregationTemporality,
   InMemoryMetricExporter,
+  InstrumentType,
   MeterProvider,
   PeriodicExportingMetricReader,
 } from '@opentelemetry/sdk-metrics'
@@ -19,6 +20,7 @@ import {
 import { afterEach, expect, it, vi } from 'vitest'
 import { mcpTools } from '@/lib/mcp/tool-names'
 import { createAccessOtelRecorder } from '@/lib/observability/access-signals'
+import { createAiRunOtelRecorder } from '@/lib/observability/ai-run-signals'
 import { createHsaVerificationRecorder } from '@/lib/observability/hsa-verification-signals'
 import { createInteractiveLoginSignals } from '@/lib/observability/interactive-login-signals'
 import { createMcpToolRecorder } from '@/lib/observability/mcp-tool-signals'
@@ -49,10 +51,10 @@ function receivers() {
         traces.forceFlush(),
         logs.forceFlush(),
       ])
+      const latestMetrics = metricExporter.getMetrics().at(-1)
       return {
-        metrics: metricExporter
-          .getMetrics()[0]
-          .scopeMetrics.flatMap(scope => scope.metrics),
+        metrics:
+          latestMetrics?.scopeMetrics.flatMap(scope => scope.metrics) ?? [],
         spans: spanExporter.getFinishedSpans(),
         logs: logExporter.getFinishedLogRecords(),
       }
@@ -63,7 +65,58 @@ function receivers() {
   }
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+})
+
+it.each([
+  { namespace: 'access', createRecorder: createAccessOtelRecorder },
+  { namespace: 'hsa', createRecorder: createHsaVerificationRecorder },
+  { namespace: 'mcp_tool', createRecorder: createMcpToolRecorder },
+  { namespace: 'ai', createRecorder: createAiRunOtelRecorder },
+])(
+  'exports fixed start and current collection timestamps for $namespace',
+  async ({ namespace, createRecorder }) => {
+    vi.stubEnv(
+      'OTEL_RESOURCE_ATTRIBUTES',
+      'deployment.environment.name=test-otel',
+    )
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_125)
+    const receiver = receivers()
+    try {
+      createRecorder(receiver.tracer, receiver.meter, receiver.logger)
+
+      for (const [now, observation] of [
+        [1_800_000_003_250, 1_800_000_003.25],
+        [1_800_000_007_500, 1_800_000_007.5],
+      ]) {
+        clock.mockReturnValue(now)
+        const { metrics } = await receiver.received()
+        for (const [suffix, value] of Object.entries({
+          started: 1_800_000_000.125,
+          observation,
+        })) {
+          const name = `kravhantering.${namespace}.${suffix}`
+          const metric = metrics.find(entry => entry.descriptor.name === name)
+          expect(metric?.descriptor).toMatchObject({
+            description: '',
+            type: InstrumentType.OBSERVABLE_GAUGE,
+            unit: 's',
+          })
+          expect(
+            metric?.dataPoints.map(point => ({
+              attributes: point.attributes,
+              value: point.value,
+            })),
+          ).toEqual([{ attributes: { environment: 'test-otel' }, value }])
+        }
+      }
+    } finally {
+      await receiver.shutdown()
+    }
+  },
+)
 
 function setUnrelatedActiveTrace() {
   vi.spyOn(context, 'active').mockReturnValue(

@@ -15,6 +15,7 @@ import type { AiRunTelemetryEvent } from '@/lib/ai/run-coordinator'
 import { readAiRunCost } from '@/lib/ai/run-cost'
 import type { setAiRunOtelRecorder } from './ai-runs'
 import { getOpenTelemetryEnvironment } from './otel-config'
+import { registerRecorderTimestampGauges } from './recorder-timestamp-gauges'
 
 const adapters = new Set(['openrouter', 'controlled_test'])
 const runTypes = new Set<string>(AI_RUN_TYPES)
@@ -86,13 +87,7 @@ export function createAiRunOtelRecorder(
       explicitBucketBoundaries: [0, 0.0001, 0.001, 0.01, 0.1, 1, 10, 100],
     },
   })
-  meter
-    .createObservableGauge('kravhantering.ai.observation', { unit: 's' })
-    .addCallback(result => result.observe(Date.now() / 1000, { environment }))
-  const startedAt = Date.now() / 1000
-  meter
-    .createObservableGauge('kravhantering.ai.started', { unit: 's' })
-    .addCallback(result => result.observe(startedAt, { environment }))
+  registerRecorderTimestampGauges(meter, 'ai', environment)
 
   return (event, eventId) => {
     const population = {

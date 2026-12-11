@@ -9,6 +9,7 @@ import { type Logger, SeverityNumber } from '@opentelemetry/api-logs'
 import { mcpTools } from '@/lib/mcp/tool-names'
 import { type McpToolObservation, toolOutcomes } from './mcp-tool-observation'
 import { getOpenTelemetryEnvironment } from './otel-config'
+import { registerRecorderTimestampGauges } from './recorder-timestamp-gauges'
 
 export function createMcpToolRecorder(
   tracer: Tracer,
@@ -35,13 +36,11 @@ export function createMcpToolRecorder(
       ],
     },
   })
-  meter
-    .createObservableGauge('kravhantering.mcp_tool.observation', { unit: 's' })
-    .addCallback(result => result.observe(Date.now() / 1000, { environment }))
-  const startedAt = Date.now() / 1000
-  meter
-    .createObservableGauge('kravhantering.mcp_tool.started', { unit: 's' })
-    .addCallback(result => result.observe(startedAt, { environment }))
+  const startedAtSeconds = registerRecorderTimestampGauges(
+    meter,
+    'mcp_tool',
+    environment,
+  )
 
   type DurationAttributes = Pick<
     McpToolObservation,
@@ -69,7 +68,7 @@ export function createMcpToolRecorder(
     }
   }
 
-  let sampleWindowStartedAt = startedAt * 1000
+  let sampleWindowStartedAt = startedAtSeconds * 1000
   let samples = 0
   return (event: McpToolObservation) => {
     const {

@@ -11,6 +11,7 @@ import {
   type setAccessOtelRecorder,
 } from './access-observation'
 import { getOpenTelemetryEnvironment } from './otel-config'
+import { registerRecorderTimestampGauges } from './recorder-timestamp-gauges'
 
 const logoutProgress = {
   logout_redirect_issued: {
@@ -63,13 +64,7 @@ export function createAccessOtelRecorder(
       ],
     },
   })
-  meter
-    .createObservableGauge('kravhantering.access.observation', { unit: 's' })
-    .addCallback(result => result.observe(Date.now() / 1000, { environment }))
-  const startedAt = Date.now() / 1000
-  meter
-    .createObservableGauge('kravhantering.access.started', { unit: 's' })
-    .addCallback(result => result.observe(startedAt, { environment }))
+  registerRecorderTimestampGauges(meter, 'access', environment)
 
   const reasons = {
     logout: [

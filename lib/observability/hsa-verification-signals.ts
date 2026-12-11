@@ -12,6 +12,7 @@ import {
   type setHsaVerificationRecorder,
 } from './hsa-verification'
 import { getOpenTelemetryEnvironment } from './otel-config'
+import { registerRecorderTimestampGauges } from './recorder-timestamp-gauges'
 
 const expectedOutcomes = new Set([
   'hit',
@@ -58,13 +59,7 @@ export function createHsaVerificationRecorder(
         })
       }
     })
-  const startedAt = Date.now() / 1000
-  meter
-    .createObservableGauge('kravhantering.hsa.started', { unit: 's' })
-    .addCallback(result => result.observe(startedAt, { environment }))
-  meter
-    .createObservableGauge('kravhantering.hsa.observation', { unit: 's' })
-    .addCallback(result => result.observe(Date.now() / 1000, { environment }))
+  registerRecorderTimestampGauges(meter, 'hsa', environment)
 
   for (const [operation, outcomes] of [
     ['external_lookup', hsaLookupOutcomes],
