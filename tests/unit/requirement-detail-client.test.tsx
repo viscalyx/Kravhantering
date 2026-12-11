@@ -149,6 +149,8 @@ vi.mock('@/components/generated-output/useGeneratedOutputDownload', () => ({
 }))
 
 vi.mock('@/i18n/routing', () => ({
+  getPathname: ({ href, locale }: { href: string; locale: string }) =>
+    `/${locale}${href}`,
   Link: ({
     children,
     href,
@@ -704,7 +706,10 @@ describe('RequirementDetailClient', () => {
     vi.stubGlobal('cancelAnimationFrame', vi.fn())
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    // The mocked router never commits the destination.
+    window.dispatchEvent(new Event('pagehide'))
+    await Promise.resolve()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })

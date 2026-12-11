@@ -13,9 +13,12 @@ after a successful library response reports a render error. A technical read
 failure that prevents a linked detail from opening reports a read error.
 A denied or missing detail reports a rejection. A render failure after an
 already observed successful opening is a separate rendering observation.
-Closing a pending detail reports an aborted attempt. For attempts with no
-report, the browser outcome is unknown. Server reads and browser attempts
-have separate denominators.
+Closing a pending detail reports an aborted attempt. When choosing a version
+on a standalone requirement page or following a suggestion's implementing
+version link in the same tab, the duration includes the wait for the
+destination page. Leaving while that page is pending also reports an aborted
+attempt. For attempts with no report, the browser outcome is unknown. Server
+reads and browser attempts have separate denominators.
 
 The server panel separates the first page, continuation, refresh and
 prefetch. A successful empty search is included. A prefetched response can
@@ -83,6 +86,9 @@ The controlled responses demonstrate a render failure with the served build's
 release after the server completes successfully and a read failure for a
 linked detail. The other cases cover an empty search, a delayed response,
 an abandoned selection, a reused prefetch and a locally selected version.
+They also hold a standalone version route before it mounts and verify the
+duration of a successful version selection and an abandoned implementing
+version link.
 Repeat the failed library opening until Grafana fires, then confirm receipt
 in the configured contact point. Record the environment, release, operation,
 count and UTC time from the notification. If you lower the development

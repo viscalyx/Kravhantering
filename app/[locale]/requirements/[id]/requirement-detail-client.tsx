@@ -16,7 +16,7 @@ import StatusIcon from '@/components/StatusIcon'
 import StatusStepper from '@/components/StatusStepper'
 import VersionHistory from '@/components/VersionHistory'
 import { useModalFocus } from '@/hooks/useModalFocus'
-import { useRouter } from '@/i18n/routing'
+import { getPathname, useRouter } from '@/i18n/routing'
 import { isStrictHexColor } from '@/lib/color-contrast'
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
@@ -24,6 +24,7 @@ import {
   readSqlFailureMessage,
 } from '@/lib/http/response-message'
 import {
+  beginLibraryRoutedDetailOpening,
   type InlineDetailOpening,
   useLibraryViewObservation,
 } from '@/lib/observability/library-browser'
@@ -143,6 +144,7 @@ export default function RequirementDetailClient({
   const tp = useTranslations('specification')
   const router = useRouter()
   const locale = useLocale()
+  const routedDetail = !inline && specificationId === undefined
   const { confirm } = useConfirmModal()
   const workflowStepperAnchorRef = useRef<HTMLDivElement>(null)
   const workflowStepperRestoreFrameRef = useRef<number | null>(null)
@@ -216,13 +218,17 @@ export default function RequirementDetailClient({
     }
   }, [displayVersionNumber])
 
+  const detailLocation = useMemo(
+    () => ({ requirementId, defaultVersion, expectedVersionId }),
+    [requirementId, defaultVersion, expectedVersionId],
+  )
   useLibraryViewObservation(
     specificationId === undefined
       ? defaultVersion === undefined
         ? 'requirement_detail'
         : 'requirement_history'
       : undefined,
-    requirementId,
+    detailLocation,
     detailState === 'success'
       ? displayVersionNumber === null ||
         (expectedVersionId != null &&
@@ -240,6 +246,7 @@ export default function RequirementDetailClient({
           ? undefined
           : 'rejected',
     inlineDetailOpening,
+    routedDetail,
   )
   const deviationWorkflow = useDeviationWorkflow({
     isSpecificationItemContext,
@@ -357,12 +364,14 @@ export default function RequirementDetailClient({
     (versionNumber: number) => {
       setSelectedVersionNumber(versionNumber)
       if (!inline) {
-        router.replace(`/requirements/${requirementId}/${versionNumber}`, {
-          scroll: false,
-        })
+        const href = `/requirements/${requirementId}/${versionNumber}`
+        if (routedDetail) {
+          beginLibraryRoutedDetailOpening(getPathname({ href, locale }))
+        }
+        router.replace(href, { scroll: false })
       }
     },
-    [inline, requirementId, router],
+    [inline, locale, requirementId, routedDetail, router],
   )
 
   if (detailState === 'loading') {

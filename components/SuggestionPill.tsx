@@ -2,8 +2,10 @@
 
 import { CheckCircle2, Eye, PenLine, XCircle } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useRef } from 'react'
 import type { SuggestionData } from '@/app/[locale]/requirements/[id]/_detail/types'
 import { Link } from '@/i18n/routing'
+import { beginLibraryRoutedDetailOpening } from '@/lib/observability/library-browser'
 
 import { formatActorDisplayName } from '@/lib/privacy/display-name'
 
@@ -21,6 +23,7 @@ export default function SuggestionPill({
   const t = useTranslations('improvementSuggestion')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const implementationLink = useRef<HTMLAnchorElement>(null)
   const createdBy = formatActorDisplayName(
     suggestion.createdBy,
     tc('anonymousUser'),
@@ -149,6 +152,14 @@ export default function SuggestionPill({
                   <Link
                     className="underline"
                     href={`/requirements/${suggestion.implementation.version.requirementId}/${suggestion.implementation.version.versionNumber}?versionId=${suggestion.implementation.version.id}`}
+                    onNavigate={() => {
+                      if (implementationLink.current) {
+                        beginLibraryRoutedDetailOpening(
+                          implementationLink.current.href,
+                        )
+                      }
+                    }}
+                    ref={implementationLink}
                   >
                     {t('implementationVersionLabel', {
                       version: suggestion.implementation.version.versionNumber,

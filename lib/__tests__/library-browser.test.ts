@@ -3,9 +3,11 @@ import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AUTH_REAUTH_REQUIRED_EVENT } from '@/lib/auth/client-events'
 import {
+  beginLibraryRoutedDetailOpening,
   sendLibraryObservation,
   useLibraryInlineDetailObservation,
   useLibraryRenderError,
+  useLibraryRoutedDetailLocation,
   useLibraryViewObservation,
 } from '@/lib/observability/library-browser'
 import {
@@ -16,6 +18,123 @@ import {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('browser attempt reports', () => {
+  describe('routed version openings', () => {
+    const origin = '/sv/requirements/private-target'
+    const destination = `${origin}/2?versionId=12345`
+
+    afterEach(() => {
+      window.dispatchEvent(new Event('pagehide'))
+      window.history.replaceState(null, '', '/')
+      vi.restoreAllMocks()
+    })
+
+    it('includes time before mount and uses the opening once across Strict Mode effects', () => {
+      const deferred = vi.fn()
+      vi.stubGlobal('fetchLater', deferred)
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(100)
+      window.history.replaceState(null, '', origin)
+      beginLibraryRoutedDetailOpening(destination)
+
+      clock.mockReturnValue(350)
+      window.history.replaceState(null, '', destination)
+      const opened = renderHook(
+        () =>
+          useLibraryViewObservation(
+            'requirement_history',
+            2,
+            'success',
+            undefined,
+            true,
+          ),
+        { wrapper: StrictMode },
+      )
+      opened.unmount()
+
+      expect(deferred).toHaveBeenCalledOnce()
+      expect(JSON.parse(deferred.mock.calls[0][1].body)).toEqual({
+        view: 'requirement_history',
+        outcome: 'success',
+        durationMs: 250,
+      })
+    })
+
+    it('settles an opening when the app commits a different route before the detail mounts', () => {
+      const deferred = vi.fn()
+      vi.stubGlobal('fetchLater', deferred)
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(100)
+      window.history.replaceState(null, '', origin)
+      const location = renderHook(
+        ({ path }) =>
+          useLibraryRoutedDetailLocation(path, new URLSearchParams()),
+        { initialProps: { path: origin } },
+      )
+      beginLibraryRoutedDetailOpening(destination)
+
+      clock.mockReturnValue(400)
+      location.rerender({ path: '/sv/requirements' })
+      window.dispatchEvent(new Event('pagehide'))
+      expect(deferred).toHaveBeenCalledOnce()
+      expect(JSON.parse(deferred.mock.calls[0][1].body)).toEqual({
+        view: 'requirement_history',
+        outcome: 'aborted',
+        durationMs: 300,
+      })
+    })
+
+    it('uses the same opening for a first-render error after the route commits', () => {
+      const deferred = vi.fn()
+      vi.stubGlobal('fetchLater', deferred)
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(100)
+      window.history.replaceState(null, '', origin)
+      beginLibraryRoutedDetailOpening(destination)
+
+      clock.mockReturnValue(300)
+      window.history.replaceState(null, '', destination)
+      const error = new Error('Private browser error')
+      renderHook(() => useLibraryRenderError(window.location.pathname, error), {
+        wrapper: StrictMode,
+      })
+
+      expect(deferred).toHaveBeenCalledOnce()
+      expect(JSON.parse(deferred.mock.calls[0][1].body)).toEqual({
+        view: 'requirement_history',
+        outcome: 'render_error',
+        durationMs: 200,
+      })
+    })
+
+    it('does not report the aborted opening again if a restored document resumes the route', () => {
+      const deferred = vi.fn()
+      vi.stubGlobal('fetchLater', deferred)
+      window.history.replaceState(null, '', origin)
+      beginLibraryRoutedDetailOpening(destination)
+      window.dispatchEvent(
+        new PageTransitionEvent('pagehide', { persisted: true }),
+      )
+      window.dispatchEvent(
+        new PageTransitionEvent('pageshow', { persisted: true }),
+      )
+
+      window.history.replaceState(null, '', destination)
+      renderHook(() =>
+        useLibraryViewObservation(
+          'requirement_history',
+          2,
+          'success',
+          undefined,
+          true,
+        ),
+      )
+
+      expect(deferred).toHaveBeenCalledOnce()
+      expect(JSON.parse(deferred.mock.calls[0][1].body)).toEqual({
+        view: 'requirement_history',
+        outcome: 'aborted',
+        durationMs: expect.any(Number),
+      })
+    })
+  })
+
   it('reports use and cancellation once per selection across Strict Mode effects', async () => {
     const fetch = vi.fn(
       async (_url: string, _init: RequestInit) =>

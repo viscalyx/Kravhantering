@@ -930,12 +930,13 @@ emot ett larm med miljö, release, antal och första felsökningsåtgärd.
     "kind": "external-client",
     "observation": "Kontrollera att jourmottagaren faktiskt tar emot ett larm med miljö, release, antal och första felsökningsåtgärd."
   },
-  "reference": "Isolerad Grafana-miljö och publicerat krav med två läsbara versioner. Styr väntetid, framkalla kontrollerade renderingsfel och prova ett kontrollerat läsfel för ett länkat krav.",
+  "reference": "Isolerad Grafana-miljö och publicerat krav med två läsbara versioner. Styr väntetid vid läsning och navigering, framkalla kontrollerade renderingsfel och prova ett kontrollerat läsfel för ett länkat krav.",
   "outcomes": [
     "Ett öppningsfel efter ett lyckat serversvar visas som renderingsfel i samma miljö och release. Saknad klientobservation är okänd.",
     "Ett fel när en vald detalj visas för första gången registreras en gång för kravdetaljen, med tid från radvalet. Listans lyckade öppning finns kvar som egen observation.",
     "Ett länkat krav med tekniskt läsfel utanför listresultatet ger ett avslutat läsfel. Ett lyckat omförsök registreras separat.",
     "En tom sökning lyckas. Förhämtning som återanvänds räknas som en serverläsning. Ett avbrutet val redovisas separat och lokalt versionsval ger ingen ny serverläsning.",
+    "Versioner som öppnas på en egen sida mäts från valet. Ett byte till kravbiblioteket medan den länkade genomförandeversionen väntar registreras en gång som avbrutet.",
     "Vid upprepade verkliga öppningsfel får utvecklingsmiljöns jourmottagare en avisering med berörd release och första åtgärd."
   ]
 }
@@ -957,7 +958,13 @@ emot ett larm med miljö, release, antal och första felsökningsåtgärd.
 5. Prova det kontrollerade läsfelet och försök sedan igen enligt
    [REQ-111](kravbibliotek.md#req-111). I Grafana ska läsfelet och det nya
    lyckade försöket visas som var sitt avslutat försök för kravdetaljen.
-6. Jämför vy, utfall, svarstider och antal i Grafana över provets tidsfönster.
+6. Prova versionsnavigeringen i [releasetestet](../../tests/release-smoke/library-observability.spec.ts).
+   Fördröj öppningen av en äldre version från kravets egen sida. Kontrollera
+   att den äldre versionens kravtext visas när svaret kommer fram. Följ länken
+   till förslagets genomförandeversion medan nästa svar hålls tillbaka. Gå till
+   **Kravbibliotek** innan versionen öppnas. Jämför båda utfallen i Grafana
+   och kontrollera att tiderna omfattar väntan från valet.
+7. Jämför vy, utfall, svarstider och antal i Grafana över provets tidsfönster.
    Kontrollera att listöppningen i steg 4 lyckades och att kravdetaljen fick
    ett renderingsfel med uppmätt tid från radvalet. Upprepa listfelet från
    steg 3 tills jourregeln löser ut och kontrollera mottagningen.

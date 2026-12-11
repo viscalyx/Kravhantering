@@ -40,6 +40,7 @@ export function sendLibraryObservation(
 
 interface ViewAttempt {
   outcome?: LibraryBrowserOutcome
+  settledWithoutReport?: true
   startedAt: number
   view: LibraryView
 }
@@ -47,6 +48,11 @@ interface ViewAttempt {
 interface MountedViewAttempt extends ViewAttempt {
   key: unknown
   mounted: boolean
+}
+
+interface RoutedDetailAttempt extends MountedViewAttempt {
+  destination: string
+  origin: string
 }
 
 export interface InlineDetailOpening {
@@ -60,11 +66,102 @@ interface InlineDetailAttempt extends ViewAttempt, InlineDetailOpening {
 
 const activeViews = new Map<LibraryView, MountedViewAttempt>()
 const inlineDetails = new Map<string, InlineDetailAttempt>()
+let routedDetail: RoutedDetailAttempt | undefined
 
-function complete(attempt: ViewAttempt, outcome: LibraryBrowserOutcome): void {
-  if (attempt.outcome) return
+function complete(
+  attempt: ViewAttempt,
+  outcome: LibraryBrowserOutcome,
+  keepForRestore = false,
+): void {
+  if (!keepForRestore) releaseRoutedDetail(attempt)
+  if (attempt.outcome || attempt.settledWithoutReport) return
   attempt.outcome = outcome
   sendLibraryObservation(attempt.view, outcome, attempt.startedAt)
+}
+
+function routeKey(pathname: string, search: URLSearchParams): string {
+  return `${pathname}?${search.toString()}`
+}
+
+function currentRouteKey(): string {
+  const { pathname, search } = window.location
+  return routeKey(pathname, new URLSearchParams(search))
+}
+
+function abandonRoutedDetail(): void {
+  if (routedDetail) complete(routedDetail, 'aborted')
+}
+
+function routedDetailPageHidden(event: PageTransitionEvent): void {
+  if (routedDetail) {
+    // A restored document can resume the route that was pending on pagehide.
+    complete(routedDetail, 'aborted', event.persisted && !routedDetail.mounted)
+  }
+}
+
+function releaseRoutedDetail(attempt: ViewAttempt): void {
+  if (routedDetail !== attempt) return
+  routedDetail = undefined
+  window.removeEventListener('pagehide', routedDetailPageHidden)
+  window.removeEventListener('popstate', abandonRoutedDetail)
+}
+
+export function beginLibraryRoutedDetailOpening(href: string): void {
+  const url = new URL(href, window.location.href)
+  const view = libraryView(url.pathname)
+  if (
+    url.origin !== window.location.origin ||
+    (view !== 'requirement_detail' && view !== 'requirement_history')
+  )
+    return
+
+  const destination = routeKey(url.pathname, url.searchParams)
+  if (routedDetail?.destination === destination && !routedDetail.outcome) return
+  abandonRoutedDetail()
+  const origin = currentRouteKey()
+  if (origin === destination) return
+
+  routedDetail = {
+    destination,
+    key: undefined,
+    mounted: false,
+    origin,
+    startedAt: performance.now(),
+    view,
+  }
+  window.addEventListener('pagehide', routedDetailPageHidden)
+  window.addEventListener('popstate', abandonRoutedDetail)
+}
+
+export function useLibraryRoutedDetailLocation(
+  pathname: string | null,
+  search: URLSearchParams | null,
+): void {
+  const location = pathname && search ? routeKey(pathname, search) : null
+  useEffect(() => {
+    if (location) abandonRoutedDetailAfterDeparture(location)
+  }, [location])
+}
+
+function abandonRoutedDetailAfterDeparture(location: string): void {
+  if (
+    routedDetail &&
+    location !== routedDetail.origin &&
+    location !== routedDetail.destination
+  ) {
+    abandonRoutedDetail()
+  }
+}
+
+function openingAtCurrentRoute(
+  view: LibraryView,
+): RoutedDetailAttempt | undefined {
+  if (
+    routedDetail?.view === view &&
+    routedDetail.destination === currentRouteKey()
+  ) {
+    return routedDetail
+  }
 }
 
 function beginInlineDetail(
@@ -159,20 +256,24 @@ export function useLibraryViewObservation(
   key: unknown,
   outcome?: LibraryBrowserOutcome,
   inlineOpening?: InlineDetailOpening,
+  routed = false,
 ): void {
   const attemptRef = useRef<MountedViewAttempt | null>(null)
   useEffect(() => {
     if (!view || inlineOpening) return
     const existing = attemptRef.current
+    const opening = routed ? openingAtCurrentRoute(view) : undefined
     const attempt =
-      existing && existing.key === key && existing.view === view
+      opening ??
+      (existing && existing.key === key && existing.view === view
         ? existing
         : {
             key,
             view,
             startedAt: performance.now(),
             mounted: true,
-          }
+          })
+    attempt.key = key
     attempt.mounted = true
     attemptRef.current = attempt
     activeViews.set(view, attempt)
@@ -189,7 +290,7 @@ export function useLibraryViewObservation(
         if (activeViews.get(view) === attempt) activeViews.delete(view)
       })
     }
-  }, [inlineOpening, key, view])
+  }, [inlineOpening, key, routed, view])
 
   useEffect(() => {
     if (!outcome) return
@@ -210,11 +311,24 @@ export function useLibraryRenderError(
 ): void {
   const reported = useRef<Error | undefined>(undefined)
   useEffect(() => {
-    // Next server errors carry a digest. Browser rendering remains unknown.
-    if (!pathname || error.digest || reported.current === error) return
+    if (!pathname || reported.current === error) return
+    abandonRoutedDetailAfterDeparture(currentRouteKey())
     const view = libraryView(pathname)
     if (!view) return
+    const opening = openingAtCurrentRoute(view)
+    // Next server errors carry a digest. Browser rendering remains unknown.
+    if (error.digest) {
+      if (opening) {
+        opening.settledWithoutReport = true
+        releaseRoutedDetail(opening)
+      }
+      return
+    }
     reported.current = error
+    if (opening) {
+      complete(opening, 'render_error')
+      return
+    }
     const detail = inlineDetails.get(pathname)
     if (detail) {
       detail.finish('render_error')

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import type { SuggestionData } from '@/app/[locale]/requirements/[id]/_detail/types'
 
 const listPath = '/api/requirements'
 const telemetryPath = '/api/telemetry/library'
@@ -348,5 +349,193 @@ test('reuses one prefetched detail and observes an abandoned selection separatel
     await history.click()
     await expect(detail).toContainText('Read-only release history fixture')
     expect(reads).toBe(1)
+  })
+})
+
+test('times standalone version navigation before mount and reports abandonment', async ({
+  page,
+  request,
+}) => {
+  test.skip(
+    process.env.PRODUCTION_SMOKE_SCOPE === 'core',
+    'Core release fixture has an empty library',
+  )
+  const results = await request.get('/api/requirements?limit=5&statuses=3')
+  expect(results.ok()).toBe(true)
+  const [requirement] = (await results.json()).requirements as {
+    id: number
+    uniqueId: string
+  }[]
+  expect(requirement).toBeDefined()
+  const detailPath = `/sv/requirements/${requirement.uniqueId}`
+  const usablePath = `${detailPath}/1101`
+  const linkedVersionId = 1_001_102
+  const abandonedPath = `/sv/requirements/${requirement.id}/1102`
+  const historyReports: unknown[] = []
+  let detailReads = 0
+  page.on('request', observed => {
+    if (new URL(observed.url()).pathname !== telemetryPath) return
+    const observation = observed.postDataJSON()
+    if (observation.view === 'requirement_history')
+      historyReports.push(observation)
+  })
+  await page.route(
+    url =>
+      url.pathname === `/api/requirements/${requirement.uniqueId}` ||
+      url.pathname === `/api/requirements/${requirement.id}`,
+    async route => {
+      detailReads += 1
+      const upstream = await route.fetch()
+      expect(upstream.ok()).toBe(true)
+      const detail = await upstream.json()
+      const published = detail.versions.find(
+        (version: { status: number }) => version.status === 3,
+      )
+      expect(published).toBeDefined()
+      await route.fulfill({
+        response: upstream,
+        json: {
+          ...detail,
+          versions: [
+            ...detail.versions,
+            {
+              ...published,
+              id: 1_001_101,
+              versionNumber: 1101,
+              status: 4,
+              description: 'Routed release history fixture',
+            },
+            {
+              ...published,
+              id: linkedVersionId,
+              versionNumber: 1102,
+              status: 4,
+            },
+          ],
+        },
+      })
+    },
+  )
+
+  const suggestion: SuggestionData = {
+    id: 1,
+    content: 'Förslag med genomförandeversion',
+    createdAt: '2026-06-01T10:00:00.000Z',
+    createdBy: null,
+    implementation: {
+      recordedAt: '2026-06-01T11:00:00.000Z',
+      version: {
+        id: linkedVersionId,
+        requirementId: requirement.id,
+        versionNumber: 1102,
+        statusId: 3,
+        statusNameEn: 'Published',
+        statusNameSv: 'Publicerad',
+      },
+    },
+    isReviewRequested: 1,
+    requirementVersionId: 1_001_101,
+    resolution: 1,
+    resolutionMotivation: null,
+    resolvedAt: '2026-06-01T10:30:00.000Z',
+    resolvedBy: null,
+  }
+  await page.route(`**/api/requirement-suggestions/${requirement.id}`, route =>
+    route.fulfill({ json: { suggestions: [suggestion] } }),
+  )
+  const abandonedRoute = latch()
+  const abandonedRequested = latch()
+  await page.route(
+    url => url.pathname === abandonedPath,
+    async route => {
+      abandonedRequested.release()
+      await abandonedRoute.wait
+      await route.abort()
+    },
+  )
+
+  const initial = report(page, 'requirement_detail', 'success')
+  await page.goto(detailPath)
+  const opening = await initial
+  expect(opening.status()).toBe(204)
+  const { releaseProof } = opening.request().postDataJSON()
+  expect(releaseProof).toEqual(expect.any(String))
+  const usableRoute = latch()
+  const usableRequested = latch()
+  await page.route(
+    url => url.pathname === usablePath,
+    async route => {
+      usableRequested.release()
+      await usableRoute.wait
+      await route.continue()
+    },
+  )
+
+  await test.step('include the wait for the version route in the time until usable', async () => {
+    await page.clock.install()
+    const usable = report(page, 'requirement_history', 'success')
+    try {
+      await page
+        .getByRole('button', { name: /^v1101\b/ })
+        .last()
+        .click()
+      await usableRequested.wait
+      await page.clock.fastForward(1_000)
+      await expect(page).toHaveURL(detailPath)
+      expect(historyReports).toEqual([])
+    } finally {
+      usableRoute.release()
+    }
+    await expect(page).toHaveURL(usablePath)
+    await expect(page.getByText('Routed release history fixture')).toHaveCount(
+      1,
+    )
+    const observed = await usable
+    expect(observed.status()).toBe(204)
+    expect(observed.request().postDataJSON().durationMs).toBeGreaterThanOrEqual(
+      1_000,
+    )
+    expect(detailReads).toBe(2)
+  })
+
+  await test.step('leave the linked implementing version before its detail mounts', async () => {
+    const aborted = report(page, 'requirement_history', 'aborted')
+    try {
+      const link = page.getByRole('link', { name: 'Version 1102', exact: true })
+      await expect(link).toHaveAttribute(
+        'href',
+        `${abandonedPath}?versionId=${linkedVersionId}`,
+      )
+      await link.click()
+      await abandonedRequested.wait
+      await page.clock.fastForward(1_000)
+      await expect(page).toHaveURL(usablePath)
+      await page
+        .getByRole('link', { name: 'Kravbibliotek', exact: true })
+        .click()
+      await expect(page).toHaveURL('/sv/requirements')
+      const observed = await aborted
+      expect(observed.status()).toBe(204)
+      expect(
+        observed.request().postDataJSON().durationMs,
+      ).toBeGreaterThanOrEqual(1_000)
+    } finally {
+      abandonedRoute.release()
+    }
+    expect(historyReports).toEqual([
+      {
+        view: 'requirement_history',
+        outcome: 'success',
+        durationMs: expect.any(Number),
+        releaseProof,
+      },
+      {
+        view: 'requirement_history',
+        outcome: 'aborted',
+        durationMs: expect.any(Number),
+        releaseProof,
+      },
+    ])
+    expect(detailReads).toBe(2)
   })
 })
