@@ -847,7 +847,12 @@ it('keeps private startup handoffs independent and protected batches out of oper
     'otlp-export',
     'otlp-export',
   ])
-  expect((await store.list('private-journal', null, now)).rows).toHaveLength(1)
+  const privateJournal = await store.list('private-journal', null, now)
+  expect(privateJournal.rows.map(row => row.channel)).toEqual([
+    'restricted-otlp-export',
+    'otlp-export',
+    'otlp-export',
+  ])
 })
 
 it('retains independent synthetic receipt keys alongside existing probe records', async () => {
