@@ -1,7 +1,10 @@
 import type { NextRequest } from 'next/server'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
 import { getSpecificationItemById } from '@/lib/dal/requirements-specifications'
-import { observeGeneratedOutputStage } from '@/lib/generated-output/observe'
+import {
+  observeGeneratedOutputRequest,
+  observeGeneratedOutputStage,
+} from '@/lib/generated-output/observe'
 import {
   createPdfItemLimitError,
   runSynchronousPdfGeneration,
@@ -23,7 +26,7 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: ReportRouteParams<{ id: string }> },
 ) {
@@ -76,3 +79,8 @@ export async function GET(
     return reportErrorResponse(error, request)
   }
 }
+
+export const GET = observeGeneratedOutputRequest(
+  'requirements.deviation_review_pdf_report',
+  getHandler,
+)

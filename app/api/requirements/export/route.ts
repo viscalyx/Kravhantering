@@ -5,6 +5,11 @@ import {
   createCsvItemLimitError,
   runBoundedCsvOutput,
 } from '@/lib/generated-output/csv-runner'
+import {
+  observeGeneratedOutputError,
+  observeGeneratedOutputRequest,
+  setGeneratedOutputRequestCorrelation,
+} from '@/lib/generated-output/observe'
 import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
@@ -130,6 +135,7 @@ async function getHandler(request: NextRequest): Promise<Response> {
   try {
     const { authorization, context, db } =
       await createRequirementsRestRuntime(request)
+    setGeneratedOutputRequestCorrelation(context)
     const headers = REQUIREMENT_CSV_MESSAGES[query.locale].headers
     const columns = Object.entries(headers).map(([key, header]) => ({
       header,
@@ -202,10 +208,10 @@ async function getHandler(request: NextRequest): Promise<Response> {
         error,
       )
     }
-    return Response.json(body, {
-      status,
-    })
+    return observeGeneratedOutputError(error, Response.json(body, { status }))
   }
 }
 
-export const GET = withRestResponsePolicy(getHandler)
+export const GET = withRestResponsePolicy(
+  observeGeneratedOutputRequest('requirements.library_csv_export', getHandler),
+)

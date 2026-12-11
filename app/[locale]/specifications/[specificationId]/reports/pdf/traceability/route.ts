@@ -7,7 +7,10 @@ import {
   resolveReportSpecification,
 } from '@/app/[locale]/requirements/reports/pdf/route-helpers'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
-import { observeGeneratedOutputStage } from '@/lib/generated-output/observe'
+import {
+  observeGeneratedOutputRequest,
+  observeGeneratedOutputStage,
+} from '@/lib/generated-output/observe'
 import { parseSearchParams } from '@/lib/http/validation'
 import {
   createPdfItemLimitError,
@@ -20,7 +23,7 @@ import { specificationItemQueryStateSchema } from '@/lib/requirements/specificat
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: ReportRouteParams<{ specificationId: string }> },
 ) {
@@ -77,3 +80,8 @@ export async function GET(
     return reportErrorResponse(error, request)
   }
 }
+
+export const GET = observeGeneratedOutputRequest(
+  'requirements.specification_traceability_pdf',
+  getHandler,
+)

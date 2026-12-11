@@ -1224,6 +1224,19 @@ describe('requirement PDF routes', () => {
     )
 
     expect(response.status).toBe(200)
+    expect(routeState.recordCapacityEvent).not.toHaveBeenCalled()
+    await expect(response.text()).resolves.toBe('%PDF')
+    expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        statusCode: 200,
+        operation: 'requirements.specification_procurement_pdf',
+        generatedOutput: expect.objectContaining({
+          output_outcome: 'success',
+          output_stage: 'transfer',
+          server_transfer: 'completed',
+        }),
+      }),
+    )
     expect(routeState.authorization.assertAuthorized).toHaveBeenCalledWith(
       { kind: 'get_specification_items', specificationId: 42 },
       routeState.context,
@@ -1401,7 +1414,7 @@ describe('requirement PDF routes', () => {
     { lifecycleStatusId: 1, profile: 'management' },
     { lifecycleStatusId: 3, profile: 'procurement' },
   ])(
-    'rejects the unavailable $profile specification PDF profile',
+    'observes the unavailable $profile PDF as an admission rejection',
     async ({ lifecycleStatusId, profile }) => {
       routeState.getSpecificationById.mockResolvedValueOnce({
         id: 42,
@@ -1425,6 +1438,25 @@ describe('requirement PDF routes', () => {
       )
 
       expect(response.status).toBe(409)
+      expect(response.headers.get('Cache-Control')).toBe('no-store')
+      expect(routeState.getApplicationSettings).not.toHaveBeenCalled()
+      expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          statusCode: 409,
+          requestId: 'req-report',
+          operation: `requirements.specification_${profile}_pdf`,
+          generatedOutput: {
+            client_receipt: 'unknown',
+            generated_file: 'not_ready',
+            output_format: 'pdf',
+            output_outcome: 'rejected',
+            output_reason: 'request_rejected',
+            output_stage: 'admission',
+            report_family: profile,
+            server_transfer: 'not_started',
+          },
+        }),
+      )
       expect(
         routeState.collectCompleteSpecificationOutputData,
       ).not.toHaveBeenCalled()

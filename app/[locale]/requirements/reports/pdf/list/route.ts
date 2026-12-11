@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getApplicationSettings } from '@/lib/dal/application-settings'
 import { GeneratedOutputError } from '@/lib/generated-output/errors'
 import {
+  observeGeneratedOutputRequest,
   observeGeneratedOutputStage,
   runObservedGeneratedOutput,
   setGeneratedOutputMetrics,
@@ -225,7 +226,7 @@ async function collectFilteredRequirementsForListReport(
   return requirements
 }
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: ReportRouteParams },
 ) {
@@ -367,3 +368,8 @@ export async function GET(
     await spool?.releaseSpool().catch(() => {})
   }
 }
+
+export const GET = observeGeneratedOutputRequest(
+  'requirements.list_pdf_report',
+  getHandler,
+)

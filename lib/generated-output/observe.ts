@@ -1,11 +1,16 @@
 import { ROOT_CONTEXT, SpanStatusCode, trace } from '@opentelemetry/api'
 import type { SqlServerDatabase } from '@/lib/db'
+import {
+  type RequestCorrelationIds,
+  resolveRequestCorrelationIds,
+} from '@/lib/observability/request-ids'
 import type { RequestContext } from '@/lib/requirements/auth'
 import { runWithExportActorQuota } from './actor-quota'
 import {
   type GeneratedOutputAttempt,
   generatedOutputAttempts,
   getGeneratedOutputTracer,
+  startGeneratedOutputStage,
 } from './observation-context'
 import {
   generatedOutputDefinition,
@@ -25,12 +30,83 @@ export {
   setGeneratedOutputMetrics,
 } from './observation-context'
 
+// Keep the cause available for classification without adding it to the HTTP response.
+const responseErrors = new WeakMap<Response, unknown>()
+
+export function observeGeneratedOutputError(
+  error: unknown,
+  response: Response,
+): Response {
+  if (generatedOutputAttempts.getStore()) responseErrors.set(response, error)
+  return response
+}
+
+export function observeGeneratedOutputRequest<
+  TRequest extends Request,
+  TArgs extends unknown[],
+>(
+  operation: GeneratedOutputOperation,
+  handler: (request: TRequest, ...args: TArgs) => Promise<Response>,
+): (request: TRequest, ...args: TArgs) => Promise<Response> {
+  return (request, ...args) =>
+    observeGeneratedOutput(
+      resolveRequestCorrelationIds(request.headers),
+      operation,
+      request.signal,
+      async attempt => {
+        attempt.finishPreflight = startGeneratedOutputStage('admission')
+        return handler(request, ...args)
+      },
+    )
+}
+
+export function setGeneratedOutputRequestCorrelation(
+  correlation: RequestCorrelationIds,
+): void {
+  const attempt = generatedOutputAttempts.getStore()
+  if (attempt) {
+    attempt.correlation.correlationId = correlation.correlationId
+    attempt.correlation.requestId = correlation.requestId
+  }
+}
+
 export async function runObservedGeneratedOutput<T extends OutputResult>(
   db: SqlServerDatabase,
   requestContext: RequestContext,
   operation: GeneratedOutputOperation,
   requestSignal: AbortSignal | undefined,
   work: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const [family, output] = generatedOutputDefinition(operation)
+  const run = () =>
+    runWithExportActorQuota(
+      db,
+      requestContext,
+      output,
+      requestSignal,
+      work,
+      isRestrictedReportFamily(family),
+    )
+  const attempt = generatedOutputAttempts.getStore()
+  if (attempt?.operation === operation && attempt.finishPreflight) {
+    // The route owns terminal recording once it identifies the population.
+    setGeneratedOutputRequestCorrelation(requestContext)
+    finishPreflight(attempt)
+    return run()
+  }
+  return observeGeneratedOutput(requestContext, operation, requestSignal, run)
+}
+
+function finishPreflight(attempt: GeneratedOutputAttempt, failed?: boolean) {
+  attempt.finishPreflight?.(failed)
+  attempt.finishPreflight = undefined
+}
+
+async function observeGeneratedOutput<T extends OutputResult>(
+  requestContext: RequestCorrelationIds,
+  operation: GeneratedOutputOperation,
+  requestSignal: AbortSignal | undefined,
+  work: (attempt: GeneratedOutputAttempt) => Promise<T>,
 ): Promise<T> {
   const [family, output] = generatedOutputDefinition(operation)
   const state: GeneratedOutputState = {
@@ -50,45 +126,48 @@ export async function runObservedGeneratedOutput<T extends OutputResult>(
     ROOT_CONTEXT,
   )
   const spanContext = span ? trace.setSpan(ROOT_CONTEXT, span) : undefined
+  const correlation = {
+    correlationId: requestContext.correlationId,
+    requestId: requestContext.requestId,
+  }
   const terminal = createGeneratedOutputTerminalRecorder(
     operation,
-    requestContext,
+    correlation,
     state,
     spanContext,
   )
   const attempt: GeneratedOutputAttempt = {
+    correlation,
+    operation,
     state,
     tracer,
     metrics: () => ({}),
     traceContext: spanContext,
   }
-  const fail = (error: unknown): void => {
+  const fail = (error: unknown, responseStatus?: number): void => {
     if (!(error instanceof ClientCancelledGeneratedOutputError))
       span?.setStatus({ code: SpanStatusCode.ERROR })
     const metrics = attempt.metrics(error)
-    terminal.failed(error, {
-      ...metrics,
-      byteCount: attempt.generatedBytes ?? metrics.byteCount,
-    })
+    terminal.failed(
+      error,
+      { ...metrics, byteCount: attempt.generatedBytes ?? metrics.byteCount },
+      responseStatus,
+    )
     span?.end()
   }
   try {
     const result = await generatedOutputAttempts.run(attempt, () =>
-      runWithExportActorQuota(
-        db,
-        requestContext,
-        output,
-        requestSignal,
-        work,
-        restricted,
-      ),
+      work(attempt),
     )
     const response = result instanceof Response ? result : result.response
+    finishPreflight(attempt, response.status >= 400)
     if (response.status >= 400) {
+      const error = responseErrors.get(response)
       fail(
-        Object.assign(new Error('Generated output was rejected'), {
-          status: response.status,
-        }),
+        requestSignal?.aborted
+          ? new ClientCancelledGeneratedOutputError({ cause: error })
+          : error,
+        response.status,
       )
       return result
     }
@@ -186,6 +265,7 @@ export async function runObservedGeneratedOutput<T extends OutputResult>(
       result instanceof Response ? tracked : { ...result, response: tracked }
     ) as T
   } catch (error) {
+    finishPreflight(attempt, true)
     fail(
       requestSignal?.aborted
         ? new ClientCancelledGeneratedOutputError({ cause: error })

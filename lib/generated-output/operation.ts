@@ -16,7 +16,7 @@ import {
 } from '@/lib/generated-output/observation-contract'
 import { isSqlLockTimeout } from '@/lib/http/safe-errors'
 import { recordCapacityEvent } from '@/lib/observability/capacity'
-import type { RequestContext } from '@/lib/requirements/auth'
+import type { RequestCorrelationIds } from '@/lib/observability/request-ids'
 
 export class ClientCancelledGeneratedOutputError extends Error {
   constructor(options?: ErrorOptions) {
@@ -53,7 +53,11 @@ export interface GeneratedOutputTerminalMetrics {
 export interface GeneratedOutputTerminalRecorder {
   cancelled: (metrics?: GeneratedOutputTerminalMetrics) => void
   completed: (metrics?: GeneratedOutputTerminalMetrics) => void
-  failed: (error: unknown, metrics?: GeneratedOutputTerminalMetrics) => void
+  failed: (
+    error: unknown,
+    metrics?: GeneratedOutputTerminalMetrics,
+    responseStatus?: number,
+  ) => void
 }
 
 export type { GeneratedOutputOperation } from './observation-contract'
@@ -103,7 +107,7 @@ export function throwIfGenerationAborted(signal: AbortSignal): void {
 
 export function createGeneratedOutputTerminalRecorder(
   operation: GeneratedOutputOperation,
-  context: RequestContext,
+  context: RequestCorrelationIds,
   state: GeneratedOutputState = {
     stage: 'admission',
     generated: false,
@@ -215,7 +219,7 @@ export function createGeneratedOutputTerminalRecorder(
       ),
     completed: metrics =>
       record('capacity.operation.completed', 'success', 200, metrics),
-    failed: (error, metrics) => {
+    failed: (error, metrics, responseStatus) => {
       if (error instanceof ClientCancelledGeneratedOutputError) {
         record(
           'capacity.operation.cancelled',
@@ -253,13 +257,14 @@ export function createGeneratedOutputTerminalRecorder(
         return
       }
       const candidateStatus =
-        error && typeof error === 'object' && 'status' in error
+        responseStatus ??
+        (error && typeof error === 'object' && 'status' in error
           ? error.status
-          : undefined
+          : undefined)
       const status =
         typeof candidateStatus === 'number' &&
         candidateStatus >= 400 &&
-        candidateStatus < 500
+        candidateStatus < 600
           ? candidateStatus
           : 500
       record('capacity.operation.failed', 'failure', status, metrics, error)

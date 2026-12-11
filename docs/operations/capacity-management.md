@@ -337,9 +337,12 @@ reviewing capacity data at least monthly or before major releases.
 ## Reports and exports in Grafana
 
 Open **Kravhantering reports and exports**. Select the service, environment,
-report family, file format, and UTC interval. The population starts at quota
-admission for authorized generation requests. Request parsing or authorization
-checks that stop a request before admission do not enter this population.
+report family, file format, and UTC interval. Ordinary reports and exports
+enter the population when the route can identify a supported report family
+and format. This includes requests that reach the route and stop during
+validation, record lookup, access checks, or lifecycle checks before the
+actor quota. Access review, data subject, and archive exports enter their
+protected population at quota admission for authorized generation requests.
 The dashboard groups completed attempts by result and measures server duration
 until the response ends, fails, is interrupted, or generation is declined.
 The report count includes earlier observed attempts in the selected interval.
@@ -351,8 +354,9 @@ minutes, their count is unknown. The technical failure rate divides technical
 failures by all observed attempts, including quota and size declines. It is
 unknown when the observed count is zero or delivery evidence is missing.
 
-Use the terminal record to open its Tempo trace. Admission covers the
-shared actor quota and local capacity. Data covers collection, including
+Use the terminal record to open its Tempo trace. Admission covers request
+checks before generation, the shared actor quota and local capacity. Data
+covers collection, including
 staged row writes during CSV generation. Generation covers final file
 writes or rendering. Worker-based PDFs have a child span for the worker's
 lifetime. Transfer measures server stream delivery. Temporary storage errors
@@ -393,8 +397,8 @@ the rules in provisioning and reload them. Check the following cases.
   Grafana. For repeat failures, check free space, write permission, and
   readiness.
 - Repeated other technical failures. Check the family, format, and terminal
-  stage. Check SQL lock waits during collection, worker errors and limits
-  during PDF generation, and delivery diagnostics during transfer.
+  stage. Check SQL lock waits during admission or collection, worker errors
+  and limits during PDF generation, and delivery diagnostics during transfer.
 
 The repeated technical failure rule holds a burst of three qualifying failures
 in its 15-minute evaluation window while the family and format continue to

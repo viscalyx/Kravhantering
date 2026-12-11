@@ -5,15 +5,22 @@ import {
   type Tracer,
   trace,
 } from '@opentelemetry/api'
-import type { GeneratedOutputStage } from './observation-contract'
+import type { RequestCorrelationIds } from '@/lib/observability/request-ids'
+import type {
+  GeneratedOutputOperation,
+  GeneratedOutputStage,
+} from './observation-contract'
 import type {
   GeneratedOutputState,
   GeneratedOutputTerminalMetrics,
 } from './operation'
 
 export interface GeneratedOutputAttempt {
+  correlation: RequestCorrelationIds
+  finishPreflight?: (failed?: boolean) => void
   generatedBytes?: number
   metrics: (error?: unknown) => GeneratedOutputTerminalMetrics
+  operation: GeneratedOutputOperation
   state: GeneratedOutputState
   traceContext?: Context
   tracer?: Tracer
@@ -59,12 +66,11 @@ export function markGeneratedOutputFileReady(byteCount: number): void {
   }
 }
 
-export async function observeGeneratedOutputStage<T>(
+export function startGeneratedOutputStage(
   stage: GeneratedOutputStage,
-  work: () => Promise<T>,
-): Promise<T> {
+): (failed?: boolean) => void {
   const attempt = generatedOutputAttempts.getStore()
-  if (!attempt) return work()
+  if (!attempt) return () => {}
   const start = performance.now()
   const previousContext = attempt.traceContext
   const span =
@@ -74,18 +80,31 @@ export async function observeGeneratedOutputStage<T>(
   if (span && previousContext)
     attempt.traceContext = trace.setSpan(previousContext, span)
   attempt.state.stage = stage
-  try {
-    const result = await work()
-    attempt.state.stage = previousStage
-    return result
-  } catch (error) {
-    span?.setStatus({ code: SpanStatusCode.ERROR })
-    throw error
-  } finally {
+  return (failed = false) => {
+    if (failed) {
+      span?.setStatus({ code: SpanStatusCode.ERROR })
+    } else {
+      attempt.state.stage = previousStage
+    }
     attempt.state.durations[stage] =
       (attempt.state.durations[stage] ?? 0) +
       Math.round(performance.now() - start)
     attempt.traceContext = previousContext
     span?.end()
+  }
+}
+
+export async function observeGeneratedOutputStage<T>(
+  stage: GeneratedOutputStage,
+  work: () => Promise<T>,
+): Promise<T> {
+  const finish = startGeneratedOutputStage(stage)
+  try {
+    const result = await work()
+    finish()
+    return result
+  } catch (error) {
+    finish(true)
+    throw error
   }
 }

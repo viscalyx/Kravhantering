@@ -8,7 +8,10 @@ import {
   resolveReportSpecification,
 } from '@/app/[locale]/requirements/reports/pdf/route-helpers'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
-import { observeGeneratedOutputStage } from '@/lib/generated-output/observe'
+import {
+  observeGeneratedOutputRequest,
+  observeGeneratedOutputStage,
+} from '@/lib/generated-output/observe'
 import {
   parseSearchParams,
   positiveIntegerStringSchema,
@@ -38,13 +41,27 @@ export async function GET(
   },
 ) {
   const { locale, profile: rawProfile, specificationId } = await params
+  const profile = parseSpecificationReportProfile(rawProfile)
+  if (!profile) {
+    return reportErrorResponse(
+      new ReportDataError('Invalid report profile', 400),
+      request,
+    )
+  }
 
+  return observeGeneratedOutputRequest(
+    `requirements.specification_${profile}_pdf`,
+    generateProfilePdf,
+  )(request, locale, profile, specificationId)
+}
+
+async function generateProfilePdf(
+  request: NextRequest,
+  locale: string,
+  profile: NonNullable<ReturnType<typeof parseSpecificationReportProfile>>,
+  specificationId: string,
+) {
   try {
-    const profile = parseSpecificationReportProfile(rawProfile)
-    if (!profile) {
-      throw new ReportDataError('Invalid report profile', 400)
-    }
-
     const queryParams = new URLSearchParams(request.nextUrl.searchParams)
     const parsedQuery = parseSearchParams(
       queryParams,

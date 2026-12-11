@@ -6,6 +6,11 @@ import {
   createCsvItemLimitError,
   runBoundedCsvOutput,
 } from '@/lib/generated-output/csv-runner'
+import {
+  observeGeneratedOutputError,
+  observeGeneratedOutputRequest,
+  setGeneratedOutputRequestCorrelation,
+} from '@/lib/generated-output/observe'
 import { csvContentDisposition } from '@/lib/http/content-disposition'
 import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
@@ -78,7 +83,9 @@ async function getHandler(
     )
   }
 
+  const query = parsedQuery.data
   const runtime = await createRequirementsRestRuntime(request)
+  setGeneratedOutputRequestCorrelation(runtime.context)
   try {
     const specification = await getSpecificationById(runtime.db, id)
     if (!specification) {
@@ -103,15 +110,12 @@ async function getHandler(
       )
     }
 
-    const labels = getReportLabels(parsedQuery.data.locale).columns
+    const labels = getReportLabels(query.locale).columns
     const title =
       profile === 'procurement'
         ? labels.procurementCsvTitle
         : labels.fullCsvExportTitle
-    const formatter = createSpecificationCsvFormatter(
-      profile,
-      parsedQuery.data.locale,
-    )
+    const formatter = createSpecificationCsvFormatter(profile, query.locale)
     const response = await runBoundedCsvOutput({
       context: runtime.context,
       db: runtime.db,
@@ -126,7 +130,7 @@ async function getHandler(
           },
           {
             createItemLimitError: createCsvItemLimitError,
-            agreementId: parsedQuery.data.agreementId,
+            agreementId: query.agreementId,
             maxItems,
             signal,
           },
@@ -144,11 +148,16 @@ async function getHandler(
     })
     return applyResponseCorrelationHeaders(response, runtime.context)
   } catch (error) {
-    return applyResponseCorrelationHeaders(
-      errorResponse(error),
-      runtime.context,
+    return observeGeneratedOutputError(
+      error,
+      applyResponseCorrelationHeaders(errorResponse(error), runtime.context),
     )
   }
 }
 
-export const GET = withRestResponsePolicy(getHandler)
+export const GET = withRestResponsePolicy(
+  observeGeneratedOutputRequest(
+    'requirements.specification_csv_export',
+    getHandler,
+  ),
+)

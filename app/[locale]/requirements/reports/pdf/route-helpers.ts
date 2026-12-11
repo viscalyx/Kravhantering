@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server'
 import { getSpecificationById } from '@/lib/dal/requirements-specifications'
+import {
+  observeGeneratedOutputError,
+  setGeneratedOutputRequestCorrelation,
+} from '@/lib/generated-output/observe'
 import { positiveIntegerStringSchema } from '@/lib/http/validation'
 import { synchronousPdfErrorResponse } from '@/lib/pdf/synchronous-generation'
 import { ReportDataError } from '@/lib/reports/data/server'
@@ -36,7 +40,9 @@ export function requirementReportRef(id: string): {
 export async function createReportRuntime(
   request: Request,
 ): Promise<ReportRuntime> {
-  return createRequirementsRestRuntime(request)
+  const runtime = await createRequirementsRestRuntime(request)
+  setGeneratedOutputRequestCorrelation(runtime.context)
+  return runtime
 }
 
 export async function authorizeRequirementReportRead(
@@ -99,14 +105,18 @@ export function reportErrorResponse(
   request?: Request,
 ): Response {
   const generatedResponse = synchronousPdfErrorResponse(error, request)
-  if (generatedResponse) return generatedResponse
+  if (generatedResponse)
+    return observeGeneratedOutputError(error, generatedResponse)
 
   if (!(error instanceof ReportDataError)) {
     const { body, status } = toHttpErrorPayload(error)
-    return NextResponse.json(body, {
-      headers: { 'Cache-Control': 'no-store' },
-      status,
-    })
+    return observeGeneratedOutputError(
+      error,
+      NextResponse.json(body, {
+        headers: { 'Cache-Control': 'no-store' },
+        status,
+      }),
+    )
   }
 
   const status = error.status
@@ -115,9 +125,12 @@ export function reportErrorResponse(
       ? error.message
       : 'Failed to generate PDF'
 
-  return NextResponse.json(
-    { error: message },
-    { headers: { 'Cache-Control': 'no-store' }, status },
+  return observeGeneratedOutputError(
+    error,
+    NextResponse.json(
+      { error: message },
+      { headers: { 'Cache-Control': 'no-store' }, status },
+    ),
   )
 }
 
