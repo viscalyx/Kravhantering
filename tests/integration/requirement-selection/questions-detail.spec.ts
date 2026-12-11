@@ -4,7 +4,9 @@ import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 import { expectActiveQuestionBadge } from '../../helpers/question-status'
 
 function questionTextFitsRow(element: Element): boolean {
-  const row = element.closest('[data-question-id], [data-question-drag-preview]')
+  const row = element.closest(
+    '[data-question-id], [data-question-drag-preview]',
+  )
   if (!row) return false
 
   const range = document.createRange()
