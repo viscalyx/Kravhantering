@@ -3,6 +3,24 @@ import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 import { expectActiveQuestionBadge } from '../../helpers/question-status'
 
+function questionTextFitsRow(element: Element): boolean {
+  const row = element.closest('[data-question-id], [data-question-drag-preview]')
+  if (!row) return false
+
+  const range = document.createRange()
+  range.selectNodeContents(element)
+  const text = range.getBoundingClientRect()
+  for (let box: Element | null = element; box; box = box.parentElement) {
+    // A font can extend beyond its line box while remaining fully visible.
+    if (box === row || getComputedStyle(box).overflowY !== 'visible') {
+      const bounds = box.getBoundingClientRect()
+      if (text.top < bounds.top || text.bottom > bounds.bottom) return false
+    }
+    if (box === row) return true
+  }
+  return false
+}
+
 test.describe('Requirement selection question detail preview', () => {
   test.use({ viewport: DESKTOP_VIEWPORT })
 
@@ -380,11 +398,7 @@ test.describe('Compact requirement selection question summaries', () => {
               )
               .toBe(true)
             await expect
-              .poll(() =>
-                text.evaluate(
-                  element => element.scrollHeight <= element.clientHeight,
-                ),
-              )
+              .poll(() => text.evaluate(questionTextFitsRow))
               .toBe(true)
             if (width <= 768) {
               await expect
@@ -445,11 +459,7 @@ test.describe('Compact requirement selection question summaries', () => {
                 )
                 const previewText = preview.getByText(longText, { exact: true })
                 await expect
-                  .poll(() =>
-                    previewText.evaluate(
-                      element => element.scrollHeight <= element.clientHeight,
-                    ),
-                  )
+                  .poll(() => previewText.evaluate(questionTextFitsRow))
                   .toBe(true)
                 await expect
                   .poll(async () => {
