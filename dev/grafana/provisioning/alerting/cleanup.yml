@@ -32,9 +32,13 @@ groups:
               editorMode: code
               expr: |
                 (
-                  (1 - (kravhantering_cleanup_schedule_state == 0))
+                  max by (environment, cleanup_host) (
+                    1 - (kravhantering_cleanup_schedule_state == 0)
+                  )
                   or on (environment, cleanup_host)
-                  (1 - (kravhantering_cleanup_result == 0))
+                  max by (environment, cleanup_host) (
+                    1 - (kravhantering_cleanup_result == 0)
+                  )
                 ) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds < 45)
               instant: true
               range: false
@@ -90,7 +94,9 @@ groups:
               editorMode: code
               expr: |
                 (
-                  (kravhantering_cleanup_failed_count >= 2)
+                  max by (environment, cleanup_host) (
+                    kravhantering_cleanup_failed_count >= 2
+                  )
                   or on (environment, cleanup_host)
                   max by (environment, cleanup_host) (
                     kravhantering_cleanup_remaining_oldest_age_seconds > 3600

@@ -67,6 +67,9 @@ async function observe(config) {
       sourceOptions,
     ),
   ])
+  if (journal.stderr.trim()) {
+    throw new Error('Cleanup journal read was incomplete')
+  }
   return readCleanupObservation(
     config,
     timer.stdout,
