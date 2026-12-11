@@ -501,7 +501,15 @@
     "exportingJson": "Exporterar JSON…",
     "exportingPdf": "Exporterar PDF…",
     "exportError": "Kunde inte exportera personuppgifter: {detail}",
-    "signIn": "Logga in för att exportera dina personuppgifter"
+    "signIn": "Logga in för att exportera dina personuppgifter",
+    "loginObservationCookie": {
+      "title": "Kaka för inloggningsdiagnostik",
+      "purpose": "När inloggningsövervakning är aktiverad sätter Kravhantering den här förstapartskakan för driftfelsökning efter en lyckad inloggning. Den används för att mäta tiden från inloggningens början till det första åtkomstbeskedet för sidan du ville öppna. Sessionskakan hanterar inloggning och åtkomst oberoende av den här kakan.",
+      "names": "Kakan heter som standard __Host-kravhantering_session_login_access i säkra HTTPS-byggen och kravhantering_session_login_access vid utveckling med HTTP. Om installationen har ett eget namn på sessionskakan följer _login_access efter det namnet. Båda varianterna har HttpOnly, SameSite=Lax och Path=/ och gäller bara för applikationens värdnamn. Säkra byggen sätter Secure.",
+      "lifetime": "Webbläsaren sparar kakan i upp till fem minuter från inloggningen, även om du stänger webbläsaren. Tiden förlängs inte när du använder applikationen. Vid en ny övervakad inloggning ersätts kakan med en ny som gäller i fem minuter.",
+      "removal": "Kakan upphör automatiskt att gälla, även efter utloggning. Det finns ingen inställning för kakan i applikationen. Du kan ta bort den tidigare i webbläsarens inställningar för webbplatsdata. Om du bara tar bort den här kakan förblir du inloggad.",
+      "serverRetention": "Servern sparar tillfälliga inloggningsobservationer separat. Om du tar bort kakan finns serverposterna kvar tills de rensas. Vid ordinarie rensning tar servern bort mätuppgifterna när utfallet har behandlats och raderar den återstående posten tidigast tio minuter efter dess registrerade tidsgräns."
+    }
   },
   "roles": {
     "reviewer": "Kravgranskare",

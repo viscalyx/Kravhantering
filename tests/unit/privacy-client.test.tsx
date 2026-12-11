@@ -113,6 +113,11 @@ describe('PrivacyClient', () => {
 
     expect(screen.getByText('Ada Admin')).toBeTruthy()
     expect(screen.getByText('SE5560000001-admin1')).toBeTruthy()
+    expect(
+      screen.getByRole('region', {
+        name: 'privacyDataExport.loginObservationCookie.title',
+      }),
+    ).toHaveTextContent('privacyDataExport.loginObservationCookie.removal')
 
     fireEvent.click(
       screen.getByRole('button', {

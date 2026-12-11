@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const cookieStore = vi.hoisted(() => ({ cookies: vi.fn() }))
 vi.mock('next/headers', () => ({ cookies: cookieStore.cookies }))
+vi.mock('next/server', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: vi.fn(),
+}))
 
 const build = vi.hoisted(() => ({ target: 'prod' }))
 vi.mock('@/lib/runtime/build-target', () => ({
@@ -18,6 +22,7 @@ vi.mock('@/lib/runtime/build-target', () => ({
 }))
 
 import { getAuthConfig, resetAuthConfigForTests } from '@/lib/auth/config'
+import { observeLoginSessionSaved } from '@/lib/auth/interactive-login-observation'
 import { getLoginState } from '@/lib/auth/login-state'
 import {
   estimateSerializedSessionCookieLength,
@@ -118,6 +123,30 @@ describe.each(['prod', 'local-prod', 'dev'])('%s cookie names', target => {
       )
     },
   )
+
+  it('writes a five-minute login observation cookie using the effective name', async () => {
+    vi.stubEnv('AUTH_SESSION_COOKIE_NAME', 'custom_session')
+    const response = new NextResponse()
+    const now = Date.now()
+    await observeLoginSessionSaved(
+      response,
+      {
+        id: '00000000-0000-4000-8000-000000000001',
+        startedAt: now,
+        statePreparedAt: now,
+      },
+      '/sv/requirements',
+      {},
+    )
+
+    const prefix = target === 'dev' ? '' : '__Host-'
+    expectCookie(
+      response.headers.get('set-cookie') ?? '',
+      `${prefix}custom_session_login_access`,
+      target !== 'dev',
+      300,
+    )
+  })
 
   it
     .runIf(target === 'dev')

@@ -34,8 +34,8 @@ efter det i mappen `docs/manual-tests/`.
   väntetillstånd vid logglagring och telemetritest, åtgärdslogg,
   åtkomstöversyn och gallring.
 - [Dataskydd och personuppgifter](./dataskydd.md)
-  Förhandsgranska, exportera och radera personuppgifter och följ upp åtgärden i
-  loggen.
+  Förhandsgranska, exportera och radera personuppgifter, följ upp åtgärden i
+  loggen och läs information om kakan för inloggningsdiagnostik.
 - [Utvecklar- och robusthetsytor](./robusthet.md)
   Prova tjänstens åtkomstkontroll, fellägen, diagnostik och leverans av
   kapacitetsdata till Grafana. Följ öppningsförsök och jourlarm för

@@ -5,8 +5,8 @@
 
 # Manuella testfall för dataskydd och personuppgifter
 
-Förhandsgranska, exportera och radera personuppgifter och följ upp åtgärden i
-loggen.
+Förhandsgranska, exportera och radera personuppgifter, följ upp åtgärden i
+loggen och läs informationen om kakan för inloggningsdiagnostik.
 
 Anteckna commit, webbläsare och resultat för varje provad variant.
 
@@ -73,6 +73,65 @@ without target override”.
 **Förväntat resultat:**
 
 - Exporten innehåller den inloggade användarens uppgifter.
+
+<a id="priv-14"></a>
+
+### PRIV-14: läs om kakan för inloggningsdiagnostik
+
+**Syfte:** Hitta informationen om kakan och kontrollera att svenska och
+engelska beskriver samma hantering.
+
+**Användare:** En inloggad användare, till exempel `ada.admin`.
+
+**Förutsättningar:** Öppna kravbiblioteket på svenska.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Användarmenyn leder till informationen på båda
+språken.
+[data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts),
+PRIV-14.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/privacy/data-export.spec.ts",
+    "caseId": "PRIV-14"
+  },
+  "reference": "En inloggad användare öppnar kravbiblioteket på svenska och jämför sedan informationen på båda språken.",
+  "outcomes": [
+    "Mina personuppgifter visar kakans namn och egenskaper, syfte, giltighetstid och hur användaren kan ta bort den. Båda språken skiljer webbläsarkakan från de tillfälliga serverposterna."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna användarmenyn och välj **Mina personuppgifter**.
+2. Läs avsnittet **Kaka för inloggningsdiagnostik**.
+3. Välj **Byt språk** och läs **Login diagnostics cookie** på samma sida.
+
+**Förväntat resultat:**
+
+- Informationen anger att Kravhantering sätter förstapartskakan för
+  driftfelsökning när övervakningen är aktiverad. Den förklarar kopplingen
+  mellan inloggningen och det första åtkomstbeskedet.
+- Båda språken anger `__Host-kravhantering_session_login_access` för säkra
+  HTTPS-byggen och `kravhantering_session_login_access` för HTTP-utveckling.
+  Informationen anger namnregeln för egna sessionskakor, egenskaperna
+  `HttpOnly`, `SameSite=Lax` och `Path=/`, att kakan bara gäller för
+  applikationens värdnamn och att säkra byggen sätter `Secure`.
+- Kakan kan finnas kvar i upp till fem minuter, även när webbläsaren stängs.
+  Endast en ny övervakad inloggning ersätter kakan. Vid behov kan användaren
+  ta bort den i webbläsaren utan att logga ut. Serverposterna har en egen
+  rensningstid.
 
 <a id="priv-02"></a>
 

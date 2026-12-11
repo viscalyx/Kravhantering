@@ -1047,6 +1047,45 @@ test('PRIV-01: self-service privacy page exports the signed-in user without targ
   })
 })
 
+test('PRIV-14: reads login diagnostics cookie guidance in Swedish and English', async ({
+  page,
+}) => {
+  await test.step('Open personal data and read the Swedish disclosure', async () => {
+    await page.goto('/sv/requirements')
+    await page.getByRole('button', { name: /^Inloggad som / }).hover()
+    await page.getByRole('link', { name: 'Mina personuppgifter' }).click()
+    const disclosure = page.getByRole('region', {
+      name: 'Kaka för inloggningsdiagnostik',
+    })
+    await expect(disclosure).toContainText(/Kravhantering.*förstapartskakan/)
+    await expect(disclosure).toContainText(/fem minuter.*stänger webbläsaren/)
+    await expect(disclosure).toContainText(/webbplatsdata.*förblir du inloggad/)
+    await expect(disclosure).toContainText(/serverposterna.*tio minuter/)
+  })
+
+  await test.step('Switch to English and compare the cookie details', async () => {
+    await page.getByRole('button', { name: 'Byt språk' }).click()
+    await expect(page).toHaveURL(/\/en\/privacy$/)
+    const disclosure = page.getByRole('region', {
+      name: 'Login diagnostics cookie',
+    })
+    await expect(disclosure).toContainText(/Kravhantering.*first-party/)
+    await expect(disclosure).toContainText(
+      /__Host-kravhantering_session_login_access in secure HTTPS builds and kravhantering_session_login_access in HTTP development/,
+    )
+    await expect(disclosure).toContainText(
+      /HttpOnly, SameSite=Lax, and Path=\//,
+    )
+    await expect(disclosure).toContainText(/five minutes.*close the browser/)
+    await expect(disclosure).toContainText(
+      /site data settings.*keeps your session signed in/,
+    )
+    await expect(disclosure).toContainText(
+      /temporary login observations.*ten minutes/,
+    )
+  })
+})
+
 test('PRIV-11: bounded self-service export rejects overflow without a partial download', async ({
   page,
 }) => {

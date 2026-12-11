@@ -501,7 +501,15 @@
     "exportingJson": "Exporting JSON…",
     "exportingPdf": "Exporting PDF…",
     "exportError": "Could not export personal data: {detail}",
-    "signIn": "Sign in to export your personal data"
+    "signIn": "Sign in to export your personal data",
+    "loginObservationCookie": {
+      "title": "Login diagnostics cookie",
+      "purpose": "When login monitoring is enabled, Kravhantering sets this first-party diagnostics cookie after a successful sign-in. It measures the time from the start of sign-in to the first decision on access to the page you requested. The session cookie handles sign-in and access independently.",
+      "names": "By default, the cookie is called __Host-kravhantering_session_login_access in secure HTTPS builds and kravhantering_session_login_access in HTTP development. If your installation uses a custom session cookie name, look for that name followed by _login_access. Both variants use HttpOnly, SameSite=Lax, and Path=/ and apply only to the app's host. Secure is set in secure builds.",
+      "lifetime": "The browser stores the cookie for up to five minutes from sign-in, even if you close the browser. Normal browsing does not renew it. A new monitored sign-in replaces it with a new five-minute cookie.",
+      "removal": "The cookie expires automatically, including after you sign out. There is no cookie preference in the app for this cookie. You can delete it sooner in your browser's site data settings. Deleting this cookie alone keeps your session signed in.",
+      "serverRetention": "The server keeps separate temporary login observations. Deleting the cookie does not erase those records. During normal cleanup, the server clears the measurement data after processing the outcome and deletes the remaining record at least ten minutes after its recorded expiry time."
+    }
   },
   "roles": {
     "reviewer": "Reviewer",
