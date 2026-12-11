@@ -1678,7 +1678,7 @@
   },
   "adminLoggingTests": {
     "title": "Test",
-    "description": "Skicka en syntetisk observation genom varje konfigurerad väg. Sök på referensen igen när mottagarna har bearbetat observationerna.",
+    "description": "Skicka en syntetisk observation längs varje konfigurerad väg. Den skyddade överlämningen visar den senaste syntetiska kontrollen. Kontrollera testreferensen igen efter att mottagarna har bearbetat observationerna.",
     "send": "Skicka testobservationer",
     "sending": "Skickar testobservationer…",
     "reference": "Testreferens",
@@ -1693,6 +1693,8 @@
     "sent": "Testet skickades",
     "results": "Telemetrileverans",
     "signal": "Signal",
+    "sharedSignal": "Gemensam · {signal}",
+    "privateSignal": "Skyddad styrning · {signal}",
     "receiver": "Slutmottagare",
     "handoff": "Senaste överlämning",
     "receipt": "Senaste hittade prov",

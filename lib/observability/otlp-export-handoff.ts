@@ -3,8 +3,8 @@ import {
   getOpenTelemetryEnvironment,
   getOpenTelemetryServiceName,
 } from './otel-config'
+import type { OtlpRoute, OtlpSignal } from './telemetry-delivery-contract'
 
-type Signal = 'logs' | 'metrics' | 'traces'
 type ExportCallback = (result: ExportResult) => void
 type Exporter<Batch> = { export: (items: Batch, done: ExportCallback) => void }
 
@@ -13,20 +13,25 @@ const outageReminderMs = 300_000
 
 export function observeOtlpExporter<Batch>(
   exporter: Exporter<Batch>,
-  signal: Signal,
+  signal: OtlpSignal,
   emptyBatch: Batch,
+  route: OtlpRoute = 'shared',
 ): () => void {
+  const prefix =
+    route === 'private' ? 'OTEL_GOVERNANCE_OTLP' : 'OTEL_EXPORTER_OTLP'
   const configuredReceiver =
-    process.env[`OTEL_EXPORTER_OTLP_${signal.toUpperCase()}_RECEIVER`]?.trim()
+    process.env[`${prefix}_${signal.toUpperCase()}_RECEIVER`]?.trim()
   const service = getOpenTelemetryServiceName()
   const identity = {
-    channel: 'otlp-export',
     environment: getOpenTelemetryEnvironment(),
     event: 'otlp.export.completed',
     receiver:
       configuredReceiver && /^[a-zA-Z0-9_-]{1,40}$/.test(configuredReceiver)
         ? configuredReceiver
-        : 'otlp-collector',
+        : route === 'private'
+          ? 'private-otlp-collector'
+          : 'otlp-collector',
+    route,
     service: /^[a-zA-Z0-9_.-]{1,80}$/.test(service) ? service : 'kravhantering',
     signal,
   }
@@ -40,6 +45,7 @@ export function observeOtlpExporter<Batch>(
     done: ExportCallback,
   ) {
     const started = performance.now()
+    const restricted = route === 'private' && kind === 'batch'
     let finished = false
 
     const complete: ExportCallback = ({ code, error }) => {
@@ -49,15 +55,17 @@ export function observeOtlpExporter<Batch>(
       const acknowledged = code === ExportResultCode.SUCCESS
       const now = Date.now()
       let notice: 'first_failure' | 'outage_reminder' | 'recovered' | undefined
-      if (acknowledged) {
-        if (lastOutageNotice !== undefined) notice = 'recovered'
-        lastOutageNotice = undefined
-      } else if (lastOutageNotice === undefined) {
-        notice = 'first_failure'
-        lastOutageNotice = now
-      } else if (now - lastOutageNotice >= outageReminderMs) {
-        notice = 'outage_reminder'
-        lastOutageNotice = now
+      if (!restricted) {
+        if (acknowledged) {
+          if (lastOutageNotice !== undefined) notice = 'recovered'
+          lastOutageNotice = undefined
+        } else if (lastOutageNotice === undefined) {
+          notice = 'first_failure'
+          lastOutageNotice = now
+        } else if (now - lastOutageNotice >= outageReminderMs) {
+          notice = 'outage_reminder'
+          lastOutageNotice = now
+        }
       }
 
       const warn = notice === 'first_failure' || notice === 'outage_reminder'
@@ -68,6 +76,7 @@ export function observeOtlpExporter<Batch>(
         responseCode <= 599
       const entry = JSON.stringify({
         ...identity,
+        channel: restricted ? 'restricted-otlp-export' : 'otlp-export',
         duration_ms: Math.round(performance.now() - started),
         kind,
         level: warn ? 'warn' : 'info',

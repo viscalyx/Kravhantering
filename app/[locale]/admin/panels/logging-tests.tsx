@@ -174,46 +174,61 @@ export default function LoggingTests() {
                 </tr>
               </thead>
               <tbody>
-                {status.rows.map(row => (
-                  <tr
-                    className="border-t border-gray-200 dark:border-gray-700"
-                    key={row.signal}
-                  >
-                    <th className="p-2 font-medium" scope="row">
-                      {t(row.signal)}
-                    </th>
-                    <td className="p-2">{row.receiver}</td>
-                    <td className="p-2">
-                      {row.handoff ? (
-                        <>
-                          {t(row.handoff.outcome)} · {time(row.handoff.at)} ·{' '}
-                          {row.handoff.receiver}
-                        </>
-                      ) : (
-                        t('unknown')
-                      )}
-                    </td>
-                    <td className="p-2">{time(row.lastReceipt?.receivedAt)}</td>
-                    <td className="p-2">{t(row.current)}</td>
-                    <td className="p-2">
-                      {time(row.probeReceipt)}
-                      {row.probeReceipt &&
-                        row.signal === 'traces' &&
-                        status.probe?.traceId && (
-                          <code className="block wrap-break-all">
-                            {status.probe.traceId}
-                          </code>
+                {status.rows.map(row => {
+                  const target =
+                    row.route === 'private'
+                      ? status.probe?.private
+                      : status.probe
+                  return (
+                    <tr
+                      className="border-t border-gray-200 dark:border-gray-700"
+                      key={`${row.route ?? 'security'}:${row.signal}`}
+                    >
+                      <th className="p-2 font-medium" scope="row">
+                        {row.route
+                          ? t(
+                              row.route === 'private'
+                                ? 'privateSignal'
+                                : 'sharedSignal',
+                              {
+                                signal: t(row.signal),
+                              },
+                            )
+                          : t(row.signal)}
+                      </th>
+                      <td className="p-2">{row.receiver}</td>
+                      <td className="p-2">
+                        {row.handoff ? (
+                          <>
+                            {t(row.handoff.outcome)} · {time(row.handoff.at)} ·{' '}
+                            {row.handoff.receiver}
+                          </>
+                        ) : (
+                          t('unknown')
                         )}
-                      {row.probeReceipt &&
-                        row.signal === 'metrics' &&
-                        status.probe?.metricValue && (
-                          <code className="block">
-                            {status.probe.metricValue}
-                          </code>
-                        )}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="p-2">
+                        {time(row.lastReceipt?.receivedAt)}
+                      </td>
+                      <td className="p-2">{t(row.current)}</td>
+                      <td className="p-2">
+                        {time(row.probeReceipt)}
+                        {row.probeReceipt &&
+                          row.signal === 'traces' &&
+                          target?.traceId && (
+                            <code className="block wrap-break-all">
+                              {target.traceId}
+                            </code>
+                          )}
+                        {row.probeReceipt &&
+                          row.signal === 'metrics' &&
+                          target?.metricValue && (
+                            <code className="block">{target.metricValue}</code>
+                          )}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

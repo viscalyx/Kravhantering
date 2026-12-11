@@ -5,17 +5,20 @@ import {
 } from './otel-config'
 import { requestPlatformLogging } from './platform-logging-client'
 import {
+  type DeliveryKey,
+  type OtlpDeliveryKey,
   type OtlpSignal,
+  otlpSignals,
   type TelemetryDeliveryRow,
   type TelemetryDeliveryStatus,
   type TelemetryHandoff,
   type TelemetryProbe,
-  type TelemetrySignal,
-  telemetrySignals,
+  type TelemetryReceipts,
 } from './telemetry-delivery-contract'
 import {
   checkDeliveryReceivers,
   checkSecurityProbe,
+  hasPrivateDeliveryReader,
 } from './telemetry-delivery-receivers'
 import {
   emitSecurityDeliveryProbe,
@@ -25,7 +28,7 @@ import {
 interface ProbeEntry {
   kind: 'manual' | 'automatic'
   probe: TelemetryProbe
-  receipts: Partial<Record<TelemetrySignal, string>>
+  receipts: TelemetryReceipts
 }
 
 const receivers = {
@@ -76,19 +79,29 @@ export async function sendDeliveryProbe(kind: ProbeEntry['kind']) {
     reference: randomUUID(),
     sentAt: new Date().toISOString(),
   }
-  const prepared =
+  const shared =
     kind === 'manual'
       ? getTelemetryDeliverySignals()?.prepare(probe)
       : undefined
-  const selection = prepared?.probe ?? probe
+  const privateRoute =
+    kind === 'manual'
+      ? getTelemetryDeliverySignals('private')?.prepare(probe)
+      : undefined
+  const selection: TelemetryProbe = {
+    ...probe,
+    ...shared?.target,
+    private: privateRoute?.target,
+  }
   await platformData('/delivery/probes', 'POST', { probe: selection, kind })
   emitSecurityDeliveryProbe(selection.reference, selection.sentAt)
-  await prepared?.send().catch(() => {})
+  await Promise.allSettled(
+    [shared, privateRoute].map(async route => route?.send()),
+  )
   return selection
 }
 
-async function confirmProbe(entry: ProbeEntry) {
-  const receipts = await checkDeliveryReceivers(entry.probe)
+async function confirmProbe(entry: ProbeEntry, checkPrivate: boolean) {
+  const receipts = await checkDeliveryReceivers(entry.probe, checkPrivate)
   if (Object.keys(receipts).length) {
     await platformData('/delivery/receipts', 'POST', {
       reference: entry.probe.reference,
@@ -98,7 +111,7 @@ async function confirmProbe(entry: ProbeEntry) {
   }
 }
 
-function latestReceipt(entries: ProbeEntry[], signal: TelemetrySignal) {
+function latestReceipt(entries: ProbeEntry[], signal: DeliveryKey) {
   const entry = entries.find(entry => entry.receipts[signal])
   return entry
     ? {
@@ -135,7 +148,7 @@ export async function deliveryStatus(
   const { environment, service } = identity()
   const [entries, handoffs] = await Promise.all([
     listProbes(service),
-    platformData<Partial<Record<OtlpSignal, TelemetryHandoff>>>(
+    platformData<Partial<Record<OtlpDeliveryKey, TelemetryHandoff>>>(
       `/delivery/handoffs?${deliveryScope(service)}`,
     ),
   ])
@@ -148,68 +161,85 @@ export async function deliveryStatus(
       )
     : entries.find(entry => entry.kind === 'manual')
   if (reference && !selected) return null
-  if (selected) await confirmProbe(selected)
+  const privateEnabled = Boolean(getTelemetryDeliverySignals('private'))
+  if (selected) await confirmProbe(selected, privateEnabled)
   const now = Date.now()
+  const privateReadable = privateEnabled && hasPrivateDeliveryReader()
+
+  function otlpRow(
+    signal: OtlpSignal,
+    route: 'shared' | 'private',
+  ): TelemetryDeliveryRow {
+    const key = route === 'private' ? (`private-${signal}` as const) : signal
+    const available = route === 'shared' || privateEnabled
+    const handoff = available ? handoffs[key] : undefined
+    const lastReceipt = available ? latestReceipt(entries, key) : undefined
+    return {
+      signal,
+      route,
+      receiver: receivers[signal],
+      handoff,
+      lastReceipt,
+      probeReceipt: available ? selected?.receipts[key] : undefined,
+      current:
+        (route === 'shared' || privateReadable) &&
+        handoff &&
+        now - Date.parse(handoff.at) <= handoffAgeMs
+          ? currentDeliveryStatus(handoff, lastReceipt?.sentAt, now)
+          : 'unknown',
+    }
+  }
+
+  const security = await securityRow(entries, selected, now)
   return {
     environment,
     probe: selected?.probe,
-    rows: await Promise.all(
-      telemetrySignals.map(async signal => {
-        const lastReceipt = latestReceipt(entries, signal)
-        const probeReceipt = selected?.receipts[signal]
-        if (signal === 'security-log') {
-          const latest = entries[0]
-          const local = latest
-            ? await checkSecurityProbe(
-                latest.probe.reference,
-                'protected-journal',
-              )
-            : undefined
-          const grace = securityGraceMs()
-          let status: TelemetryDeliveryRow['current'] = latest
-            ? await resolveSecurityDelivery(latest, now, grace)
-            : 'unknown'
-          if (status === 'unknown' && local === 'found') {
-            const settled = entries.find(
-              entry => now - Date.parse(entry.probe.sentAt) >= grace,
-            )
-            if (
-              settled &&
-              settled !== latest &&
-              (await resolveSecurityDelivery(settled, now, grace)) === 'failed'
-            )
-              status = 'failed'
+    rows: [
+      ...otlpSignals.map(signal => otlpRow(signal, 'shared')),
+      ...otlpSignals.map(signal => otlpRow(signal, 'private')),
+      security,
+    ],
+  }
+}
+
+async function securityRow(
+  entries: ProbeEntry[],
+  selected: ProbeEntry | undefined,
+  now: number,
+): Promise<TelemetryDeliveryRow> {
+  const latest = entries[0]
+  const local = latest
+    ? await checkSecurityProbe(latest.probe.reference, 'protected-journal')
+    : undefined
+  const grace = securityGraceMs()
+  let current: TelemetryDeliveryRow['current'] = latest
+    ? await resolveSecurityDelivery(latest, now, grace)
+    : 'unknown'
+  if (current === 'unknown' && local === 'found') {
+    const settled = entries.find(
+      entry => now - Date.parse(entry.probe.sentAt) >= grace,
+    )
+    if (
+      settled &&
+      settled !== latest &&
+      (await resolveSecurityDelivery(settled, now, grace)) === 'failed'
+    )
+      current = 'failed'
+  }
+  return {
+    signal: 'security-log',
+    receiver: receivers['security-log'],
+    handoff:
+      latest && local === 'found'
+        ? {
+            at: latest.probe.sentAt,
+            receiver: 'protected-journal',
+            outcome: 'acknowledged',
           }
-          return {
-            signal,
-            receiver: receivers[signal],
-            handoff:
-              latest && local === 'found'
-                ? {
-                    at: latest.probe.sentAt,
-                    receiver: 'protected-journal',
-                    outcome: 'acknowledged' as const,
-                  }
-                : undefined,
-            current: status,
-            lastReceipt,
-            probeReceipt,
-          }
-        }
-        const handoff = handoffs[signal]
-        return {
-          signal,
-          receiver: receivers[signal],
-          handoff,
-          lastReceipt,
-          probeReceipt,
-          current:
-            handoff && now - Date.parse(handoff.at) <= handoffAgeMs
-              ? currentDeliveryStatus(handoff, lastReceipt?.sentAt, now)
-              : 'unknown',
-        }
-      }),
-    ),
+        : undefined,
+    current,
+    lastReceipt: latestReceipt(entries, 'security-log'),
+    probeReceipt: selected?.receipts['security-log'],
   }
 }
 

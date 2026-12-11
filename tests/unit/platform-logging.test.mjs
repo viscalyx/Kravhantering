@@ -780,3 +780,115 @@ it('allows a restricted Security log probe lookup and keeps local evidence durin
     )
   }
 })
+
+it('keeps private startup handoffs independent and protected batches out of operator evidence', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'platform-private-delivery-'))
+  directories.push(directory)
+  const store = await createPlatformLogStore(directory, {
+    ...config,
+    sources: { app: ['otlp-export', 'restricted-otlp-export'] },
+  })
+
+  const signal = {
+    environment: 'development',
+    service: 'app',
+    event: 'otlp.export.completed',
+    signal: 'metrics',
+    kind: 'probe',
+  }
+  const failedAt = new Date(now.getTime() - 2_000).toISOString()
+  const sharedAt = new Date(now.getTime() - 1_000).toISOString()
+  const samples = [
+    {
+      channel: 'otlp-export',
+      route: 'private',
+      outcome: 'failed',
+      receiver: 'private-otlp-collector',
+      ts: failedAt,
+    },
+    {
+      channel: 'otlp-export',
+      outcome: 'acknowledged',
+      receiver: 'otlp-collector',
+      ts: sharedAt,
+    },
+    {
+      channel: 'restricted-otlp-export',
+      route: 'private',
+      kind: 'batch',
+      outcome: 'acknowledged',
+      receiver: 'private-otlp-collector',
+      ts: now.toISOString(),
+    },
+  ]
+  for (const sample of samples) {
+    await store.ingest(
+      'app',
+      JSON.stringify({ ...signal, ...sample }),
+      now,
+      sample.ts,
+    )
+  }
+  expect(await store.deliveryHandoffs('app', now)).toEqual({
+    metrics: {
+      at: sharedAt,
+      outcome: 'acknowledged',
+      receiver: 'otlp-collector',
+    },
+    'private-metrics': {
+      at: failedAt,
+      failedAt,
+      outcome: 'failed',
+      receiver: 'private-otlp-collector',
+    },
+  })
+  const operator = await store.list('protected-journal', null, now)
+  expect(operator.rows.map(row => row.channel)).toEqual([
+    'otlp-export',
+    'otlp-export',
+  ])
+  expect((await store.list('private-journal', null, now)).rows).toHaveLength(1)
+})
+
+it('retains independent synthetic receipt keys alongside existing probe records', async () => {
+  const store = await openStore()
+  const sentAt = new Date().toISOString()
+  const shared = {
+    environment: 'development',
+    service: 'app',
+    reference: '66992a02-ad3a-4bdd-9eac-f51bdb8bfddb',
+    sentAt,
+    instance: 'd4c0139b-af00-43ca-9b5a-542d87394cb2',
+    traceId: 'a'.repeat(32),
+    metricValue: 183,
+  }
+  const privateTarget = {
+    instance: 'a1d520b4-c8f1-4f71-8e32-50a957992d10',
+    traceId: 'b'.repeat(32),
+    metricValue: 184,
+  }
+  const dual = {
+    ...shared,
+    reference: 'a6525704-3f55-448c-82eb-482b3881eca8',
+    private: { ...privateTarget, unrelated: 'ignored' },
+  }
+  for (const probe of [shared, dual]) {
+    await store.delivery.add({ probe, kind: 'manual' })
+    await store.delivery.receive({
+      reference: probe.reference,
+      receipts: {
+        metrics: sentAt,
+        'private-metrics': sentAt,
+        arbitrary: sentAt,
+      },
+    })
+  }
+  expect(store.delivery.list('app')).toEqual([
+    { probe: shared, kind: 'manual', receipts: { metrics: sentAt } },
+    {
+      probe: { ...dual, private: privateTarget },
+      kind: 'manual',
+      receipts: { metrics: sentAt, 'private-metrics': sentAt },
+    },
+  ])
+})

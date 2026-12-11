@@ -3000,7 +3000,8 @@ miljö och följ ett syntetiskt prov med sin testreferens.
 
 **Förutsättningar:** Använd en separat utvecklingsmiljö enligt
 [Verifiera leverans](../operations/platform-logging.md#verify-delivery).
-Ordna ett kort avbrott mellan överlämning och mottagare.
+Konfigurera gemensam och skyddad OTLP. Ordna ett kort avbrott för den skyddade
+insamlaren medan gemensam OTLP fortsätter.
 
 **Separat förberedelse:** Använd en lokal testproxy för att kunna hålla
 tillbaka och släppa igenom svaret på POST till `/api/admin/logging/tests` samt
@@ -3022,11 +3023,12 @@ Provet använder kontrollerade mottagarsvar.
     "spec": "tests/integration/admin/logging.spec.ts",
     "caseId": "ADMIN-58"
   },
-  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaret på sändning och den manuella kontrollen hålls tillbaka tillfälligt.",
+  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaret på sändning och den manuella kontrollen hålls tillbaka tillfälligt. Skyddad OTLP har ett eget överlämningsfel och återhämtar sig innan slutmottagningen verifieras.",
   "outcomes": [
     "Hjälpen för Testreferens beskriver hur en tidigare referens används.",
     "Skickar testobservationer… och Kontrollerar mottagning… visas på respektive inaktiverad knapp under väntan på svar.",
-    "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse."
+    "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse.",
+    "Den skyddade raden visar sitt överlämningsfel och har okänd mottagning även efter kvitterad överlämning och bekräftad gemensam mottagning."
   ]
 }
 ```
@@ -3040,12 +3042,17 @@ Provet använder kontrollerade mottagarsvar.
 2. Välj **Skicka testobservationer**. Medan svaret hålls tillbaka ska knappen
    vara inaktiverad och visa **Skickar testobservationer…**. Släpp igenom
    svaret och spara testreferensen. Kontrollera att en kvitterad överlämning
-   fortfarande kan ha okänd slutmottagning.
+   fortfarande kan ha okänd slutmottagning. Läs **Gemensam · Mått** och
+   **Skyddad styrning · Mått** var för sig. Den skyddade överlämningen visar
+   **Misslyckad** med **Okänd** slutmottagning.
 3. Återställ leveransen och välj **Kontrollera mottagning**. Medan svaret
    hålls tillbaka ska knappen vara inaktiverad och visa
    **Kontrollerar mottagning…**. Släpp igenom svaret. Om provet inte kom fram
    under avbrottet, skicka ett färskt prov och kontrollera dess mottagning.
    När mottagarna hittar provet visas en egen UTC-tid för varje signal.
+   Kontrollera att den skyddade mottagningen kan stå kvar som **Okänd** efter
+   en kvitterad överlämning och bekräftad gemensam mottagning. Skicka ett
+   färskt prov för att bekräfta mottagning längs den skyddade vägen.
 4. **Kräver mänsklig observation.** Sök med testreferensen och dess
    signaluppgifter med läsrätt hos slutmottagarna. Prova också ett konto utan
    motsvarande läsrätt. Vid ett bekräftat avbrott för Säkerhetsloggen,

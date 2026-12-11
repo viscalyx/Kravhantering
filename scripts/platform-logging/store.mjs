@@ -414,14 +414,17 @@ export async function createPlatformLogStore(directory, config) {
           message.environment !== config.environment
         )
           continue
-        const { signal, outcome, receiver } = message
+        const { route = 'shared', signal, outcome, receiver } = message
         if (
           !['metrics', 'logs', 'traces'].includes(signal) ||
+          !['shared', 'private'].includes(route) ||
+          (route === 'private' && message.kind !== 'probe') ||
           !['acknowledged', 'failed'].includes(outcome) ||
           !/^[A-Za-z0-9_-]{1,40}$/u.test(receiver ?? '')
         )
           continue
-        const previous = results[signal]
+        const key = route === 'private' ? `private-${signal}` : signal
+        const previous = results[key]
         const failedAt = [
           previous?.failedAt,
           outcome === 'failed' ? row.time : undefined,
@@ -429,7 +432,7 @@ export async function createPlatformLogStore(directory, config) {
           .filter(Boolean)
           .sort()
           .at(-1)
-        results[signal] =
+        results[key] =
           previous?.at > row.time
             ? { ...previous, failedAt }
             : { at: row.time, receiver, outcome, failedAt }

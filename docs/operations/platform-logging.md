@@ -151,9 +151,11 @@ Stoppa provtjänsten när provet är klart.
 
 Open **Admin Center → Logging → Tests** to send one synthetic probe through
 the application's configured OTLP metrics, traces and logs and the standard
-Security audit log. Export acknowledgements come from the protected journal.
-Final reception comes from an authenticated search at the configured receiver.
-Search the reference again after the exporters and receivers have run.
+Security audit log. Shared and private governance OTLP appear on separate
+rows. The private rows show the startup and recurring synthetic handoffs from
+the protected journal. Final reception comes from an authenticated search at
+each configured receiver. Search the reference again after the exporters and
+receivers have run.
 
 Configure these private settings for the application and the platform.
 
@@ -162,7 +164,9 @@ Configure these private settings for the application and the platform.
 | Setting | Purpose |
 | --- | --- |
 | `OTEL_DELIVERY_GRAFANA_URL` | Authenticated Grafana origin for the approved receivers |
-| `OTEL_DELIVERY_GRAFANA_TOKEN` | Read credential for the `Prometheus`, `Tempo` and `Loki` data sources |
+| `OTEL_DELIVERY_GRAFANA_TOKEN` | Read credential for the shared `Prometheus`, `Tempo` and `Loki` data sources |
+| `OTEL_GOVERNANCE_DELIVERY_GRAFANA_URL` | Distinct Grafana origin for the private governance data sources |
+| `OTEL_GOVERNANCE_DELIVERY_GRAFANA_TOKEN` | Read credential issued by the private Grafana for its `Prometheus`, `Tempo` and `Loki` data sources |
 | `PLATFORM_LOG_SECURITY_PROBE_TOKEN` | Distinct credential for synthetic Security log receipt lookup, configured in the application and platform log service |
 | `PLATFORM_LOG_PROBE_GRACE_SECONDS` | Wait for the Security log receiver before counting an absence. Defaults to 90 seconds |
 | `PLATFORM_LOG_PROBE_INTERVAL_SECONDS` | Synthetic Security log interval. Defaults to 60 seconds |
@@ -173,7 +177,10 @@ Use a private, role-protected Grafana installation. Test datasource access
 with both an authorized reader and a signed-out or unauthorized reader.
 The application uses the receiver-specific credentials to return only
 synthetic receipt status and timestamps. Access to individual records
-continues to require sign-in and the receiver's own reader role. Use the
+continues to require sign-in and the receiver's own reader role. The
+application never uses the shared reader credential for private lookup. If
+the private exporter is disabled or the private lookup credentials are
+missing, private current reception is unknown. Use the
 dedicated Security log reader for the actual record. The restricted probe
 credential returns only a synthetic timestamp and record identifier.
 
@@ -183,12 +190,17 @@ credential returns only a synthetic timestamp and record identifier.
 - In Tempo, look up the displayed trace ID and compare the
   `probe.reference` attribute with the test reference.
 - In Loki, filter the application stream for `telemetry.delivery.probe` and
-  filter structured metadata by `probe_reference`.
+  filter structured metadata by `probe_reference`. In the private receiver,
+  the synthetic observations also use the fixed `delivery_route` attribute
+  with value `private`.
 - At the Security log receiver, use
   `GET /delivery/security-log/<test-reference>` with the Security log reader.
   Use the returned ID to read `/records/security-log/<id>` at that receiver.
 
 After an exporter failure, send a fresh probe to verify final reception.
+For the private route, collect actual batch handoff records only under the
+authorized journal readers described in
+[Protected governance monitoring](governance-observability.md#verify-private-delivery).
 An old confirmed receipt remains historical evidence. The current OTLP
 status becomes unknown when handoff or receipt evidence is stale. The
 platform keeps recent test references for up to 24 hours and bounds the

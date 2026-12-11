@@ -21,6 +21,14 @@ import { setPrivateGeneratedOutputTracer } from '@/lib/generated-output/observat
 import { setPrivateCapacityOtelRecorder } from './capacity-otel'
 import { createCapacityOtelRecorder } from './capacity-signals'
 import { getOpenTelemetryServiceName } from './otel-config'
+import {
+  observeOtlpExporter,
+  startOtlpExportProbes,
+} from './otlp-export-handoff'
+import {
+  createDeliverySignals,
+  setTelemetryDeliverySignals,
+} from './telemetry-delivery-signals'
 import { setGovernanceWriteRecorder } from './write-attempt'
 import { createWriteOtelRecorder } from './write-signals'
 
@@ -79,30 +87,42 @@ export function registerGovernanceProviders(): void {
   const signal = (name: (typeof signals)[number]) => ({
     url: `${endpoint.href.replace(/\/$/u, '')}/v1/${name}`,
   })
+  const instance = randomUUID()
   const resource = resourceFromAttributes({
     'service.name': getOpenTelemetryServiceName(),
-    'service.instance.id': randomUUID(),
+    'service.instance.id': instance,
   })
+  const traceExporter = new OTLPTraceExporter(signal('traces'))
+  const metricExporter = new OTLPMetricExporter(signal('metrics'))
+  const logExporter = new OTLPLogExporter(signal('logs'))
+  const reportTraceExporter = new OTLPTraceExporter(signal('traces'))
+  observeOtlpExporter(reportTraceExporter, 'traces', [], 'private')
+  const probes = [
+    observeOtlpExporter(traceExporter, 'traces', [], 'private'),
+    observeOtlpExporter(
+      metricExporter,
+      'metrics',
+      { resource, scopeMetrics: [] },
+      'private',
+    ),
+    observeOtlpExporter(logExporter, 'logs', [], 'private'),
+  ]
   const traces = new BasicTracerProvider({
     resource,
-    spanProcessors: [
-      new BatchSpanProcessor(new OTLPTraceExporter(signal('traces'))),
-    ],
+    spanProcessors: [new BatchSpanProcessor(traceExporter)],
   })
   const reportTraces = new BasicTracerProvider({
     resource,
     sampler: new ParentBasedSampler({
       root: new TraceIdRatioBasedSampler(0.1),
     }),
-    spanProcessors: [
-      new BatchSpanProcessor(new OTLPTraceExporter(signal('traces'))),
-    ],
+    spanProcessors: [new BatchSpanProcessor(reportTraceExporter)],
   })
   const meters = new MeterProvider({
     resource,
     readers: [
       new PeriodicExportingMetricReader({
-        exporter: new OTLPMetricExporter(signal('metrics')),
+        exporter: metricExporter,
       }),
     ],
   })
@@ -110,7 +130,7 @@ export function registerGovernanceProviders(): void {
     resource,
     processors: [
       new BatchLogRecordProcessor({
-        exporter: new OTLPLogExporter(signal('logs')),
+        exporter: logExporter,
       }),
     ],
   })
@@ -133,5 +153,23 @@ export function registerGovernanceProviders(): void {
       { restrictedReports: true },
     ),
   )
+  const delivery = 'kravhantering.delivery'
+  setTelemetryDeliverySignals(
+    createDeliverySignals(
+      meters.getMeter(delivery),
+      traces.getTracer(delivery),
+      logs.getLogger(delivery),
+      instance,
+      () =>
+        Promise.allSettled([
+          meters.forceFlush(),
+          traces.forceFlush(),
+          logs.forceFlush(),
+        ]),
+      'private',
+    ),
+    'private',
+  )
   runtime.kravGovernanceProviders = [traces, meters, logs]
+  startOtlpExportProbes(probes)
 }

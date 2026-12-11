@@ -112,6 +112,7 @@ it('journals actual startup failures, recurring failures and recovery for each c
       outcome: 'failed',
       reason: 'receiver_rejected',
       receiver: signal === 'logs' ? 'approved-dev-logs' : 'otlp-collector',
+      route: 'shared',
       service: 'kravhantering',
       signal,
       ts: expect.stringMatching(/^2026-11-19T11:00:/),

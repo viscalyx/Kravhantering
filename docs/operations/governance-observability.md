@@ -36,6 +36,24 @@ unconfigured or unavailable. Private measurements never fall back to the
 shared OTLP collectors. Retain private telemetry according to the existing
 protected operations log policy.
 
+## Verify private delivery
+
+Configure the dedicated private Grafana URL and reader credential for
+[Logging → Tests](platform-logging.md#verify-delivery). Use separate
+credentials and origins for shared and private Grafana. When the collector
+starts, the private metrics, logs, and traces exporters each send a
+synthetic handoff. The application repeats these checks every minute and
+records the first failure, an outage reminder, and recovery in the local
+journal. You can set bounded receiver names per signal with
+`OTEL_GOVERNANCE_OTLP_METRICS_RECEIVER`, `OTEL_GOVERNANCE_OTLP_LOGS_RECEIVER`
+and `OTEL_GOVERNANCE_OTLP_TRACES_RECEIVER`.
+
+Use the private rows to read the handoff and find synthetic samples at the
+private receiver. If you need actual private batch evidence, read the
+`restricted-otlp-export` channel with a reader approved for governance
+operations. Route this channel only to the private journal. Each record gives
+the exporter's outcome and time, without case identifiers or batch contents.
+
 ## Read a selected population
 
 Select the service, environment, operation, and UTC time window. Each

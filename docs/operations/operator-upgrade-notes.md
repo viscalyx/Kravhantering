@@ -104,6 +104,15 @@ separate synthetic Security log lookup credential in the platform log service
 and application. Route the default Security log delivery rule to the platform
 on-call destination. See [Verify delivery](platform-logging.md#verify-delivery).
 
+### Verify private governance telemetry delivery
+
+When private governance export is configured, the application also needs a
+read credential from its private Grafana to confirm final receipt. Keep that
+credential and the private data sources separate from shared operations.
+Verify that Logging shows independent handoff and receipt status for
+private metrics, logs, and traces. Give access to actual private batch
+handoffs only to readers approved for protected governance monitoring.
+
 ### Application access monitoring
 
 Provision the application access dashboard and route the enabled access

@@ -8,6 +8,18 @@ const operationFields = [
   'outcome',
   'duration_ms',
 ]
+const otlpHandoffFields = [
+  ...operationFields,
+  'kind',
+  'environment',
+  'signal',
+  'route',
+  'receiver',
+  'notice',
+  'service',
+  'reason',
+]
+
 const rules = {
   'security-audit': {
     receiver: 'security-log',
@@ -168,18 +180,8 @@ const rules = {
       'requests_uncertain',
     ],
   },
-  'otlp-export': {
-    fields: [
-      ...operationFields,
-      'kind',
-      'environment',
-      'signal',
-      'receiver',
-      'notice',
-      'service',
-      'reason',
-    ],
-  },
+  'otlp-export': { fields: otlpHandoffFields },
+  'restricted-otlp-export': { fields: otlpHandoffFields },
 }
 
 const category = /^[A-Za-z][A-Za-z0-9_.:-]{0,127}$/u

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { telemetrySignals } from '../../lib/observability/telemetry-delivery-contract.ts'
+import { deliveryKeys } from '../../lib/observability/telemetry-delivery-contract.ts'
 import { timestamp } from './rules.mjs'
 
 export const probeReference =
@@ -45,6 +45,21 @@ export async function createDeliveryBook(directory, environment, write) {
     )
   }
 
+  function readTarget(target) {
+    const { instance, traceId, metricValue } = target ?? {}
+    if (
+      typeof instance !== 'string' ||
+      !probeReference.test(instance) ||
+      typeof traceId !== 'string' ||
+      !/^[a-f0-9]{32}$/u.test(traceId) ||
+      !Number.isSafeInteger(metricValue) ||
+      metricValue <= 0 ||
+      metricValue >= 2 ** 48
+    )
+      throw failure(400)
+    return { instance, traceId, metricValue }
+  }
+
   function add({ probe, kind }) {
     const sentAt = timestamp(probe?.sentAt)
     if (
@@ -58,22 +73,17 @@ export async function createDeliveryBook(directory, environment, write) {
     )
       throw failure(400)
 
-    const { reference, service, instance, traceId, metricValue } = probe
+    const { reference, service } = probe
     const entry = {
       probe: { reference, environment, service, sentAt },
       kind,
       receipts: {},
     }
-    if (kind === 'manual' && instance !== undefined) {
-      if (
-        !probeReference.test(instance) ||
-        !/^[a-f0-9]{32}$/u.test(traceId ?? '') ||
-        !Number.isSafeInteger(metricValue) ||
-        metricValue <= 0 ||
-        metricValue >= 2 ** 48
-      )
-        throw failure(400)
-      Object.assign(entry.probe, { instance, traceId, metricValue })
+    if (kind === 'manual') {
+      if (probe.instance !== undefined)
+        Object.assign(entry.probe, readTarget(probe))
+      if (probe.private !== undefined)
+        entry.probe.private = readTarget(probe.private)
     }
     return update(entries => {
       if (entries.some(item => item.probe.reference === reference))
@@ -96,7 +106,8 @@ export async function createDeliveryBook(directory, environment, write) {
       if (index < 0) throw failure(404)
       const entry = entries[index]
       const verified = { ...entry.receipts }
-      for (const signal of telemetrySignals) {
+      for (const signal of deliveryKeys) {
+        if (signal.startsWith('private-') && !entry.probe.private) continue
         const receivedAt = timestamp(receipts[signal])
         if (receivedAt && receivedAt >= entry.probe.sentAt)
           verified[signal] ??= receivedAt

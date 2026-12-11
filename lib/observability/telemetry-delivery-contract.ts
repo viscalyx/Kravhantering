@@ -1,17 +1,28 @@
 export const telemetryTestPath = '/api/admin/logging/tests'
-export const telemetrySignals = [
-  'metrics',
-  'traces',
-  'logs',
-  'security-log',
-] as const
+export const otlpSignals = ['metrics', 'traces', 'logs'] as const
+export const telemetrySignals = [...otlpSignals, 'security-log'] as const
 export type TelemetrySignal = (typeof telemetrySignals)[number]
-export type OtlpSignal = Exclude<TelemetrySignal, 'security-log'>
+export type OtlpSignal = (typeof otlpSignals)[number]
+export type OtlpRoute = 'shared' | 'private'
+export const privateOtlpSignals = otlpSignals.map(
+  (signal): `private-${OtlpSignal}` => `private-${signal}`,
+)
+export const deliveryKeys = [...telemetrySignals, ...privateOtlpSignals]
+export type DeliveryKey = (typeof deliveryKeys)[number]
+export type OtlpDeliveryKey = Exclude<DeliveryKey, 'security-log'>
+export type TelemetryReceipts = Partial<Record<DeliveryKey, string>>
+
+export interface TelemetryProbeTarget {
+  instance: string
+  metricValue: number
+  traceId: string
+}
 
 export interface TelemetryProbe {
   environment: string
   instance?: string
   metricValue?: number
+  private?: TelemetryProbeTarget
   reference: string
   sentAt: string
   service: string
@@ -37,6 +48,7 @@ export interface TelemetryDeliveryRow {
   lastReceipt?: TelemetryReceipt
   probeReceipt?: string
   receiver: string
+  route?: OtlpRoute
   signal: TelemetrySignal
 }
 

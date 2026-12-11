@@ -1678,7 +1678,7 @@
   },
   "adminLoggingTests": {
     "title": "Tests",
-    "description": "Send a synthetic observation through each configured path. Check the reference again after the receivers process the observations.",
+    "description": "Send a synthetic observation through each configured path. The private handoff shows the latest synthetic check. Check the test reference again after the receivers process the observations.",
     "send": "Send test observations",
     "sending": "Sending test observations…",
     "reference": "Test reference",
@@ -1693,6 +1693,8 @@
     "sent": "Test sent at",
     "results": "Telemetry delivery",
     "signal": "Signal",
+    "sharedSignal": "Shared · {signal}",
+    "privateSignal": "Private governance · {signal}",
     "receiver": "Final receiver",
     "handoff": "Latest handoff",
     "receipt": "Latest receipt found",

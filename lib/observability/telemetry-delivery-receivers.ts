@@ -2,21 +2,33 @@ import { URL } from 'node:url'
 import { z } from 'zod'
 import { requestPlatformLogging } from './platform-logging-client'
 import type {
+  DeliveryKey,
+  OtlpRoute,
   OtlpSignal,
   TelemetryProbe,
-  TelemetrySignal,
+  TelemetryReceipts,
 } from './telemetry-delivery-contract'
 import { deliveryProbeEvent } from './telemetry-delivery-signals'
 
 const boundedService = /^[A-Za-z0-9_.-]{1,80}$/u
 const boundedEnvironment = /^[A-Za-z0-9_-]{1,40}$/u
 
-function grafanaReader() {
-  const endpoint = process.env.OTEL_DELIVERY_GRAFANA_URL
-  const token = process.env.OTEL_DELIVERY_GRAFANA_TOKEN
+function grafanaReader(route: OtlpRoute) {
+  const prefix =
+    route === 'private' ? 'OTEL_GOVERNANCE_DELIVERY' : 'OTEL_DELIVERY'
+  const endpoint = process.env[`${prefix}_GRAFANA_URL`]?.trim()
+  const token = process.env[`${prefix}_GRAFANA_TOKEN`]?.trim()
   if (!endpoint || !token) return
   const base = URL.parse(endpoint)
-  if (!base || base.username || base.password) return
+  if (!base || base.username || base.password || base.search || base.hash)
+    return
+  if (
+    route === 'private' &&
+    (token === process.env.OTEL_DELIVERY_GRAFANA_TOKEN?.trim() ||
+      base.origin ===
+        URL.parse(process.env.OTEL_DELIVERY_GRAFANA_URL?.trim() ?? '')?.origin)
+  )
+    return
   if (
     base.protocol !== 'https:' &&
     !(
@@ -111,17 +123,16 @@ export async function checkSecurityProbe(
   return status === 200 && receipt.safeParse(data).success ? 'found' : 'unknown'
 }
 
-async function checkOtlpProbe(probe: TelemetryProbe) {
-  const {
-    sentAt,
-    environment,
-    service,
-    instance,
-    traceId,
-    reference,
-    metricValue,
-  } = probe
-  const read = grafanaReader()
+export function hasPrivateDeliveryReader() {
+  return Boolean(grafanaReader('private'))
+}
+
+async function checkOtlpProbe(probe: TelemetryProbe, route: OtlpRoute) {
+  const { sentAt, environment, service, reference } = probe
+  const { instance, traceId, metricValue } =
+    (route === 'private' ? probe.private : probe) ?? {}
+  const isPrivate = route === 'private'
+  const read = grafanaReader(route)
   if (
     !read ||
     !instance ||
@@ -143,13 +154,15 @@ async function checkOtlpProbe(probe: TelemetryProbe) {
   const end = Math.min(Date.now(), start + 90_000)
   const seconds = Math.max(1, Math.ceil((end - start) / 1000))
   const source = '/api/datasources/proxy/uid'
+  const metricRoute = isPrivate ? ',delivery_route="private"' : ''
+  const logRoute = isPrivate ? ' | delivery_route="private"' : ''
   const [metrics, logs, traces] = await Promise.all([
     read(`${source}/Prometheus/api/v1/query`, {
-      query: `kravhantering_delivery_probe{environment="${environment}",job="${service}",instance="${instance}"}[${seconds}s]`,
+      query: `kravhantering_delivery_probe{environment="${environment}",job="${service}",instance="${instance}"${metricRoute}}[${seconds}s]`,
       time: String(end / 1000),
     }),
     read(`${source}/Loki/loki/api/v1/query_range`, {
-      query: `{service_name="${service}"} |= "${deliveryProbeEvent}" | environment="${environment}" | probe_reference="${reference}"`,
+      query: `{service_name="${service}"} |= "${deliveryProbeEvent}" | environment="${environment}" | probe_reference="${reference}"${logRoute}`,
       start: `${start}000000`,
       end: `${end}000000`,
       limit: '1',
@@ -185,7 +198,13 @@ async function checkOtlpProbe(probe: TelemetryProbe) {
               attribute =>
                 attribute.key === 'probe.reference' &&
                 attribute.value.stringValue === reference,
-            ),
+            ) &&
+            (!isPrivate ||
+              span.attributes.some(
+                attribute =>
+                  attribute.key === 'delivery_route' &&
+                  attribute.value.stringValue === 'private',
+              )),
         ),
       ),
     )
@@ -194,12 +213,19 @@ async function checkOtlpProbe(probe: TelemetryProbe) {
   return found
 }
 
-export async function checkDeliveryReceivers(probe: TelemetryProbe) {
-  const [signals, security] = await Promise.all([
-    checkOtlpProbe(probe),
+export async function checkDeliveryReceivers(
+  probe: TelemetryProbe,
+  checkPrivate: boolean,
+): Promise<TelemetryReceipts> {
+  const [shared, privateSignals, security] = await Promise.all([
+    checkOtlpProbe(probe, 'shared'),
+    checkPrivate ? checkOtlpProbe(probe, 'private') : [],
     checkSecurityProbe(probe.reference, 'security-log'),
   ])
-  const verified: TelemetrySignal[] = signals
+  const verified: DeliveryKey[] = [
+    ...shared,
+    ...privateSignals.map((signal): DeliveryKey => `private-${signal}`),
+  ]
   if (security === 'found') verified.push('security-log')
   const checked = new Date().toISOString()
   return Object.fromEntries(verified.map(signal => [signal, checked]))

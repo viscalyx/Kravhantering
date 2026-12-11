@@ -153,6 +153,7 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
         rows: [
           {
             signal: 'metrics',
+            route: 'shared',
             receiver: 'Prometheus',
             handoff: {
               outcome: 'acknowledged',
@@ -165,6 +166,17 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
               ? { reference, sentAt, receivedAt }
               : undefined,
           },
+          {
+            signal: 'metrics',
+            route: 'private',
+            receiver: 'Prometheus',
+            handoff: {
+              outcome: receipt ? 'acknowledged' : 'failed',
+              at: receipt ?? sentAt,
+              receiver: 'private-otlp-collector',
+            },
+            current: 'unknown',
+          },
         ],
       },
     })
@@ -174,7 +186,16 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     name: 'Kontrollera mottagning',
     exact: true,
   })
-  const metric = panel.getByRole('row').filter({ hasText: 'Prometheus' })
+  const metric = panel.getByRole('row').filter({
+    has: page.getByRole('rowheader', {
+      name: 'Gemensam · Mått',
+    }),
+  })
+  const privateMetric = panel.getByRole('row').filter({
+    has: page.getByRole('rowheader', {
+      name: 'Skyddad styrning · Mått',
+    }),
+  })
 
   await test.step('open the test reference help', async () => {
     await page.goto('/sv/admin')
@@ -205,6 +226,10 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     await expect(check).toBeEnabled()
     await expect(metric.getByText(/Kvitterad/)).toHaveCount(1)
     await expect(metric.getByRole('cell', { name: 'Okänd' })).toHaveCount(3)
+    await expect(privateMetric.getByText(/Misslyckad/)).toHaveCount(1)
+    await expect(
+      privateMetric.getByRole('cell', { name: 'Okänd' }),
+    ).toHaveCount(3)
     expect(posted).toBe(true)
     expect(checks).toBe(1)
   })
@@ -220,6 +245,10 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     }
     await expect(metric.getByText('Bekräftad')).toHaveCount(1)
     await expect(metric.getByText(/18:01:00 UTC/)).toHaveCount(2)
+    await expect(privateMetric.getByText(/Kvitterad/)).toHaveCount(1)
+    await expect(
+      privateMetric.getByRole('cell', { name: 'Okänd' }),
+    ).toHaveCount(3)
     expect(checks).toBe(2)
   })
 })
