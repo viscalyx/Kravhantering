@@ -13,6 +13,7 @@ import type {
   AiTaskContentPart,
   AiUsageMetric,
 } from '@/lib/ai/run-contracts'
+import { readAiRunCost } from '@/lib/ai/run-cost'
 import {
   type AiSafetyBlockedStep,
   type AiSafetyDecision,
@@ -64,11 +65,11 @@ export function capacityUsageMetrics(usage?: AiRunUsage): {
   cost: number | null
   token_count: number | null
 } {
-  const cost = usage && aiUsageMetricValue(usage.cost)
-  const usd =
-    cost?.currency === 'USD' && cost.amount.trim() ? Number(cost.amount) : NaN
+  const cost = readAiRunCost(
+    usage ? (aiUsageMetricValue(usage.cost) ?? undefined) : undefined,
+  )
   return {
-    cost: Number.isFinite(usd) && usd >= 0 ? usd : null,
+    cost: cost?.currency === 'USD' ? cost.numericAmount : null,
     token_count: usage ? aiUsageMetricValue(usage.totalTokens) : null,
   }
 }

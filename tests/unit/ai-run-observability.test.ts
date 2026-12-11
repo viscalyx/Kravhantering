@@ -69,6 +69,8 @@ describe('AI run observability', () => {
     expect(payload).toMatchObject({
       adapter_type: 'openrouter',
       channel: 'ai-run-observability',
+      cost_amount: '0.0042',
+      cost_currency: 'USD',
       event: 'ai_run_terminal',
       level: 'info',
       outcome: 'completed',
@@ -158,31 +160,51 @@ describe('AI run observability', () => {
     expect(payload).not.toHaveProperty('output_tokens')
   })
 
-  it('contains invalid cost and a failing fallback logger', () => {
+  it.each([
+    { amount: '-1', currency: 'USD' },
+    { amount: '9'.repeat(81), currency: 'USD' },
+    { amount: '1', currency: 'provider-secret' },
+    { amount: '1', currency: 'ZZZ' },
+  ])('emits an otherwise valid terminal with invalid cost %#', value => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+
+    recordAiRunTelemetryEvent(
+      event({
+        name: 'ai_provider_attempt_terminal',
+        outcome: 'completed',
+        usage: {
+          analysisTokens: { reason: 'not_reported', status: 'unavailable' },
+          cost: { status: 'reported', value },
+          inputTokens: { status: 'reported', value: 1 },
+          outputTokens: { status: 'reported', value: 2 },
+          totalTokens: { status: 'reported', value: 3 },
+        },
+      }),
+    )
+
+    const payload = JSON.parse(String(info.mock.calls[0]?.[0]))
+    expect(payload).toMatchObject({
+      event: 'ai_provider_attempt_terminal',
+      outcome: 'completed',
+      total_tokens: 3,
+    })
+    expect(payload).not.toHaveProperty('cost_amount')
+    expect(payload).not.toHaveProperty('cost_currency')
+  })
+
+  it('contains a failing primary and fallback logger', () => {
+    vi.spyOn(console, 'info').mockImplementation(() => {
+      throw new Error('logger unavailable')
+    })
     const error = vi.spyOn(console, 'error').mockImplementation(() => {
       throw new Error('logger unavailable')
     })
 
-    expect(() =>
-      recordAiRunTelemetryEvent(
-        event({
-          usage: {
-            analysisTokens: { status: 'reported', value: 1 },
-            cost: {
-              status: 'reported',
-              value: { amount: '-1', currency: 'USD' },
-            },
-            inputTokens: { status: 'reported', value: 1 },
-            outputTokens: { status: 'reported', value: 1 },
-            totalTokens: { status: 'reported', value: 3 },
-          },
-        }),
-      ),
-    ).not.toThrow()
+    expect(() => recordAiRunTelemetryEvent(event())).not.toThrow()
     expect(error).toHaveBeenCalledTimes(1)
   })
 
-  it('counts every terminal and records a provider-reported zero once per run', async () => {
+  it('counts every terminal and records reported cost once per run and currency', async () => {
     const metricExporter = new InMemoryMetricExporter(
       AggregationTemporality.CUMULATIVE,
     )
@@ -243,7 +265,32 @@ describe('AI run observability', () => {
         }),
         'run-1',
       )
-      record(event({ outcome: 'failed' }), 'run-2')
+      record(
+        event({
+          outcome: 'failed',
+          usage: {
+            ...usage,
+            cost: {
+              status: 'reported',
+              value: { amount: '1e-7', currency: 'EUR' },
+            },
+          },
+        }),
+        'run-2',
+      )
+      record(
+        event({
+          outcome: 'failed',
+          usage: {
+            ...usage,
+            cost: {
+              status: 'reported',
+              value: { amount: '1e309', currency: 'EUR' },
+            },
+          },
+        }),
+        'run-3',
+      )
       await Promise.all([
         meters.forceFlush(),
         spans.forceFlush(),
@@ -257,6 +304,7 @@ describe('AI run observability', () => {
       )
       expect(histogram?.dataPoints).toMatchObject([
         { attributes: { currency: 'USD' }, value: { count: 1, sum: 0 } },
+        { attributes: { currency: 'EUR' }, value: { count: 1, sum: 1e-7 } },
       ])
       const coverage = metrics.find(
         metric => metric.descriptor.name === 'kravhantering.ai.usage.coverage',
@@ -266,7 +314,7 @@ describe('AI run observability', () => {
           point => point.attributes.metric === 'cost',
         ),
       ).toMatchObject([
-        { attributes: { coverage: 'reported' }, value: 1 },
+        { attributes: { coverage: 'reported' }, value: 2 },
         { attributes: { coverage: 'unknown' }, value: 1 },
       ])
       const attempts = metrics.find(
@@ -299,7 +347,7 @@ describe('AI run observability', () => {
         },
         {
           attributes: { operation: 'run', outcome: 'failed', technical: true },
-          value: 1,
+          value: 2,
         },
       ])
       const run = spanExporter

@@ -2,6 +2,7 @@ import type {
   AiRunTelemetry,
   AiRunTelemetryEvent,
 } from '@/lib/ai/run-coordinator'
+import { readAiRunCost } from '@/lib/ai/run-cost'
 
 type AiRunLogValue = boolean | number | string | null
 type AiRunOtelRecorder = (
@@ -148,13 +149,13 @@ export function recordAiRunTelemetryEvent(
       if (outputTokens !== null) payload.output_tokens = outputTokens
       if (analysisTokens !== null) payload.analysis_tokens = analysisTokens
       if (totalTokens !== null) payload.total_tokens = totalTokens
-      if (event.usage.cost.status !== 'unavailable') {
-        const { amount, currency } = event.usage.cost.value
-        if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/u.test(amount)) {
-          throw new Error('Invalid cost amount.')
+      const cost = event.usage.cost
+      if (cost && cost.status !== 'unavailable') {
+        const normalized = readAiRunCost(cost.value)
+        if (normalized) {
+          payload.cost_amount = normalized.amount
+          payload.cost_currency = normalized.currency
         }
-        payload.cost_amount = amount.slice(0, 80)
-        payload.cost_currency = safeIdentifier(currency, 'cost currency')
       }
     }
     writeAiRunLog(level, payload)

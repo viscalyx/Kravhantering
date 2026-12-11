@@ -227,6 +227,7 @@ export type AiUsageMetric<T> =
   | { reason: AiUnavailableUsageReason; status: 'unavailable' }
 
 export interface AiRunCost {
+  /** Bounded decimal text, with exponent notation where expansion exceeds the limit. */
   amount: string
   currency: string
 }

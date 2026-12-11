@@ -12,13 +12,13 @@ import {
   type AiRunUsage,
 } from '@/lib/ai/run-contracts'
 import type { AiRunTelemetryEvent } from '@/lib/ai/run-coordinator'
+import { readAiRunCost } from '@/lib/ai/run-cost'
 import type { setAiRunOtelRecorder } from './ai-runs'
 import { getOpenTelemetryEnvironment } from './otel-config'
 
 const adapters = new Set(['openrouter', 'controlled_test'])
 const runTypes = new Set<string>(AI_RUN_TYPES)
 const failureCategories = new Set<string>(AI_RUN_FAILURE_CATEGORIES)
-const currencies = new Set(Intl.supportedValuesOf('currency'))
 const allowedOutcomes = new Set(['cancelled', 'completed', 'failed'])
 const alarms = {
   ai_alarm_authentication_failed: 'authentication_failed',
@@ -61,15 +61,6 @@ function reportedTokens(metric?: AiRunUsage['totalTokens']) {
     metric.value >= 0
     ? metric.value
     : undefined
-}
-
-function reportedCost(metric?: AiRunUsage['cost']) {
-  if (metric?.status !== 'reported') return
-  const { amount, currency } = metric.value
-  if (!currencies.has(currency) || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/u.test(amount))
-    return
-  const value = Number(amount)
-  if (Number.isFinite(value)) return { currency, value }
 }
 
 export function createAiRunOtelRecorder(
@@ -155,14 +146,20 @@ export function createAiRunOtelRecorder(
         })
         if (value !== undefined) tokens.record(value, { ...population, metric })
       }
-      const amount = reportedCost(event.usage?.cost)
+      const metric = event.usage?.cost
+      const amount =
+        metric?.status === 'reported' ? readAiRunCost(metric.value) : undefined
       coverage.add(1, {
         ...population,
         metric: 'cost',
         coverage: amount ? 'reported' : 'unknown',
       })
-      if (amount)
-        cost.record(amount.value, { ...population, currency: amount.currency })
+      if (amount) {
+        cost.record(amount.numericAmount, {
+          ...population,
+          currency: amount.currency,
+        })
+      }
       if (event.queueWaitMs !== undefined) {
         duration.record(event.queueWaitMs, {
           ...population,
