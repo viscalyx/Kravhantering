@@ -951,27 +951,73 @@ describe('RequirementDetailClient', () => {
     expect(screen.getByText('5')).toBeInTheDocument()
   })
 
-  it('reports a usable history opening when the requested version is rendered', async () => {
+  it.each([undefined, 1])(
+    'reports a usable history opening when the requested version is rendered (expected ID: %s)',
+    async expectedVersionId => {
+      const requirement = makeRequirement([
+        makeVersion(2, { description: 'Published requirement', status: 3 }),
+        makeVersion(1, { description: 'Requested history version', status: 4 }),
+      ])
+      setupFetch({ initialRequirement: requirement })
+      const usable: boolean[] = []
+      vi.stubGlobal('fetchLater', (_url: string, init: RequestInit) => {
+        const report = JSON.parse(String(init.body))
+        if (
+          report.view === 'requirement_history' &&
+          report.outcome === 'success'
+        ) {
+          usable.push(screen.queryByText('Requested history version') !== null)
+        }
+      })
+
+      renderSubject({ defaultVersion: 1, expectedVersionId })
+      await screen.findByText('Requested history version')
+
+      expect(usable).toEqual([true])
+    },
+  )
+
+  it.each([true, false])(
+    'reports a missing standalone version as rejected while showing the published fallback (can read history: %s)',
+    async canViewHistory => {
+      const requirement = makeRequirement([
+        makeVersion(2, { description: 'Published requirement', status: 3 }),
+      ])
+      requirement.permissions.canViewHistory = canViewHistory
+      setupFetch({ initialRequirement: requirement })
+      const outcomes: string[] = []
+      vi.stubGlobal('fetchLater', (_url: string, init: RequestInit) => {
+        const report = JSON.parse(String(init.body))
+        if (report.view === 'requirement_history') outcomes.push(report.outcome)
+      })
+
+      renderSubject({ defaultVersion: 1 })
+
+      await screen.findByText('Published requirement')
+      window.dispatchEvent(new Event('pagehide'))
+      expect(outcomes).toEqual(['rejected'])
+    },
+  )
+
+  it('rejects a link whose version number exists with a different version ID', async () => {
     const requirement = makeRequirement([
       makeVersion(2, { description: 'Published requirement', status: 3 }),
-      makeVersion(1, { description: 'Requested history version', status: 4 }),
+      makeVersion(1, { description: 'Other history version', status: 4 }),
     ])
     setupFetch({ initialRequirement: requirement })
-    const usable: boolean[] = []
+    const outcomes: string[] = []
     vi.stubGlobal('fetchLater', (_url: string, init: RequestInit) => {
       const report = JSON.parse(String(init.body))
-      if (
-        report.view === 'requirement_history' &&
-        report.outcome === 'success'
-      ) {
-        usable.push(screen.queryByText('Requested history version') !== null)
-      }
+      if (report.view === 'requirement_history') outcomes.push(report.outcome)
     })
 
-    renderSubject({ defaultVersion: 1 })
-    await screen.findByText('Requested history version')
+    renderSubject({ defaultVersion: 1, expectedVersionId: 3 })
 
-    expect(usable).toEqual([true])
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'improvementSuggestion.implementationUnavailable',
+    )
+    expect(screen.queryByText('Other history version')).not.toBeInTheDocument()
+    expect(outcomes).toEqual(['rejected'])
   })
 
   it('shows read-only state and hides lifecycle controls when mutation permissions are denied', async () => {

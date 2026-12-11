@@ -1,5 +1,8 @@
+import assert from 'node:assert/strict'
 import { expect, type Page, test } from '@playwright/test'
 import type { SuggestionData } from '@/app/[locale]/requirements/[id]/_detail/types'
+import { STATUS_PUBLISHED } from '@/lib/requirements/status-constants.mjs'
+import type { RequirementDetailResponse } from '@/lib/requirements/types'
 
 const listPath = '/api/requirements'
 const telemetryPath = '/api/telemetry/library'
@@ -537,5 +540,57 @@ test('times standalone version navigation before mount and reports abandonment',
       },
     ])
     expect(detailReads).toBe(2)
+  })
+})
+
+test('reports one rejected opening for a missing standalone version while showing the published fallback', async ({
+  page,
+  request,
+}) => {
+  test.skip(
+    process.env.PRODUCTION_SMOKE_SCOPE === 'core',
+    'Core release fixture has an empty library',
+  )
+  const results = await request.get(
+    `/api/requirements?limit=5&statuses=${STATUS_PUBLISHED}`,
+  )
+  expect(results.ok()).toBe(true)
+  const [requirement] = (await results.json()).requirements as {
+    uniqueId: string
+  }[]
+  expect(requirement).toBeDefined()
+  const detail = await request.get(`/api/requirements/${requirement.uniqueId}`)
+  expect(detail.ok()).toBe(true)
+  const { versions } = (await detail.json()) as RequirementDetailResponse
+  const published = versions.find(
+    version => version.status === STATUS_PUBLISHED,
+  )
+  const publishedDescription = published?.description
+  assert(publishedDescription, 'Expected text in the published fixture')
+  const missing =
+    Math.max(...versions.map(version => version.versionNumber)) + 1
+  const detailPath = `/sv/requirements/${requirement.uniqueId}`
+
+  const historyOutcomes: string[] = []
+  page.on('request', observed => {
+    if (new URL(observed.url()).pathname !== telemetryPath) return
+    const { view, outcome } = observed.postDataJSON()
+    if (view === 'requirement_history') historyOutcomes.push(outcome)
+  })
+
+  await test.step('open an unavailable version and read the published fallback', async () => {
+    const rejected = report(page, 'requirement_history', 'rejected')
+    await page.goto(`${detailPath}/${missing}`)
+    await expect(
+      page.getByText(publishedDescription, { exact: true }),
+    ).toHaveCount(1)
+    expect((await rejected).status()).toBe(204)
+  })
+
+  await test.step('open unversioned detail and verify the previous opening was counted once', async () => {
+    const opened = report(page, 'requirement_detail', 'success')
+    await page.goto(detailPath)
+    expect((await opened).status()).toBe(204)
+    expect(historyOutcomes).toEqual(['rejected'])
   })
 })

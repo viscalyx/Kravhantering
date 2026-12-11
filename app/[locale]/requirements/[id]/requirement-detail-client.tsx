@@ -222,6 +222,11 @@ export default function RequirementDetailClient({
     () => ({ requirementId, defaultVersion, expectedVersionId }),
     [requirementId, defaultVersion, expectedVersionId],
   )
+  const requestedVersionMissing =
+    req !== null &&
+    ((routedDetail && defaultVersion !== undefined) ||
+      expectedVersionId !== undefined) &&
+    !findRequestedVersion(req.versions, defaultVersion, expectedVersionId)
   const waitingForHistoryVersion =
     routedDetail &&
     defaultVersion !== undefined &&
@@ -234,14 +239,7 @@ export default function RequirementDetailClient({
       : undefined,
     detailLocation,
     detailState === 'success'
-      ? displayVersionNumber === null ||
-        (expectedVersionId != null &&
-          req &&
-          !findRequestedVersion(
-            req.versions,
-            defaultVersion,
-            expectedVersionId,
-          ))
+      ? displayVersionNumber === null || requestedVersionMissing
         ? 'rejected'
         : waitingForHistoryVersion
           ? undefined
@@ -964,10 +962,7 @@ export default function RequirementDetailClient({
     await Promise.all([refreshRequirement(), onChange?.()])
   }
 
-  if (
-    expectedVersionId != null &&
-    !findRequestedVersion(req.versions, defaultVersion, expectedVersionId)
-  ) {
+  if (expectedVersionId !== undefined && requestedVersionMissing) {
     return (
       <p
         className="p-6 text-secondary-700 dark:text-secondary-300"
