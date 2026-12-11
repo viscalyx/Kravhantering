@@ -1,5 +1,3 @@
-import type { ApplicationSettings } from '@/lib/application-settings'
-import { getApplicationSettings } from '@/lib/dal/application-settings'
 import type { SqlServerDatabase } from '@/lib/db'
 import { escapeCsvField } from '@/lib/export-csv'
 import {
@@ -21,21 +19,16 @@ import {
   throwIfGenerationAborted,
 } from '@/lib/generated-output/operation'
 import {
-  acquireGeneratedOutputSpool,
   BoundedGeneratedOutputWriter,
   createGeneratedOutputFileResponse,
   type GeneratedOutputSpool,
   generatedOutputCapacitySnapshot,
 } from '@/lib/generated-output/spool'
+import {
+  admitStructuredOutput,
+  type StructuredOutputSettings,
+} from '@/lib/generated-output/structured-admission'
 import type { RequestContext } from '@/lib/requirements/auth'
-
-type CsvOutputSettings = Pick<
-  ApplicationSettings,
-  | 'csvExportConcurrencyPerNode'
-  | 'csvExportMaxFileBytes'
-  | 'csvExportMaxItems'
-  | 'csvExportTimeoutSeconds'
->
 
 export interface BoundedCsvRowWriter {
   maxItems: number
@@ -56,7 +49,7 @@ export interface RunBoundedCsvOutputOptions {
 async function generateBoundedCsvOutput(
   options: RunBoundedCsvOutputOptions,
 ): Promise<Response> {
-  let settings: CsvOutputSettings | undefined
+  let loadedSettings: StructuredOutputSettings | undefined
   let spool: GeneratedOutputSpool | undefined
   let deadline: ReturnType<typeof createGenerationDeadline> | undefined
   let writer: BoundedGeneratedOutputWriter | undefined
@@ -65,31 +58,26 @@ async function generateBoundedCsvOutput(
   const terminalMetrics = () => ({
     activeCount: generatedOutputCapacitySnapshot().activeCsv,
     byteCount,
-    concurrencyLimit: settings?.csvExportConcurrencyPerNode,
+    concurrencyLimit: loadedSettings?.csvExportConcurrencyPerNode,
     itemCount,
-    itemLimit: settings?.csvExportMaxItems,
+    itemLimit: loadedSettings?.csvExportMaxItems,
     timeoutMs:
-      settings == null ? undefined : settings.csvExportTimeoutSeconds * 1000,
+      loadedSettings == null
+        ? undefined
+        : loadedSettings.csvExportTimeoutSeconds * 1000,
   })
 
   setGeneratedOutputMetrics(terminalMetrics)
   try {
-    const admitted = await observeGeneratedOutputStage(
-      'admission',
-      async () => {
-        settings = await getApplicationSettings(options.db)
-        return {
-          settings,
-          spool: await acquireGeneratedOutputSpool({
-            concurrencyLimit: settings.csvExportConcurrencyPerNode,
-            maxFileBytes: settings.csvExportMaxFileBytes,
-            output: 'csv',
-          }),
-        }
+    const { settings, spool: admittedSpool } = await admitStructuredOutput(
+      options.db,
+      'csv',
+      configuredSettings => {
+        // A failed spool admission still reports the configured limits.
+        loadedSettings = configuredSettings
       },
     )
-    spool = admitted.spool
-    settings = admitted.settings
+    spool = admittedSpool
     deadline = createGenerationDeadline(
       settings.csvExportTimeoutSeconds,
       options.requestSignal,

@@ -1,4 +1,3 @@
-import { getApplicationSettings } from '@/lib/dal/application-settings'
 import type { SqlServerDatabase } from '@/lib/db'
 import { GeneratedOutputError } from '@/lib/generated-output/errors'
 import type { GeneratedOutputOperation } from '@/lib/generated-output/observation-contract'
@@ -12,10 +11,10 @@ import {
   throwIfGenerationAborted,
 } from '@/lib/generated-output/operation'
 import {
-  acquireGeneratedOutputSpool,
   createGeneratedOutputFileResponse,
   writeBoundedFile,
 } from '@/lib/generated-output/spool'
+import { admitStructuredOutput } from '@/lib/generated-output/structured-admission'
 import type { RequestContext } from '@/lib/requirements/auth'
 
 export interface BoundedOutputCollection {
@@ -44,19 +43,9 @@ export async function runBoundedStructuredOutput(options: {
     options.operation,
     options.requestSignal,
     async signal => {
-      const { settings, spool } = await observeGeneratedOutputStage(
-        'admission',
-        async () => {
-          const settings = await getApplicationSettings(options.db)
-          return {
-            settings,
-            spool: await acquireGeneratedOutputSpool({
-              concurrencyLimit: settings.csvExportConcurrencyPerNode,
-              maxFileBytes: settings.csvExportMaxFileBytes,
-              output: options.output,
-            }),
-          }
-        },
+      const { settings, spool } = await admitStructuredOutput(
+        options.db,
+        options.output,
       )
       const failedCollection = new AbortController()
       const deadline = createGenerationDeadline(

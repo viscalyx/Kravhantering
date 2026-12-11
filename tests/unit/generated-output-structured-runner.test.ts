@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_APPLICATION_SETTINGS } from '@/lib/application-settings'
 import type { SqlServerDatabase } from '@/lib/db'
+import { acquireGeneratedOutputCapacity } from '@/lib/generated-output/capacity'
 import { generatedOutputCapacitySnapshot } from '@/lib/generated-output/spool'
 import { runBoundedStructuredOutput } from '@/lib/generated-output/structured-runner'
 import type { RequestContext } from '@/lib/requirements/auth'
@@ -200,5 +201,40 @@ describe('bounded structured output', () => {
       code: 'output_limit_exceeded',
       details: { limitKind: 'bytes' },
     })
+  })
+
+  it('rejects JSON admission while the shared CSV capacity is in use', async () => {
+    mocks.settings.mockResolvedValueOnce({
+      ...DEFAULT_APPLICATION_SETTINGS,
+      csvExportConcurrencyPerNode: 1,
+    })
+    const capacity = acquireGeneratedOutputCapacity({
+      concurrencyLimit: 1,
+      output: 'csv',
+    })
+    const collect = vi.fn()
+    try {
+      await expect(
+        runBoundedStructuredOutput({
+          db,
+          context,
+          output: 'json',
+          operation: 'admin.archive_json_export',
+          collect,
+        }),
+      ).rejects.toMatchObject({
+        code: 'capacity_busy',
+        details: { output: 'json', retryAfterSeconds: 5 },
+        status: 429,
+      })
+      expect(collect).not.toHaveBeenCalled()
+      expect(generatedOutputCapacitySnapshot()).toEqual({
+        activeCsv: 1,
+        activePdf: 0,
+        reservedBytes: 0,
+      })
+    } finally {
+      capacity.release()
+    }
   })
 })

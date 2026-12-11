@@ -1,4 +1,4 @@
-import { access, mkdtemp, readdir, rm } from 'node:fs/promises'
+import { access, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +8,7 @@ import {
   traverseActionAuditEventsForCsv,
 } from '@/lib/audit/action-audit'
 import { runBoundedCsvOutput } from '@/lib/generated-output/csv-runner'
+import { generatedOutputCapacitySnapshot } from '@/lib/generated-output/spool'
 import { parseCapacityEvents } from '@/tests/helpers/capacity-events'
 
 vi.mock('@/lib/generated-output/actor-quota', async () => ({
@@ -214,5 +215,42 @@ describe('bounded CSV runner', () => {
       }),
     ).rejects.toThrow('unexpected generation failure')
     expect(await readdir(root)).toEqual([])
+  })
+
+  it('retains configured CSV telemetry and releases capacity after a storage failure', async () => {
+    const storage = join(root, 'unavailable')
+    await writeFile(storage, '')
+    process.env.KRAVHANTERING_EXPORT_TEMP_DIR = storage
+    const generateRows = vi.fn()
+    const capacity = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const cleanup = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const response = await run(generateRows)
+      expect(response.status).toBe(503)
+      await expect(response.json()).resolves.toMatchObject({
+        code: 'temporary_storage_unavailable',
+        details: { output: 'csv' },
+      })
+      expect(generateRows).not.toHaveBeenCalled()
+      expect(generatedOutputCapacitySnapshot()).toEqual({
+        activeCsv: 0,
+        activePdf: 0,
+        reservedBytes: 0,
+      })
+      expect(parseCapacityEvents(capacity)).toEqual([
+        expect.objectContaining({
+          active_count: 0,
+          concurrency_limit: 2,
+          item_limit: 2,
+          operation: 'requirements.specification_csv_export',
+          output_reason: 'temporary_storage_unavailable',
+          output_stage: 'admission',
+          timeout_ms: 120_000,
+        }),
+      ])
+    } finally {
+      capacity.mockRestore()
+      cleanup.mockRestore()
+    }
   })
 })
