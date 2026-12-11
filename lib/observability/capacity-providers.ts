@@ -15,6 +15,8 @@ import {
   BasicTracerProvider,
   BatchSpanProcessor,
 } from '@opentelemetry/sdk-trace-base'
+import { getApplicationSettings } from '@/lib/dal/application-settings'
+import { getSqlServerDataSource } from '@/lib/db'
 import { setGeneratedOutputTracer } from '@/lib/generated-output/observation-context'
 import { setAccessOtelRecorder } from './access-observation'
 import { createAccessOtelRecorder } from './access-signals'
@@ -27,6 +29,11 @@ import {
   setCapacityOtelRecorder,
 } from './capacity-otel'
 import { createCapacityOtelRecorder } from './capacity-signals'
+import {
+  createCspCollectorRecorder,
+  setCspCollectorRecorder,
+  startCspConfigurationWatch,
+} from './csp-collector'
 import { setHsaVerificationRecorder } from './hsa-verification'
 import { createHsaVerificationRecorder } from './hsa-verification-signals'
 import { setLoginRecorder } from './interactive-login'
@@ -55,6 +62,7 @@ const runtime = globalThis as typeof globalThis & {
     traces: BasicTracerProvider
     meters: MeterProvider
     logs: LoggerProvider
+    cspConfigurationTimer?: NodeJS.Timeout
     loginObservationTimer?: NodeJS.Timeout
     probeTimer?: NodeJS.Timeout
     securityProbeTimer?: NodeJS.Timeout
@@ -68,10 +76,12 @@ export function shutdownCapacityProviders(): Promise<void> {
   if (providers.shutdown) return providers.shutdown
 
   clearInterval(providers.loginObservationTimer)
+  clearInterval(providers.cspConfigurationTimer)
   clearInterval(providers.probeTimer)
   clearInterval(providers.securityProbeTimer)
   setTelemetryDeliverySignals(undefined)
   setCapacityOtelRecorder(undefined)
+  setCspCollectorRecorder(undefined)
   setGeneratedOutputTracer(undefined)
   setWriteOtelRecorder(undefined)
   setLibraryRecorder(undefined)
@@ -210,6 +220,9 @@ export function registerCapacityProviders(): void {
       logs.getLogger(libraryScope),
     ),
   )
+  setCspCollectorRecorder(
+    createCspCollectorRecorder(meters.getMeter('kravhantering.csp')),
+  )
   const loginScope = 'kravhantering.login'
   const login = createInteractiveLoginSignals(
     traces.getTracer(loginScope),
@@ -245,6 +258,12 @@ export function registerCapacityProviders(): void {
     meters,
     logs,
     loginObservationTimer: startLoginObservationSweep(login.markSweep),
+    cspConfigurationTimer: metricExporter
+      ? startCspConfigurationWatch(async () => {
+          const db = await getSqlServerDataSource()
+          return (await getApplicationSettings(db)).cspViolationLoggingEnabled
+        })
+      : undefined,
     probeTimer: startOtlpExportProbes(probes),
     securityProbeTimer: startSecurityDeliveryWatch(),
   }

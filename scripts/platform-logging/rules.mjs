@@ -1,3 +1,6 @@
+import { cspViolationEvent } from '../../lib/security/csp-report-categories.ts'
+import { cspEdgeOutcome, cspReportDetail } from './csp-observations.mjs'
+
 const operationFields = [
   'event',
   'level',
@@ -21,7 +24,17 @@ const rules = {
       'detail.operation',
       'detail.reason',
       'detail.stage',
+      'detail.directive',
+      'detail.blockedResource',
+      'detail.surface',
+      'detail.environment',
+      'detail.version',
     ],
+  },
+  'csp-edge': {
+    receiver: 'operations',
+    role: 'Operations log reader',
+    fields: ['outcome'],
   },
   'capacity-observability': {
     receiver: 'operations',
@@ -247,6 +260,15 @@ function approvedValue(value) {
 }
 
 export function approvedRecord(record, channel) {
+  if (channel === 'csp-edge') return { outcome: cspEdgeOutcome(record) }
+  if (channel === 'security-audit' && record.event === cspViolationEvent)
+    return {
+      event: cspViolationEvent,
+      outcome: 'success',
+      actor: { source: 'anonymous' },
+      request: { method: 'POST' },
+      detail: cspReportDetail(record.detail),
+    }
   const approved = {}
   for (const field of rules[channel].fields) {
     const [key, nested] = field.split('.')

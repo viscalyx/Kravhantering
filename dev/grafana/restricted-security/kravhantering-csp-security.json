@@ -1,0 +1,86 @@
+{
+  "title": "Received CSP reports",
+  "uid": "kravhantering-csp-security",
+  "schemaVersion": 39,
+  "timezone": "utc",
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "tags": ["security", "csp"],
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Security log reports received in 15 minutes",
+      "description": "One Security log event per report. A native request can carry multiple reports. Counts show observations in the protected receiver.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "CspSecurityPrometheus"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "CspSecurityPrometheus"
+          },
+          "expr": "sum by (event, environment, directive, blocked_resource, surface, version) (kravhantering_csp_security_reports_15m and on (job, instance) (time() - kravhantering_csp_security_reports_15m_last_observation_timestamp <= 900))",
+          "legendFormat": "{{environment}} {{directive}} {{blocked_resource}} {{surface}} {{version}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Age of last received report",
+      "description": "Displays Unknown when the receiver has no observations in the last 15 minutes or its scrape is unavailable.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "CspSecurityPrometheus"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "CspSecurityPrometheus"
+          },
+          "expr": "(time() - kravhantering_csp_security_reports_15m_last_observation_timestamp) <= 900",
+          "legendFormat": "{{environment}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    }
+  ]
+}

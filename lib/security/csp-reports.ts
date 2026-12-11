@@ -1,7 +1,14 @@
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { getClientIp } from '@/lib/auth/client-ip'
 import { getAuthConfig } from '@/lib/auth/config'
+import { recordCspCollectorConfiguration } from '@/lib/observability/csp-collector'
 import { version } from '@/package.json'
+import {
+  cspCategory,
+  cspDirectives,
+  cspEnvironments,
+  cspViolationEvent,
+} from './csp-report-categories'
 
 // Per process, deliberately independent of the Admin logging switch.
 export const CSP_REPORT_LIMITS = Object.freeze({
@@ -21,31 +28,6 @@ export const CSP_REPORT_LIMITS = Object.freeze({
   readTimeoutMs: 5000,
 })
 
-const DIRECTIVES = new Set([
-  'default-src',
-  'script-src',
-  'script-src-elem',
-  'script-src-attr',
-  'style-src',
-  'style-src-elem',
-  'style-src-attr',
-  'img-src',
-  'font-src',
-  'connect-src',
-  'media-src',
-  'object-src',
-  'frame-src',
-  'child-src',
-  'worker-src',
-  'manifest-src',
-  'base-uri',
-  'form-action',
-  'frame-ancestors',
-  'sandbox',
-  'upgrade-insecure-requests',
-  'trusted-types',
-  'require-trusted-types-for',
-])
 type ReportObject = Record<string, unknown>
 interface DiagnosticCategories {
   blockedResource: string
@@ -129,10 +111,7 @@ function normalize(
     ? body.effectiveDirective
     : (body['effective-directive'] ?? body['violated-directive'])
   return {
-    directive:
-      typeof directive === 'string' && DIRECTIVES.has(directive)
-        ? directive
-        : 'unknown',
+    directive: cspCategory(directive, cspDirectives),
     blockedResource: blockedResource(
       modern ? body.blockedURL : body['blocked-uri'],
       origin,
@@ -204,13 +183,10 @@ async function readPayload(request: Request): Promise<unknown> {
 }
 
 function environment(): string {
-  const configured =
-    process.env.KRAVHANTERING_DEPLOYMENT_ENVIRONMENT ?? process.env.NODE_ENV
-  return ['production', 'staging', 'prodlike', 'development', 'test'].includes(
-    configured ?? '',
+  return cspCategory(
+    process.env.KRAVHANTERING_DEPLOYMENT_ENVIRONMENT ?? process.env.NODE_ENV,
+    cspEnvironments,
   )
-    ? (configured as string)
-    : 'unknown'
 }
 
 /** One instance per route module; no sessions, URL fetches, report storage or cached setting. */
@@ -293,17 +269,19 @@ export function createCspReportReceiver(
       try {
         enabled = await loggingEnabled()
       } catch {
+        recordCspCollectorConfiguration('unavailable')
         if (Date.now() >= nextFailureSignal) {
           nextFailureSignal = Date.now() + CSP_REPORT_LIMITS.windowMs
           console.warn('CSP report logging unavailable: settings read failed')
         }
         return new Response(null, { status: 503 })
       }
+      recordCspCollectorConfiguration(enabled ? 'enabled' : 'disabled')
       if (enabled === true) {
         for (const categories of accepted) {
           recordSecurityEvent({
             actor: { source: 'anonymous' },
-            event: 'security.csp.violation_reported',
+            event: cspViolationEvent,
             outcome: 'success',
             request: { method: 'POST', path: '/api/security/csp-reports' },
             ts: new Date(now).toISOString(),

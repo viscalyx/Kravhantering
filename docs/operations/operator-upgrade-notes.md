@@ -22,6 +22,14 @@ environment's freshness and healthy instance thresholds, and confirm the
 application on-call destination. Follow the
 [readiness monitoring procedure](readiness-probe-boundary.md#monitor-readiness-and-traffic).
 
+### CSP collector and edge monitoring
+
+Approve the nginx CSP completion stream for Operations and provision the
+collector dashboard. Provision the CSP report dashboard and its separate
+datasource for approved Security log readers. Verify the request and report
+populations separately with the procedure in
+[CSP violation reporting](csp-reporting.md#monitor-the-collector-and-the-protected-receiver).
+
 ### AI control monitoring
 
 Provision the AI controls dashboard and route the enabled active-profile

@@ -3,6 +3,7 @@ import {
   brandRouteHandler,
 } from '@/lib/http/response-policy'
 import { resolveRestPolicy } from '@/lib/http/route-security-policy'
+import { recordCspCollectorAttempt } from '@/lib/observability/csp-collector'
 
 /** Native browser telemetry is anonymous even when the browser attaches cookies. */
 export function nativeCspReportRoute(
@@ -21,7 +22,9 @@ export function nativeCspReportRoute(
         new Response(null, { status: 403 }),
       )
     }
-    return applyRestResponsePolicy(request, await handler(request))
+    const response = applyRestResponsePolicy(request, await handler(request))
+    recordCspCollectorAttempt(response.status)
+    return response
   }
   return brandRouteHandler(route, 'native-csp-report')
 }

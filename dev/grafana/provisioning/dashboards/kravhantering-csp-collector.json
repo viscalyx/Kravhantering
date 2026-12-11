@@ -1,0 +1,286 @@
+{
+  "title": "CSP collector and edge",
+  "uid": "kravhantering-csp-collector",
+  "schemaVersion": 39,
+  "timezone": "utc",
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "tags": ["operations", "csp"],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_csp_collector_configuration, environment)",
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      },
+      {
+        "name": "service",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_csp_collector_configuration{environment=~\"$environment\"}, job)",
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Saved collector configuration",
+      "description": "Latest saved settings read per instance. Displays Unknown when evidence is absent or stale.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Disabled"
+                },
+                "1": {
+                  "text": "Enabled"
+                },
+                "-1": {
+                  "text": "Settings unavailable"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "kravhantering_csp_collector_configuration{environment=~\"$environment\",job=~\"$service\"} and on (job, instance, environment) (time() - kravhantering_csp_collector_last_configuration_timestamp{environment=~\"$environment\",job=~\"$service\"} <= 180)",
+          "legendFormat": "{{environment}} {{job}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Security log delivery probe",
+      "description": "The delivery of an individual browser report is unknown in this view. The existing synthetic probe checks the Security log receiver.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Confirmed probe"
+                },
+                "1": {
+                  "text": "Failed probe"
+                },
+                "2": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "kravhantering_delivery_security_status{environment=~\"$environment\",job=~\"$service\",receiver=\"security-log\"} and on (job, instance, environment) (time() - kravhantering_delivery_security_observed_seconds{environment=~\"$environment\",job=~\"$service\",receiver=\"security-log\"} <= 300)",
+          "legendFormat": "{{environment}} {{job}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Closed requests at the edge in 15 minutes",
+      "description": "One record per completed native report POST. A No Content response can include a discarded report.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "CspEdgePrometheus"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "CspEdgePrometheus"
+          },
+          "expr": "sum by (environment, outcome) (kravhantering_csp_edge_requests_15m{environment=~\"$environment\"} and on (job, instance, environment) (time() - kravhantering_csp_edge_requests_15m_last_observation_timestamp{environment=~\"$environment\"} <= 900))",
+          "legendFormat": "{{environment}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Technical failure share at the edge in 15 minutes",
+      "description": "Technical failures divided by every observed closed request at the edge. Includes declines and cancellations in the denominator.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "CspEdgePrometheus"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "CspEdgePrometheus"
+          },
+          "expr": "(sum by (environment) (kravhantering_csp_edge_requests_15m{environment=~\"$environment\",outcome=\"technical_error\"} and on (job, instance, environment) (time() - kravhantering_csp_edge_requests_15m_last_observation_timestamp{environment=~\"$environment\"} <= 900)) or on (environment) 0 * (sum by (environment) (kravhantering_csp_edge_requests_15m{environment=~\"$environment\"} and on (job, instance, environment) (time() - kravhantering_csp_edge_requests_15m_last_observation_timestamp{environment=~\"$environment\"} <= 900)))) / (sum by (environment) (kravhantering_csp_edge_requests_15m{environment=~\"$environment\"} and on (job, instance, environment) (time() - kravhantering_csp_edge_requests_15m_last_observation_timestamp{environment=~\"$environment\"} <= 900)))",
+          "legendFormat": "{{environment}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Closed application collector requests in 15 minutes",
+      "description": "One outcome per closed application request. No Content includes discard. Prometheus estimates the counter change.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "sum by (environment, outcome) (increase(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\"}[15m]) and on (job, instance, environment) (time() - kravhantering_csp_collector_last_attempt_timestamp{environment=~\"$environment\",job=~\"$service\"} <= 900))",
+          "legendFormat": "{{environment}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Technical failure share in the application collector in 15 minutes",
+      "description": "Technical failures divided by all observed completed requests that reached the collector. Check the saved configuration and SQL Server for a settings read failure.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "(sum by (environment) (increase(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=\"technical_error\"}[15m]) and on (job, instance, environment) (time() - kravhantering_csp_collector_last_attempt_timestamp{environment=~\"$environment\",job=~\"$service\"} <= 900)) or on (environment) 0 * (sum by (environment) (increase(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\"}[15m]) and on (job, instance, environment) (time() - kravhantering_csp_collector_last_attempt_timestamp{environment=~\"$environment\",job=~\"$service\"} <= 900)))) / (sum by (environment) (increase(kravhantering_csp_collector_attempts_total{environment=~\"$environment\",job=~\"$service\"}[15m]) and on (job, instance, environment) (time() - kravhantering_csp_collector_last_attempt_timestamp{environment=~\"$environment\",job=~\"$service\"} <= 900)) > 0)",
+          "legendFormat": "{{environment}}"
+        }
+      ]
+    }
+  ]
+}

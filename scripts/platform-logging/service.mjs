@@ -85,7 +85,10 @@ export function createPlatformLoggingServer(store, env) {
         )
       const proof =
         /^\/delivery\/(security-log|protected-journal)\/([^/]+)$/u.exec(path)
-      const receiver = match?.[1] ?? proof?.[1]
+      const csp = /^\/metrics\/csp-(edge|security)$/u.exec(path)?.[1]
+      const cspReceiver =
+        csp && (csp === 'edge' ? 'operations' : 'security-log')
+      const receiver = match?.[1] ?? proof?.[1] ?? cspReceiver
       const given = request.headers.authorization?.match(
         /^Bearer ([A-Za-z0-9_-]{32,256})$/u,
       )?.[1]
@@ -112,6 +115,16 @@ export function createPlatformLoggingServer(store, env) {
         const result = await store.lookupSecurityProbe(receiver, proof[2])
         if (!result) throw fail(404, 'Probe unavailable')
         respond(response, 200, result)
+        return
+      }
+      if (request.method === 'GET' && csp) {
+        const metrics = await store.cspObservations(csp)
+        response.writeHead(200, {
+          'Cache-Control': 'no-store',
+          'Content-Type': 'text/plain; version=0.0.4; charset=utf-8',
+          'X-Content-Type-Options': 'nosniff',
+        })
+        response.end(metrics)
         return
       }
       if (!match && !operator) throw fail(403, 'Access denied')

@@ -16,6 +16,7 @@ import {
   DEFAULT_LOG_RETENTION_DAYS,
   MAX_LOG_RETENTION_DAYS,
 } from '../../lib/observability/platform-logging-contract.ts'
+import { cspMetrics, cspWindowMs } from './csp-observations.mjs'
 import {
   createDeliveryBook,
   maximumProbeAge,
@@ -358,6 +359,24 @@ export async function createPlatformLogStore(directory, config) {
     })
   }
 
+  async function* cspRows(kind, now) {
+    const receiver = kind === 'edge' ? 'operations' : 'security-log'
+    const channel = kind === 'edge' ? 'csp-edge' : 'security-audit'
+    const until = now.toISOString()
+    for await (const row of recentChannelRows(
+      receiver,
+      channel,
+      now.getTime() - cspWindowMs,
+      now,
+    )) {
+      if (row.time <= until) yield row
+    }
+  }
+
+  function cspObservations(kind, now = new Date()) {
+    return cspMetrics(kind, cspRows(kind, now), config.environment)
+  }
+
   function deliveryHandoffs(service, now = new Date()) {
     return serialized(async () => {
       const results = {}
@@ -418,6 +437,7 @@ export async function createPlatformLogStore(directory, config) {
   }
 
   return {
+    cspObservations,
     changeRetention,
     cursor,
     delivery,

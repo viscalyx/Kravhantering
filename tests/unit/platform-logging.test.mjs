@@ -16,6 +16,7 @@ const config = {
       'transient-cleanup',
       'otlp-export',
     ],
+    edge: ['csp-edge'],
   },
 }
 const directories = []
@@ -79,6 +80,50 @@ describe('platform log collection', () => {
     expect(await store.read('operations', id, now)).toBeNull()
   })
 
+  it('keeps every approved CSP report separately in the Security log with fixed categories', async () => {
+    const store = await openStore()
+    const report = {
+      channel: 'security-audit',
+      event: 'security.csp.violation_reported',
+      actor: { source: 'anonymous' },
+      request: { method: 'POST', path: '/api/security/csp-reports' },
+      outcome: 'success',
+      ts: now.toISOString(),
+      detail: {
+        directive: 'img-src',
+        blockedResource: 'data',
+        surface: 'application',
+        environment: 'development',
+        version: '1.2.3-dev',
+        documentURL: 'https://private.example',
+      },
+    }
+    for (const cursor of ['first-event', 'second-event']) {
+      await store.ingest('app', JSON.stringify(report), now, cursor)
+    }
+    const { rows } = await store.list('security-log', null, now)
+    expect(rows).toHaveLength(2)
+    for (const { id } of rows) {
+      expect(await store.read('security-log', id, now)).toMatchObject({
+        time: now.toISOString(),
+        payload: {
+          event: report.event,
+          detail: {
+            directive: 'img-src',
+            blockedResource: 'data',
+            surface: 'application',
+            environment: 'development',
+            version: '1.2.3-dev',
+          },
+        },
+      })
+      expect(
+        (await store.read('security-log', id, now)).payload.detail,
+      ).not.toHaveProperty('documentURL')
+      expect(await store.read('operations', id, now)).toBeNull()
+    }
+  })
+
   it('keeps every source record in chronological order and exposes only approved fields to each receiver', async () => {
     const store = await openStore()
     const put = (message, id) => store.ingest('app', message, now, id)
@@ -138,6 +183,81 @@ describe('platform log collection', () => {
     const security = await store.read('security-log', journal.rows[3].id, now)
     expect(security.payload).toMatchObject({ outcome: 'success' })
     expect(JSON.stringify(security)).not.toContain('private-marker')
+  })
+
+  it('counts closed edge requests once and keeps report categories out of the Operations scrape', async () => {
+    const store = await openStore()
+    const edge = (status, forwarded, id, time = now) =>
+      store.ingest(
+        'edge',
+        JSON.stringify({ channel: 'csp-edge', status, forwarded }),
+        time,
+        id,
+      )
+    await edge('204', true, 'acknowledged')
+    await edge('204', true, 'acknowledged')
+    await edge('413', false, 'edge-denied')
+    await edge('413', true, 'upstream-denied')
+    await edge('503', true, 'collector-failed')
+    await edge('499', true, 'closed')
+    await edge('200', true, 'other')
+    await edge('not-a-status', true, 'unknown')
+    await edge('204', true, 'stale', new Date(now.getTime() - 901_000))
+    const reports = [
+      {
+        directive: 'script-src',
+        blockedResource: 'inline',
+        surface: 'application',
+        environment: 'development',
+        version: '1.2.3',
+      },
+      {
+        directive: 'private-identity',
+        blockedResource: 'private-url',
+        surface: 'private-path',
+        environment: 'development',
+        version: 'private-version',
+      },
+    ]
+    for (const [index, detail] of reports.entries())
+      await store.ingest(
+        'app',
+        JSON.stringify({
+          channel: 'security-audit',
+          event: 'security.csp.violation_reported',
+          detail,
+        }),
+        now,
+        `report-${index}`,
+      )
+    const requests = await store.cspObservations('edge', now)
+    for (const outcome of [
+      'no_content',
+      'edge_rejected',
+      'upstream_rejected',
+      'technical_error',
+      'cancelled',
+      'other',
+      'unknown',
+    ])
+      expect(requests).toContain(
+        `kravhantering_csp_edge_requests_15m{environment="development",outcome="${outcome}"} 1\n`,
+      )
+    expect(requests).not.toContain('violation_reported')
+    const restricted = await store.cspObservations('security', now)
+    expect(restricted).toContain(
+      'directive="script-src",blocked_resource="inline",surface="application",version="1.2.3"} 1',
+    )
+    expect(restricted).toContain(
+      'directive="unknown",blocked_resource="unknown",surface="unknown",version="unknown"} 1',
+    )
+    expect(restricted).not.toContain('private-')
+    expect(
+      await store.cspObservations(
+        'security',
+        new Date(now.getTime() + 901_000),
+      ),
+    ).toBe('')
   })
 
   it('requires server confirmation of the cutoff to shorten storage and leaves other streams intact', async () => {
@@ -257,6 +377,15 @@ describe('platform log collection', () => {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         })
       expect((await get('/settings')).status).toBe(401)
+      expect((await get('/metrics/csp-edge')).status).toBe(401)
+      expect((await get('/metrics/csp-security', opsToken)).status).toBe(403)
+      expect((await get('/metrics/csp-edge', securityToken)).status).toBe(403)
+      const securityMetrics = await get('/metrics/csp-security', securityToken)
+      expect(securityMetrics.status).toBe(200)
+      expect(securityMetrics.headers.get('content-type')).toContain(
+        'text/plain',
+      )
+      expect(await securityMetrics.text()).toBe('')
       expect((await get('/settings', opsToken)).status).toBe(403)
       const settings = await get('/settings', operatorToken)
       expect(settings.status).toBe(200)
