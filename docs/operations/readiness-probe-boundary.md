@@ -225,19 +225,30 @@ completed attempt with its own outcome.
 
 Route the enabled alert to application on-call. By default, it alerts if a
 pool has fewer than one ready instance in traffic for two minutes. It counts
-an instance when a fresh readiness result is ready and a fresh management
-observation shows that the same instance is in traffic. Fresh observations
-that show ready instances held out of traffic can therefore establish zero
-ready instances serving traffic. If the pool has no known fresh membership,
-or a ready instance has unknown, missing, or stale membership, the count is
-unknown and this rule has no result for the pool. Use the traffic and
-readiness panels to investigate missing observations. A pool with known
-membership can still alert if readiness becomes unavailable.
+instances with a fresh ready result and a fresh management observation
+confirming admission to the same pool. A fresh observation that shows an
+instance held out of traffic contributes zero. A fresh result that confirms an
+admitted instance is unavailable also contributes zero.
+
+The count is unknown when an admitted instance has an edge-limited, missing,
+stale, or otherwise unknown readiness result. The count is also unknown when
+traffic membership is unknown for an active probe, or the pool has no fresh,
+known traffic membership. The rule excludes a deliberately paused probe with a
+fresh unknown membership result. If the load balancer reports that the paused
+instance is in traffic, its readiness is unknown and so is the pool count.
+An unknown count produces no page from this rule. Use the traffic and readiness
+panels to investigate missing observations.
 
 Choose the minimum, freshness limit, and pending duration for the environment.
 Match the dashboard freshness to the alert freshness, and replace overlapping
 rules for the same pool. An administrator or operator can pause the rule.
 Pause it for planned pool retirement.
+
+During rollout verification, use a test pool to confirm that zero ready
+instances in traffic pages application on-call. With an admitted instance,
+compare an edge-limited probe and missing or stale readiness with a confirmed
+dependency failure. Check that only the confirmed failure contributes zero.
+When ready instances return to traffic, verify the page resolves.
 
 When the rule fires, check actual traffic membership, the readiness timeline,
 and the affected instance's protected runtime warning at the observation time.

@@ -23,7 +23,8 @@ network. Connect each instance to the load balancer's management status
 source. Provision the readiness dashboard and its enabled alert. Set the
 environment's freshness limit and minimum number of ready instances in
 traffic. Verify that the alert reaches application on-call when the load
-balancer holds all ready instances out of traffic. Follow the
+balancer holds all active instances out of traffic. Confirm that an edge-limited
+probe for an admitted instance leaves the pool count unknown. Follow the
 [readiness monitoring procedure](readiness-probe-boundary.md#monitor-readiness-and-traffic).
 
 ### CSP collector and edge monitoring

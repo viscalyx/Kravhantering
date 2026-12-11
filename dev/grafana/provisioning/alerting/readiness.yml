@@ -34,41 +34,43 @@ groups:
                 uid: Prometheus
               editorMode: code
               expr: |
-                (
-                  count by (environment, readiness_pool) (
-                    (kravhantering_readiness_result == 1)
-                    and on (job, instance, environment, readiness_pool, readiness_target) (
-                      time() - kravhantering_readiness_observed_at_seconds < 120
-                    )
-                    and on (job, instance, environment, readiness_pool, readiness_target) (
-                      (kravhantering_readiness_traffic_state == 1)
-                      and on (job, instance, environment, readiness_pool, readiness_target) (
-                        time() - kravhantering_readiness_checked_at_seconds < 120
+                # Match probe and admission signals on all source and target labels before grouping.
+                sum by (environment, readiness_pool) (
+                  max by (environment, readiness_pool, readiness_target) (
+                    (
+                      (
+                        (kravhantering_readiness_result >= 0)
+                        and (kravhantering_readiness_traffic_state == 1)
+                        and (time() - kravhantering_readiness_observed_at_seconds < 120)
                       )
+                      or (kravhantering_readiness_traffic_state == 0)
                     )
-                  )
-                  or
-                  # A fresh, known traffic observation provides a zero when no instance qualifies.
-                  0 * count by (environment, readiness_pool) (
-                    (kravhantering_readiness_traffic_state >= 0)
-                    and on (job, instance, environment, readiness_pool, readiness_target) (
-                      time() - kravhantering_readiness_checked_at_seconds < 120
-                    )
+                    and (time() - kravhantering_readiness_checked_at_seconds < 120)
                   )
                 )
                 unless on (environment, readiness_pool) (
-                  # A fresh ready result with unconfirmed membership leaves the pool count unknown.
+                  # Withhold the count when a monitored target's contribution is unknown.
                   (
-                    (kravhantering_readiness_result == 1)
-                    and on (job, instance, environment, readiness_pool, readiness_target) (
-                      time() - kravhantering_readiness_observed_at_seconds < 120
-                    )
+                    kravhantering_readiness_result
+                    or kravhantering_readiness_traffic_state
+                    or kravhantering_readiness_observed_at_seconds
+                    or kravhantering_readiness_checked_at_seconds
                   )
-                  unless on (job, instance, environment, readiness_pool, readiness_target) (
-                    (kravhantering_readiness_traffic_state >= 0)
-                    and on (job, instance, environment, readiness_pool, readiness_target) (
-                      time() - kravhantering_readiness_checked_at_seconds < 120
+                  unless (
+                    (
+                      (kravhantering_readiness_traffic_state == 0)
+                      or (
+                        (kravhantering_readiness_traffic_state == 1)
+                        and (kravhantering_readiness_result >= 0)
+                        and (time() - kravhantering_readiness_observed_at_seconds < 120)
+                      )
+                      or (
+                        # An intentionally paused probe with unknown membership is outside the count.
+                        (kravhantering_readiness_traffic_state == -1)
+                        and (kravhantering_readiness_result == -2)
+                      )
                     )
+                    and (time() - kravhantering_readiness_checked_at_seconds < 120)
                   )
                 )
               instant: true

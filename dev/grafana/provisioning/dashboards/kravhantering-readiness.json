@@ -13,7 +13,7 @@
     {
       "id": 1,
       "title": "Readiness by instance",
-      "description": "Latest completed probe. Open the protected runtime warning for the failing dependency. HTTP 503 with Retry-After: 1 indicates an edge limit. Missing and stale observations show Unknown.",
+      "description": "Latest completed probe. Open the protected runtime warning for the failing dependency. HTTP 503 with Retry-After: 1 marks readiness as Unknown due to an edge limit. Missing and stale observations also show Unknown. The alert leaves the pool count unknown when an admitted instance has unknown readiness.",
       "type": "state-timeline",
       "datasource": {
         "type": "prometheus",
