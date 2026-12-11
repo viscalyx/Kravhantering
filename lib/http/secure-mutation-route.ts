@@ -82,6 +82,7 @@ type MutationAction<TBody, TParams> =
     ) => Promise<RequirementsAction> | RequirementsAction)
 
 type BodyIndependentPolicy<TParams> =
+  | { kind: 'session'; name: string }
   | {
       kind: 'admin'
       roles?: readonly string[]
@@ -268,6 +269,7 @@ function isBodyIndependent<TBody, TParams>(
   policy: MutationPolicy<TBody, TParams>,
 ): policy is BodyIndependentPolicy<TParams> {
   return (
+    policy.kind === 'session' ||
     policy.kind === 'admin' ||
     (policy.kind === 'requirements'
       ? typeof policy.action !== 'function'
@@ -279,6 +281,9 @@ async function authorizeMutation<TBody, TParams>(
   policy: MutationPolicy<TBody, TParams>,
   args: SecureMutationHandlerArgs<TBody, TParams>,
 ): Promise<void> {
+  // The wrapper has already enforced the session before validation.
+  if (policy.kind === 'session') return
+
   requireAuthenticated(args.context)
 
   if (policy.kind === 'admin') {
@@ -335,7 +340,7 @@ async function recordAuthorizationDeniedForPolicy<TBody, TParams>(
       action:
         policy.kind === 'admin'
           ? 'admin.authorization.denied'
-          : policy.kind === 'custom'
+          : policy.kind === 'custom' || policy.kind === 'session'
             ? `${policy.name}.denied`
             : 'requirements.authorization.denied',
       denialReason: reason,
@@ -676,9 +681,5 @@ export function contextMutationPolicy<TBody = unknown, TParams = unknown>(
 export function authenticatedMutationPolicy<TBody = unknown, TParams = unknown>(
   name: string,
 ): MutationPolicy<TBody, TParams> {
-  return contextMutationPolicy(name, ({ context }) => {
-    if (!context.actor?.isAuthenticated) {
-      throw unauthorizedError()
-    }
-  })
+  return { kind: 'session', name }
 }

@@ -58,6 +58,26 @@ describe('authenticated library reports', () => {
     expect(log).not.toHaveBeenCalled()
   })
 
+  it('rejects a cross-origin request before recording a library report', async () => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const response = await POST(
+      new NextRequest('http://localhost/api/telemetry/library', {
+        body: JSON.stringify(valid),
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://other-origin.example',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        method: 'POST',
+      }),
+    )
+
+    expect(response.status).toBe(403)
+    const events = log.mock.calls.map(([entry]) => JSON.parse(entry).event)
+    expect(events).toContain('auth.csrf.rejected')
+    expect(events).not.toContain('library.attempt.completed')
+  })
+
   it.each([
     { durationMs: 600_001 },
     { view: '/requirements/PRIVATE-ID' },

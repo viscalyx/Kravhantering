@@ -111,4 +111,18 @@ describe('specification bulk deviation observations', () => {
   it('requires a signed-in session', async () => {
     expect((await POST(request(complete, false))).status).toBe(401)
   })
+
+  it('rejects an oversized body before recording a bulk deviation report', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const response = await POST(
+      request({ ...complete, padding: 'x'.repeat(512) }),
+    )
+
+    expect(response.status).toBe(413)
+    expect(await response.json()).toMatchObject({
+      code: 'request_bytes_exceeded',
+      details: { maxBytes: 512 },
+    })
+    expect(info).not.toHaveBeenCalled()
+  })
 })
