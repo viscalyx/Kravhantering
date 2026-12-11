@@ -52,8 +52,10 @@ permanent; an empty list skips the upgrade.
 <!-- markdownlint-disable MD013 -->
 | Packages | Vulnerabilities | Fixed version | Advisory |
 | --- | --- | --- | --- |
+| `glibc`, `glibc-common`, `glibc-minimal-langpack` | CVE-2026-136270 | `2.39-147.el10_3.2` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:110775) |
 | `json-glib` | CVE-2026-120194 | `1.8.0-6.el10_3` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:104770) |
 | `libzstd` | CVE-2026-124851 | `1.5.5-9.el10_3.1` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:109203) |
+| `openssl-libs` | CVE-2026-107494, CVE-2026-124709 | `3.5.10-1.el10_3` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:111468) |
 | `sqlite-libs` | CVE-2026-119373, CVE-2026-119374, CVE-2026-119379, CVE-2026-119586 | `3.46.1-7.el10_3` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:104829) |
 <!-- markdownlint-enable MD013 -->
 
@@ -81,7 +83,7 @@ It includes fixed curl, Brotli, PCRE2, certificate, and RPM cryptography
 packages, so these packages need no additional helper update. The base also
 includes the fixed `krb5-libs-1.21.3-11.el10_3.2` package from
 [the Red Hat Kerberos advisory](https://access.redhat.com/errata/RHSA-2026:99624).
-The shared helper uses the inherited OpenSSL library. The provisioner additionally
+The shared helper upgrades the inherited OpenSSL library. The provisioner
 installs its locked OpenSSL 3.5.10 CLI package from the public UBI 10 BaseOS
 repository. The container vulnerability policy evaluates the completed images.
 
