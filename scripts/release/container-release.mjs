@@ -104,6 +104,7 @@ export const DEPLOYMENT_BUNDLE_STATIC_ENTRIES = [
     'docs/operations/hsa-verification-observability.md',
     'docs/operations/import-observability.md',
     'docs/operations/interactive-login-observability.md',
+    'docs/operations/library-observability.md',
     'docs/operations/mcp-tool-observability.md',
     'docs/operations/observability-provisioning.md',
     'docs/operations/platform-logging.md',

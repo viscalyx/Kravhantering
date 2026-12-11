@@ -124,6 +124,15 @@ pending duration for the environment. Confirm receipt in development and
 verify that authorized readers can access the Security audit log. Follow
 [application access monitoring](access-observability.md).
 
+### Requirements Library monitoring
+
+Provision the Requirements Library dashboard and its enabled opening
+failure rule. Route the rule to application on-call. Set the threshold
+and window for the environment and replace overlapping opening failure
+rules. Confirm receipt with failed openings in development and compare
+browser and server outcomes for the affected release. Follow
+[Requirements Library monitoring](library-observability.md).
+
 ### Platform logging settings
 
 To enable the new Logging panel, run the platform collector with the approved

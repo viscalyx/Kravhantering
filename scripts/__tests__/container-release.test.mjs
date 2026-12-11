@@ -2178,10 +2178,13 @@ describe('trusted container release helpers', () => {
         )
         for (const file of [
           'docs/operations/observability-provisioning.md',
+          'docs/operations/library-observability.md',
           'docs/operations/write-observability.md',
           'docs/operations/ai-forensic-evidence.md',
           'docs/security-privacy/audit-log.md',
           'dev/grafana/provisioning/alerting/readiness.yml',
+          'dev/grafana/provisioning/alerting/requirements-library-opening.yml',
+          'dev/grafana/provisioning/dashboards/kravhantering-library.json',
           'dev/grafana/provisioning/dashboards/kravhantering-readiness.json',
           'dev/grafana/private-dashboards/kravhantering-governance.json',
           'dev/grafana/restricted-security/kravhantering-csp-security.json',
