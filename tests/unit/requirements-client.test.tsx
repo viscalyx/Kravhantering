@@ -2856,10 +2856,15 @@ describe('RequirementsClient', () => {
       vi.stubGlobal('fetch', fetchMock)
       vi.stubGlobal('fetchLater', schedule)
       try {
-        render(<RequirementsClient />)
+        const { rerender } = render(<RequirementsClient />)
 
         await screen.findByRole('button', { name: 'row-1' })
         await waitFor(() => expect(window.location.search).toBe(''))
+        // Next reflects the consumed selection in useSearchParams.
+        navigationState.searchParams = new URLSearchParams(
+          window.location.search,
+        )
+        rerender(<RequirementsClient />)
         if (reference) {
           const alert = screen.getByRole('alert')
           expect(alert).toHaveTextContent(reference)

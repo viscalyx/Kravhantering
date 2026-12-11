@@ -859,9 +859,9 @@ export default function RequirementsClient({
   // default Published-only status filter.
   useEffect(() => {
     const sel = searchParams.getAll('selected').find(Boolean)
-    setPinnedSqlFailure(null)
     if (!sel) return
 
+    setPinnedSqlFailure(null)
     const controller = new AbortController()
     const numId = Number(sel)
     const numericSelectedId =
