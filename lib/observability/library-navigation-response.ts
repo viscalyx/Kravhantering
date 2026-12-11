@@ -7,30 +7,55 @@ import type {
 import type { LibraryReadSource } from './library-contract'
 import { recordLibraryObservation } from './library-observation'
 
-type PendingHomeResponses = WeakMap<
+type NavigationView = 'home' | 'requirements_library'
+
+type PendingNavigationResponses = WeakMap<
   IncomingHttpHeaders,
-  { renderFailed: boolean }
+  { renderFailed: boolean; view: NavigationView }
 >
 
 const runtime = globalThis as typeof globalThis & {
-  kravLibraryHomeResponses?: PendingHomeResponses
+  kravLibraryNavigationResponses?: PendingNavigationResponses
 }
 
-function observeHomeResponse(
+function navigationSource(headers: IncomingHttpHeaders): LibraryReadSource {
+  const routerPrefetch = headers['next-router-prefetch']
+  // Next uses value 4 for a requested navigation that also fills the cache.
+  if (
+    (routerPrefetch !== undefined && routerPrefetch !== '4') ||
+    headers['next-router-segment-prefetch'] !== undefined ||
+    headers['x-middleware-prefetch'] !== undefined ||
+    headers.purpose === 'prefetch' ||
+    headers['sec-purpose']?.toString().split(';')[0]?.trim() === 'prefetch'
+  )
+    return 'prefetch'
+  return 'requested'
+}
+
+function observeNavigationResponse(
   request: IncomingMessage,
   response: ServerResponse,
-  pending: PendingHomeResponses,
+  pending: PendingNavigationResponses,
 ): void {
-  if (request.method !== 'GET' || request.url?.split('?', 1)[0] !== '/') return
+  if (request.method !== 'GET') return
+  const path = request.url?.split('?', 1)[0] ?? ''
+  const view: NavigationView | undefined =
+    path === '/'
+      ? 'home'
+      : /^\/(en|sv)\/requirements\/?$/.test(path)
+        ? 'requirements_library'
+        : undefined
+  if (!view) return
 
   const started = performance.now()
   const { headers } = request
-  const source: LibraryReadSource =
-    headers['next-router-prefetch'] !== undefined ||
-    headers['next-router-segment-prefetch'] !== undefined
-      ? 'prefetch'
-      : 'requested'
-  const attempt = { renderFailed: false }
+  if (
+    headers['next-hmr-refresh'] !== undefined ||
+    headers['x-prerender-revalidate'] !== undefined
+  )
+    return
+  const source = navigationSource(headers)
+  const attempt = { renderFailed: false, view }
   pending.set(headers, attempt)
 
   const complete = (finished: boolean) => {
@@ -63,31 +88,32 @@ function observeHomeResponse(
               ? 'render_failed'
               : 'unavailable',
       source,
-      view: 'home',
+      view,
     })
   }
   response.once('finish', () => complete(true))
   response.once('close', () => complete(false))
 }
 
-export function registerLibraryHomeResponses(): void {
-  if (runtime.kravLibraryHomeResponses) return
-  const pending: PendingHomeResponses = new WeakMap()
-  runtime.kravLibraryHomeResponses = pending
+export function registerLibraryNavigationResponses(): void {
+  if (runtime.kravLibraryNavigationResponses) return
+  const pending: PendingNavigationResponses = new WeakMap()
+  runtime.kravLibraryNavigationResponses = pending
   // The underlying response also finishes when Next.js serves a cached page.
   channel('http.server.request.start').subscribe(message => {
     const { request, response } = message as {
       request: IncomingMessage
       response: ServerResponse
     }
-    observeHomeResponse(request, response, pending)
+    observeNavigationResponse(request, response, pending)
   })
 }
 
-export function markLibraryHomeRenderFailure(
+export function markLibraryNavigationRenderFailure(
   headers: IncomingHttpHeaders,
+  view: NavigationView,
 ): void {
   // Next.js supplies the native request's header object to the Node error hook.
-  const attempt = runtime.kravLibraryHomeResponses?.get(headers)
-  if (attempt) attempt.renderFailed = true
+  const attempt = runtime.kravLibraryNavigationResponses?.get(headers)
+  if (attempt?.view === view) attempt.renderFailed = true
 }

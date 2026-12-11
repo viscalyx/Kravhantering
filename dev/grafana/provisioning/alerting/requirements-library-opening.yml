@@ -18,7 +18,7 @@ groups:
           severity: page
         annotations:
           summary: Repeated technical failures while opening the Requirements Library
-          description: Compare the browser render and read failures with server outcomes for the affected release before escalating.
+          description: Compare requested library navigation failures with browser opening failures for the affected release. Check the first-page server read when browser openings fail.
           observed_failures: '{{ $values.A.Value }}'
           __dashboardUid__: kravhantering-library
           __panelId__: '1'
@@ -34,7 +34,22 @@ groups:
                 uid: Prometheus
               editorMode: code
               expr: |
-                (sum by (environment, release) (((last_over_time(kravhantering_library_attempts_total{population="browser",operation="open",view="requirements_library",outcome=~"read_error|render_error"}[15m]) - last_over_time(kravhantering_library_attempts_total{population="browser",operation="open",view="requirements_library",outcome=~"read_error|render_error"}[3m] offset 15m)) or (last_over_time(kravhantering_library_attempts_total{population="browser",operation="open",view="requirements_library",outcome=~"read_error|render_error"}[15m]) and on (job,instance,environment,operation,outcome,population,release,source,view) (max_over_time(kravhantering_library_series_started_seconds{population="browser",operation="open",view="requirements_library",outcome=~"read_error|render_error"}[15m]) >= time() - 900)))) >= 3) and on (environment) (time() - max by (environment) (kravhantering_library_observation_seconds) < 180)
+                (sum by (environment, release) (
+                  (
+                    (last_over_time(kravhantering_library_attempts_total{population="browser",operation="open",view="requirements_library",outcome=~"read_error|render_error"}[15m])
+                      or last_over_time(kravhantering_library_attempts_total{population="server",operation="navigation",view="requirements_library",source="requested",outcome="technical_error"}[15m]))
+                    -
+                    (last_over_time(kravhantering_library_attempts_total{population="browser",operation="open",view="requirements_library",outcome=~"read_error|render_error"}[3m] offset 15m)
+                      or last_over_time(kravhantering_library_attempts_total{population="server",operation="navigation",view="requirements_library",source="requested",outcome="technical_error"}[3m] offset 15m))
+                  )
+                  or (
+                    (last_over_time(kravhantering_library_attempts_total{population="browser",operation="open",view="requirements_library",outcome=~"read_error|render_error"}[15m])
+                      or last_over_time(kravhantering_library_attempts_total{population="server",operation="navigation",view="requirements_library",source="requested",outcome="technical_error"}[15m]))
+                    and on (job,instance,environment,operation,outcome,population,release,source,view)
+                    ((max_over_time(kravhantering_library_series_started_seconds{population="browser",operation="open",view="requirements_library",outcome=~"read_error|render_error"}[15m])
+                      or max_over_time(kravhantering_library_series_started_seconds{population="server",operation="navigation",view="requirements_library",source="requested",outcome="technical_error"}[15m])) >= time() - 900)
+                  )
+                ) >= 3) and on (environment) (time() - max by (environment) (kravhantering_library_observation_seconds) < 180)
               instant: true
               range: false
               refId: A

@@ -1,0 +1,280 @@
+// @vitest-environment node
+
+import { channel } from 'node:diagnostics_channel'
+import {
+  type IncomingHttpHeaders,
+  IncomingMessage,
+  ServerResponse,
+} from 'node:http'
+import { Socket } from 'node:net'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { onRequestError, register } from '@/instrumentation'
+
+beforeEach(async () => {
+  vi.stubEnv('NEXT_RUNTIME', 'nodejs')
+  vi.stubEnv('OTEL_SDK_ENABLED', 'false')
+  await register()
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+})
+
+function startRequest(url: string, headers: IncomingHttpHeaders = {}) {
+  const request = new IncomingMessage(new Socket())
+  request.method = 'GET'
+  request.url = url
+  request.headers = headers
+  const response = new ServerResponse(request)
+  channel('http.server.request.start').publish({ request, response })
+  return { request, response }
+}
+
+it('counts one server navigation when the root response finishes', async () => {
+  const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+  await register()
+
+  const { response } = startRequest('/?private-marker')
+  expect(log).toHaveBeenCalledTimes(0)
+  response.emit('finish')
+  response.emit('close')
+
+  expect(log).toHaveBeenCalledTimes(1)
+  expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({
+    duration_ms: expect.any(Number),
+    event: 'library.attempt.completed',
+    operation: 'navigation',
+    outcome: 'success',
+    population: 'server',
+    source: 'requested',
+    view: 'home',
+  })
+  expect(log.mock.calls[0][0]).not.toContain('private-marker')
+})
+
+it.each([
+  {
+    status: 302,
+    location: 'https://app.example.test/api/auth/login?returnTo=%2Fsv',
+    outcome: 'rejected',
+  },
+  { status: 401, outcome: 'rejected' },
+  { status: 503, outcome: 'technical_error' },
+  { status: 304, outcome: 'success' },
+])('records root HTTP $status as $outcome', ({ status, location, outcome }) => {
+  const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+  const { response } = startRequest('/')
+  response.statusCode = status
+  if (location) response.setHeader('location', location)
+  response.emit('finish')
+
+  expect(log.mock.calls.map(([event]) => JSON.parse(event))).toEqual([
+    expect.objectContaining({ operation: 'navigation', outcome, view: 'home' }),
+  ])
+})
+
+it('counts a reported server render failure once even when the stream has HTTP 200', async () => {
+  const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+  const { request, response } = startRequest('/?_rsc=private-marker', {
+    'next-router-prefetch': '1',
+  })
+  const errorContext = {
+    routerKind: 'App Router',
+    routePath: '/',
+    routeType: 'render',
+    revalidateReason: undefined,
+  } as const
+  const failedRequest = { path: '/', method: 'GET', headers: request.headers }
+  const error = new Error('Private error')
+  await onRequestError(error, failedRequest, errorContext)
+  await onRequestError(error, failedRequest, errorContext)
+  expect(log).toHaveBeenCalledTimes(0)
+  response.emit('finish')
+
+  expect(log.mock.calls.map(([event]) => JSON.parse(event))).toEqual([
+    expect.objectContaining({
+      operation: 'navigation',
+      outcome: 'technical_error',
+      population: 'server',
+      reason: 'render_failed',
+      source: 'prefetch',
+      view: 'home',
+    }),
+  ])
+  expect(log.mock.calls[0][0]).not.toContain('Private error')
+})
+
+it('keeps a successful cached response separate from a background revalidation failure', async () => {
+  const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+  const { request, response } = startRequest('/')
+  await onRequestError(
+    new Error('Revalidation failed'),
+    { path: '/', method: 'GET', headers: request.headers },
+    {
+      routeType: 'render',
+      routePath: '/',
+      routerKind: 'App Router',
+      revalidateReason: 'stale',
+    },
+  )
+  response.emit('finish')
+
+  expect(log.mock.calls.map(([event]) => JSON.parse(event).outcome)).toEqual([
+    'success',
+  ])
+})
+
+it('records a closed connection as an aborted root navigation', () => {
+  const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+  const { response } = startRequest('/')
+  response.emit('close')
+
+  expect(log.mock.calls.map(([event]) => JSON.parse(event))).toEqual([
+    expect.objectContaining({
+      operation: 'navigation',
+      outcome: 'aborted',
+      reason: 'canceled',
+      view: 'home',
+    }),
+  ])
+})
+
+it.each([
+  { headers: {}, source: 'requested' },
+  { headers: { rsc: '1' }, source: 'requested' },
+  { headers: { rsc: '1', 'next-router-prefetch': '4' }, source: 'requested' },
+  { headers: { rsc: '1', 'next-router-prefetch': '1' }, source: 'prefetch' },
+  { headers: { rsc: '1', 'next-router-prefetch': '2' }, source: 'prefetch' },
+  { headers: { rsc: '1', 'next-router-prefetch': '3' }, source: 'prefetch' },
+  {
+    headers: { rsc: '1', 'next-router-segment-prefetch': '/_tree' },
+    source: 'prefetch',
+  },
+  { headers: { 'x-middleware-prefetch': '1' }, source: 'prefetch' },
+  { headers: { purpose: 'prefetch' }, source: 'prefetch' },
+  { headers: { 'sec-purpose': 'prefetch;prerender' }, source: 'prefetch' },
+])(
+  'counts a streamed library render failure once with source $source ($headers)',
+  async ({ headers, source }) => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const { request, response } = startRequest(
+      '/sv/requirements?_rsc=private-marker',
+      headers,
+    )
+    const failedRequest = {
+      path: '/sv/requirements',
+      method: 'GET',
+      headers: request.headers,
+    }
+    const context = {
+      routeType: 'render',
+      routePath: '/[locale]/requirements',
+      routerKind: 'App Router',
+      revalidateReason: undefined,
+    } as const
+
+    await onRequestError(new Error('Private error'), failedRequest, context)
+    await onRequestError(new Error('Retry failed'), failedRequest, context)
+    expect(log).toHaveBeenCalledTimes(0)
+    response.emit('finish')
+    response.emit('close')
+
+    expect(log.mock.calls.map(([event]) => JSON.parse(event))).toEqual([
+      expect.objectContaining({
+        duration_ms: expect.any(Number),
+        operation: 'navigation',
+        outcome: 'technical_error',
+        population: 'server',
+        reason: 'render_failed',
+        source,
+        view: 'requirements_library',
+      }),
+    ])
+    expect(log.mock.calls[0][0]).not.toMatch(/Private error|private-marker/)
+  },
+)
+
+it.each([
+  { status: 200, finished: true, outcome: 'success' },
+  { status: 503, finished: true, outcome: 'technical_error' },
+  { status: 503, finished: false, outcome: 'aborted' },
+  { status: 403, finished: true, outcome: 'rejected' },
+])(
+  'records a library response with HTTP $status and completion $finished as $outcome',
+  ({ status, finished, outcome }) => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const { response } = startRequest('/en/requirements/')
+    response.statusCode = status
+    response.emit(finished ? 'finish' : 'close')
+
+    expect(log.mock.calls.map(([event]) => JSON.parse(event))).toEqual([
+      expect.objectContaining({
+        operation: 'navigation',
+        outcome,
+        source: 'requested',
+        view: 'requirements_library',
+      }),
+    ])
+  },
+)
+
+it.each(['stale', 'on-demand'] as const)(
+  'keeps $revalidateReason rendering outside a successful library navigation',
+  async revalidateReason => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const { request, response } = startRequest('/en/requirements')
+    await onRequestError(
+      new Error('Background render failed'),
+      { path: '/en/requirements', method: 'GET', headers: request.headers },
+      {
+        routeType: 'render',
+        routePath: '/[locale]/requirements',
+        routerKind: 'App Router',
+        revalidateReason,
+      },
+    )
+    response.emit('finish')
+
+    expect(log.mock.calls.map(([event]) => JSON.parse(event))).toEqual([
+      expect.objectContaining({
+        outcome: 'success',
+        view: 'requirements_library',
+      }),
+    ])
+  },
+)
+
+it.each([
+  { path: '/sv/requirements/ANV0002' },
+  { path: '/en/requirements/ANV0002/1' },
+  { path: '/api/requirements' },
+  { path: '/sv/requirements', headers: { 'next-hmr-refresh': '1' } },
+  { path: '/sv/requirements', headers: { 'x-prerender-revalidate': 'test' } },
+])(
+  'excludes requests outside page navigation ($path $headers)',
+  ({ path, headers }) => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const { response } = startRequest(path, headers)
+    response.statusCode = 500
+    response.emit('finish')
+
+    expect(log).not.toHaveBeenCalled()
+  },
+)
+
+it('excludes a library render failure without a corresponding HTTP request', async () => {
+  const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+  await onRequestError(
+    new Error('Render failed without a navigation'),
+    { path: '/sv/requirements', method: 'GET', headers: {} },
+    {
+      routeType: 'render',
+      routePath: '/[locale]/requirements',
+      routerKind: 'App Router',
+      revalidateReason: undefined,
+    },
+  )
+
+  expect(log).not.toHaveBeenCalled()
+})

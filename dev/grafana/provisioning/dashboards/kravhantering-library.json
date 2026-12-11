@@ -52,7 +52,7 @@
     {
       "id": 1,
       "title": "Observed browser attempts",
-      "description": "Each outcome is a completed browser observation. Where the browser never reported, its outcome is unknown.",
+      "description": "Each outcome is a completed browser observation. Main-library read and render errors during opening contribute to the opening alert. Where the browser never reported, its outcome is unknown.",
       "type": "table",
       "datasource": {
         "type": "prometheus",
@@ -86,7 +86,7 @@
     {
       "id": 2,
       "title": "Completed server requests",
-      "description": "Actual server responses and rejected or canceled reads. The browser and server panels have separate populations.",
+      "description": "Server page responses and reads, including rejections and cancellations. Requested main-library navigation failures contribute to the opening alert. A failed streamed render can return HTTP 200.",
       "type": "table",
       "datasource": {
         "type": "prometheus",

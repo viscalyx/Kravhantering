@@ -4,10 +4,10 @@ import { isOpenTelemetryEnabled } from './lib/observability/otel-config'
 
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
-  const { registerLibraryHomeResponses } = await import(
-    './lib/observability/library-home-response'
+  const { registerLibraryNavigationResponses } = await import(
+    './lib/observability/library-navigation-response'
   )
-  registerLibraryHomeResponses()
+  registerLibraryNavigationResponses()
 
   if (process.env.OTEL_SDK_ENABLED !== 'true') return
   if (isOpenTelemetryEnabled()) {
@@ -48,18 +48,20 @@ export const onRequestError: Instrumentation.onRequestError = async (
   )
     return
   const route = errorContext.routePath
-  if (route === '/') {
+  if (route === '/' || route === '/[locale]/requirements') {
     if (!errorContext.revalidateReason) {
-      const { markLibraryHomeRenderFailure } = await import(
-        './lib/observability/library-home-response'
+      const { markLibraryNavigationRenderFailure } = await import(
+        './lib/observability/library-navigation-response'
       )
-      markLibraryHomeRenderFailure(request.headers)
+      markLibraryNavigationRenderFailure(
+        request.headers,
+        route === '/' ? 'home' : 'requirements_library',
+      )
     }
     return
   }
 
   const routes = {
-    '/[locale]/requirements': 'requirements_library',
     '/[locale]/requirements/[id]': 'requirement_detail',
     '/[locale]/requirements/[id]/[version]': 'requirement_history',
   } as const

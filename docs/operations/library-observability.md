@@ -23,12 +23,12 @@ pending reports an aborted attempt. When a standalone detail loads directly,
 timing starts when the detail mounts. For attempts with no report, the
 browser outcome is unknown.
 
-A server render failure that reaches the error view after a selection ends
-the browser opening once as `server_render_error`, with the elapsed time
-and fixed view name. Compare it with the server's `operation=render`,
-`outcome=technical_error` observations for the same view, environment,
-release and time window. The counts describe separate populations. A direct
-visit that fails before the detail mounts has a server observation only.
+A server render failure that reaches the error view after a detail or
+history selection ends that browser opening once as `server_render_error`,
+with the elapsed time and fixed view name. Compare it with the server's
+`operation=render`, `outcome=technical_error` observations for the same
+view, environment, release and time window. A direct visit that fails
+before the detail mounts has a server observation only.
 
 The server panel separates the first page, continuation, refresh and
 prefetch. A successful empty search is included. A prefetched response can
@@ -45,6 +45,14 @@ render failures are technical errors. A closed response before completion
 counts as aborted. Select `source=requested` for regular navigations.
 The localized shortcuts `/sv` and `/en` redirect directly to the library,
 outside the home view population.
+
+For the main library, use `view=requirements_library` and
+`operation=navigation` to see completed server page outcomes. Both direct
+visits and in-app navigations can record technical errors, including a
+render failure in a streamed HTTP 200 response. A server render failure
+keeps the browser outcome unknown when the browser sends no observation.
+The server records prefetches under `source=prefetch` and genuine
+navigations under `source=requested`.
 
 Shared observations include a fixed view, operation, population, source,
 reason, outcome, environment, release, UTC time and optional duration. Browser
@@ -68,12 +76,17 @@ Tempo access. For individual SQL failures see the
 Use the release-matched dashboard and alert rule from the
 [monitoring provisioning guide](observability-provisioning.md#provision-grafana).
 The provisioned **Requirements Library opening failures** rule is active by
-default. It evaluates browser read and render errors during real library
-openings. Prefetches and server reads alone can contribute evidence to the
-dashboard. The alert groups failures by environment and release. It fires
-at three failures in 15 minutes when observations are current. Set the
-threshold, evaluation window and notification policy for the target
-environment. If you change the window, apply the same duration to the
+default. It counts browser read and render errors during main-library
+openings, and technical failures of requested server navigations to that
+page. Each failed server page response supplies one observation even if
+Next.js reports multiple render errors. The site uses the server observation
+for these failures, including when the main library fails before it mounts.
+Prefetches, background revalidations, API reads, detail and history
+openings, and errors after a browser opening has already succeeded are
+outside the alert population. The alert groups failures by environment and
+release. It fires at three failures in 15 minutes when observations are
+current. Set the threshold, evaluation window and notification policy for the
+target environment. If you change the window, apply the same duration to the
 failure count, the baseline offset and the Grafana query range. To pause
 the provisioned rule, set `isPaused: true` and reload the alert rules.
 
@@ -81,11 +94,12 @@ Route the `operation=requirements_library.open` label to the application
 on-call contact point. Group messages by environment and release and keep one
 rule for this opening failure population. Check whether other rules would
 notify on the same failures before enabling a second destination. When
-notified, compare the affected release's browser render and read failures
-with the first-page server outcome. If the server response succeeded, start
-with the rendering path. If technical server failures increased, start with
-the affected operation and selected server traces. For an alert with an unknown
-release, compare outcomes in the same environment and time window.
+notified, compare the affected release's requested server page outcomes,
+browser render and read failures, and first-page server reads. If both the
+server page and first-page read succeeded, start with the rendering path.
+If technical server failures increased, start with the affected operation
+and selected server traces. For an alert with an unknown release, compare
+outcomes in the same environment and time window.
 
 ## Verify a development receiver
 
