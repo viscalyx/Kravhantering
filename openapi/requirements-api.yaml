@@ -315,6 +315,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/RequirementsReadFailure' }
     post:
       x-auth: session
       x-csrf: same-origin
@@ -484,6 +485,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/RequirementsReadFailure' }
     put:
       x-auth: session
       x-csrf: same-origin
@@ -591,8 +593,9 @@ paths:
         '400': { $ref: '#/components/responses/NoStoreBadRequest' }
         '401': { $ref: '#/components/responses/NoStoreUnauthorized' }
         '403': { $ref: '#/components/responses/NoStoreForbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/NoStoreNotFound' }
         '409': { $ref: '#/components/responses/NoStoreConflict' }
+        '500': { $ref: '#/components/responses/NoStoreRequirementsReadFailure' }
     post:
       x-auth: session
       x-csrf: same-origin
@@ -772,6 +775,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/RequirementsReadFailure' }
   /api/requirements-specifications/{id}/requirement-packages:
     parameters:
       - $ref: '#/components/parameters/SpecificationId'
@@ -826,9 +830,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '500': { $ref: '#/components/responses/InternalServerError' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/RequirementsReadFailure' }
   /api/requirements/{id}/versions/{version}:
     parameters:
       - $ref: '#/components/parameters/RequirementId'
@@ -852,6 +856,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         "429":
           $ref: "#/components/responses/EdgeRateLimit"
+        '500': { $ref: '#/components/responses/RequirementsReadFailure' }
 
   /api/improvement-suggestions/{id}/implementation:
     parameters:
@@ -1470,11 +1475,13 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
-    InternalServerError:
-      description: Internal server error.
+    RequirementsReadFailure:
+      description: >-
+        A database read failure includes a support reference and UTC timestamp.
+        Other unexpected read errors return a generic message.
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          schema: { $ref: '#/components/schemas/RequirementsReadError' }
     Conflict:
       description: Conflict.
       content:
@@ -1525,6 +1532,14 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NoStoreNotFound:
+      description: Not found.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
     NoStoreConflict:
       description: Conflict.
       headers:
@@ -1560,6 +1575,16 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NoStoreRequirementsReadFailure:
+      description: >-
+        A database read failure includes a support reference and UTC timestamp.
+        Other unexpected read errors return a generic message.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/RequirementsReadError' }
     NoStorePrivacyFailure:
       description: >-
         An observed write or database failure can include a support reference
@@ -1628,6 +1653,22 @@ components:
         correlationId: { type: string }
         error: { type: string }
         timestamp: { type: string, format: date-time }
+    RequirementsReadError:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [ code, correlationId, error, timestamp ]
+          properties:
+            code: { type: string, enum: [ sql_failure ] }
+            correlationId: { type: string }
+            error: { type: string }
+            timestamp: { type: string, format: date-time }
+        - type: object
+          additionalProperties: false
+          required: [ code, error ]
+          properties:
+            code: { type: string, enum: [ internal ] }
+            error: { type: string }
     ErrorResponse:
       type: object
       additionalProperties: true

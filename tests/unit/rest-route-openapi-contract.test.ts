@@ -81,12 +81,11 @@ describe('REST registry and OpenAPI contract', () => {
         document.paths['/api/requirements-specifications/{id}/agreement'][
           method
         ].responses
-      const statuses = ['200', '400', '401', '403', '409']
-      if (method === 'post') statuses.push('413', '500')
-      expect(Object.keys(responses ?? {}).sort()).toEqual(
-        [...statuses, '404'].sort(),
-      )
+      const statuses = ['200', '400', '401', '403', '404', '409', '500']
+      if (method === 'post') statuses.push('413')
+      expect(Object.keys(responses ?? {}).sort()).toEqual([...statuses].sort())
       for (const status of statuses) {
+        if (method === 'post' && status === '404') continue
         const response = responses?.[status]
         const resolved = response?.$ref
           ? document.components?.responses?.[

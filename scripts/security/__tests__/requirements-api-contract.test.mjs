@@ -1,15 +1,120 @@
 import fs from 'node:fs'
 import Ajv from 'ajv'
 import { load as loadYaml } from 'js-yaml'
-import { describe, expect, it } from 'vitest'
+import { NextRequest } from 'next/server'
+import { describe, expect, it, vi } from 'vitest'
+import { GET as readRequirement } from '@/app/api/requirements/[id]/route'
+import { GET as readRequirementVersion } from '@/app/api/requirements/[id]/versions/[version]/route'
+import { GET as readRequirements } from '@/app/api/requirements/route'
+import { GET as readAgreement } from '@/app/api/requirements-specifications/[id]/agreement/route'
+import { GET as readSpecificationItems } from '@/app/api/requirements-specifications/[id]/items/route'
+import { GET as readSpecificationPackages } from '@/app/api/requirements-specifications/[id]/requirement-packages/route'
+import { getRequestSqlServerDataSource } from '@/lib/db'
 import {
   GeneratedOutputError,
   generatedOutputErrorResponse,
 } from '@/lib/generated-output/errors'
 
+vi.mock('@/lib/db', () => ({
+  getRequestSqlServerDataSource: vi.fn(),
+}))
+
 const contract = loadYaml(
   fs.readFileSync('openapi/requirements-api.yaml', 'utf8'),
 )
+
+describe.each([
+  ['/api/requirements', readRequirements, {}],
+  ['/api/requirements/{id}', readRequirement, { id: '5' }],
+  [
+    '/api/requirements/{id}/versions/{version}',
+    readRequirementVersion,
+    { id: '5', version: '2' },
+  ],
+  [
+    '/api/requirements-specifications/{id}/agreement',
+    readAgreement,
+    { id: '5' },
+  ],
+  [
+    '/api/requirements-specifications/{id}/items',
+    readSpecificationItems,
+    { id: '5' },
+  ],
+  [
+    '/api/requirements-specifications/{id}/requirement-packages',
+    readSpecificationPackages,
+    { id: '5' },
+  ],
+])('GET %s read failure contract', (path, read, params) => {
+  it.each(['sql_failure', 'internal'])(
+    'documents the JSON %s response',
+    async code => {
+      const failure = new Error('Test database failure')
+      if (code === 'sql_failure') {
+        Object.assign(failure, { name: 'ConnectionError', code: 'ETIMEOUT' })
+      }
+      getRequestSqlServerDataSource.mockRejectedValueOnce(failure)
+      const pathname = Object.entries(params).reduce(
+        (url, [key, value]) => url.replace(`{${key}}`, value),
+        path,
+      )
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      let response
+      try {
+        response = await read(new NextRequest(`http://localhost${pathname}`), {
+          params: Promise.resolve(params),
+        })
+      } finally {
+        log.mockRestore()
+      }
+      expect(response.status).toBe(500)
+      expect(response.headers.get('Content-Type')).toMatch(/^application\/json/)
+      const body = await response.json()
+      expect(body.code).toBe(code)
+      if (code === 'sql_failure') {
+        expect(body.correlationId).toEqual(expect.any(String))
+        expect(body.timestamp).toBe(new Date(body.timestamp).toISOString())
+      } else {
+        expect(body).toEqual({
+          code: 'internal',
+          error: 'An internal error occurred',
+        })
+      }
+
+      const documented = contract.paths[path].get.responses['500']
+      expect(documented).toBeDefined()
+      const component =
+        contract.components.responses[documented.$ref.split('/').at(-1)]
+      const ajv = new Ajv({ strict: false, validateFormats: false })
+      const validate = ajv.compile({
+        ...component.content['application/json'].schema,
+        components: contract.components,
+      })
+      expect(validate(body), JSON.stringify(validate.errors)).toBe(true)
+      if (code === 'sql_failure') {
+        const { correlationId, timestamp, ...error } = body
+        expect(validate({ ...error, timestamp })).toBe(false)
+        expect(validate({ ...error, correlationId })).toBe(false)
+        expect(validate({ ...body, code: 'write_failure' })).toBe(false)
+      }
+
+      const cacheControl = response.headers.get('Cache-Control')
+      const documentedCacheControl = component.headers?.['Cache-Control']
+      if (path.endsWith('/agreement')) {
+        expect(cacheControl).toBe('no-store')
+        expect(documentedCacheControl).toEqual({
+          $ref: '#/components/headers/NoStore',
+        })
+      } else {
+        expect(cacheControl).toBeNull()
+        expect(documentedCacheControl).toBeUndefined()
+      }
+      expect(response.headers.get('Retry-After')).toBeNull()
+      expect(component.headers?.['Retry-After']).toBeUndefined()
+    },
+  )
+})
 
 describe('requirements REST API contract', () => {
   it.each([

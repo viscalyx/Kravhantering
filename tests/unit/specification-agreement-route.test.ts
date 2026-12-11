@@ -4,6 +4,7 @@ import { CsrfError } from '@/lib/auth/csrf'
 import {
   conflictError,
   forbiddenError,
+  notFoundError,
   validationError,
 } from '@/lib/requirements/errors'
 
@@ -249,6 +250,21 @@ describe('specification agreement REST contract', () => {
       (await GET(new NextRequest(`${url}?itemRefs=${tooMany}`), params()))
         .status,
     ).toBe(400)
+  })
+  it('returns no-store when the requested agreement is missing', async () => {
+    boundary.read.mockRejectedValueOnce(
+      notFoundError('Agreement not found in this specification'),
+    )
+    const response = await GET(
+      new NextRequest(`${url}?agreementId=17`),
+      params(),
+    )
+    expect(response.status).toBe(404)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    await expect(response.json()).resolves.toEqual({
+      code: 'not_found',
+      error: 'Agreement not found in this specification',
+    })
   })
   it('reads agreement context and compares only a valid library binding', async () => {
     expect((await GET(new NextRequest(url), params())).status).toBe(200)
