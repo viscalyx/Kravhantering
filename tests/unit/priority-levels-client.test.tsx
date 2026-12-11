@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { routingLinkMock } from './helpers/admin-client-test-helpers'
 import { okResponse } from './test-helpers'
 
 const localeState = vi.hoisted(() => ({ locale: 'en' }))
@@ -17,13 +18,7 @@ vi.mock('next-intl', () => ({
     ns ? `${ns}.${key}` : key,
 }))
 
-vi.mock('@/i18n/routing', () => ({
-  Link: ({ children, href, ...props }: Record<string, unknown>) => (
-    <a href={href as string} {...props}>
-      {children as React.ReactNode}
-    </a>
-  ),
-}))
+vi.mock('@/i18n/routing', () => routingLinkMock())
 
 vi.mock('@/components/ConfirmModal', () => ({
   useConfirmModal: () => ({ confirm: vi.fn() }),

@@ -10,11 +10,11 @@ import FieldHelpButton from '@/components/FieldHelpButton'
 import FormActionRow from '@/components/FormActionRow'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
 import IconPicker from '@/components/IconPicker'
+import LibraryDetailLink from '@/components/LibraryDetailLink'
 import ListWorkspace from '@/components/ListWorkspace'
 import RequiredFieldMarker from '@/components/RequiredFieldMarker'
 import StatusBadge from '@/components/StatusBadge'
 import { useCrudAdminResource } from '@/hooks/useCrudAdminResource'
-import { Link } from '@/i18n/routing'
 import { getBadgeContrastColors, isStrictHexColor } from '@/lib/color-contrast'
 
 import { apiFetch } from '@/lib/http/api-fetch'
@@ -716,12 +716,12 @@ export default function PriorityLevelsClient() {
                                   key={`${requirement.id}-v${requirement.versionNumber}`}
                                 >
                                   <td className="py-2 px-3 font-medium">
-                                    <Link
+                                    <LibraryDetailLink
                                       className="inline-flex items-center min-h-11 min-w-11 text-primary-700 dark:text-primary-300 hover:underline"
                                       href={`/requirements/${requirement.uniqueId}/${requirement.versionNumber}`}
                                     >
                                       {requirement.uniqueId}
-                                    </Link>
+                                    </LibraryDetailLink>
                                   </td>
                                   <td
                                     className="py-2 px-3 text-secondary-600 dark:text-secondary-400 max-w-xs"

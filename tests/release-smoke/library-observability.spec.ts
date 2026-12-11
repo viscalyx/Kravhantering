@@ -3,6 +3,7 @@ import { expect, type Page, test } from '@playwright/test'
 import type { SuggestionData } from '@/app/[locale]/requirements/[id]/_detail/types'
 import { STATUS_PUBLISHED } from '@/lib/requirements/status-constants.mjs'
 import type { RequirementDetailResponse } from '@/lib/requirements/types'
+import { RELEASE_SMOKE_ADMIN, RELEASE_SMOKE_AUTHOR } from './auth-roles'
 
 const listPath = '/api/requirements'
 const telemetryPath = '/api/telemetry/library'
@@ -592,5 +593,126 @@ test('reports one rejected opening for a missing standalone version while showin
     await page.goto(detailPath)
     expect((await opened).status()).toBe(204)
     expect(historyOutcomes).toEqual(['rejected'])
+  })
+})
+
+test.describe('library detail links from catalogs', () => {
+  test.use({
+    storageState:
+      process.env.PRODUCTION_SMOKE_SCOPE === 'core'
+        ? RELEASE_SMOKE_AUTHOR.filePath
+        : RELEASE_SMOKE_ADMIN.filePath,
+  })
+
+  test('times the route wait from a Priority Levels link to a usable requirement version', async ({
+    page,
+    request,
+  }) => {
+    test.skip(
+      process.env.PRODUCTION_SMOKE_SCOPE === 'core',
+      'Core release fixture has an empty library',
+    )
+    const [priorities, requirements] = await Promise.all([
+      request.get('/api/priority-levels'),
+      request.get('/api/requirements?limit=1&statuses=3'),
+    ])
+    expect(priorities.ok()).toBe(true)
+    expect(requirements.ok()).toBe(true)
+    const [priority] = (await priorities.json()).priorityLevels as {
+      code: string
+      id: number
+      nameSv: string
+    }[]
+    const [requirement] = (await requirements.json()).requirements as {
+      id: number
+      uniqueId: string
+      version: { description: string; versionNumber: number }
+    }[]
+    expect(priority).toBeDefined()
+    expect(requirement).toBeDefined()
+    const { description, versionNumber } = requirement.version
+    await page.route(`**/api/priority-levels/${priority.id}`, route =>
+      route.fulfill({
+        json: {
+          linkedRequirements: [
+            {
+              description,
+              id: requirement.id,
+              source: 'library',
+              uniqueId: requirement.uniqueId,
+              versionNumber,
+            },
+          ],
+        },
+      }),
+    )
+
+    const origin = '/sv/priority-levels'
+    const detailPath = `/sv/requirements/${requirement.uniqueId}/${versionNumber}`
+    const allowDetailRoute = latch()
+    const detailRouteRequested = latch()
+    await page.route(
+      url => url.pathname === detailPath,
+      async route => {
+        detailRouteRequested.release()
+        await allowDetailRoute.wait
+        await route.continue()
+      },
+    )
+    const observations: unknown[] = []
+    let detailReads = 0
+    page.on('request', observed => {
+      const { pathname } = new URL(observed.url())
+      if (pathname === `/api/requirements/${requirement.uniqueId}`)
+        detailReads++
+      if (pathname === telemetryPath) {
+        const observation = observed.postDataJSON()
+        if (observation.view === 'requirement_history') {
+          observations.push(observation)
+        }
+      }
+    })
+
+    await page.clock.install()
+    await page.goto(origin)
+    await page
+      .getByRole('row', { name: `${priority.code} – ${priority.nameSv}` })
+      .getByRole('button', { name: 'Redigera', exact: true })
+      .click()
+    const link = page.getByRole('link', {
+      name: requirement.uniqueId,
+      exact: true,
+    })
+    await expect(link).toHaveAttribute('href', detailPath)
+
+    const usable = report(page, 'requirement_history', 'success')
+    try {
+      await link.press('Enter')
+      await detailRouteRequested.wait
+      await page.clock.fastForward(1_000)
+      await expect(page).toHaveURL(origin)
+      expect(observations).toEqual([])
+      expect(detailReads).toBe(0)
+    } finally {
+      allowDetailRoute.release()
+    }
+    await expect(page).toHaveURL(detailPath)
+    await expect(
+      page.getByRole('heading', { name: requirement.uniqueId, exact: true }),
+    ).toBeVisible()
+    const observed = await usable
+    expect(observed.status()).toBe(204)
+    expect(observed.request().postDataJSON().durationMs).toBeGreaterThanOrEqual(
+      1_000,
+    )
+    expect(observations).toEqual([
+      {
+        view: 'requirement_history',
+        outcome: 'success',
+        durationMs: expect.any(Number),
+        releaseProof: expect.any(String),
+      },
+    ])
+    expect(detailReads).toBe(1)
   })
 })

@@ -23,6 +23,8 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('@/i18n/routing', () => ({
+  getPathname: ({ href, locale }: { href: string; locale: string }) =>
+    `/${locale}${href}`,
   useRouter: () => ({ push: pushMock, back: backMock }),
 }))
 

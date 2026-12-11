@@ -18,7 +18,7 @@ import {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('browser attempt reports', () => {
-  describe('routed version openings', () => {
+  describe('routed detail openings', () => {
     const origin = '/sv/requirements/private-target'
     const destination = `${origin}/2?versionId=12345`
 
@@ -28,35 +28,43 @@ describe('browser attempt reports', () => {
       vi.restoreAllMocks()
     })
 
-    it('includes time before mount and uses the opening once across Strict Mode effects', () => {
-      const deferred = vi.fn()
-      vi.stubGlobal('fetchLater', deferred)
-      const clock = vi.spyOn(performance, 'now').mockReturnValue(100)
-      window.history.replaceState(null, '', origin)
-      beginLibraryRoutedDetailOpening(destination)
+    it.each([
+      [origin, destination, 'requirement_history'],
+      [
+        '/sv/priority-levels',
+        '/sv/requirements/private-target/2',
+        'requirement_history',
+      ],
+      [
+        '/en/requirements/private-target/edit',
+        '/en/requirements/private-target',
+        'requirement_detail',
+      ],
+    ] as const)(
+      'includes time before mount from %s and reports the opening once',
+      (source, target, view) => {
+        const deferred = vi.fn()
+        vi.stubGlobal('fetchLater', deferred)
+        const clock = vi.spyOn(performance, 'now').mockReturnValue(100)
+        window.history.replaceState(null, '', source)
+        beginLibraryRoutedDetailOpening(target)
 
-      clock.mockReturnValue(350)
-      window.history.replaceState(null, '', destination)
-      const opened = renderHook(
-        () =>
-          useLibraryViewObservation(
-            'requirement_history',
-            2,
-            'success',
-            undefined,
-            true,
-          ),
-        { wrapper: StrictMode },
-      )
-      opened.unmount()
+        clock.mockReturnValue(350)
+        window.history.replaceState(null, '', target)
+        const opened = renderHook(
+          () => useLibraryViewObservation(view, 2, 'success', undefined, true),
+          { wrapper: StrictMode },
+        )
+        opened.unmount()
 
-      expect(deferred).toHaveBeenCalledOnce()
-      expect(JSON.parse(deferred.mock.calls[0][1].body)).toEqual({
-        view: 'requirement_history',
-        outcome: 'success',
-        durationMs: 250,
-      })
-    })
+        expect(deferred).toHaveBeenCalledOnce()
+        expect(JSON.parse(deferred.mock.calls[0][1].body)).toEqual({
+          view,
+          outcome: 'success',
+          durationMs: 250,
+        })
+      },
+    )
 
     it('settles an opening when the app commits a different route before the detail mounts', () => {
       const deferred = vi.fn()

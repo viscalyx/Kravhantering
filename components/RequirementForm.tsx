@@ -25,12 +25,13 @@ import {
   useTaxonomyOptions,
 } from '@/hooks/useTaxonomyOptions'
 import { useUnsavedRequirementEdit } from '@/hooks/useUnsavedRequirementEdit'
-import { useRouter } from '@/i18n/routing'
+import { getPathname, useRouter } from '@/i18n/routing'
 
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { apiFetch } from '@/lib/http/api-fetch'
 import { getResponseMessage } from '@/lib/http/response-message'
 import { ARRAY_INPUT_MAX_ITEMS } from '@/lib/http/validation-constants'
+import { beginLibraryRoutedDetailOpening } from '@/lib/observability/library-browser'
 import { offsetPanelMotion } from '@/lib/reduced-motion'
 
 interface RequirementFormProps {
@@ -589,6 +590,9 @@ export default function RequirementForm({
                       )
                         return
                       allowNavigation()
+                      beginLibraryRoutedDetailOpening(
+                        getPathname({ href: latestConflictHref, locale }),
+                      )
                       router.push(latestConflictHref)
                     }}
                     type="button"
