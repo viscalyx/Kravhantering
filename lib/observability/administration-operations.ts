@@ -17,6 +17,19 @@ const settings = {
   '/api/admin/ai-run-profiles/[profileKey]/actions': {
     POST: 'administration.ai_run_profile.set_status',
   },
+  '/api/admin/ai-safety-rules': {
+    POST: 'administration.ai_safety_term.create',
+  },
+  '/api/admin/ai-safety-rules/[ruleId]/restore-defaults': {
+    POST: 'administration.ai_safety_rule.restore_defaults',
+  },
+  '/api/admin/ai-safety-rules/terms/[id]': {
+    DELETE: 'administration.ai_safety_term.delete',
+    PATCH: 'administration.ai_safety_term.update',
+  },
+  '/api/admin/ai-safety-rules/terms/remove': {
+    POST: 'administration.ai_safety_term.remove',
+  },
   '/api/admin/ai-settings': {
     PATCH: 'administration.ai_settings.save',
     PUT: 'administration.ai_settings.save',

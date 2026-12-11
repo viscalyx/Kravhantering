@@ -4,6 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PATCH as updateConnection } from '@/app/api/admin/ai-connections/[connectionId]/route'
 import { POST as createConnection } from '@/app/api/admin/ai-connections/route'
 import { PATCH as saveProfile } from '@/app/api/admin/ai-run-profiles/[profileKey]/route'
+import { POST as restoreSafetyDefaults } from '@/app/api/admin/ai-safety-rules/[ruleId]/restore-defaults/route'
+import { POST as createSafetyTerm } from '@/app/api/admin/ai-safety-rules/route'
+import {
+  DELETE as deleteSafetyTerm,
+  PATCH as editSafetyTerm,
+} from '@/app/api/admin/ai-safety-rules/terms/[id]/route'
+import { POST as removeSafetyTerms } from '@/app/api/admin/ai-safety-rules/terms/remove/route'
+import { getAiSafetyRuleTermById } from '@/lib/dal/ai-safety-rules'
 import { setWriteOtelRecorder } from '@/lib/observability/write-attempt'
 import { writeIngressStartedAtHeader } from '@/lib/observability/write-ingress'
 import {
@@ -39,7 +47,11 @@ const connection = {
   tlsPolicyKey: 'controlled',
 }
 
-function request(path: string, method: 'PATCH' | 'POST', body: unknown) {
+function request(
+  path: string,
+  method: 'DELETE' | 'PATCH' | 'POST',
+  body?: unknown,
+) {
   return new NextRequest(`https://example.test${path}`, {
     body: JSON.stringify(body),
     headers: {
@@ -73,6 +85,116 @@ describe('AI configuration observations with SQL Server', () => {
     vi.unstubAllEnvs()
     vi.clearAllMocks()
     vi.restoreAllMocks()
+  })
+
+  it('observes safety term settings writes without sharing rule or term details', async () => {
+    const db = database()
+    const path = '/api/admin/ai-safety-rules'
+    const ruleId = 'instruction_override'
+    const termText = 'Blue umbrella fixture'
+    const body = { direction: 'input', ruleId, termText, termType: 'action' }
+    const [rule] = await db.query<Array<{ id: number }>>(
+      `INSERT INTO [ai_safety_rules]
+         ([rule_id], [category], [name_sv], [name_en], [pattern_kind],
+          [sort_order], [created_at], [updated_at])
+       OUTPUT inserted.[id]
+       VALUES (@0, N'security', N'Test', N'Test', N'paired_terms',
+               1, SYSUTCDATETIME(), SYSUTCDATETIME())`,
+      [ruleId],
+    )
+    const [standardTerm] = await db.query<Array<{ id: number }>>(
+      `INSERT INTO [ai_safety_rule_terms]
+         ([rule_id], [term_type], [term_text], [normalized_term], [direction],
+          [standard_direction], [is_standard], [created_at], [updated_at])
+       OUTPUT inserted.[id]
+       VALUES (@0, N'action', N'Garden table fixture', N'garden table fixture',
+               N'output', N'input', 1, SYSUTCDATETIME(), SYSUTCDATETIME())`,
+      [rule.id],
+    )
+
+    const reviewer = await makeRequestContext()
+    auditContext.mockResolvedValueOnce({
+      ...reviewer,
+      actor: { ...reviewer.actor, roles: ['Reviewer'] },
+    })
+    expect((await createSafetyTerm(request(path, 'POST', body))).status).toBe(
+      403,
+    )
+    const created = await createSafetyTerm(request(path, 'POST', body))
+    expect(created.status).toBe(200)
+    const {
+      term: { id },
+    } = await created.json()
+    expect((await createSafetyTerm(request(path, 'POST', body))).status).toBe(
+      409,
+    )
+
+    const termPath = `${path}/terms/${id}`
+    const termParams = { params: Promise.resolve({ id: String(id) }) }
+    const edited = await editSafetyTerm(
+      request(termPath, 'PATCH', { isActive: false }),
+      termParams,
+    )
+    expect(edited.status).toBe(200)
+    expect(await getAiSafetyRuleTermById(db, id)).toMatchObject({
+      isActive: false,
+    })
+    expect(
+      (await deleteSafetyTerm(request(termPath, 'DELETE'), termParams)).status,
+    ).toBe(200)
+
+    const removed = await removeSafetyTerms(
+      request(`${path}/terms/remove`, 'POST', { termIds: [standardTerm.id] }),
+    )
+    expect(await removed.json()).toEqual({
+      deactivatedStandardCount: 1,
+      deletedCustomCount: 0,
+    })
+    expect(await getAiSafetyRuleTermById(db, standardTerm.id)).toMatchObject({
+      isActive: false,
+    })
+    const restored = await restoreSafetyDefaults(
+      request(`${path}/${ruleId}/restore-defaults`, 'POST'),
+      { params: Promise.resolve({ ruleId }) },
+    )
+    expect(restored.status).toBe(200)
+    expect(await getAiSafetyRuleTermById(db, standardTerm.id)).toMatchObject({
+      direction: 'input',
+      isActive: true,
+    })
+
+    expect(
+      record.mock.calls.map(([entry]) => [
+        entry.operation,
+        entry.response_outcome,
+        entry.write_outcome,
+      ]),
+    ).toEqual([
+      ['administration.ai_safety_term.create', 'rejected', 'not_started'],
+      ['administration.ai_safety_term.create', 'success', 'committed'],
+      ['administration.ai_safety_term.create', 'rejected', 'not_started'],
+      ['administration.ai_safety_term.update', 'success', 'committed'],
+      ['administration.ai_safety_term.delete', 'success', 'committed'],
+      ['administration.ai_safety_term.remove', 'success', 'committed'],
+      [
+        'administration.ai_safety_rule.restore_defaults',
+        'success',
+        'committed',
+      ],
+    ])
+    for (const index of [1, 3]) {
+      expect(record.mock.calls[index][1]).toEqual(
+        expect.arrayContaining(
+          ['authorization', 'write', 'audit', 'readback'].map(stage =>
+            expect.objectContaining({ stage }),
+          ),
+        ),
+      )
+    }
+    const shared = JSON.stringify(record.mock.calls)
+    expect(shared).not.toContain(termText)
+    expect(shared).not.toContain(ruleId)
+    expect(shared).not.toContain('resourceId')
   })
 
   it('observes a committed connection save and a rejected stale edit separately', async () => {

@@ -173,10 +173,10 @@ time with the environment's verification evidence.
 Open **Kravhantering administration writes** and select the service,
 environment, operation and time range. The population covers REST writes
 from the Admin Center and its reference-data pages. It includes changes
-to application and AI settings, columns, HSA-id prefixes, log retention,
-requirement areas, quality characteristics, priorities, and the requirement
-and specification status and classification catalogs. Review casework in
-its authorized source.
+to application and AI settings, AI safety rule terms and default restoration,
+columns, HSA-id prefixes, log retention, requirement areas, quality
+characteristics, priorities, and the requirement and specification status
+and classification catalogs. Review casework in its authorized source.
 
 Use completed attempts as the denominator for the technical failure rate.
 Denials and rejected catalog changes have their own outcomes and reasons.
