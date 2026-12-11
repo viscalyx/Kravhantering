@@ -84,6 +84,9 @@ export default defineConfig({
         // Discovery subprocesses and documentation I/O. The mapping rules and
         // report transformations live in the covered manual-mapping module.
         'scripts/check-manual-mapping.mjs',
+        // systemd, journal and OTLP orchestration. Observation parsing and
+        // metric registration live in covered companion modules.
+        'scripts/observability/cleanup-monitor.mjs',
         // Cleanup artifact/filesystem orchestration; deterministic validation
         // lives in the covered cleanup-source and compatibility-contract helpers.
         'scripts/release/prepare-cleanup-source.mjs',
