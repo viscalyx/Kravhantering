@@ -327,7 +327,7 @@ describe('archiving retention routes', () => {
     )
   })
 
-  it('records archive admission failures in the protected report stream', async () => {
+  it('records non-SQL archive admission failures in the protected report stream', async () => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
       routeState.getRequestSqlServerDataSource.mockRejectedValueOnce(
@@ -342,6 +342,9 @@ describe('archiving retention routes', () => {
       )
 
       expect(response.status).toBe(500)
+      expect(await response.json()).toEqual({
+        error: 'Failed to export archiving retention',
+      })
       expect(routeState.exportArchivingRetentionArchive).not.toHaveBeenCalled()
       const records = errorLog.mock.calls
         .map(([message]) => String(message))

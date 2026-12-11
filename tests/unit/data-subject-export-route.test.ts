@@ -649,7 +649,7 @@ describe('data-subject export route', () => {
     expect(routeState.recordCapacityEvent).not.toHaveBeenCalled()
   })
 
-  it('prevents caching unexpected export failures', async () => {
+  it('returns a generic no-store response for non-SQL export failures', async () => {
     routeState.collectDataSubjectExport.mockRejectedValueOnce(
       new Error('Export failed'),
     )
@@ -658,6 +658,9 @@ describe('data-subject export route', () => {
 
     expect(response.status).toBe(500)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(await response.json()).toEqual({
+      error: 'Failed to generate data-subject export',
+    })
   })
 
   it('exports with minimal session claims and the incoming request audit fallback', async () => {
