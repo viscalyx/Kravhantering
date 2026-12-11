@@ -6,7 +6,8 @@
 # Manuella testfall för kravunderlag
 
 Hantera krav, urval, avtal, RFI, rapporter och arbetsytans paneler.
-Kontrollera sparat tillstånd efter ett fel vid redigering.
+Läs felbesked när ett unikt krav ska lyftas. Kontrollera sparat tillstånd
+efter ett fel vid redigering.
 
 Anteckna commit, webbläsare och resultat för varje provad variant.
 
@@ -769,6 +770,75 @@ igen medan ändringarna i formuläret finns kvar.
   fortfarande visas. Du kan välja det tidigare behovet och **Spara** är
   tillgänglig efter en ändring. Valet och texten finns kvar när varningen
   försvinner efter nästa lyckade försök.
+
+<a id="spec-07b"></a>
+
+### SPEC-07B: läs felbesked när ett unikt krav ska lyftas
+
+**Syfte:** Läs felreferens och UTC-tid när inläsningen av kravområden eller
+själva lyftet misslyckas. Hämta kravområdena på nytt när inläsningen fungerar.
+
+**Användare:** `ada.admin` (administratör).
+
+**Förutsättningar:** Använd testunderlaget `PWT-SPEC-EDIT-2026` och det
+unika kravet `KRAV0001`.
+
+**Separat förberedelse:** Använd en lokal testproxy. Svara med HTTP 500 på
+GET till
+`/api/requirements-specifications/920001/local-requirements/920001/graduation-target-areas`.
+För lyftfelet, svara före skrivning med HTTP 500 på POST till
+`/api/requirements-specifications/920001/local-requirements/920001/graduate`.
+Använd `code: sql_failure`, olika `correlationId` för läsningen och
+skrivningen, `timestamp: 2026-12-10T12:00:00.000Z` och en fiktiv
+intern feltext i fältet `error` i båda JSON-svaren. Ta bort båda
+felreglerna efter provet.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+[requirement-detail.spec.ts](../../tests/integration/specifications/requirement-detail.spec.ts)
+· SPEC-07B. Playwright ger kontrollerade felsvar i utvecklingsmiljön.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "spec": "tests/integration/specifications/requirement-detail.spec.ts",
+    "caseId": "SPEC-07B"
+  },
+  "reference": "Utvecklingsmiljö och Chromium i skrivbordsbredd. Ett kontrollerat SQL-fel vid inläsning av kravområden följs av lyckad inläsning och ett separat SQL-fel i lyftdialogen.",
+  "outcomes": [
+    "Felbeskedet vid kravåtgärderna visar en varningsikon, säker svensk feltext, felreferens, sql_failure och UTC-tid. Redigera är tillgänglig medan lyftåtgärden saknas.",
+    "När detaljen öppnas på nytt efter att läsfelet hävts försvinner felbeskedet och det går att välja kravområde i lyftdialogen.",
+    "Ett misslyckat lyft visar samma slags felbesked i dialogen. Kravområdet förblir valt och dialogen går att stänga med Avbryt."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Aktivera läsfelet och öppna detaljen för `KRAV0001` i kravunderlaget.
+   Läs felbeskedet vid åtgärderna för kravet.
+2. Ta bort läsfelet. Stäng kravdetaljen och öppna den igen. Välj
+   **Lyft till kravbiblioteket** och välj ett **Kravområde**.
+3. Aktivera lyftfelet, välj **Lyft** och läs felbeskedet i dialogen.
+   Kontrollera valt kravområde och välj **Avbryt**.
+
+**Förväntat resultat:**
+
+- Vid läsfelet visas en varningsikon och en svensk feltext bredvid
+  kravåtgärderna. Texten innehåller felreferens, `sql_failure` och rätt
+  UTC-tid. Den interna feltexten visas inte. **Redigera** går att
+  använda. Lyftåtgärden visas först efter en lyckad inläsning.
+- När detaljen öppnas på nytt utan läsfelet försvinner felbeskedet.
+  Kravområdena går att välja i lyftdialogen.
+- Vid lyftfelet visas varningsikonen, den svenska feltexten, lyftets
+  felreferens, `sql_failure` och rätt UTC-tid i dialogen. Den interna
+  feltexten visas inte. Valet av kravområde finns kvar. **Avbryt**
+  stänger dialogen och kravdetaljen är fortfarande öppen.
 
 <a id="spec-08"></a>
 

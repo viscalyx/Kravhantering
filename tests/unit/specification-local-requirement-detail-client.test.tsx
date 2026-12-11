@@ -1218,9 +1218,12 @@ describe('SpecificationLocalRequirementDetailClient', () => {
       name: 'Graduate unique requirement',
     })
     await user.click(screen.getByRole('button', { name: 'Graduate' }))
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+    const alert = await within(dialog).findByRole('alert')
+    expect(alert).toHaveTextContent(
       'Could not graduate the unique requirement.',
     )
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getAllByRole('alert', { hidden: true })).toEqual([alert])
 
     await user.click(screen.getByRole('button', { name: 'Graduate' }))
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
@@ -1352,7 +1355,9 @@ describe('SpecificationLocalRequirementDetailClient', () => {
     )
     expect(await screen.findByRole('button', { name: 'Edit' })).toBeEnabled()
     const alert = await screen.findByRole('alert')
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(alert).toHaveTextContent('graduation-catalog-reference')
+    expect(alert).toHaveTextContent('sql_failure')
     expect(alert).toHaveTextContent('2026-12-10T12:00:00.000Z')
     expect(alert).not.toHaveTextContent('Private database fixture detail')
     expect(

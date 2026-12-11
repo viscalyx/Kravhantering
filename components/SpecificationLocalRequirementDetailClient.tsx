@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { LibraryBig, Pencil, Trash2, X } from 'lucide-react'
+import { AlertTriangle, LibraryBig, Pencil, Trash2, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -127,6 +127,18 @@ interface SpecificationLocalRequirementEditModalProps {
   requirement: SpecificationLocalRequirementDetail | null
 }
 
+function GraduationErrorAlert({ message }: { message: string }) {
+  return (
+    <p
+      className="flex items-start gap-2 text-sm text-red-600 dark:text-red-400"
+      role="alert"
+    >
+      <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+      <span className="min-w-0 wrap-anywhere">{message}</span>
+    </p>
+  )
+}
+
 function GraduationTargetAreaModal({
   areas,
   error,
@@ -229,14 +241,7 @@ function GraduationTargetAreaModal({
                 </p>
               </div>
 
-              {error ? (
-                <p
-                  className="text-sm text-red-600 dark:text-red-400"
-                  role="alert"
-                >
-                  {error}
-                </p>
-              ) : null}
+              {error ? <GraduationErrorAlert message={error} /> : null}
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
@@ -448,6 +453,9 @@ export default function SpecificationLocalRequirementDetailClient({
   >([])
   const [graduationTargetAreasLoaded, setGraduationTargetAreasLoaded] =
     useState(false)
+  const [graduationCatalogError, setGraduationCatalogError] = useState<
+    string | null
+  >(null)
   const [graduationError, setGraduationError] = useState<string | null>(null)
   const [isGraduating, setIsGraduating] = useState(false)
   const [selectedGraduationAreaId, setSelectedGraduationAreaId] =
@@ -556,7 +564,7 @@ export default function SpecificationLocalRequirementDetailClient({
         if (!response.ok) {
           const details = await readSqlFailureMessage(response)
           if (signal?.aborted) return
-          setGraduationError(details)
+          setGraduationCatalogError(details)
           setGraduationTargetAreas([])
           setSelectedGraduationAreaId('')
           return
@@ -614,7 +622,7 @@ export default function SpecificationLocalRequirementDetailClient({
   }, [usageStatus])
 
   useEffect(() => {
-    setGraduationError(null)
+    setGraduationCatalogError(null)
     const controller = new AbortController()
     void fetchGraduationTargetAreas(controller.signal)
     return () => controller.abort()
@@ -1137,13 +1145,10 @@ export default function SpecificationLocalRequirementDetailClient({
                           </button>
                         </span>
                       ) : null}
-                      {graduationError ? (
-                        <p
-                          className="text-sm text-red-600 dark:text-red-400"
-                          role="alert"
-                        >
-                          {graduationError}
-                        </p>
+                      {graduationCatalogError ? (
+                        <GraduationErrorAlert
+                          message={graduationCatalogError}
+                        />
                       ) : null}
                     </div>
                   ) : null}

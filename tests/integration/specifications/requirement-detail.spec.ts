@@ -4392,6 +4392,90 @@ test.describe('Requirements specification deterministic manual cases', () => {
     })
   })
 
+  test('SPEC-07B: reads graduation errors and recovers the available target areas', async ({
+    page,
+  }) => {
+    const localRequirementPath = `**/api/requirements-specifications/${editSpecificationId}/local-requirements/920001`
+    const catalogPath = `${localRequirementPath}/graduation-target-areas`
+    const internalError = 'Private graduation database fixture detail'
+    const timestamp = '2026-12-10T12:00:00.000Z'
+    const sqlFailure = {
+      code: 'sql_failure',
+      error: internalError,
+      timestamp,
+    }
+    await page.route(catalogPath, route =>
+      route.fulfill({
+        status: 500,
+        json: { ...sqlFailure, correlationId: 'graduation-catalog-reference' },
+      }),
+    )
+
+    await gotoSpecificationDetail(page, editSpecificationId)
+    const localRow = page.getByRole('button', { name: /^KRAV0001\b/u })
+    const actions = page.getByRole('group', { name: 'Åtgärder för kravet' })
+    const graduate = actions.getByRole('button', {
+      name: 'Lyft till kravbiblioteket',
+    })
+
+    await test.step('read the error when the target areas cannot load', async () => {
+      await localRow.click()
+      const alert = actions.getByRole('alert')
+      await expect(alert).toContainText('Databasåtgärden kunde inte bekräftas')
+      await expect(alert).toContainText('graduation-catalog-reference')
+      await expect(alert).toContainText('sql_failure')
+      await expect(alert).toContainText(timestamp)
+      await expect(alert).not.toContainText(internalError)
+      const icon = alert.locator('svg')
+      await expect(icon).toBeVisible()
+      await expect(icon).toHaveAttribute('aria-hidden', 'true')
+      await expect(graduate).toHaveCount(0)
+      await expect(
+        actions.getByRole('button', { name: 'Redigera' }),
+      ).toBeEnabled()
+    })
+
+    const dialog = page.getByRole('dialog', { name: 'Lyft unikt krav' })
+    await test.step('reopen the detail after the catalog recovers', async () => {
+      await page.unroute(catalogPath)
+      await localRow.click()
+      await expect(actions).toHaveCount(0)
+      await localRow.click()
+      await expect(graduate).toBeEnabled()
+      await expect(actions.getByRole('alert')).toHaveCount(0)
+      await graduate.click()
+      await dialog
+        .getByRole('combobox', { name: 'Kravområde' })
+        .selectOption(String(rfiAreaId))
+    })
+
+    await test.step('read the write error in the open graduation dialog', async () => {
+      await page.route(`${localRequirementPath}/graduate`, route =>
+        route.fulfill({
+          status: 500,
+          json: { ...sqlFailure, correlationId: 'graduation-write-reference' },
+        }),
+      )
+      await dialog.getByRole('button', { name: 'Lyft', exact: true }).click()
+      const alert = dialog.getByRole('alert')
+      await expect(alert).toContainText('Databasåtgärden kunde inte bekräftas')
+      await expect(alert).toContainText('graduation-write-reference')
+      await expect(alert).toContainText('sql_failure')
+      await expect(alert).toContainText(timestamp)
+      await expect(alert).not.toContainText(internalError)
+      const icon = alert.locator('svg')
+      await expect(icon).toBeVisible()
+      await expect(icon).toHaveAttribute('aria-hidden', 'true')
+      await expect(
+        dialog.getByRole('combobox', { name: 'Kravområde' }),
+      ).toHaveValue(String(rfiAreaId))
+      await dialog.getByRole('button', { name: 'Avbryt' }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(actions.getByRole('alert')).toHaveCount(0)
+      await expect(graduate).toBeEnabled()
+    })
+  })
+
   test('SPEC-09: creates, edits, and deletes needs references from the detail tab', async ({
     page,
   }) => {
