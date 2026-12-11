@@ -138,11 +138,16 @@ test('attributes a first-render failure after selecting a prefetched row to the 
       observations.push(observed.postDataJSON())
     }
   })
-  await test.step('open the library and receive its successful opening report', async () => {
-    const library = report(page, 'requirements_library', 'success')
-    await page.goto('/sv/requirements')
-    expect((await library).status()).toBe(204)
-  })
+  const releaseProof =
+    await test.step('open the library and receive its successful opening report', async () => {
+      const library = report(page, 'requirements_library', 'success')
+      await page.goto('/sv/requirements')
+      const opening = await library
+      expect(opening.status()).toBe(204)
+      const proof = opening.request().postDataJSON().releaseProof
+      expect(proof).toEqual(expect.any(String))
+      return proof
+    })
   const row = page.getByRole('button', {
     name: new RegExp(`^${requirement.uniqueId}\\b`),
   })
@@ -203,11 +208,13 @@ test('attributes a first-render failure after selecting a prefetched row to the 
         view: 'requirements_library',
         outcome: 'success',
         durationMs: expect.any(Number),
+        releaseProof,
       },
       {
         view: 'requirement_detail',
         outcome: 'render_error',
         durationMs: expect.any(Number),
+        releaseProof,
       },
     ])
   })
