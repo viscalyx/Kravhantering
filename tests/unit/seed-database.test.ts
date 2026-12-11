@@ -127,6 +127,21 @@ function rowById(rows: Record<string, unknown>[]) {
 }
 
 describe('seed profiles', () => {
+  it('seeds login coordination only with an expired, claimed observation', async () => {
+    const { executor, rows } = collectSeedInsertRows()
+    await seedDemoDatabase(executor)
+
+    expect(seedRowsFor(rows, 'interactive_login_observations')).toEqual([
+      {
+        id: '00000000-0000-4000-8000-000000009002',
+        phase: 2,
+        expires_at: '2026-01-01 00:00:00',
+        sample: '{}',
+        redirected_at: null,
+      },
+    ])
+  })
+
   it('seeds non-overlapping active deviation timelines for every exact requirement content', async () => {
     const { executor, rows } = collectSeedInsertRows()
     await seedDemoDatabase(executor)

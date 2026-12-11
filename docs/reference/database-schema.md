@@ -2803,15 +2803,17 @@ not wait for its writes.
 | `id` | `uniqueidentifier`, primary key | Random observation key |
 | `phase` | `tinyint`, required | Redirected (0), session saved (1), or terminal (2) |
 | `redirected_at` | `datetime2(3)`, nullable | UTC time the application sent its identity-provider redirect |
-| `expires_at` | `datetime2(3)`, required | Deadline for a matching callback or access decision |
-| `sample` | `nvarchar(512)`, required | Bounded stage timestamps, timings and MFA coverage |
+| `expires_at` | `datetime2(3)`, required | Deadline for callback or access. A terminal observation uses the time when the store recorded the outcome. |
+| `sample` | `nvarchar(512)`, required | Bounded stage timestamps, timings, MFA coverage and pending terminal outcome |
 
 <!-- markdownlint-enable MD013 -->
 
 The phase check allows only values between 0 and 2. The phase and expiry
-index supports expiry and removal. Finalization clears the sample. The terminal
-key remains briefly to prevent duplicate finalization by delayed requests.
-There are no seed rows or relationships to domain data. See
+index supports expiry and removal. A terminal sample waits for the redirect
+timestamp or the expiry sweep. The worker that claims it clears the sample.
+The terminal key remains briefly to prevent duplicate observations. The demo
+seed contains one expired key with an empty sample and emits no login
+observation. The table has no relationships to domain data. See
 [interactive login monitoring](../operations/interactive-login-observability.md).
 
 ### `hsa_verification_quota_buckets`

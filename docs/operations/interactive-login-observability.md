@@ -27,6 +27,11 @@ A start whose matching callback cannot be observed within the five-minute
 login-state validity counts as **No callback observed**. A saved session
 whose requested access decision remains unobserved for five minutes counts
 as **No access decision**. Neither outcome identifies what the user did.
+The observation store can receive callback or first-access bookkeeping
+before the redirect timestamp. It retains a terminal outcome until it
+receives that timestamp or the 20-second grace period and next sweep
+complete. If the timestamp stays unavailable, the affected stage timings
+remain unknown.
 The technical failure percentage divides technical errors by all terminal
 observed attempts in the selected window. The dashboard shows unknown when
 the receiver or the observation store lacks recent evidence. Terminal

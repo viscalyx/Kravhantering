@@ -26,39 +26,99 @@ describe('interactive login telemetry across SQL Server connections', () => {
   it('claims the first decision when access finishes before earlier requests write', async () => {
     const key = login()
     const expires = Date.now() + 300_000
-    const terminalClaims = await Promise.all([
-      advanceLoginObservation(key, 'terminal', expires, {}),
-      advanceLoginObservation(key, 'terminal', expires, {}),
-    ])
-    expect(terminalClaims.filter(Boolean)).toHaveLength(1)
-    await expect(
+    const record = vi.fn()
+    setLoginRecorder(record)
+    const decision = {
+      outcome: 'denied' as const,
+      startedAt: key.startedAt,
+      validatedCallbackAt: key.startedAt + 100,
+      accessMs: 25,
+      sessionSaveMs: 5,
+    }
+    await advanceLoginObservation(key, 'terminal', expires, decision)
+    expect(record).not.toHaveBeenCalled()
+    await Promise.all([
+      advanceLoginObservation(key, 'terminal', expires, { outcome: 'allowed' }),
       advanceLoginObservation(key, 'session_saved', expires, {
-        sessionSaveMs: 5,
+        sessionSaveMs: 99,
       }),
-    ).resolves.toBeUndefined()
-    await expect(
-      advanceLoginObservation(key, 'redirected', expires - 100, {
-        loginMs: 50,
-      }),
-    ).resolves.toBeUndefined()
+      advanceLoginObservation(
+        key,
+        'redirected',
+        expires - 100,
+        { startedAt: key.startedAt },
+        key.startedAt + 70,
+      ),
+    ])
+    expect(record).toHaveBeenCalledExactlyOnceWith({
+      outcome: 'denied',
+      loginMs: 70,
+      providerMs: 30,
+      accessMs: 25,
+      sessionSaveMs: 5,
+    })
+  })
+
+  it('publishes a decision without the missing redirect after the bookkeeping grace', async () => {
+    const key = login()
+    const expires = Date.now() + 300_000
+    const record = vi.fn()
+    setLoginRecorder(record)
+    await advanceLoginObservation(key, 'terminal', expires, {
+      outcome: 'allowed',
+      durationMs: 300,
+      startedAt: key.startedAt,
+      validatedCallbackAt: key.startedAt + 90,
+    })
+    await expireLoginObservations()
+    expect(record).not.toHaveBeenCalled()
+
+    const afterGrace = Date.now() + 21_000
+    await Promise.all([
+      expireLoginObservations(afterGrace),
+      expireLoginObservations(afterGrace),
+    ])
+    await advanceLoginObservation(
+      key,
+      'redirected',
+      expires - 100,
+      { startedAt: key.startedAt },
+      key.startedAt + 70,
+    )
+    expect(record).toHaveBeenCalledExactlyOnceWith({
+      outcome: 'allowed',
+      durationMs: 300,
+    })
   })
 
   it('lets a verified callback win before initial redirect bookkeeping', async () => {
     const key = login()
     const expires = Date.now() + 300_000
-    await expect(
-      advanceLoginObservation(key, 'session_saved', expires, {
-        sessionSaveMs: 5,
-      }),
-    ).resolves.toEqual({ redirectedAt: null })
-    await expect(
-      advanceLoginObservation(key, 'redirected', expires - 100, {
-        loginMs: 50,
-      }),
-    ).resolves.toBeUndefined()
-    await expect(
-      advanceLoginObservation(key, 'terminal', expires, {}),
-    ).resolves.toEqual({ redirectedAt: null })
+    const record = vi.fn()
+    setLoginRecorder(record)
+    await advanceLoginObservation(key, 'session_saved', expires, {
+      sessionSaveMs: 5,
+    })
+    await advanceLoginObservation(
+      key,
+      'redirected',
+      expires - 100,
+      { startedAt: key.startedAt },
+      key.startedAt + 60,
+    )
+    expect(record).not.toHaveBeenCalled()
+    await advanceLoginObservation(key, 'terminal', expires, {
+      outcome: 'allowed',
+      startedAt: key.startedAt,
+      validatedCallbackAt: key.startedAt + 95,
+      sessionSaveMs: 5,
+    })
+    expect(record).toHaveBeenCalledExactlyOnceWith({
+      outcome: 'allowed',
+      loginMs: 60,
+      providerMs: 35,
+      sessionSaveMs: 5,
+    })
   })
 
   it('expires an absent callback and a saved session without an access decision once each', async () => {

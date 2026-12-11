@@ -280,6 +280,7 @@ export {
   type AiModelVerificationAttemptEntity,
   aiModelVerificationAttemptEntity,
 } from './ai-model-verification-attempt'
+export type { InteractiveLoginObservationEntity } from './interactive-login-observation'
 export {
   accessReviewItemEntity,
   accessReviewRunEntity,
@@ -305,6 +306,7 @@ export {
   hsaIdPrefixEntity,
   hsaVerificationQuotaBucketEntity,
   improvementSuggestionEntity,
+  interactiveLoginObservationEntity,
   normReferenceEntity,
   priorityLevelEntity,
   qualityCharacteristicEntity,

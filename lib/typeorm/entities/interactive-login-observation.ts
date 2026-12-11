@@ -1,6 +1,6 @@
 import { EntitySchema } from 'typeorm'
 
-interface InteractiveLoginObservationEntity {
+export interface InteractiveLoginObservationEntity {
   expiresAt: Date
   id: string
   phase: number

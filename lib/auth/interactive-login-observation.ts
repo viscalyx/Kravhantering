@@ -14,7 +14,6 @@ import {
   advanceLoginObservation,
   type LoginObservationKey,
   type PendingLoginSample,
-  resolvedLoginStages,
 } from '@/lib/observability/interactive-login-store'
 import type { RequirementDetailResponse } from '@/lib/requirements/types'
 import { USE_INSECURE_COOKIE } from '@/lib/runtime/build-target'
@@ -158,13 +157,10 @@ function finish(
   sample: PendingLoginSample,
 ) {
   enqueue(async () => {
-    const claim = await advanceLoginObservation(key, 'terminal', expiresAt, {})
-    if (claim) {
-      recordLoginObservation({
-        ...resolvedLoginStages(sample, claim.redirectedAt),
-        outcome,
-      })
-    }
+    await advanceLoginObservation(key, 'terminal', expiresAt, {
+      ...sample,
+      outcome,
+    })
   })
 }
 
