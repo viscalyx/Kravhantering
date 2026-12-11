@@ -37,6 +37,7 @@ import { apiFetch } from '@/lib/http/api-fetch'
 import { readSqlFailureMessage } from '@/lib/http/response-message'
 import { registerLocaleChangeQuery } from '@/lib/locale-change-href'
 import {
+  type InlineDetailOpening,
   useLibraryInlineDetailObservation,
   useLibraryViewObservation,
 } from '@/lib/observability/library-browser'
@@ -351,8 +352,15 @@ export default function RequirementsClient({
   const [openingFailure, setOpeningFailure] =
     useState<LibraryBrowserOutcome>('read_error')
   const firstListResult = useRef(false)
-  const { opening: inlineDetailOpening, select: observeDetailSelection } =
-    useLibraryInlineDetailObservation(usePathname())
+  const {
+    getOpening: getDetailOpening,
+    opening: inlineDetailOpening,
+    select: observeDetailSelection,
+  } = useLibraryInlineDetailObservation(usePathname())
+  const linkedDetailRead = useRef<{
+    opening: InlineDetailOpening | undefined
+    result: Promise<RequirementRow | null>
+  } | null>(null)
   useLibraryViewObservation(
     'requirements_library',
     openingAttempt,
@@ -480,6 +488,8 @@ export default function RequirementsClient({
         let resolvedNumericId: number | null = null
 
         if (sid != null) {
+          const opening = getDetailOpening()
+          const hydration = linkedDetailRead.current
           const inResults =
             typeof sid === 'number'
               ? newRows.some(r => r.id === sid)
@@ -497,10 +507,43 @@ export default function RequirementsClient({
             row?: Pick<RequirementRow, 'id' | 'uniqueId'>,
           ) =>
             isCurrentRowsRequest() &&
+            getDetailOpening() === opening &&
             (selectedIdRef.current === sid ||
               (row
                 ? selectionMatchesRequirementRow(selectedIdRef.current, row)
                 : false))
+
+          const finishFailedPinnedRead = async (
+            outcome: 'read_error' | 'rejected',
+            details: string | null,
+          ): Promise<void> => {
+            if (
+              inResults ||
+              !isCurrentRowsRequest() ||
+              getDetailOpening() !== opening
+            ) {
+              return
+            }
+            // The linked selection can also be resolved by URL hydration.
+            if (hydration && hydration.opening === opening) {
+              const row = await hydration.result
+              if (row && hasCurrentPinnedSelection(row)) {
+                newPinnedRow = row
+                resolvedNumericId = row.id
+                return
+              }
+            }
+            if (!hasCurrentPinnedSelection()) return
+            opening?.finish(outcome)
+            if (details) {
+              setPinnedSqlFailure(details)
+            } else {
+              selectedIdRef.current = null
+              observeDetailSelection(null)
+              setSelectedId(null)
+              scrollToIdRef.current = null
+            }
+          }
 
           try {
             const singleRes = await apiFetch(`/api/requirements/${sid}`, {
@@ -509,6 +552,9 @@ export default function RequirementsClient({
             })
             if (singleRes.status === 401) {
               if (requestId === latestRowsRequestIdRef.current) {
+                if (!inResults && hasCurrentPinnedSelection()) {
+                  opening?.finish('rejected')
+                }
                 dispatchResourceState({ type: 'authentication-expired' })
                 latestRowsRequestIdRef.current += 1
                 controller.abort()
@@ -526,30 +572,14 @@ export default function RequirementsClient({
                 newPinnedRow = row
                 resolvedNumericId = detail.id
               }
-            } else if (
-              !singleRes.ok &&
-              !inResults &&
-              hasCurrentPinnedSelection()
-            ) {
-              const details = await readSqlFailureMessage(singleRes)
-              if (hasCurrentPinnedSelection()) {
-                if (details) {
-                  setPinnedSqlFailure(details)
-                } else {
-                  selectedIdRef.current = null
-                  observeDetailSelection(null)
-                  setSelectedId(null)
-                  scrollToIdRef.current = null
-                }
-              }
+            } else if (!singleRes.ok && !inResults) {
+              await finishFailedPinnedRead(
+                singleRes.status >= 500 ? 'read_error' : 'rejected',
+                await readSqlFailureMessage(singleRes),
+              )
             }
           } catch {
-            if (hasCurrentPinnedSelection() && !inResults) {
-              selectedIdRef.current = null
-              observeDetailSelection(null)
-              setSelectedId(null)
-              scrollToIdRef.current = null
-            }
+            await finishFailedPinnedRead('read_error', null)
           }
         }
 
@@ -610,6 +640,7 @@ export default function RequirementsClient({
     },
     [
       filters,
+      getDetailOpening,
       locale,
       observeDetailSelection,
       requirementListRefreshedMessage,
@@ -833,8 +864,10 @@ export default function RequirementsClient({
         ? numId
         : null
     observeDetailSelection(numericSelectedId ?? sel)
+    const opening = getDetailOpening()
     const urlSelectionStillCurrent = () =>
       !controller.signal.aborted &&
+      getDetailOpening() === opening &&
       (selectedIdRef.current === sel ||
         (numericSelectedId != null &&
           selectedIdRef.current === numericSelectedId))
@@ -850,30 +883,40 @@ export default function RequirementsClient({
       selectedIdRef.current = sel
     }
 
-    const hydrateSelectedRequirement = async () => {
-      try {
-        const singleRes = await apiFetch(
-          `/api/requirements/${encodeURIComponent(sel)}`,
-          { headers: libraryReadHeaders('initial'), signal: controller.signal },
-        )
-        if (!singleRes.ok || !urlSelectionStillCurrent()) return
+    const hydrateSelectedRequirement =
+      async (): Promise<RequirementRow | null> => {
+        try {
+          const singleRes = await apiFetch(
+            `/api/requirements/${encodeURIComponent(sel)}`,
+            {
+              headers: libraryReadHeaders('initial'),
+              signal: controller.signal,
+            },
+          )
+          if (!singleRes.ok || !urlSelectionStillCurrent()) return null
 
-        const detail = (await singleRes.json()) as RequirementDetailRowSource
-        if (!urlSelectionStillCurrent()) return
+          const detail = (await singleRes.json()) as RequirementDetailRowSource
+          if (!urlSelectionStillCurrent()) return null
 
-        const row = mapRequirementDetailToRow(detail)
-        selectedIdRef.current = row.id
-        setSelectedId(row.id)
-        setPinnedRow(row)
-        setPinnedSqlFailure(null)
-        scrollToIdRef.current = row.id
-      } catch {
-        return
+          const row = mapRequirementDetailToRow(detail)
+          selectedIdRef.current = row.id
+          setSelectedId(row.id)
+          setPinnedRow(row)
+          setPinnedSqlFailure(null)
+          scrollToIdRef.current = row.id
+          return row
+        } catch {
+          return null
+        }
       }
-    }
 
+    const hydration = {
+      opening,
+      result: hydrateSelectedRequirement(),
+    }
+    linkedDetailRead.current = hydration
     const resolveSelectedRequirement = async () => {
-      await Promise.allSettled([hydrateSelectedRequirement(), refreshRows()])
+      await Promise.allSettled([hydration.result, refreshRows()])
       if (controller.signal.aborted) return
 
       // Clean up the params after hydration so selected-row pinning cannot be
@@ -885,8 +928,12 @@ export default function RequirementsClient({
 
     void resolveSelectedRequirement()
 
-    return () => controller.abort()
-  }, [searchParams, refreshRows, observeDetailSelection])
+    return () => {
+      controller.abort()
+      if (linkedDetailRead.current === hydration)
+        linkedDetailRead.current = null
+    }
+  }, [searchParams, refreshRows, getDetailOpening, observeDetailSelection])
 
   // Scroll to the selected requirement once the expanded detail row is in the
   // DOM. This effect runs after React commits a render that includes the new
@@ -1243,7 +1290,10 @@ export default function RequirementsClient({
               </p>
               <button
                 className="btn-secondary mt-2"
-                onClick={() => void retryRows()}
+                onClick={() => {
+                  observeDetailSelection(selectedIdRef.current, true)
+                  void retryRows()
+                }}
                 type="button"
               >
                 {tc('retry')}

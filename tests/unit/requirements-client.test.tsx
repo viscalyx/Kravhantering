@@ -2785,57 +2785,124 @@ describe('RequirementsClient', () => {
     await waitFor(() => expect(window.location.search).toBe(''))
   })
 
-  it('keeps the URL-selected pin when hydration resolves before row refresh detail', async () => {
-    navigationState.searchParams = new URLSearchParams('selected=PWT0009')
-    window.history.replaceState({}, '', '/sv/requirements?selected=PWT0009')
+  it.each([
+    { status: 500, outcome: 'read_error' },
+    { status: 500, outcome: 'read_error', reference: 'linked-detail-123' },
+    { status: 403, outcome: 'rejected' },
+    { status: 404, outcome: 'rejected' },
+    { status: null, outcome: 'read_error' },
+  ])(
+    'reports one $outcome for a linked detail failure ($status, $reference)',
+    async ({ status, outcome, reference }) => {
+      navigationState.searchParams = new URLSearchParams('selected=INT0009')
+      window.history.replaceState({}, '', '/sv/requirements?selected=INT0009')
+      fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.startsWith('/api/requirements?')) {
+          return okJson({ requirements: [makeRequirementRow(1)] })
+        }
+        if (url === '/api/requirements/INT0009') {
+          if (status === null) throw new TypeError('Network unavailable')
+          return Response.json(
+            reference
+              ? {
+                  code: 'sql_failure',
+                  correlationId: reference,
+                  timestamp: '2026-12-10T12:00:00.000Z',
+                }
+              : { error: 'Linked requirement unavailable' },
+            { status },
+          )
+        }
+        return mockMetadataFetch(url)
+      })
+      const schedule = vi.fn((_url: string, _init: RequestInit) => undefined)
+      vi.stubGlobal('fetch', fetchMock)
+      vi.stubGlobal('fetchLater', schedule)
+      try {
+        render(<RequirementsClient />)
 
-    const hydrationDetail =
-      createDeferredJsonResponse<ReturnType<typeof makeRequirementDetail>>()
-    const refreshDetail =
-      createDeferredJsonResponse<ReturnType<typeof makeRequirementDetail>>()
-    let selectedDetailFetchCount = 0
+        await screen.findByRole('button', { name: 'row-1' })
+        await waitFor(() => expect(window.location.search).toBe(''))
+        if (reference)
+          expect(screen.getByRole('alert')).toHaveTextContent(reference)
+        const detailReports = schedule.mock.calls
+          .map(([, init]) => JSON.parse(String(init.body)))
+          .filter(report => report.view === 'requirement_detail')
+        expect(detailReports).toEqual([
+          {
+            view: 'requirement_detail',
+            outcome,
+            durationMs: expect.any(Number),
+          },
+        ])
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    },
+  )
 
-    fetchMock.mockImplementation((input: RequestInfo | URL) => {
-      const url = String(input)
+  it.each([200, 502])(
+    'keeps the URL-selected detail when hydration succeeds and pinning returns %i',
+    async pinStatus => {
+      navigationState.searchParams = new URLSearchParams('selected=PWT0009')
+      window.history.replaceState({}, '', '/sv/requirements?selected=PWT0009')
 
-      if (url.startsWith('/api/requirements?')) {
-        return Promise.resolve(
-          okJson({
-            pagination: { hasMore: false },
-            requirements: [makeRequirementRow(1)],
-          }),
-        )
+      const hydrationDetail =
+        createDeferredJsonResponse<ReturnType<typeof makeRequirementDetail>>()
+      const refreshDetail = Promise.withResolvers<Response>()
+      let selectedDetailFetchCount = 0
+
+      fetchMock.mockImplementation((input: RequestInfo | URL) => {
+        const url = String(input)
+
+        if (url.startsWith('/api/requirements?')) {
+          return Promise.resolve(
+            okJson({
+              pagination: { hasMore: false },
+              requirements: [makeRequirementRow(1)],
+            }),
+          )
+        }
+
+        if (url === '/api/requirements/PWT0009') {
+          selectedDetailFetchCount += 1
+          return selectedDetailFetchCount === 1
+            ? hydrationDetail.promise
+            : refreshDetail.promise
+        }
+
+        const metadataResponse = mockMetadataFetch(url)
+        if (metadataResponse) {
+          return metadataResponse
+        }
+
+        throw new Error(`Unhandled fetch: ${url}`)
+      })
+      vi.stubGlobal('fetch', fetchMock)
+
+      render(<RequirementsClient />)
+
+      await waitFor(() => expect(selectedDetailFetchCount).toBeGreaterThan(1))
+
+      const detail = makeRequirementDetail(9, { uniqueId: 'PWT0009' })
+      if (pinStatus === 200) {
+        hydrationDetail.resolve(detail)
+        refreshDetail.resolve(okJson(detail))
+      } else {
+        await act(async () => {
+          refreshDetail.resolve(new Response(null, { status: pinStatus }))
+        })
+        hydrationDetail.resolve(detail)
       }
 
-      if (url === '/api/requirements/PWT0009') {
-        selectedDetailFetchCount += 1
-        return selectedDetailFetchCount === 1
-          ? hydrationDetail.promise
-          : refreshDetail.promise
-      }
-
-      const metadataResponse = mockMetadataFetch(url)
-      if (metadataResponse) {
-        return metadataResponse
-      }
-
-      throw new Error(`Unhandled fetch: ${url}`)
-    })
-    vi.stubGlobal('fetch', fetchMock)
-
-    render(<RequirementsClient />)
-
-    await waitFor(() => expect(selectedDetailFetchCount).toBeGreaterThan(1))
-
-    hydrationDetail.resolve(makeRequirementDetail(9, { uniqueId: 'PWT0009' }))
-    refreshDetail.resolve(makeRequirementDetail(9, { uniqueId: 'PWT0009' }))
-
-    await waitFor(() =>
-      expect(screen.getByText('detail-refresh-9')).toBeInTheDocument(),
-    )
-    expect(screen.getByTestId('row-ids').textContent).toContain('PWT0009')
-    await waitFor(() => expect(window.location.search).toBe(''))
-  })
+      await waitFor(() =>
+        expect(screen.getByText('detail-refresh-9')).toBeInTheDocument(),
+      )
+      expect(screen.getByTestId('row-ids').textContent).toContain('PWT0009')
+      await waitFor(() => expect(window.location.search).toBe(''))
+    },
+  )
 
   it('keeps a user row click when delayed URL hydration resolves afterward', async () => {
     navigationState.searchParams = new URLSearchParams('selected=PWT0009')

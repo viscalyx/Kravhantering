@@ -74,6 +74,23 @@ test.describe('Requirements Library list recovery', () => {
   test('REQ-111: a failed deep-link read keeps its SQL reference and can be retried', async ({
     page,
   }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(globalThis, 'fetchLater', {
+        configurable: true,
+        value: undefined,
+      })
+    })
+    const detailObservation = (outcome: 'read_error' | 'success') =>
+      page.waitForResponse(response => {
+        if (new URL(response.url()).pathname !== '/api/telemetry/library') {
+          return false
+        }
+        const observation = response.request().postDataJSON()
+        return (
+          observation.view === 'requirement_detail' &&
+          observation.outcome === outcome
+        )
+      })
     await page.route('**/api/requirements?*', route =>
       route.fulfill({
         json: {
@@ -100,17 +117,22 @@ test.describe('Requirements Library list recovery', () => {
     })
 
     await test.step('open the link and read the SQL error reference', async () => {
+      const failed = detailObservation('read_error')
       await page.goto('/sv/requirements?selected=INT0001')
       await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+      await expect(page).toHaveURL('/sv/requirements')
+      expect((await failed).status()).toBe(204)
     })
 
     await test.step('retry the linked requirement and clear the error', async () => {
       fail = false
+      const opened = detailObservation('success')
       await alert.getByRole('button', { name: 'Försök igen' }).click()
       await expect(
         page.getByRole('button', { name: 'Dela', exact: true }),
       ).toBeEnabled()
       await expect(alert).toHaveCount(0)
+      expect((await opened).status()).toBe(204)
     })
   })
 

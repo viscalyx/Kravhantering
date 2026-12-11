@@ -9,12 +9,13 @@ rate using all completed attempts for the same operation and source.
 
 The browser panel shows openings of the home entry and Requirements Library,
 and attempts to display a selected requirement or history. A browser fallback
-after a successful library response reports a render error. A failed read
-shown to the user reports a read error. A render failure after an already
-observed successful opening is a separate rendering observation. Closing a
-pending detail reports an aborted attempt. For browser attempts with no report,
-the browser outcome is unknown. Server reads and browser attempts have separate
-denominators.
+after a successful library response reports a render error. A technical read
+failure that prevents a linked detail from opening reports a read error.
+A denied or missing detail reports a rejection. A render failure after an
+already observed successful opening is a separate rendering observation.
+Closing a pending detail reports an aborted attempt. For attempts with no
+report, the browser outcome is unknown. Server reads and browser attempts
+have separate denominators.
 
 The server panel separates the first page, continuation, refresh and
 prefetch. A successful empty search is included. A prefetched response can
@@ -70,10 +71,11 @@ verification target. Set `PLAYWRIGHT_BASE_URL` to that target's origin.
 npm run test:release-smoke -- library-observability.spec.ts
 ```
 
-The controlled browser response demonstrates a render failure after the
-server completes successfully. The other cases cover an empty search, a
-delayed response, an abandoned selection, a reused prefetch and a locally
-selected version. Repeat the failed library opening until Grafana fires,
+The controlled responses demonstrate a render failure after the server
+completes successfully and a read failure for a linked detail. The other
+cases cover an empty search, a delayed response, an abandoned selection,
+a reused prefetch and a locally selected version. Repeat the failed library
+opening until Grafana fires,
 then confirm receipt in the configured contact point. Record the environment,
 release, operation, count and UTC time from the notification. If you lower
 the development threshold for this check, restore the normal rule afterward.

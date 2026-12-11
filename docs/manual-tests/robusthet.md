@@ -930,10 +930,11 @@ emot ett larm med miljö, release, antal och första felsökningsåtgärd.
     "kind": "external-client",
     "observation": "Kontrollera att jourmottagaren faktiskt tar emot ett larm med miljö, release, antal och första felsökningsåtgärd."
   },
-  "reference": "Isolerad Grafana-miljö och publicerat krav med två läsbara versioner. Styr väntetid och framkalla kontrollerade renderingsfel i listan och vid det första försöket att visa en vald detalj.",
+  "reference": "Isolerad Grafana-miljö och publicerat krav med två läsbara versioner. Styr väntetid, framkalla kontrollerade renderingsfel och prova ett kontrollerat läsfel för ett länkat krav.",
   "outcomes": [
     "Ett öppningsfel efter ett lyckat serversvar visas som renderingsfel i samma miljö och release. Saknad klientobservation är okänd.",
     "Ett fel när en vald detalj visas för första gången registreras en gång för kravdetaljen, med tid från radvalet. Listans lyckade öppning finns kvar som egen observation.",
+    "Ett länkat krav med tekniskt läsfel utanför listresultatet ger ett avslutat läsfel. Ett lyckat omförsök registreras separat.",
     "En tom sökning lyckas. Förhämtning som återanvänds räknas som en serverläsning. Ett avbrutet val redovisas separat och lokalt versionsval ger ingen ny serverläsning.",
     "Vid upprepade verkliga öppningsfel får utvecklingsmiljöns jourmottagare en avisering med berörd release och första åtgärd."
   ]
@@ -953,8 +954,10 @@ emot ett larm med miljö, release, antal och första felsökningsåtgärd.
    Aktivera det kontrollerade felet för detaljens första rendering. Välj raden.
    Kontrollera att felvyn visas. Använd det kontrollerade fallet i
    [releasetestet](../../tests/release-smoke/library-observability.spec.ts).
-5. Jämför vy, utfall, svarstider och antal i Grafana över provets tidsfönster.
-   Kontrollera att den senaste listöppningen lyckades och att kravdetaljen
-   fick ett renderingsfel med uppmätt tid från radvalet.
-   Upprepa listfelet från steg 3 tills jourregeln löser ut och kontrollera
-   mottagningen.
+5. Prova det kontrollerade läsfelet och försök sedan igen enligt
+   [REQ-111](kravbibliotek.md#req-111). I Grafana ska läsfelet och det nya
+   lyckade försöket visas som var sitt avslutat försök för kravdetaljen.
+6. Jämför vy, utfall, svarstider och antal i Grafana över provets tidsfönster.
+   Kontrollera att listöppningen i steg 4 lyckades och att kravdetaljen fick
+   ett renderingsfel med uppmätt tid från radvalet. Upprepa listfelet från
+   steg 3 tills jourregeln löser ut och kontrollera mottagningen.

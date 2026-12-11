@@ -81,8 +81,9 @@ function beginInlineDetail(
 }
 
 interface InlineDetailObservation {
+  getOpening: () => InlineDetailOpening | undefined
   opening: InlineDetailOpening | undefined
-  select: (selection: number | string | null) => void
+  select: (selection: number | string | null, retry?: boolean) => void
 }
 
 export function useLibraryInlineDetailObservation(
@@ -91,11 +92,19 @@ export function useLibraryInlineDetailObservation(
   const current = useRef<InlineDetailAttempt | null>(null)
   const mountedPath = useRef<string | null>(null)
   const [opening, setOpening] = useState<InlineDetailAttempt | null>(null)
+  const getOpening = useCallback(
+    (): InlineDetailOpening | undefined => current.current ?? undefined,
+    [],
+  )
 
   const select = useCallback(
-    (selection: number | string | null): void => {
+    (selection: number | string | null, retry?: boolean): void => {
       const previous = current.current
-      if (previous?.selection === selection && previous.pathname === pathname) {
+      if (
+        !retry &&
+        previous?.selection === selection &&
+        previous.pathname === pathname
+      ) {
         return
       }
       previous?.finish('aborted')
@@ -133,6 +142,7 @@ export function useLibraryInlineDetailObservation(
   }, [pathname])
 
   return {
+    getOpening,
     opening: opening?.pathname === pathname ? opening : undefined,
     select,
   }

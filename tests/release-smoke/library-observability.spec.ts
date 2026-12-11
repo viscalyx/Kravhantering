@@ -74,6 +74,38 @@ test('reports a render failure following a successful library server response', 
   })
 })
 
+test('reports a timed read failure when a linked detail cannot open', async ({
+  page,
+}) => {
+  const selected = 'OBS-LINKED-READ'
+  await page.route(`**/api/requirements/${selected}`, route =>
+    route.fulfill({ status: 502, body: 'Controlled detail read failure' }),
+  )
+  const outcomes: string[] = []
+  page.on('request', request => {
+    if (new URL(request.url()).pathname !== telemetryPath) return
+    const observation = request.postDataJSON()
+    if (observation.view === 'requirement_detail') {
+      outcomes.push(observation.outcome)
+    }
+  })
+
+  await test.step('open the linked requirement while the detail read fails', async () => {
+    const failure = report(page, 'requirement_detail', 'read_error')
+    const library = report(page, 'requirements_library', 'success')
+    await page.goto(`/sv/requirements?selected=${selected}`)
+    await expect(page.getByRole('table', { name: libraryTable })).toHaveCount(1)
+    await expect(page).toHaveURL('/sv/requirements')
+    const observed = await failure
+    expect(observed.status()).toBe(204)
+    expect(observed.request().postDataJSON().durationMs).toEqual(
+      expect.any(Number),
+    )
+    expect((await library).status()).toBe(204)
+    expect(outcomes).toEqual(['read_error'])
+  })
+})
+
 test('attributes a first-render failure after selecting a prefetched row to the requirement detail', async ({
   page,
   request,
