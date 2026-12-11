@@ -34,10 +34,10 @@ vi.mock('@/lib/observability/telemetry-delivery', () => ({
 
 const path = 'http://localhost:3000/api/admin/logging/tests'
 const manualReference = '66992a02-ad3a-4bdd-9eac-f51bdb8bfddb'
-function actor(roles: string[]) {
+function actor(roles: string[], isAuthenticated = true) {
   context.mockReturnValue({
     actor: {
-      isAuthenticated: true,
+      isAuthenticated,
       roles,
       id: 'platform-test',
       source: 'oidc',
@@ -63,9 +63,22 @@ describe('Admin telemetry tests routes', () => {
     actor(['Admin'])
   })
 
+  it('requires authentication before reading receipt evidence', async () => {
+    actor([], false)
+    const response = await GET(new NextRequest(path))
+
+    expect(response.status).toBe(401)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(await response.json()).toEqual({ error: 'Authentication required' })
+    expect(status).not.toHaveBeenCalled()
+  })
+
   it('prevents a PrivacyOfficer from viewing receipt evidence or emitting probes', async () => {
     actor(['PrivacyOfficer'])
-    expect((await GET(new NextRequest(path))).status).toBe(403)
+    const denied = await GET(new NextRequest(path))
+    expect(denied.status).toBe(403)
+    expect(denied.headers.get('Cache-Control')).toBe('no-store')
+    expect(await denied.json()).toEqual({ error: 'Access denied' })
     expect((await POST(mutation())).status).toBe(403)
     expect(status).not.toHaveBeenCalled()
     expect(send).not.toHaveBeenCalled()
@@ -118,5 +131,19 @@ describe('Admin telemetry tests routes', () => {
     const failure = await GET(new NextRequest(path))
     expect(failure.status).toBe(503)
     expect(await failure.json()).toEqual({ error: 'delivery_unavailable' })
+  })
+
+  it('allows an Admin to read receipt evidence for a test reference', async () => {
+    const evidence = { environment: 'development', rows: [] }
+    status.mockResolvedValueOnce(evidence)
+
+    const response = await GET(
+      new NextRequest(`${path}?reference=${manualReference}`),
+    )
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(await response.json()).toEqual(evidence)
+    expect(status).toHaveBeenCalledExactlyOnceWith(manualReference)
   })
 })

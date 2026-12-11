@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { recordSecurityEvent } from '@/lib/auth/audit'
-import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   adminMutationPolicy,
   secureMutationRoute,
@@ -12,7 +11,7 @@ import {
   PLATFORM_LOG_PAGE_CURSOR_PATTERN,
 } from '@/lib/observability/platform-logging-contract'
 import { getAdministrationAttempt } from '@/lib/observability/write-attempt'
-import { createRequestContext } from '@/lib/requirements/auth'
+import { withAdminLoggingRead } from './authorize-read'
 
 const ruleId = z
   .string()
@@ -37,16 +36,7 @@ async function platformResponse(path: string, method?: string, body?: unknown) {
   return NextResponse.json(data, { status })
 }
 
-export const GET = withRestResponsePolicy(async (request: Request) => {
-  const { actor } = await createRequestContext(request, 'rest')
-  if (!actor.isAuthenticated)
-    return NextResponse.json(
-      { error: 'Authentication required' },
-      { status: 401 },
-    )
-  if (!actor.roles.includes('Admin'))
-    return NextResponse.json({ error: 'Access denied' }, { status: 403 })
-
+export const GET = withAdminLoggingRead(async request => {
   const query = browseSchema.safeParse(
     Object.fromEntries(new URL(request.url).searchParams),
   )

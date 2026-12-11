@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   adminMutationPolicy,
   secureMutationRoute,
@@ -10,7 +9,7 @@ import {
   sendDeliveryProbe,
 } from '@/lib/observability/telemetry-delivery'
 import { telemetryLogProbeTypes } from '@/lib/observability/telemetry-delivery-contract'
-import { createRequestContext } from '@/lib/requirements/auth'
+import { withAdminLoggingRead } from '../authorize-read'
 
 const query = z
   .object({ reference: z.uuid({ version: 'v4' }).optional() })
@@ -23,16 +22,7 @@ function unavailable() {
   return NextResponse.json({ error: 'delivery_unavailable' }, { status: 503 })
 }
 
-export const GET = withRestResponsePolicy(async (request: Request) => {
-  const { actor } = await createRequestContext(request, 'rest')
-  if (!actor.isAuthenticated)
-    return NextResponse.json(
-      { error: 'Authentication required' },
-      { status: 401 },
-    )
-  if (!actor.roles.includes('Admin'))
-    return NextResponse.json({ error: 'Access denied' }, { status: 403 })
-
+export const GET = withAdminLoggingRead(async request => {
   const parsed = query.safeParse(
     Object.fromEntries(new URL(request.url).searchParams),
   )

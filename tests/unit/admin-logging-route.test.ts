@@ -23,10 +23,10 @@ vi.mock('@/lib/auth/audit', async importOriginal => ({
   recordSecurityEvent: recordEvent,
 }))
 
-function login(roles: string[]) {
+function login(roles: string[], isAuthenticated = true) {
   createContext.mockReturnValue({
     actor: {
-      isAuthenticated: true,
+      isAuthenticated,
       roles,
       id: 'test-operator',
       source: 'oidc',
@@ -53,6 +53,18 @@ describe('Admin Logging API', () => {
     platformRequest.mockResolvedValue({ status: 200, data: {} })
   })
 
+  it('requires authentication before reading the protected journal', async () => {
+    login([], false)
+    const response = await GET(
+      new NextRequest('http://localhost:3000/api/admin/logging?view=journal'),
+    )
+
+    expect(response.status).toBe(401)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(await response.json()).toEqual({ error: 'Authentication required' })
+    expect(platformRequest).not.toHaveBeenCalled()
+  })
+
   it('keeps platform settings and raw records private to authorized admins', async () => {
     login(['PrivacyOfficer'])
     const request = new NextRequest(
@@ -61,6 +73,7 @@ describe('Admin Logging API', () => {
     const denied = await GET(request)
     expect(denied.status).toBe(403)
     expect(denied.headers.get('Cache-Control')).toBe('no-store')
+    expect(await denied.json()).toEqual({ error: 'Access denied' })
     expect(platformRequest).not.toHaveBeenCalled()
     login(['Admin'])
     const allowed = await GET(request)
