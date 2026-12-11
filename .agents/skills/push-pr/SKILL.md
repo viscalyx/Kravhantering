@@ -7,34 +7,37 @@ disable-model-invocation: true
 
 # Push PR
 
-Publish the current committed branch, adding required operator guidance when
-the pre-publication assessment identifies a gap.
+Publish the current committed branch with the release documentation the
+repository requires.
 Do not run repository validation commands: tests, linters, type checks, or builds.
-Allow Git and GitHub inspection, including PR-body verification with `gh pr view`.
+Use `gh` first for GitHub lookups and pull request operations. If Git transport
+or local commit signing fails, try the relevant GitHub API operation with
+`gh api` before switching to a connector or asking the user to intervene.
+Run the `gh` command directly if it fails inside a shell script.
 
 1. Resolve the current branch, both remote repositories, and `origin`'s default
    branch. Stop on a detached HEAD or the default branch.
 2. Fetch the resolved default branch with `git fetch origin <default>`, then
    stop if `git status --porcelain` reports changes.
-3. Before pushing, inspect the committed diff for
-   `docs/operations/operator-upgrade-notes.md` in `origin/<default>...HEAD`.
-   A meaningful addition or correction under `## Unreleased` qualifies as
-   updated notes. Formatting, source-marker, removal-only, and release-history
-   changes do not qualify.
-   If no qualifying guidance is committed, invoke the Skill tool with "operator-upgrade-notes" for the complete
-   committed diff against the refreshed `origin/<default>`, including adjacent
-   code needed for the assessment. An absent notes diff is not a no-notes
-   decision. If guidance is required, have the skill write it, review the
-   resulting diff, and commit only the required notes before continuing.
-   Complete this step with either qualifying committed guidance or an explicit
-   no-notes result for the exact source changes being published. Reassess if
-   those source changes change before publication.
+3. Before pushing, review `origin/<default>...HEAD` using the repository's
+   release documentation convention.
+   - If the repository uses operator upgrade notes, inspect the committed
+     diff for `docs/operations/operator-upgrade-notes.md`. A meaningful
+     addition or correction under `## Unreleased` qualifies. Otherwise,
+     invoke `operator-upgrade-notes` for the complete committed diff and
+     relevant adjacent code. Review and commit any required notes, or record
+     the skill's explicit no-notes result. Reassess if the source changes.
+   - Otherwise, if the repository uses `CHANGELOG.md`, check its
+     `Unreleased` section (including `## [Unreleased]`) for an entry
+     covering the changes. Reuse an accurate entry. If the repository
+     requires an entry and coverage is missing or incomplete, add or amend
+     the entry in the existing format, review it, and commit it before pushing.
 4. Verify the worktree is clean and push with `git push -u my HEAD`. Populate
-   the PR body from `.github/pull_request_template.md`. For Operator Upgrade
-   Impact, check exactly one declaration: `Operator notes updated` for the
-   qualifying committed guidance, or `No operator notes needed` for the skill's
-   explicit no-notes result.
-   Preserve template markers and complete the remaining sections honestly.
+   the PR body from the repository's pull request template and preserve its
+   markers. If the template has a changelog checkbox, mark it when the
+   committed Unreleased entry covers the changes. For an Operator Upgrade
+   Impact section, select `Operator notes updated` for qualifying committed
+   guidance or `No operator notes needed` for the skill's explicit result.
 5. Create the PR with `gh pr create --repo <origin-owner>/<origin-repo> --base
    <default> --head <my-owner>:<current-branch>`, using the validated `origin`
    repository, its default branch, and the populated template body. Use an
