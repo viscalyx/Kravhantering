@@ -24,12 +24,12 @@ for the rate. Missing or stale delivery appears as unknown.
   discovery or signing-key service failure. The protected Security audit log
   provides more precise reason codes for an individual attempt.
 
-For a sampled observation, use Loki in Grafana Explore to find
-`access.observed` for the affected service, environment, operation and UTC
-range. Check its linked Tempo trace for the dependency stage. Use an
-authorized Security audit log reader for individual events. Look up the
-request reference and UTC time in the protected source. Shared dashboard
-panels contain only aggregate counts and bounded categories.
+Use Loki in Grafana Explore to find the terminal `access.observed` records for
+the affected service, environment, operation and UTC range. Sampled attempts
+include a link to Tempo for the dependency stage. Use an authorized Security
+audit log reader for individual events. Look up the request reference and UTC
+time in the protected source. Shared dashboard panels contain only aggregate
+counts and bounded categories.
 
 ## Route access alerts
 

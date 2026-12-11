@@ -1,3 +1,5 @@
+import { context, ROOT_CONTEXT, TraceFlags, trace } from '@opentelemetry/api'
+import { SeverityNumber } from '@opentelemetry/api-logs'
 import {
   InMemoryLogRecordExporter,
   LoggerProvider,
@@ -16,6 +18,8 @@ import {
 } from '@opentelemetry/sdk-trace-base'
 import { afterEach, expect, it, vi } from 'vitest'
 import { mcpTools } from '@/lib/mcp/tool-names'
+import { createAccessOtelRecorder } from '@/lib/observability/access-signals'
+import { createHsaVerificationRecorder } from '@/lib/observability/hsa-verification-signals'
 import { createInteractiveLoginSignals } from '@/lib/observability/interactive-login-signals'
 import { createMcpToolRecorder } from '@/lib/observability/mcp-tool-signals'
 
@@ -60,6 +64,203 @@ function receivers() {
 }
 
 afterEach(() => vi.restoreAllMocks())
+
+function setUnrelatedActiveTrace() {
+  vi.spyOn(context, 'active').mockReturnValue(
+    trace.setSpanContext(ROOT_CONTEXT, {
+      traceId: 'a'.repeat(32),
+      spanId: 'b'.repeat(16),
+      traceFlags: TraceFlags.SAMPLED,
+    }),
+  )
+}
+
+it('counts and logs sampled and unsampled session outcomes without borrowing the active trace', async () => {
+  const sample = vi.spyOn(Math, 'random').mockReturnValue(0.5)
+  setUnrelatedActiveTrace()
+  const receiver = receivers()
+  try {
+    const record = createAccessOtelRecorder(
+      receiver.tracer,
+      receiver.meter,
+      receiver.logger,
+    )
+    const endedAt = Date.now()
+    const session = {
+      operation: 'session',
+      stage: 'session_validation',
+      endedAt,
+      duration: 20,
+    } as const
+    record({ ...session, outcome: 'success', reason: 'session_valid' }, [])
+    record({ ...session, outcome: 'rejected', reason: 'expired' }, [])
+    sample.mockReturnValueOnce(0.01)
+    record({ ...session, outcome: 'success', reason: 'session_valid' }, [])
+    record(
+      {
+        ...session,
+        outcome: 'technical_error',
+        reason: 'session_unavailable',
+        blocking: true,
+      },
+      [{ stage: 'session_validation', startedAt: endedAt - 20, endedAt }],
+    )
+
+    const { logs, metrics, spans } = await receiver.received()
+    expect(logs.map(entry => entry.body)).toEqual(
+      Array(4).fill('access.observed'),
+    )
+    expect(logs.map(entry => entry.attributes)).toMatchObject([
+      { operation: 'session', outcome: 'success', reason: 'session_valid' },
+      { operation: 'session', outcome: 'rejected', reason: 'expired' },
+      { operation: 'session', outcome: 'success', reason: 'session_valid' },
+      {
+        operation: 'session',
+        outcome: 'technical_error',
+        reason: 'session_unavailable',
+      },
+    ])
+    expect(logs[0]?.spanContext).toBeUndefined()
+    expect(logs[1]?.spanContext).toBeUndefined()
+    expect(spans.map(span => span.name)).toEqual([
+      'access.session',
+      'access.session_validation',
+      'access.session',
+    ])
+    expect(logs[2]?.spanContext?.spanId).toBe(spans[0]?.spanContext().spanId)
+    expect(logs[3]?.spanContext?.spanId).toBe(spans[2]?.spanContext().spanId)
+    expect(logs[3]?.severityNumber).toBe(SeverityNumber.ERROR)
+    expect(
+      metrics
+        .find(
+          metric => metric.descriptor.name === 'kravhantering.access.attempts',
+        )
+        ?.dataPoints.filter(point => point.value !== 0),
+    ).toMatchObject([
+      { attributes: { operation: 'session', outcome: 'success' }, value: 2 },
+      { attributes: { operation: 'session', outcome: 'rejected' }, value: 1 },
+      {
+        attributes: { operation: 'session', outcome: 'technical_error' },
+        value: 1,
+      },
+    ])
+  } finally {
+    await receiver.shutdown()
+  }
+})
+
+it('counts and logs all HSA outcomes with trace links only for selected attempts', async () => {
+  const sample = vi.spyOn(Math, 'random').mockReturnValue(0.5)
+  setUnrelatedActiveTrace()
+  const receiver = receivers()
+  try {
+    const record = createHsaVerificationRecorder(
+      receiver.tracer,
+      receiver.meter,
+      receiver.logger,
+    )
+    const startedAt = Date.now()
+    const local = {
+      operation: 'local_verification',
+      stage: 'local_read',
+      startedAt,
+      endedAt: startedAt + 10,
+    } as const
+    const lookup = {
+      operation: 'external_lookup',
+      stage: 'lookup',
+      startedAt,
+      endedAt: startedAt + 40,
+    } as const
+    const localReuse = { ...local, outcome: 'local_reuse' } as const
+    expect(record(localReuse, [])).toBeUndefined()
+    expect(
+      record({ ...local, stage: 'quota', outcome: 'quota_rejected' }, []),
+    ).toBeUndefined()
+    expect(record({ ...lookup, outcome: 'not_found' }, [])).toBeUndefined()
+    sample.mockReturnValueOnce(0.01)
+    const localTraceId = record(localReuse, [])
+    const slowTraceId = record(
+      { ...lookup, outcome: 'hit', endedAt: startedAt + 1000 },
+      [],
+    )
+    const timeoutTraceId = record({ ...lookup, outcome: 'timeout' }, [lookup])
+
+    const { logs, metrics, spans } = await receiver.received()
+    expect(logs.map(entry => entry.body)).toEqual(
+      Array(6).fill('hsa.verification.observed'),
+    )
+    expect(logs.map(entry => entry.attributes)).toMatchObject([
+      {
+        operation: 'local_verification',
+        outcome: 'local_reuse',
+        duration_ms: 10,
+      },
+      {
+        operation: 'local_verification',
+        outcome: 'quota_rejected',
+        duration_ms: 10,
+      },
+      { operation: 'external_lookup', outcome: 'not_found', duration_ms: 40 },
+      {
+        operation: 'local_verification',
+        outcome: 'local_reuse',
+        duration_ms: 10,
+      },
+      { operation: 'external_lookup', outcome: 'hit', duration_ms: 1000 },
+      { operation: 'external_lookup', outcome: 'timeout', duration_ms: 40 },
+    ])
+    expect(spans.map(span => span.name)).toEqual([
+      'hsa.local_verification',
+      'hsa.external_lookup',
+      'hsa.lookup',
+      'hsa.external_lookup',
+    ])
+    expect(logs.map(entry => entry.spanContext?.spanId)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      spans[0]?.spanContext().spanId,
+      spans[1]?.spanContext().spanId,
+      spans[3]?.spanContext().spanId,
+    ])
+    expect([localTraceId, slowTraceId, timeoutTraceId]).toEqual(
+      [spans[0], spans[1], spans[3]].map(span => span?.spanContext().traceId),
+    )
+    expect(logs[5]?.severityNumber).toBe(SeverityNumber.ERROR)
+    expect(
+      metrics
+        .find(metric => metric.descriptor.name === 'kravhantering.hsa.attempts')
+        ?.dataPoints.filter(point => point.value !== 0),
+    ).toMatchObject([
+      {
+        attributes: { operation: 'external_lookup', outcome: 'hit' },
+        value: 1,
+      },
+      {
+        attributes: { operation: 'external_lookup', outcome: 'not_found' },
+        value: 1,
+      },
+      {
+        attributes: { operation: 'external_lookup', outcome: 'timeout' },
+        value: 1,
+      },
+      {
+        attributes: { operation: 'local_verification', outcome: 'local_reuse' },
+        value: 2,
+      },
+      {
+        attributes: {
+          operation: 'local_verification',
+          outcome: 'quota_rejected',
+        },
+        value: 1,
+      },
+    ])
+  } finally {
+    await receiver.shutdown()
+  }
+})
 
 it('logs and counts every completed login while keeping the bounded correlated trace sample', async () => {
   vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000)

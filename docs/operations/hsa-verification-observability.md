@@ -19,10 +19,10 @@ count panels. The timeout panel always shows all observed external timeouts.
   once before trace sampling. An empty duration distribution has no
   percentile. A missing or stale receiver observation gives **Unknown**.
 
-For an individual case, use Loki Explore to find `hsa.verification.observed`
-by environment, application service, operation and UTC time. Open its
-linked Tempo trace to inspect quota, local read, authentication and lookup
-stages when present. The lookup span includes the TLS connection stage for a
+Use Loki Explore to find terminal `hsa.verification.observed` records by
+environment, application service, operation and UTC time. Sampled attempts
+include a link to Tempo to inspect recorded quota, local read, authentication
+and lookup stages. The lookup span includes the TLS connection stage for a
 new connection. The percentile measures client time after quota admission.
 The stage shows where the app observed the response or failure. An unknown
 failure requires more evidence to locate its source.

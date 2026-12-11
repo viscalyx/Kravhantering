@@ -85,40 +85,50 @@ export function createHsaVerificationRecorder(
     }
 
     const failed = !expectedOutcomes.has(outcome)
-    if (!failed && durationMs < 1000 && Math.random() >= 0.1) return
-    const span = tracer.startSpan(
-      `hsa.${operation}`,
-      {
-        startTime: new Date(
-          Math.min(startedAt, ...intervals.map(interval => interval.startedAt)),
-        ),
-        attributes: { ...attributes, stage, duration_ms: durationMs },
-      },
-      ROOT_CONTEXT,
-    )
-    const context = trace.setSpan(ROOT_CONTEXT, span)
-    for (const interval of intervals) {
-      tracer
-        .startSpan(
-          `hsa.${interval.stage}`,
-          {
-            startTime: new Date(interval.startedAt),
-            attributes: { ...attributes, stage: interval.stage },
-          },
-          context,
-        )
-        .end(new Date(interval.endedAt))
-    }
-    span.setStatus({ code: failed ? SpanStatusCode.ERROR : SpanStatusCode.OK })
     const timestamp = new Date(endedAt)
-    span.end(timestamp)
+    const terminalAttributes = { ...attributes, stage, duration_ms: durationMs }
+    let logContext = ROOT_CONTEXT
+    let traceId: string | undefined
+    if (failed || durationMs >= 1000 || Math.random() < 0.1) {
+      const span = tracer.startSpan(
+        `hsa.${operation}`,
+        {
+          startTime: new Date(
+            Math.min(
+              startedAt,
+              ...intervals.map(interval => interval.startedAt),
+            ),
+          ),
+          attributes: terminalAttributes,
+        },
+        ROOT_CONTEXT,
+      )
+      logContext = trace.setSpan(ROOT_CONTEXT, span)
+      for (const interval of intervals) {
+        tracer
+          .startSpan(
+            `hsa.${interval.stage}`,
+            {
+              startTime: new Date(interval.startedAt),
+              attributes: { ...attributes, stage: interval.stage },
+            },
+            logContext,
+          )
+          .end(new Date(interval.endedAt))
+      }
+      span.setStatus({
+        code: failed ? SpanStatusCode.ERROR : SpanStatusCode.OK,
+      })
+      span.end(timestamp)
+      traceId = span.spanContext().traceId
+    }
     logger.emit({
-      attributes: { ...attributes, stage, duration_ms: durationMs },
+      attributes: terminalAttributes,
       body: 'hsa.verification.observed',
-      context,
+      context: logContext,
       severityNumber: failed ? SeverityNumber.ERROR : SeverityNumber.INFO,
       timestamp,
     })
-    return span.spanContext().traceId
+    return traceId
   }
 }

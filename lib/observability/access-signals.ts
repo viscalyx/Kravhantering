@@ -140,38 +140,40 @@ export function createAccessOtelRecorder(
     if (event.blocking) blockers.add(1, { ...population, stage })
 
     const failed = outcome === 'technical_error'
-    if (!failed && Math.random() >= 0.1) return
     const attributes = { ...population, outcome, stage, reason, ...logout }
     const endTime = new Date(event.endedAt)
-    const parent = tracer.startSpan(
-      `access.${operation}`,
-      {
-        startTime: new Date(event.endedAt - event.duration),
-        attributes,
-      },
-      ROOT_CONTEXT,
-    )
-    const context = trace.setSpan(ROOT_CONTEXT, parent)
-    for (const interval of intervals) {
-      tracer
-        .startSpan(
-          `access.${interval.stage}`,
-          {
-            startTime: new Date(interval.startedAt),
-            attributes: { ...population, stage: interval.stage },
-          },
-          context,
-        )
-        .end(new Date(interval.endedAt))
+    let logContext = ROOT_CONTEXT
+    if (failed || Math.random() < 0.1) {
+      const parent = tracer.startSpan(
+        `access.${operation}`,
+        {
+          startTime: new Date(event.endedAt - event.duration),
+          attributes,
+        },
+        ROOT_CONTEXT,
+      )
+      logContext = trace.setSpan(ROOT_CONTEXT, parent)
+      for (const interval of intervals) {
+        tracer
+          .startSpan(
+            `access.${interval.stage}`,
+            {
+              startTime: new Date(interval.startedAt),
+              attributes: { ...population, stage: interval.stage },
+            },
+            logContext,
+          )
+          .end(new Date(interval.endedAt))
+      }
+      parent.setStatus({
+        code: failed ? SpanStatusCode.ERROR : SpanStatusCode.OK,
+      })
+      parent.end(endTime)
     }
-    parent.setStatus({
-      code: failed ? SpanStatusCode.ERROR : SpanStatusCode.OK,
-    })
-    parent.end(endTime)
     logger.emit({
       body: 'access.observed',
       attributes,
-      context,
+      context: logContext,
       timestamp: endTime,
       severityNumber: failed ? SeverityNumber.ERROR : SeverityNumber.INFO,
     })
