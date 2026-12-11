@@ -13,8 +13,18 @@ import { localizeServiceLimitResponse } from '@/lib/http/localize-service-limit-
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 interface ApiFetchOptions {
+  delivery?: undefined
   handleResponse?: boolean
 }
+
+interface DeferredApiFetchOptions {
+  delivery: 'deferred'
+}
+
+type FetchLater = (
+  input: string | URL,
+  init: RequestInit & { activateAfter: number },
+) => unknown
 
 function buildHeaders(input: RequestInfo | URL, init?: RequestInit): Headers {
   if (!(input instanceof Request)) {
@@ -28,7 +38,7 @@ function buildHeaders(input: RequestInfo | URL, init?: RequestInit): Headers {
   return headers
 }
 
-export function prepareApiMutation(
+function prepareApiMutation(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): RequestInit {
@@ -45,11 +55,14 @@ function requestUrl(input: RequestInfo | URL): string {
   return input.toString()
 }
 
-function isSameOriginApiRequest(input: RequestInfo | URL): boolean {
+function isSameOriginApiRequest(
+  input: RequestInfo | URL,
+  baseUrl?: string,
+): boolean {
   if (typeof window === 'undefined') return false
 
   try {
-    const url = new URL(requestUrl(input), window.location.href)
+    const url = new URL(requestUrl(input), baseUrl ?? window.location.href)
     return (
       url.origin === window.location.origin && url.pathname.startsWith('/api/')
     )
@@ -85,16 +98,61 @@ async function fetchApiResponse(
   return response
 }
 
-export async function apiFetch(
+async function sendDeferredApiMutation(
+  input: string | URL,
+  init: RequestInit,
+): Promise<undefined> {
+  const request: RequestInit = { ...init, mode: 'same-origin' }
+  try {
+    const fetchLater = (globalThis as { fetchLater?: FetchLater }).fetchLater
+    if (typeof fetchLater === 'function') {
+      fetchLater.call(globalThis, input, { ...request, activateAfter: 0 })
+      return
+    }
+  } catch {
+    // Scheduling can fail when the browser's shared deferred quota is exhausted.
+  }
+  await fetch(input, { ...request, keepalive: true })
+}
+
+/**
+ * Queues a same-origin API mutation with a keepalive-compatible body. The
+ * promise represents scheduling or a keepalive fallback, with no HTTP result.
+ */
+export function apiFetch(
+  input: string | URL,
+  init: RequestInit,
+  options: DeferredApiFetchOptions,
+): Promise<undefined>
+export function apiFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
   options?: ApiFetchOptions,
-): Promise<Response> {
+): Promise<Response>
+export async function apiFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+  options?: ApiFetchOptions | DeferredApiFetchOptions,
+): Promise<Response | undefined> {
   const method = (
     init?.method ?? (input instanceof Request ? input.method : 'GET')
   ).toUpperCase()
 
-  if (SAFE_METHODS.has(method)) {
+  const isSafeMethod = SAFE_METHODS.has(method)
+  if (options?.delivery === 'deferred') {
+    if (
+      input instanceof Request ||
+      isSafeMethod ||
+      !isSameOriginApiRequest(input, globalThis.document?.baseURI)
+    ) {
+      throw new TypeError(
+        'Deferred delivery requires a same-origin API mutation',
+      )
+    }
+    return sendDeferredApiMutation(input, prepareApiMutation(input, init))
+  }
+
+  if (isSafeMethod) {
     if (input instanceof Request && init !== undefined) {
       const requestOptions =
         init.headers === undefined

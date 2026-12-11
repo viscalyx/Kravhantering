@@ -150,23 +150,49 @@ describe('browser attempt reports', () => {
   it('uses keepalive without triggering reauthentication when scheduling fails', async () => {
     const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 401 }))
     const listener = vi.fn()
-    vi.stubGlobal('fetchLater', () => {
+    const schedule = vi.fn(() => {
       throw new DOMException('Deferred quota exceeded', 'QuotaExceededError')
     })
+    vi.stubGlobal('fetchLater', schedule)
     vi.stubGlobal('fetch', fetch)
     window.addEventListener(AUTH_REAUTH_REQUIRED_EVENT, listener)
 
     try {
       sendLibraryObservation('requirements_library', 'success')
       await waitFor(() => expect(fetch).toHaveBeenCalledOnce())
+      expect(schedule).toHaveBeenCalledOnce()
       expect(fetch).toHaveBeenCalledWith(
         '/api/telemetry/library',
-        expect.objectContaining({ method: 'POST', keepalive: true }),
+        expect.objectContaining({
+          method: 'POST',
+          mode: 'same-origin',
+          keepalive: true,
+        }),
       )
+      const headers = new Headers(fetch.mock.calls[0]?.[1].headers)
+      expect(headers.get('content-type')).toBe('application/json')
+      expect(headers.get('x-requested-with')).toBe('XMLHttpRequest')
+      expect(JSON.parse(fetch.mock.calls[0]?.[1].body)).toEqual({
+        view: 'requirements_library',
+        outcome: 'success',
+      })
       expect(listener).not.toHaveBeenCalled()
     } finally {
       window.removeEventListener(AUTH_REAUTH_REQUIRED_EVENT, listener)
     }
+  })
+
+  it('keeps a failed keepalive observation optional', async () => {
+    const fetch = vi
+      .fn()
+      .mockRejectedValue(new TypeError('Network unavailable'))
+    vi.stubGlobal('fetchLater', undefined)
+    vi.stubGlobal('fetch', fetch)
+
+    expect(sendLibraryObservation('requirements_library', 'success')).toBe(
+      undefined,
+    )
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce())
   })
 
   it('reports a browser rendering fallback without its error details', async () => {

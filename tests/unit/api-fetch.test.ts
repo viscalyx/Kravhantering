@@ -1,16 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AUTH_REAUTH_REQUIRED_EVENT } from '@/lib/auth/client-events'
 import { apiFetch } from '@/lib/http/api-fetch'
 import en from '@/messages/en.json'
 
 const fetchMock = vi.fn()
-vi.stubGlobal('fetch', fetchMock)
 
 describe('apiFetch', () => {
   beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockReset()
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
   })
+
+  afterEach(() => vi.unstubAllGlobals())
 
   it('forwards bare safe string inputs without manufacturing an init object', async () => {
     await apiFetch('/api/items')
@@ -176,6 +178,61 @@ describe('apiFetch', () => {
       (fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.headers,
     )
     expect(headers.get('x-requested-with')).toBe('xmlhttprequest')
+  })
+
+  it('queues a protected API mutation without returning an HTTP response', async () => {
+    const schedule = vi.fn((_input: RequestInfo | URL, _init: RequestInit) => ({
+      activated: false,
+    }))
+    vi.stubGlobal('fetchLater', schedule)
+
+    const delivery = apiFetch(
+      '/api/telemetry/specification-deviations',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'fetch',
+          traceparent:
+            '00-0123456789abcdef0123456789abcdef-0123456789abcdef-01',
+        },
+        body: '{"sent":2}',
+      },
+      { delivery: 'deferred' },
+    )
+
+    expect(schedule).toHaveBeenCalledExactlyOnceWith(
+      '/api/telemetry/specification-deviations',
+      expect.objectContaining({
+        method: 'POST',
+        mode: 'same-origin',
+        body: '{"sent":2}',
+        activateAfter: 0,
+      }),
+    )
+    const headers = new Headers(schedule.mock.calls[0]?.[1].headers)
+    expect(headers.get('content-type')).toBe('application/json')
+    expect(headers.get('x-requested-with')).toBe('XMLHttpRequest')
+    expect(headers.get('traceparent')).toBe(
+      '00-0123456789abcdef0123456789abcdef-0123456789abcdef-01',
+    )
+    await expect(delivery).resolves.toBeUndefined()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['POST', 'https://other.example/api/items'],
+    ['POST', '/not-an-api'],
+    ['GET', '/api/items'],
+  ])('rejects deferred %s %s before transmission', async (method, url) => {
+    const schedule = vi.fn()
+    vi.stubGlobal('fetchLater', schedule)
+
+    await expect(
+      apiFetch(url, { method }, { delivery: 'deferred' }),
+    ).rejects.toThrow('Deferred delivery requires a same-origin API mutation')
+    expect(schedule).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('dispatches a reauth event for same-origin API 401 responses', async () => {
