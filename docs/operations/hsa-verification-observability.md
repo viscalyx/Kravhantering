@@ -45,22 +45,34 @@ Grafana provisioning.
 - **HSA quota coordination failure** goes to operations. Check SQL Server
   availability, runtime role permissions, locks and migration status.
 - **Sustained HSA verification impact** goes to the application on-call
-  destination. Check quota coordination for `local_verification`. For
-  `external_lookup`, inspect the authentication and lookup trace stages,
-  then contact the HSA integration owner.
+  destination. For `local_verification`, check quota coordination and local
+  SQL reads, and confirm the HSA integration configuration. For
+  `external_lookup`, inspect the authentication and lookup trace stages, then
+  contact the HSA integration owner.
 
 Route `area=hsa_verification` with `team=operations` or
 `team=application_on_call` to the applicable destination. Replace overlapping
 capacity alerts for HSA quota coordination and avoid paging twice for the
 same dependency. The shipped rules evaluate each minute. The operations rule
-detects one coordination failure in five minutes. The on-call rule detects
-at least three blocking failures in 15 minutes, or at least three hits with
-p95 above one second, sustained for five minutes. Use the agreed windows
-and thresholds for the environment.
+detects one coordination failure in five minutes. The on-call rule evaluates
+each environment, application service and operation independently. It pages
+when either condition holds for five minutes.
+
+- At least three blocking failures in 15 minutes. These include quota
+  coordination, local read and configuration failures for local verification,
+  and authentication errors, timeouts, technical errors and unknown failures
+  for external lookups.
+- External lookup p95 above one second in 15 minutes, with at least three
+  measured responses in that period across hits and no matches.
+
+Ordinary quota rejections and fast no-match responses are expected. Both
+rules require a receiver observation less than three minutes old. Use the
+agreed windows and thresholds for the environment.
 
 In development, verify two equal periods with synthetic HSA identities and
 an isolated TLS receiver. Increase response time in the second period and
-make some calls exceed the client timeout. Confirm successful, missing,
-local reuse, quota rejection and quota coordination outcomes separately.
-Verify a matching protected journal record and the two intended notification
-destinations with UTC delivery times.
+make some calls exceed the client timeout. Verify the page for slow no-match
+responses and for repeated local read or configuration failures. Confirm
+local reuse, ordinary quota rejection and fast no-match responses stay quiet.
+Verify a matching protected journal record and both notification destinations
+with UTC delivery times, including the first quota coordination warning.

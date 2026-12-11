@@ -83,7 +83,7 @@ groups:
           severity: page
         annotations:
           summary: 'Repeated HSA failures or slow lookups for {{ $labels.operation }}'
-          description: 'For local_verification first check quota coordination in SQL Server. For external_lookup check sampled authentication and lookup stages, then contact the HSA integration owner.'
+          description: 'For local_verification check SQL Server quota coordination and local reads, then verify HSA integration configuration. For external_lookup check sampled authentication and lookup stages, then contact the HSA integration owner.'
           __dashboardUid__: kravhantering-hsa
           __panelId__: '8'
         data:
@@ -99,44 +99,40 @@ groups:
               editorMode: code
               expr: |
                 (
-                      (sum by (environment, job, operation) ((
-                      (last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[15m]) - last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[3m] offset 15m))
+                  # Only qualifying latency can take precedence over the failure signal.
+                  (
+                    histogram_quantile(0.95, sum by (le, environment, job, operation) (
+                      (last_over_time(kravhantering_hsa_duration_milliseconds_bucket{operation="external_lookup",outcome=~"hit|not_found"}[15m])
+                        - last_over_time(kravhantering_hsa_duration_milliseconds_bucket{operation="external_lookup",outcome=~"hit|not_found"}[3m] offset 15m))
                       or
-                      (last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[15m])
-                        and on (job,instance,environment)
-                        (max_over_time(kravhantering_hsa_started_seconds[15m]) >= time() - 900))
-                    )) >= bool 3)
-                      + on (environment, job, operation)
-                      (((
-                      histogram_quantile(0.95, sum by (le, environment, job, operation) (
-                        (
-                      (last_over_time(kravhantering_hsa_duration_milliseconds_bucket{operation="external_lookup",outcome="hit"}[15m]) - last_over_time(kravhantering_hsa_duration_milliseconds_bucket{operation="external_lookup",outcome="hit"}[3m] offset 15m))
-                      or
-                      (last_over_time(kravhantering_hsa_duration_milliseconds_bucket{operation="external_lookup",outcome="hit"}[15m])
-                        and on (job,instance,environment,operation,outcome)
+                      (last_over_time(kravhantering_hsa_duration_milliseconds_bucket{operation="external_lookup",outcome=~"hit|not_found"}[15m])
+                        and on (job, instance, environment, operation, outcome)
                         (max_over_time(kravhantering_hsa_duration_started_seconds[15m]) >= time() - 900))
-                    )
-                      )) > 1000
-                      and on (environment, job, operation) (
-                        sum by (environment, job, operation) ((
-                      (last_over_time(kravhantering_hsa_attempts_total{operation="external_lookup",outcome="hit"}[15m]) - last_over_time(kravhantering_hsa_attempts_total{operation="external_lookup",outcome="hit"}[3m] offset 15m))
+                    )) > 1000
+                    and on (environment, job, operation)
+                    # Count the same duration observations used for the percentile.
+                    sum by (environment, job, operation) (
+                      (last_over_time(kravhantering_hsa_duration_milliseconds_count{operation="external_lookup",outcome=~"hit|not_found"}[15m])
+                        - last_over_time(kravhantering_hsa_duration_milliseconds_count{operation="external_lookup",outcome=~"hit|not_found"}[3m] offset 15m))
                       or
-                      (last_over_time(kravhantering_hsa_attempts_total{operation="external_lookup",outcome="hit"}[15m])
-                        and on (job,instance,environment)
-                        (max_over_time(kravhantering_hsa_started_seconds[15m]) >= time() - 900))
-                    )) >= 3
-                      )
-                    ) > bool 0) or (sum by (environment, job, operation) ((
-                      (last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[15m]) - last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[3m] offset 15m))
-                      or
-                      (last_over_time(kravhantering_hsa_attempts_total{outcome=~"quota_coordination_error|authentication_error|timeout|technical_error|unknown_failure"}[15m])
-                        and on (job,instance,environment)
-                        (max_over_time(kravhantering_hsa_started_seconds[15m]) >= time() - 900))
-                    )) * 0))
-                    )
-                    and on (environment, job) (
-                      time() - max by (environment, job) (kravhantering_hsa_observation_seconds) < 180
-                    )
+                      (last_over_time(kravhantering_hsa_duration_milliseconds_count{operation="external_lookup",outcome=~"hit|not_found"}[15m])
+                        and on (job, instance, environment, operation, outcome)
+                        (max_over_time(kravhantering_hsa_duration_started_seconds[15m]) >= time() - 900))
+                    ) >= 3
+                  ) > bool 0
+                  or on (environment, job, operation)
+                  sum by (environment, job, operation) (
+                    (last_over_time(kravhantering_hsa_attempts_total{outcome=~"authentication_error|timeout|technical_error|unknown_failure|quota_coordination_error|configuration_error|local_read_error"}[15m])
+                      - last_over_time(kravhantering_hsa_attempts_total{outcome=~"authentication_error|timeout|technical_error|unknown_failure|quota_coordination_error|configuration_error|local_read_error"}[3m] offset 15m))
+                    or
+                    (last_over_time(kravhantering_hsa_attempts_total{outcome=~"authentication_error|timeout|technical_error|unknown_failure|quota_coordination_error|configuration_error|local_read_error"}[15m])
+                      and on (job, instance, environment)
+                      (max_over_time(kravhantering_hsa_started_seconds[15m]) >= time() - 900))
+                  ) >= bool 3
+                )
+                and on (environment, job) (
+                  time() - max by (environment, job) (kravhantering_hsa_observation_seconds) < 180
+                )
               instant: true
               range: false
               refId: A
