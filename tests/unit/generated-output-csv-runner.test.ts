@@ -8,6 +8,7 @@ import {
   traverseActionAuditEventsForCsv,
 } from '@/lib/audit/action-audit'
 import { runBoundedCsvOutput } from '@/lib/generated-output/csv-runner'
+import { observeGeneratedOutputRequest } from '@/lib/generated-output/observe'
 import { generatedOutputCapacitySnapshot } from '@/lib/generated-output/spool'
 import { parseCapacityEvents } from '@/tests/helpers/capacity-events'
 
@@ -170,6 +171,40 @@ describe('bounded CSV runner', () => {
       code: 'output_limit_exceeded',
       details: { limit: 1, limitKind: 'items', output: 'csv' },
     })
+  })
+
+  it('keeps the item-limit reason on the route terminal observation', async () => {
+    const capacity = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      mocks.getApplicationSettings.mockResolvedValueOnce({
+        ...DEFAULT_APPLICATION_SETTINGS,
+        csvExportMaxItems: 1,
+      })
+      const handler = observeGeneratedOutputRequest(
+        'requirements.specification_csv_export',
+        request =>
+          run(async ({ writeRow }) => {
+            await writeRow('BEH0001')
+            await writeRow('BEH0002')
+          }, request.signal),
+      )
+      const response = await handler(new Request('http://localhost/exports'))
+
+      expect(response.status).toBe(422)
+      await expect(response.json()).resolves.toMatchObject({
+        code: 'output_limit_exceeded',
+      })
+      expect(parseCapacityEvents(capacity)).toEqual([
+        expect.objectContaining({
+          event: 'capacity.threshold_exceeded',
+          output_outcome: 'rejected',
+          output_reason: 'item_limit_exceeded',
+          server_transfer: 'not_started',
+        }),
+      ])
+    } finally {
+      capacity.mockRestore()
+    }
   })
 
   it('maps request cancellation before a row write to status 499', async () => {

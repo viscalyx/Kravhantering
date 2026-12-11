@@ -6,6 +6,7 @@ import {
   isGeneratedOutputError,
 } from '@/lib/generated-output/errors'
 import {
+  observeGeneratedOutputError,
   observeGeneratedOutputStage,
   runObservedGeneratedOutput,
   setGeneratedOutputMetrics,
@@ -185,17 +186,26 @@ export async function runBoundedCsvOutput(
     )
   } catch (error) {
     if (error instanceof GeneratedOutputTimeoutError) {
-      return generatedOutputErrorResponse(
-        generatedOutputErrorFromTimeout('csv', error),
+      return observeGeneratedOutputError(
+        error,
+        generatedOutputErrorResponse(
+          generatedOutputErrorFromTimeout('csv', error),
+        ),
       )
     }
     if (isGeneratedOutputError(error))
-      return generatedOutputErrorResponse(error)
+      return observeGeneratedOutputError(
+        error,
+        generatedOutputErrorResponse(error),
+      )
     if (error instanceof ClientCancelledGeneratedOutputError) {
-      return new Response(null, {
-        headers: { 'Cache-Control': 'no-store' },
-        status: 499,
-      })
+      return observeGeneratedOutputError(
+        error,
+        new Response(null, {
+          headers: { 'Cache-Control': 'no-store' },
+          status: 499,
+        }),
+      )
     }
     throw error
   }
