@@ -7,16 +7,18 @@ const releasePattern = /^[A-Za-z0-9][A-Za-z0-9.+_-]{0,79}$/
 const unknownRelease = 'unknown'
 let release: string | undefined
 
-export function applicationRelease(): string {
+function buildRelease(): string {
   if (release) return release
   const version = readBuildMetadata()?.version
-  release =
-    version && releasePattern.test(version)
-      ? version
-      : process.env.NODE_ENV === 'development'
-        ? 'development'
-        : unknownRelease
+  release = version && releasePattern.test(version) ? version : unknownRelease
   return release
+}
+
+export function applicationRelease(): string {
+  const build = buildRelease()
+  return build === unknownRelease && process.env.NODE_ENV === 'development'
+    ? 'development'
+    : build
 }
 
 function signRelease(release: string): string | undefined {
@@ -36,7 +38,7 @@ function signRelease(release: string): string | undefined {
 }
 
 export function issueLibraryReleaseProof(): string | undefined {
-  const servedRelease = applicationRelease()
+  const servedRelease = buildRelease()
   if (servedRelease === unknownRelease) return
   const signature = signRelease(servedRelease)
   return signature ? `${servedRelease}:${signature}` : undefined
