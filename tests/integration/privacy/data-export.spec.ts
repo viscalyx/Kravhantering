@@ -1081,6 +1081,16 @@ test('PRIV-14: reads login diagnostics cookie guidance in Swedish and English', 
     await expect(disclosure).toContainText(/serverposterna.*tio minuter/)
   })
 
+  await test.step('Find the cookie guidance in Swedish Help', async () => {
+    await page.getByRole('button', { name: 'Hjälp', exact: true }).click()
+    const help = page.getByRole('dialog', { name: 'Export av personuppgifter' })
+    await expect(
+      help.getByRole('heading', { name: 'Kaka för inloggningsdiagnostik' }),
+    ).toHaveCount(1)
+    await expect(help).toContainText('hur du tar bort kakan i webbläsaren')
+    await help.getByRole('button', { name: 'Stäng' }).click()
+  })
+
   await test.step('Switch to English and compare the cookie details', async () => {
     await page.getByRole('button', { name: 'Byt språk' }).click()
     await expect(page).toHaveURL(/\/en\/privacy$/)
@@ -1101,6 +1111,16 @@ test('PRIV-14: reads login diagnostics cookie guidance in Swedish and English', 
     await expect(disclosure).toContainText(
       /temporary login observations.*ten minutes/,
     )
+  })
+
+  await test.step('Find the cookie guidance in English Help', async () => {
+    await page.getByRole('button', { name: 'Help', exact: true }).click()
+    const help = page.getByRole('dialog', { name: 'Personal data export' })
+    await expect(
+      help.getByRole('heading', { name: 'Login diagnostics cookie' }),
+    ).toHaveCount(1)
+    await expect(help).toContainText('how to delete it in your browser')
+    await help.getByRole('button', { name: 'Close' }).click()
   })
 })
 

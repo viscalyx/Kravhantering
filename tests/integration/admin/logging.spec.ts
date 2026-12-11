@@ -97,7 +97,16 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
       help.getByRole('heading', { name: 'Test', exact: true }),
     ).toHaveCount(1)
     await expect(help).toContainText(
+      'Välj OTLP och säkerhetslogg för det samlade provet.',
+    )
+    await expect(help).toContainText(
+      'Välj Säkerhetslogg eller Kapacitetslogg för att kontrollera en mottagare.',
+    )
+    await expect(help).toContainText(
       'Skicka testobservationer och spara referensen.',
+    )
+    await expect(help).toContainText(
+      'Använd Kontrollera mottagning för att söka efter samma prov igen.',
     )
     await help.getByRole('button', { name: 'Stäng' }).click()
     await expect(help).toHaveCount(0)

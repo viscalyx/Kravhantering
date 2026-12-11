@@ -105,7 +105,8 @@ PRIV-14.
   },
   "reference": "En inloggad användare öppnar kravbiblioteket på svenska och jämför sedan informationen på båda språken.",
   "outcomes": [
-    "Mina personuppgifter visar kakans namn och egenskaper, syfte, giltighetstid och hur användaren kan ta bort den. Båda språken skiljer webbläsarkakan från de tillfälliga serverposterna."
+    "Mina personuppgifter visar kakans namn och egenskaper, syfte, giltighetstid och hur användaren kan ta bort den. Båda språken skiljer webbläsarkakan från de tillfälliga serverposterna.",
+    "Hjälp på svenska och engelska hänvisar till avsnittet som förklarar hur kakan kan tas bort i webbläsaren."
   ]
 }
 ```
@@ -116,7 +117,10 @@ PRIV-14.
 
 1. Öppna användarmenyn och välj **Mina personuppgifter**.
 2. Läs avsnittet **Kaka för inloggningsdiagnostik**.
-3. Välj **Byt språk** och läs **Login diagnostics cookie** på samma sida.
+3. Öppna **Hjälp** och läs **Kaka för inloggningsdiagnostik** i dialogen.
+   Stäng den.
+4. Välj **Byt språk** och läs **Login diagnostics cookie** på samma sida.
+5. Öppna **Help** och läs **Login diagnostics cookie** i dialogen.
 
 **Förväntat resultat:**
 
@@ -132,6 +136,8 @@ PRIV-14.
   Endast en ny övervakad inloggning ersätter kakan. Vid behov kan användaren
   ta bort den i webbläsaren utan att logga ut. Serverposterna har en egen
   rensningstid.
+- Hjälpen på båda språken hänvisar till avsnittet som visar hur användaren
+  kan ta bort kakan i webbläsaren.
 
 <a id="priv-02"></a>
 

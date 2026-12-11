@@ -124,6 +124,17 @@ test.describe('Requirements Library list recovery', () => {
       expect((await failed).status()).toBe(204)
     })
 
+    await test.step('read the linked requirement recovery instructions in Help', async () => {
+      await page.getByRole('button', { name: 'Hjälp', exact: true }).click()
+      const help = page.getByRole('dialog', { name: 'Kravbibliotek' })
+      await expect(
+        help.getByRole('heading', { name: 'Öppna ett länkat krav igen' }),
+      ).toHaveCount(1)
+      await expect(help).toContainText('spara felreferensen och UTC-tiden')
+      await expect(help).toContainText('Välj Försök igen i felrutan')
+      await help.getByRole('button', { name: 'Stäng' }).click()
+    })
+
     await test.step('retry the linked requirement and clear the error', async () => {
       fail = false
       const opened = detailObservation('success')

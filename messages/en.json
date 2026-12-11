@@ -3224,6 +3224,10 @@
         "heading": "Loading and recovery",
         "body": "The library distinguishes unavailable data from a confirmed empty result. If the first load fails, use Try again. If a later refresh or next page fails, the requirements already shown remain available with a warning; use Try again to repeat the failed request. Filters and sorting remain available during refresh, and a newer choice replaces the request in progress."
       },
+      "linkedRecovery": {
+        "heading": "Retrying a linked requirement",
+        "body": "If a linked requirement displays a database error, keep the error reference and UTC time for support. Select Try again in the error message to reopen the linked requirement."
+      },
       "columns": {
         "heading": "Columns",
         "body": "The Columns button controls which metadata columns are visible in the table. Drag column edges to resize them. The Requirement ID and Requirement text columns are always visible so you can stay oriented even when you customize the view."
@@ -3592,7 +3596,7 @@
       },
       "tests": {
         "heading": "Tests",
-        "body": "Send test observations and keep the reference. Use Check reception to look for that test again. To verify the receipt at the final receiver, use an account with permission to read there."
+        "body": "For the combined check, choose OTLP and Security audit log. To check one receiver, choose Security audit log or Capacity log. Send test observations and keep the reference. Use Check reception to look for that test again. To verify the receipt at the final receiver, use an account with permission to read there."
       }
     },
     "adminAccessReview": {
@@ -3627,6 +3631,10 @@
       "limits": {
         "heading": "Important limits",
         "body": "The app creates a complete bounded file and does not download partial content. An export above the configured item or file-size limit is rejected with guidance to contact an administrator. Free-text fields are not scanned because the product instructs users not to enter person-identifying data there. Platform security-audit logs are handled in the operational log stream and are not included in this application export."
+      },
+      "loginDiagnostics": {
+        "heading": "Login diagnostics cookie",
+        "body": "When login monitoring is enabled, the app uses a cookie valid for up to five minutes to measure the time from the start of sign-in to the first access decision. The Login diagnostics cookie section on this page explains how to delete it in your browser."
       }
     },
     "requirementAreas": {

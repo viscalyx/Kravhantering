@@ -848,6 +848,11 @@ describe('RequirementsClient', () => {
         },
         {
           kind: 'text',
+          bodyKey: 'requirements.linkedRecovery.body',
+          headingKey: 'requirements.linkedRecovery.heading',
+        },
+        {
+          kind: 'text',
           bodyKey: 'requirements.columns.body',
           headingKey: 'requirements.columns.heading',
         },

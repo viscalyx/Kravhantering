@@ -3224,6 +3224,10 @@
         "heading": "Inläsning och återhämtning",
         "body": "Kravbiblioteket skiljer mellan otillgänglig information och ett bekräftat tomt resultat. Om den första inläsningen misslyckas använder du Försök igen. Om en senare uppdatering eller nästa sida misslyckas finns kraven som redan visas kvar tillsammans med en varning; använd Försök igen för att upprepa den misslyckade begäran. Filter och sortering är tillgängliga under uppdateringen, och ett nyare val ersätter den pågående begäran."
       },
+      "linkedRecovery": {
+        "heading": "Öppna ett länkat krav igen",
+        "body": "Om ett länkat krav visar ett databasfel, spara felreferensen och UTC-tiden för felsökning. Välj Försök igen i felrutan för att öppna det länkade kravet på nytt."
+      },
       "columns": {
         "heading": "Kolumner",
         "body": "Knappen Kolumner styr vilka metadata som visas i tabellen. Dra i kolumnkanterna för att ändra bredden. Kolumnerna Krav-ID och Kravtext är alltid synliga så att du kan orientera dig även när du anpassar vyn."
@@ -3592,7 +3596,7 @@
       },
       "tests": {
         "heading": "Test",
-        "body": "Skicka testobservationer och spara referensen. Använd Kontrollera mottagning för att söka efter samma prov igen. För att verifiera mottagningen hos slutmottagaren behöver du ett konto med läsbehörighet där."
+        "body": "Välj OTLP och säkerhetslogg för det samlade provet. Välj Säkerhetslogg eller Kapacitetslogg för att kontrollera en mottagare. Skicka testobservationer och spara referensen. Använd Kontrollera mottagning för att söka efter samma prov igen. För att verifiera mottagningen hos slutmottagaren behöver du ett konto med läsbehörighet där."
       }
     },
     "adminAccessReview": {
@@ -3627,6 +3631,10 @@
       "limits": {
         "heading": "Viktiga begränsningar",
         "body": "Applikationen skapar en komplett begränsad fil och laddar inte ned delar av innehållet. En export som överskrider den konfigurerade post- eller filstorleksgränsen avvisas med vägledning om att kontakta en administratör. Fritextfält skannas inte eftersom produkten instruerar användare att inte skriva personidentifierande uppgifter där. Plattformens säkerhetsloggar hanteras i driftens loggström och ingår inte i den här exporten från applikationen."
+      },
+      "loginDiagnostics": {
+        "heading": "Kaka för inloggningsdiagnostik",
+        "body": "När inloggningsövervakning är aktiverad använder applikationen en kaka som gäller i upp till fem minuter för att mäta tiden från inloggningens början till första åtkomstbeskedet. I avsnittet Kaka för inloggningsdiagnostik på den här sidan kan du läsa hur du tar bort kakan i webbläsaren."
       }
     },
     "requirementAreas": {

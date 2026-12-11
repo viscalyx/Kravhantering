@@ -22,6 +22,11 @@ const PRIVACY_DATA_EXPORT_HELP: HelpContent = {
       headingKey: 'privacyDataExport.limits.heading',
       kind: 'text',
     },
+    {
+      bodyKey: 'privacyDataExport.loginDiagnostics.body',
+      headingKey: 'privacyDataExport.loginDiagnostics.heading',
+      kind: 'text',
+    },
   ],
   titleKey: 'privacyDataExport.title',
 }

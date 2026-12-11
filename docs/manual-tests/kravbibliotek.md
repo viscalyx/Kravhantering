@@ -4949,6 +4949,7 @@ REQ-111.
   "reference": "Kravet finns utanför listresultatet. Ett kontrollerat SQL-felsvar hindrar tillfälligt läsningen av det länkade kravet.",
   "outcomes": [
     "Felrutan visar referens, UTC-tid och Försök igen.",
+    "Hjälp beskriver hur användaren sparar felreferensen och UTC-tiden och försöker öppna det länkade kravet igen.",
     "När läsningen lyckas vid det nya försöket öppnas det krav som länken gäller."
   ]
 }
@@ -4959,9 +4960,13 @@ REQ-111.
 **Steg:**
 
 1. Öppna länken och läs felreferensen och UTC-tiden.
-2. Ta bort det kontrollerade felsvaret. Välj **Försök igen**.
+2. Öppna **Hjälp** i huvudnavigeringen och läs **Öppna ett länkat krav
+   igen**. Stäng hjälpdialogen.
+3. Ta bort det kontrollerade felsvaret. Välj **Försök igen** i felrutan.
 
 **Förväntat resultat:**
 
 - Felrutan visar referensen och tiden för det misslyckade anropet.
+- Hjälpen förklarar hur du sparar felreferensen och UTC-tiden för
+  felsökning och försöker öppna det länkade kravet igen.
 - När läsningen lyckas visas det krav som länken gäller och felrutan försvinner.
