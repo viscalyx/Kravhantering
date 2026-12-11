@@ -95,17 +95,23 @@ test.describe('Requirements Library list recovery', () => {
           })
         : route.continue(),
     )
-    await page.goto('/sv/requirements?selected=INT0001')
     const alert = page.getByRole('alert').filter({
       hasText: 'pinned-detail-reference',
     })
-    await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
-    fail = false
-    await alert.getByRole('button', { name: 'Försök igen' }).click()
-    await expect(
-      page.getByRole('button', { name: 'Dela', exact: true }),
-    ).toBeEnabled()
-    await expect(alert).toHaveCount(0)
+
+    await test.step('open the link and read the SQL error reference', async () => {
+      await page.goto('/sv/requirements?selected=INT0001')
+      await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+    })
+
+    await test.step('retry the linked requirement and clear the error', async () => {
+      fail = false
+      await alert.getByRole('button', { name: 'Försök igen' }).click()
+      await expect(
+        page.getByRole('button', { name: 'Dela', exact: true }),
+      ).toBeEnabled()
+      await expect(alert).toHaveCount(0)
+    })
   })
 
   test('REQ-20: populated rows survive a stale refresh warning and recover', async ({

@@ -2942,7 +2942,10 @@ ofarlig oläsbar post i en källa som den skyddade journalen läser.
 
 **Separat förberedelse:** Använd konfigurationen och testposten under
 [Prova i utvecklingsmiljön](../operations/platform-logging.md#prova-i-utvecklingsmiljön).
-Återställ testströmmen till 30 dagar när kontrollen är färdig.
+Använd en lokal testproxy för att hålla tillbaka svaret på PATCH till
+`/api/admin/logging` tills du har hunnit läsa texten på sparknappen. Släpp
+sedan igenom svaret. Ta bort fördröjningen och återställ testströmmen till 30
+dagar när kontrollen är färdig.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 [logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-57.
@@ -2958,9 +2961,11 @@ Provet använder kontrollerade svar från loggtjänsten.
     "spec": "tests/integration/admin/logging.spec.ts",
     "caseId": "ADMIN-57"
   },
-  "reference": "Administratör vid 1440 × 1200 med en skyddad källa och kontrollerade plattformssvar.",
+  "reference": "Administratör vid 1440 × 1200 med en skyddad källa och kontrollerade plattformssvar. Sparsvaret hålls tillbaka tillfälligt.",
   "outcomes": [
+    "Hjälpen för loggström och lagringstid förklarar vad fälten styr.",
     "Brytdatum i UTC måste visas före en kortare lagringstid och Avbryt lämnar den sparade tiden oförändrad.",
+    "Sparar lagringstid… visas på den inaktiverade sparknappen tills svaret kommer. Därefter bekräftas sparandet.",
     "En post utan händelsetid är märkt med mottagningstid och går att öppna."
   ]
 }
@@ -2972,12 +2977,16 @@ Provet använder kontrollerade svar från loggtjänsten.
 1. Öppna **Administrationscenter → Loggning → Inställningar**. Välj
    säkerhetsloggen och kontrollera miljö, källa, destinationsuppgifter,
    tillåtna fält, läsroller och att lagringstiden är 30 dagar.
-2. Ange 5 dagar och välj **Spara lagringstid**. Kontrollera brytdatumet i UTC
+2. Öppna hjälpen vid **Loggström** och **Lagringstid i dagar**. Kontrollera
+   att den förklarar vad strömvalet visar och hur lagringstiden anges.
+3. Ange 5 dagar och välj **Spara lagringstid**. Kontrollera brytdatumet i UTC
    och välj **Avbryt**. Kontrollera att den sparade tiden fortfarande är
    30 dagar.
-3. Begär samma ändring igen, kontrollera brytdatumet och bekräfta. Kontrollera
-   att gränssnittet bekräftar sparandet.
-4. Hitta posten utan kanal i **Skyddad plattformsjournal**. Kontrollera
+4. Begär samma ändring igen, kontrollera brytdatumet och bekräfta. Medan
+   svaret hålls tillbaka ska sparknappen vara inaktiverad och visa
+   **Sparar lagringstid…**. Släpp igenom svaret och kontrollera att
+   gränssnittet bekräftar sparandet.
+5. Hitta posten utan kanal i **Skyddad plattformsjournal**. Kontrollera
    märkningen **mottagningstid**, välj **Öppna post** och läs testposten.
 
 <a id="admin-58"></a>
@@ -2993,6 +3002,12 @@ miljö och följ ett syntetiskt prov med sin testreferens.
 [Verifiera leverans](../operations/platform-logging.md#verify-delivery).
 Ordna ett kort avbrott mellan överlämning och mottagare.
 
+**Separat förberedelse:** Använd en lokal testproxy för att kunna hålla
+tillbaka och släppa igenom svaret på POST till `/api/admin/logging/tests` samt
+GET-svaret när du väljer att kontrollera mottagningen. Låt den automatiska
+kontrollen direkt efter sändningen gå igenom. Ta bort fördröjningen efter
+provet.
+
 **Automatiskt motsvarande test (integration eller webbläsare):**
 [logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-58.
 Provet använder kontrollerade mottagarsvar.
@@ -3007,8 +3022,10 @@ Provet använder kontrollerade mottagarsvar.
     "spec": "tests/integration/admin/logging.spec.ts",
     "caseId": "ADMIN-58"
   },
-  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning.",
+  "reference": "Administratör med kontrollerad kvittens och först saknad, sedan bekräftad mottagning. Svaret på sändning och den manuella kontrollen hålls tillbaka tillfälligt.",
   "outcomes": [
+    "Hjälpen för Testreferens beskriver hur en tidigare referens används.",
+    "Skickar testobservationer… och Kontrollerar mottagning… visas på respektive inaktiverad knapp under väntan på svar.",
     "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse."
   ]
 }
@@ -3017,13 +3034,19 @@ Provet använder kontrollerade mottagarsvar.
 
 <!-- markdownlint-enable MD013 -->
 
-1. Öppna **Administrationscenter → Loggning → Test**. Välj
-   **Skicka testobservationer** och spara testreferensen. Kontrollera att en
-   kvitterad överlämning fortfarande kan ha okänd slutmottagning.
-2. Återställ leveransen. Skicka ett färskt prov efter ett avbrott och välj
-   **Kontrollera mottagning**. När mottagarna hittat provet visas en egen
-   UTC-tid för varje signal.
-3. **Kräver mänsklig observation.** Sök med testreferensen och dess
+1. Öppna **Administrationscenter → Loggning → Test**. Öppna hjälpen vid
+   **Testreferens** och kontrollera att den beskriver hur du använder en
+   tidigare referens.
+2. Välj **Skicka testobservationer**. Medan svaret hålls tillbaka ska knappen
+   vara inaktiverad och visa **Skickar testobservationer…**. Släpp igenom
+   svaret och spara testreferensen. Kontrollera att en kvitterad överlämning
+   fortfarande kan ha okänd slutmottagning.
+3. Återställ leveransen och välj **Kontrollera mottagning**. Medan svaret
+   hålls tillbaka ska knappen vara inaktiverad och visa
+   **Kontrollerar mottagning…**. Släpp igenom svaret. Om provet inte kom fram
+   under avbrottet, skicka ett färskt prov och kontrollera dess mottagning.
+   När mottagarna hittar provet visas en egen UTC-tid för varje signal.
+4. **Kräver mänsklig observation.** Sök med testreferensen och dess
    signaluppgifter med läsrätt hos slutmottagarna. Prova också ett konto utan
    motsvarande läsrätt. Vid ett bekräftat avbrott för Säkerhetsloggen,
    kontrollera att plattformsjouren fick larmet i sin jourkanal.
