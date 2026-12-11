@@ -222,6 +222,10 @@ export default function RequirementDetailClient({
     () => ({ requirementId, defaultVersion, expectedVersionId }),
     [requirementId, defaultVersion, expectedVersionId],
   )
+  const waitingForHistoryVersion =
+    routedDetail &&
+    defaultVersion !== undefined &&
+    selectedVersionNumber !== displayVersionNumber
   useLibraryViewObservation(
     specificationId === undefined
       ? defaultVersion === undefined
@@ -239,7 +243,9 @@ export default function RequirementDetailClient({
             expectedVersionId,
           ))
         ? 'rejected'
-        : 'success'
+        : waitingForHistoryVersion
+          ? undefined
+          : 'success'
       : detailState === 'error'
         ? 'read_error'
         : detailState === 'loading'

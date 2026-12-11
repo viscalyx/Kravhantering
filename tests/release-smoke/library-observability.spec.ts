@@ -454,6 +454,7 @@ test('times standalone version navigation before mount and reports abandonment',
     },
   )
 
+  await page.clock.install()
   const initial = report(page, 'requirement_detail', 'success')
   await page.goto(detailPath)
   const opening = await initial
@@ -472,7 +473,6 @@ test('times standalone version navigation before mount and reports abandonment',
   )
 
   await test.step('include the wait for the version route in the time until usable', async () => {
-    await page.clock.install()
     const usable = report(page, 'requirement_history', 'success')
     try {
       await page

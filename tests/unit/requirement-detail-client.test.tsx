@@ -951,6 +951,29 @@ describe('RequirementDetailClient', () => {
     expect(screen.getByText('5')).toBeInTheDocument()
   })
 
+  it('reports a usable history opening when the requested version is rendered', async () => {
+    const requirement = makeRequirement([
+      makeVersion(2, { description: 'Published requirement', status: 3 }),
+      makeVersion(1, { description: 'Requested history version', status: 4 }),
+    ])
+    setupFetch({ initialRequirement: requirement })
+    const usable: boolean[] = []
+    vi.stubGlobal('fetchLater', (_url: string, init: RequestInit) => {
+      const report = JSON.parse(String(init.body))
+      if (
+        report.view === 'requirement_history' &&
+        report.outcome === 'success'
+      ) {
+        usable.push(screen.queryByText('Requested history version') !== null)
+      }
+    })
+
+    renderSubject({ defaultVersion: 1 })
+    await screen.findByText('Requested history version')
+
+    expect(usable).toEqual([true])
+  })
+
   it('shows read-only state and hides lifecycle controls when mutation permissions are denied', async () => {
     const requirement = makeRequirement(
       [
