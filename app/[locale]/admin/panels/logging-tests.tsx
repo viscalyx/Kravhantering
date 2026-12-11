@@ -13,6 +13,7 @@ import LoggingFieldLabel from '@/app/[locale]/admin/panels/logging-field-label'
 import { useLoggingDateFormatter } from '@/app/[locale]/admin/panels/use-logging-date-formatter'
 import { apiFetch } from '@/lib/http/api-fetch'
 import {
+  type TelemetryDeliveryRow,
   type TelemetryDeliveryStatus,
   type TelemetryLogProbeType,
   type TelemetryProbe,
@@ -51,11 +52,16 @@ export default function LoggingTests() {
   } as const
   const progressKey = pending ? progress[pending] : undefined
   const pendingLabel = progressKey ? t(progressKey) : undefined
-  const statusText =
-    pendingLabel ??
-    (!pending && !error && status
-      ? t(status.probe ? 'checked' : 'noProbe')
-      : '')
+  const result = !pending && !error ? status : undefined
+  const reception = result?.rows
+    .map(row =>
+      t('receptionResult', {
+        signal: signalLabel(row),
+        receiver: row.receiver,
+        status: t(row.current),
+      }),
+    )
+    .join(' ')
 
   const update = useCallback(
     async (
@@ -117,6 +123,15 @@ export default function LoggingTests() {
   function time(value?: string) {
     if (!value) return t('unknown')
     return <time dateTime={value}>{dates.format(new Date(value))} UTC</time>
+  }
+
+  function signalLabel(row: TelemetryDeliveryRow) {
+    const signal = t(row.signal)
+    return row.route
+      ? t(row.route === 'private' ? 'privateSignal' : 'sharedSignal', {
+          signal,
+        })
+      : signal
   }
 
   return (
@@ -197,12 +212,25 @@ export default function LoggingTests() {
         </button>
       </form>
       <p
-        className={
-          pending === 'load' || (!pending && statusText) ? undefined : 'sr-only'
-        }
+        aria-atomic="true"
+        className={pending === 'load' || result ? undefined : 'sr-only'}
         role="status"
       >
-        {statusText}
+        {pendingLabel}
+        {result &&
+          (result.probe ? (
+            <span aria-hidden={Boolean(reception) || undefined}>
+              {t('checked')}
+            </span>
+          ) : (
+            t('noProbe')
+          ))}
+        {reception && (
+          <span className="sr-only">
+            {' '}
+            {t('current')}. {reception}
+          </span>
+        )}
       </p>
       {error && <p role="alert">{t('unavailable')}</p>}
       {status && (
@@ -254,16 +282,7 @@ export default function LoggingTests() {
                       key={`${row.route ?? 'platform'}:${row.signal}`}
                     >
                       <th className="p-2 font-medium" scope="row">
-                        {row.route
-                          ? t(
-                              row.route === 'private'
-                                ? 'privateSignal'
-                                : 'sharedSignal',
-                              {
-                                signal: t(row.signal),
-                              },
-                            )
-                          : t(row.signal)}
+                        {signalLabel(row)}
                       </th>
                       <td className="p-2">{row.receiver}</td>
                       <td className="p-2">

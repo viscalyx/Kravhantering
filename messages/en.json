@@ -1708,6 +1708,7 @@
     "handoff": "Latest handoff",
     "receipt": "Latest receipt found",
     "current": "Current reception",
+    "receptionResult": "{signal} at {receiver} – {status}.",
     "selectedReceipt": "Selected test receipt",
     "unknown": "Unknown",
     "confirmed": "Confirmed",

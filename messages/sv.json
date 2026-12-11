@@ -1708,6 +1708,7 @@
     "handoff": "Senaste överlämning",
     "receipt": "Senaste hittade prov",
     "current": "Aktuell mottagning",
+    "receptionResult": "{signal} hos {receiver} – {status}.",
     "selectedReceipt": "Det valda provets mottagning",
     "unknown": "Okänd",
     "confirmed": "Bekräftad",

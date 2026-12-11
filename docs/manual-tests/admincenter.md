@@ -3068,11 +3068,13 @@ Provet använder kontrollerade mottagarsvar.
     "Hjälpen för Typ av observation kan öppnas med Enter och förklarar det samlade OTLP-provet och de separata loggproven. Tab flyttar fokus till fältet.",
     "Statusen visar Kontrollerar leverans…, Skickar testobservationer… och Kontrollerar mottagning… vid respektive väntan. Testreferensen är skrivskyddad tills svaret kommer.",
     "Den aktiva knappen behåller fokus vid sändning och kontroll. Enter startar ingen ny begäran medan den första pågår.",
+    "Statusmeddelandet anger aktuell mottagning för varje signal och slutmottagare och skiljer gemensam och skyddad OTLP åt.",
     "Samma testreferens visar först överlämningens kvittens med okänd mottagning och sedan en egen tidsatt mottagarbekräftelse.",
     "Den skyddade raden är märkt syntetiskt prov. Den visar provets överlämningsfel och har okänd mottagning även efter kvitterad överlämning och bekräftad gemensam mottagning.",
     "Efter bytet av gemensam läsare visas okänd aktuell mottagning med den tidigare UTC-tiden kvar.",
     "När uppslaget i säkerhetsloggen nekas visas okänd aktuell mottagning med skyddad journal kvitterad och den tidigare UTC-tiden kvar.",
-    "Säkerhetslogg och Kapacitetslogg kan väljas och skickas var för sig. Varje prov har en egen referens och en tidsatt bekräftelse från sin slutmottagare."
+    "Säkerhetslogg och Kapacitetslogg kan väljas och skickas var för sig. Varje prov har en egen referens och en tidsatt bekräftelse från sin slutmottagare.",
+    "Det engelska gränssnittet meddelar aktuell mottagning för Kapacitetslogg hos operations på engelska."
   ]
 }
 ```
@@ -3126,7 +3128,12 @@ Provet använder kontrollerade mottagarsvar.
    **Kapacitetslogg** visar slutmottagaren **operations**, **Bekräftad** och
    sin egen mottagningstid. Kontrollera mottagningen igen om insamlingen
    fortfarande pågår.
-7. **Kräver mänsklig observation.** Sök upp respektive testreferens med
+7. **Kräver mänsklig observation.** Byt till engelska och öppna
+   **Admin center → Logging → Tests**. Klistra in kapacitetsloggens
+   testreferens och välj **Check reception**. Lyssna med skärmläsare efter
+   **Current reception**, **Capacity log at operations** och det aktuella
+   utfallet på engelska.
+8. **Kräver mänsklig observation.** Sök upp respektive testreferens med
    läsrätt hos slutmottagarna. Öppna också båda posterna i den skyddade
    journalen under **Inställningar** och jämför källa, kanal, tid och
    händelsetyp. Följ uppslagsstegen i
@@ -3134,10 +3141,15 @@ Provet använder kontrollerade mottagarsvar.
    Kontrollera med en driftläsare att säkerhetsposten inte kan läsas.
    Vid ett bekräftat avbrott för Säkerhetsloggen kontrollerar du att
    plattformsjouren fick larmet i sin jourkanal.
-8. **Kräver mänsklig observation.** Använd den privata journalens läsrätt
+9. **Kräver mänsklig observation.** Använd den privata journalens läsrätt
    för att kontrollera senaste överlämning av verkliga skyddade OTLP-batcher.
    Jämför signal, mottagare, UTC-tid och utfall med provets kvittens och
    mottagning. Följ [Verifiera skyddad leverans][private-delivery]. Bekräfta
    att plattformsoperatören nekas åtkomst till de faktiska utfallen.
+10. **Kräver mänsklig observation.** Upprepa sändning och kontroll med
+   skärmläsare. Låt fokus vara kvar på knappen. Lyssna efter
+   **Aktuell mottagning** följt av signal, slutmottagare och aktuellt utfall
+   för varje rad. Kontrollera att gemensam och skyddad OTLP går att skilja åt
+   och att samma resultat inte läses upp flera gånger per kontroll.
 
 [private-delivery]: ../operations/governance-observability.md#verify-private-delivery

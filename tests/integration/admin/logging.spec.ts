@@ -86,6 +86,9 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
   await test.step('open Logging help from the main navigation', async () => {
     await page.goto('/sv/admin')
     await page.getByRole('tab', { name: 'Loggning' }).click()
+    await expect(
+      panel.getByRole('heading', { name: 'Inställningar', exact: true }),
+    ).toBeVisible()
     await page.getByRole('button', { name: 'Hjälp', exact: true }).click()
 
     const help = page.getByRole('dialog', { name: 'Loggning' })
@@ -424,6 +427,20 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     has: page.getByRole('rowheader', { name: 'Säkerhetslogg' }),
   })
 
+  async function expectReceptionAnnouncement(
+    shared: string,
+    privateReception: string,
+    security: string,
+  ) {
+    const announcement =
+      `Aktuell mottagning. Gemensam · Mått hos Prometheus – ${shared}. ` +
+      `Skyddad styrning · Mått (syntetiskt prov) hos Prometheus – ${privateReception}. ` +
+      `Säkerhetslogg hos security-log – ${security}.`
+    await expect(status).toMatchAriaSnapshot(
+      `- status: ${JSON.stringify(announcement)}`,
+    )
+  }
+
   await test.step('wait for the initial delivery check and then open the reference help', async () => {
     await page.goto('/sv/admin')
     await page.getByRole('tab', { name: 'Loggning' }).click()
@@ -484,6 +501,8 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     await expect(
       privateMetric.getByRole('cell', { name: 'Okänd' }),
     ).toHaveCount(3)
+    await expect(status).toHaveAttribute('aria-atomic', 'true')
+    await expectReceptionAnnouncement('Okänd', 'Okänd', 'Okänd')
     expect(posts).toBe(1)
     expect(checks).toBe(1)
   })
@@ -513,6 +532,7 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     await expect(
       privateMetric.getByRole('cell', { name: 'Okänd' }),
     ).toHaveCount(3)
+    await expectReceptionAnnouncement('Bekräftad', 'Okänd', 'Bekräftad')
     expect(checks).toBe(2)
   })
 
@@ -522,6 +542,7 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     await expect(metric.getByRole('cell', { name: 'Okänd' })).toHaveCount(1)
     await expect(metric.getByText(/18:01:00 UTC/)).toHaveCount(2)
     await expect(securityLog.getByText('Bekräftad')).toHaveCount(1)
+    await expectReceptionAnnouncement('Okänd', 'Okänd', 'Bekräftad')
   })
 
   await test.step('keep the Security log receipt when the current lookup is unavailable', async () => {
@@ -531,6 +552,7 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
     )
     await expect(securityLog.getByText(/Kvitterad/)).toHaveCount(1)
     await expect(securityLog.getByText(/18:01:00 UTC/)).toHaveCount(2)
+    await expectReceptionAnnouncement('Okänd', 'Okänd', 'Okänd')
   })
 
   await test.step('send separate Security log and Capacity log observations', async () => {
@@ -551,6 +573,25 @@ test('ADMIN-58: checks a test reference and separates export acknowledgement fro
         row.getByRole('cell', { name: 'Bekräftad', exact: true }),
       ).toHaveCount(1)
       await expect(row.getByText(/18:01:00 UTC/)).toHaveCount(2)
+      await expect(status).toMatchAriaSnapshot(
+        `- status: "Aktuell mottagning. ${signalLabel} hos ${receiver} – Bekräftad."`,
+      )
     }
+  })
+
+  await test.step('read the Capacity log reception announcement in English', async () => {
+    await page.goto('/en/admin')
+    await page.getByRole('tab', { name: 'Logging', exact: true }).click()
+    const englishPanel = page.getByRole('tabpanel', { name: 'Logging' })
+    await englishPanel
+      .getByRole('button', { name: 'Tests', exact: true })
+      .click()
+    await englishPanel
+      .getByRole('textbox', { name: 'Test reference' })
+      .fill(logReferences['capacity-log'])
+    await englishPanel.getByRole('button', { name: 'Check reception' }).click()
+    await expect(englishPanel.getByRole('status')).toMatchAriaSnapshot(
+      '- status: "Current reception. Capacity log at operations – Confirmed."',
+    )
   })
 })

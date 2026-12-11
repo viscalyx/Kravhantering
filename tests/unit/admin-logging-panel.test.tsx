@@ -581,9 +581,27 @@ describe('LoggingPanel', () => {
     expect(send).toBeDisabled()
     expect(check).toBeDisabled()
     await act(() =>
-      loaded.resolve(Response.json({ environment: 'development', rows: [] })),
+      loaded.resolve(
+        Response.json({
+          environment: 'development',
+          rows: [
+            {
+              signal: 'traces',
+              route: 'shared',
+              receiver: 'Tempo',
+              current: 'failed',
+            },
+          ],
+        }),
+      ),
     )
-    expect(status).toHaveTextContent('adminLoggingTests.noProbe')
+    expect(status).toHaveTextContent(
+      'adminLoggingTests.noProbe adminLoggingTests.current. ' +
+        'adminLoggingTests.receptionResult adminLoggingTests.sharedSignal adminLoggingTests.traces Tempo adminLoggingTests.failed',
+    )
+    expect(
+      screen.getByRole('cell', { name: 'adminLoggingTests.failed' }),
+    ).toBeVisible()
     const probeTypeHelp = screen.getByRole('button', {
       name: 'common.help: adminLoggingTests.probeType',
     })
@@ -619,11 +637,25 @@ describe('LoggingPanel', () => {
     expect(status).toHaveTextContent('adminLoggingTests.sending')
     await act(() =>
       checked.resolve(
-        Response.json({ environment: 'development', probe, rows: [] }),
+        Response.json({
+          environment: 'development',
+          probe,
+          rows: [
+            {
+              signal: 'metrics',
+              route: 'private',
+              receiver: 'Prometheus',
+              current: 'confirmed',
+            },
+          ],
+        }),
       ),
     )
     expect(reference).not.toHaveAttribute('readonly')
-    expect(status).toHaveTextContent('adminLoggingTests.checked')
+    expect(status).toHaveTextContent(
+      'adminLoggingTests.current. ' +
+        'adminLoggingTests.receptionResult adminLoggingTests.privateSignal adminLoggingTests.metrics Prometheus adminLoggingTests.confirmed',
+    )
     expect(screen.getByText(/Dec 10, 2026.*6:00:00 PM UTC/)).toBeInTheDocument()
 
     await user.click(check)

@@ -57,7 +57,7 @@ export interface TelemetryDeliveryRow {
   handoff?: TelemetryHandoff
   lastReceipt?: TelemetryReceipt
   probeReceipt?: string
-  receiver: string
+  receiver: 'Prometheus' | 'Tempo' | 'Loki' | 'security-log' | 'operations'
   route?: OtlpRoute
   signal: TelemetrySignal
 }

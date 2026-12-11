@@ -42,7 +42,7 @@ const receivers = {
   metrics: 'Prometheus',
   traces: 'Tempo',
   'security-log': 'security-log',
-}
+} as const
 const receiptAgeMs = 180_000
 const handoffAgeMs = 120_000
 
