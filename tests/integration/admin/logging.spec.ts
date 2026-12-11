@@ -35,7 +35,7 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
     channel: 'security-audit',
   }
   const next = `${row.time}~${row.id}`
-  const cutoff = '2026-12-05T18:00:00.000Z'
+  const cutoff = '2026-12-05T18:00:00.123Z'
   const confirmation = '5825add1-7ff8-4cea-b197-5b226bc91dfb'
   const changes: unknown[] = []
   let previews = 0
@@ -183,7 +183,7 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
       previewResponse.resolve()
     }
     await expect(dialog).toHaveAccessibleDescription(
-      /5 dec\. 2026 18:00:00 UTC/,
+      /Vid den första gallringen kan poster daterade före 5 dec\. 2026 18:00:00,123 UTC tas bort\./,
     )
     const cancel = dialog.getByRole('button', { name: 'Avbryt' })
     await expect(cancel).toBeFocused()
@@ -196,7 +196,10 @@ test('ADMIN-57: previews a shorter log retention and opens a protected source re
 
   await test.step('confirm the shorter retention and keep the stream locked until saving completes', async () => {
     await save.click()
-    await expect(dialog).toContainText('5 dec. 2026 18:00:00 UTC')
+    await expect(dialog).toContainText('5 dec. 2026 18:00:00,123 UTC')
+    await expect(dialog).toContainText(
+      'Därefter flyttas brytdatumet fram enligt den nya lagringstiden.',
+    )
     try {
       await dialog.getByRole('button', { name: 'Spara lagringstid' }).click()
       const saving = retention.getByRole('button', {

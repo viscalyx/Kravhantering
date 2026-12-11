@@ -1661,7 +1661,7 @@
     "previewing": "Calculating cutoff…",
     "cancel": "Cancel",
     "confirmTitle": "Shorten retention",
-    "confirmCutoff": "Records dated before {cutoff} UTC become eligible for deletion. Save the shorter retention?",
+    "confirmCutoff": "During the first cleanup, records dated before {cutoff} UTC can be deleted. After that, the cutoff moves with the new retention period. Save the shorter retention?",
     "saveFailed": "Could not save retention. Reload the settings and try again.",
     "saved": "Retention saved.",
     "loading": "Loading logging settings…",

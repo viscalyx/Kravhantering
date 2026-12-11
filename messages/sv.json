@@ -1661,7 +1661,7 @@
     "previewing": "Beräknar brytdatum…",
     "cancel": "Avbryt",
     "confirmTitle": "Förkorta lagringstiden",
-    "confirmCutoff": "Poster daterade före {cutoff} UTC kan gallras. Vill du spara den kortare lagringstiden?",
+    "confirmCutoff": "Vid den första gallringen kan poster daterade före {cutoff} UTC tas bort. Därefter flyttas brytdatumet fram enligt den nya lagringstiden. Vill du spara den kortare lagringstiden?",
     "saveFailed": "Lagringstiden kunde inte sparas. Läs in inställningarna på nytt och försök igen.",
     "saved": "Lagringstiden har sparats.",
     "loading": "Läser in loggningsinställningar…",

@@ -83,7 +83,8 @@ async function* readRecords(file) {
 export async function createPlatformLogStore(directory, config) {
   const definitions = sourceRules(config.sources, config.privateSources)
   const byId = new Map(definitions.map(rule => [rule.id, rule]))
-  const policies = new Map()
+  let policies = new Map()
+  let initialCutoffs = new Map()
   const previews = new Map()
   const policyPath = join(directory, 'retention.json')
   const cursorPath = join(directory, 'cursor')
@@ -93,9 +94,8 @@ export async function createPlatformLogStore(directory, config) {
   for (const rule of definitions)
     await mkdir(join(directory, rule.id), { mode: 0o700, recursive: true })
   try {
-    for (const [id, days] of Object.entries(
-      JSON.parse(await readFile(policyPath, 'utf8')),
-    )) {
+    const saved = JSON.parse(await readFile(policyPath, 'utf8'))
+    for (const [id, days] of Object.entries(saved)) {
       if (
         byId.has(id) &&
         Number.isSafeInteger(days) &&
@@ -103,6 +103,8 @@ export async function createPlatformLogStore(directory, config) {
         days <= MAX_LOG_RETENTION_DAYS
       ) {
         policies.set(id, days)
+        const cutoff = timestamp(saved.initialCutoffs?.[id])
+        if (cutoff) initialCutoffs.set(id, cutoff)
       }
     }
   } catch (error) {
@@ -116,6 +118,21 @@ export async function createPlatformLogStore(directory, config) {
   )
 
   const retainDays = id => policies.get(id) ?? DEFAULT_LOG_RETENTION_DAYS
+
+  function retentionCutoff(id, now) {
+    const rollingCutoff = cutoffTime(retainDays(id), now)
+    const initialCutoff = initialCutoffs.get(id)
+    return initialCutoff && initialCutoff < rollingCutoff
+      ? initialCutoff
+      : rollingCutoff
+  }
+
+  async function saveRetention(nextPolicies, nextCutoffs) {
+    // Keep the existing numeric stream entries readable by older collectors.
+    const saved = Object.fromEntries(nextPolicies)
+    if (nextCutoffs.size) saved.initialCutoffs = Object.fromEntries(nextCutoffs)
+    await atomicFile(policyPath, JSON.stringify(saved))
+  }
 
   function serialized(action) {
     const next = queue.then(action)
@@ -164,6 +181,7 @@ export async function createPlatformLogStore(directory, config) {
     previews.set(confirmation, {
       id,
       days,
+      cutoff,
       prior: retainDays(id),
       expiresAt: now.getTime() + previewLifetimeMs,
     })
@@ -179,7 +197,7 @@ export async function createPlatformLogStore(directory, config) {
   }
 
   async function removeExpired(rule, now) {
-    const cutoff = cutoffTime(retainDays(rule.id), now)
+    const cutoff = retentionCutoff(rule.id, now)
     const cutoffDay = cutoff.slice(0, 10)
     for await (const file of files(rule)) {
       const day = file.slice(-16, -6)
@@ -223,8 +241,8 @@ export async function createPlatformLogStore(directory, config) {
     return serialized(async () => {
       validateRule(id, days, includePrivate)
       const prior = retainDays(id)
-      if (days < prior) {
-        const preview = previews.get(token)
+      const preview = previews.get(token)
+      if (token !== undefined || days < prior) {
         if (
           !preview ||
           preview.id !== id ||
@@ -234,12 +252,18 @@ export async function createPlatformLogStore(directory, config) {
         ) {
           throw failure(409, 'Refresh the retention preview')
         }
-        previews.delete(token)
       }
+      if (days === prior) return settings(includePrivate)
       const next = new Map(policies)
       next.set(id, days)
-      await atomicFile(policyPath, JSON.stringify(Object.fromEntries(next)))
-      policies.set(id, days)
+      const nextCutoffs = new Map(initialCutoffs)
+      if (days < prior) nextCutoffs.set(id, preview.cutoff)
+      await saveRetention(next, nextCutoffs)
+      policies = next
+      initialCutoffs = nextCutoffs
+      for (const [confirmation, outstanding] of previews) {
+        if (outstanding.id === id) previews.delete(confirmation)
+      }
       return settings(includePrivate)
     })
   }
@@ -279,7 +303,7 @@ export async function createPlatformLogStore(directory, config) {
         timeSource: eventTime ? 'event' : 'received',
         payload: approved ? approvedRecord(parsed, approved.channel) : message,
       }
-      if (time >= cutoffTime(retainDays(rule.id), receivedAt)) {
+      if (time >= retentionCutoff(rule.id, receivedAt)) {
         const file = join(directory, rule.id, `${time.slice(0, 10)}.jsonl`)
         await appendFile(file, `${JSON.stringify(record)}\n`, { mode: 0o600 })
       }
@@ -291,7 +315,7 @@ export async function createPlatformLogStore(directory, config) {
     for (const rule of definitions) {
       if (receiver !== privateJournal && !rule.destinations.includes(receiver))
         continue
-      const cutoff = cutoffTime(retainDays(rule.id), now)
+      const cutoff = retentionCutoff(rule.id, now)
       for await (const file of files(rule)) {
         if (file.slice(-16, -6) < cutoff.slice(0, 10)) continue
         for await (const row of readRecords(file)) {
@@ -345,7 +369,7 @@ export async function createPlatformLogStore(directory, config) {
         !rule.destinations.includes(receiver)
       )
         continue
-      const cutoff = cutoffTime(retainDays(rule.id), now)
+      const cutoff = retentionCutoff(rule.id, now)
       for await (const file of files(rule)) {
         if (file.slice(-16, -6) < oldest.slice(0, 10)) continue
         for await (const row of readRecords(file)) {
@@ -513,6 +537,11 @@ export async function createPlatformLogStore(directory, config) {
   function prune(now = new Date()) {
     return serialized(async () => {
       for (const rule of definitions) await removeExpired(rule, now)
+      if (initialCutoffs.size) {
+        // Keep the confirmed cutoffs on disk until cleanup has succeeded.
+        await saveRetention(policies, new Map())
+        initialCutoffs.clear()
+      }
       await delivery.prune()
     })
   }

@@ -138,7 +138,7 @@ describe('LoggingPanel', () => {
     await act(() =>
       preview.resolve(
         Response.json({
-          cutoff: '2026-12-05T18:00:00Z',
+          cutoff: '2026-12-05T18:00:00.123Z',
           confirmation: 'preview',
         }),
       ),
@@ -146,7 +146,7 @@ describe('LoggingPanel', () => {
     const dialog = await screen.findByRole('alertdialog')
     expect(stream).toBeDisabled()
     expect(stream).toHaveAttribute('title', 'adminLogging.confirmBeforeSaving')
-    expect(dialog).toHaveTextContent(/Dec 5, 2026/)
+    expect(dialog).toHaveTextContent('Dec 5, 2026, 6:00:00.123 PM')
     expect(
       fetcher.mock.calls.some(([, options]) => options?.method === 'PATCH'),
     ).toBe(false)

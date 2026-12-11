@@ -2970,7 +2970,7 @@ Provet använder kontrollerade svar från loggtjänsten.
   "outcomes": [
     "Hjälp i huvudnavigeringen visar hur operatören granskar brytdatumet i UTC, väljer samlat eller separat testprov och kontrollerar mottagningen med referensen. Fälthjälpen för loggström och lagringstid förklarar vad fälten styr.",
     "Spara lagringstid visar att lagringstiden måste ändras. Knappen kan fokuseras med Tab och Enter startar ingen begäran före en ändring.",
-    "Dialogen visar brytdatumet i UTC och fokuserar Avbryt. Enter lämnar den sparade tiden oförändrad.",
+    "Dialogen visar den första gallringens brytdatum i UTC med millisekunder, beskriver hur brytdatumet sedan flyttas fram och fokuserar Avbryt. Enter lämnar den sparade tiden oförändrad.",
     "Under beräkning och sparning går det inte att byta ström, redigera lagringstiden eller starta en ny begäran med Enter. Sparknappen behåller fokus och statusen visar förloppet.",
     "Efter bekräftat sparande går det att byta ström. Den ändrade lagringstiden visas när den sparade strömmen väljs igen.",
     "En post utan händelsetid är märkt med mottagningstid. Medan posten öppnas visar knappen Öppnar post…, behåller fokus och spärrar sidbyte. När posten visas flyttas fokus till rubriken Loggpost.",
@@ -3001,10 +3001,11 @@ Provet använder kontrollerade svar från loggtjänsten.
    **Beräknar brytdatum…**. Prova Enter igen. Den nya knapptryckningen ska
    inte starta en till förhandsgranskning. **Loggström** ska vara
    inaktiverad och lagringstiden skrivskyddad. Släpp igenom svaret,
-   kontrollera brytdatumet i UTC och att **Avbryt** har fokus. Tryck
-   Enter för att avbryta. Kontrollera att
-   sparknappen får tillbaka fokus, att det går att byta loggström och att
-   den sparade tiden fortfarande är 30 dagar.
+   kontrollera att dialogen visar den första gallringens brytdatum i UTC
+   med millisekunder och förklarar att brytdatumet sedan flyttas fram.
+   Kontrollera att **Avbryt** har fokus. Tryck Enter för att avbryta.
+   Kontrollera att sparknappen får tillbaka fokus, att det går att byta
+   loggström och att den sparade tiden fortfarande är 30 dagar.
 5. Begär samma ändring igen, kontrollera brytdatumet och bekräfta. Medan
    svaret hålls tillbaka ska sparknappen ha fokus och visa
    **Sparar lagringstid…**. Prova Enter igen. Den nya knapptryckningen ska

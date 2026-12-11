@@ -1,15 +1,26 @@
 import { useLocale } from 'next-intl'
 import { useMemo } from 'react'
 
-export function useLoggingDateFormatter(): Intl.DateTimeFormat {
+export function useLoggingDateFormatter(
+  precision: 'seconds' | 'milliseconds' = 'seconds',
+): Intl.DateTimeFormat {
   const locale = useLocale()
   return useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {
-        dateStyle: 'medium',
-        timeStyle: 'medium',
         timeZone: 'UTC',
+        ...(precision === 'milliseconds'
+          ? {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+              second: '2-digit',
+              fractionalSecondDigits: 3,
+            }
+          : { dateStyle: 'medium', timeStyle: 'medium' }),
       }),
-    [locale],
+    [locale, precision],
   )
 }

@@ -144,6 +144,12 @@ describe('platform log store', () => {
     await expect(
       store.changeRetention(security, 7, confirmation, expiredAt),
     ).rejects.toMatchObject({ status: 409 })
+    const unchanged = await createPlatformLogStore(directory, config)
+    expect(
+      unchanged.settings().rules.find(rule => rule.id === security),
+    ).toMatchObject({
+      retentionDays: 30,
+    })
 
     const replacement = store.previewRetention(security, 7, expiredAt)
     await store.changeRetention(security, 31, undefined, expiredAt)
@@ -162,6 +168,27 @@ describe('platform log store', () => {
     })
   })
 
+  it('rejects simultaneous confirmations when another preview changes the same stream first', async () => {
+    const store = await createPlatformLogStore(directory, config)
+    const first = store.previewRetention(security, 7, now)
+    const second = store.previewRetention(security, 7, now)
+    const changed = store.changeRetention(security, 7, first.confirmation, now)
+    const superseded = store.changeRetention(
+      security,
+      7,
+      second.confirmation,
+      now,
+    )
+    await Promise.all([
+      expect(changed).resolves.toMatchObject({
+        rules: expect.arrayContaining([
+          expect.objectContaining({ id: security, retentionDays: 7 }),
+        ]),
+      }),
+      expect(superseded).rejects.toMatchObject({ status: 409 }),
+    ])
+  })
+
   it('allows fresh retention previews after outstanding previews expire', async () => {
     const store = await createPlatformLogStore(directory, config)
     for (let count = 0; count < 1000; count++)
@@ -172,6 +199,55 @@ describe('platform log store', () => {
     const later = new Date(now.getTime() + 300_001)
     const preview = store.previewRetention(security, 5, later)
     expect(preview.cutoff).toBe('2026-12-05T18:05:00.001Z')
+  })
+
+  it('uses the confirmed cutoff for the first cleanup after a delay and restart, then resumes rolling retention', async () => {
+    const store = await createPlatformLogStore(directory, config)
+    const beforeCutoff = '2026-12-09T17:59:59.999Z'
+    const atCutoff = '2026-12-09T18:00:00.000Z'
+    const afterCutoff = '2026-12-09T18:03:00.000Z'
+    const recent = '2026-12-10T17:00:00.000Z'
+    async function ingest(target, time, receivedAt) {
+      await target.ingest(
+        'app',
+        JSON.stringify({ channel: 'security-audit', ts: time }),
+        receivedAt,
+        time,
+      )
+    }
+    for (const time of [beforeCutoff, atCutoff, recent])
+      await ingest(store, time, now)
+    const preview = store.previewRetention(security, 1, now)
+    expect(preview.cutoff).toBe(atCutoff)
+
+    const confirmedAt = new Date('2026-12-10T18:04:00.000Z')
+    await store.changeRetention(security, 1, preview.confirmation, confirmedAt)
+    await store.changeRetention(security, 1, undefined, confirmedAt)
+    const cleanupAt = new Date('2026-12-10T18:06:00.000Z')
+    const reopened = await createPlatformLogStore(directory, config)
+    await ingest(reopened, afterCutoff, cleanupAt)
+    const { rows } = await reopened.list('security-log', null, cleanupAt)
+    expect(rows.map(row => row.time)).toEqual([recent, afterCutoff, atCutoff])
+    expect(
+      await reopened.read('security-log', rows[2].id, cleanupAt),
+    ).toMatchObject({
+      time: atCutoff,
+    })
+
+    await reopened.prune(cleanupAt)
+    const afterCleanup = await createPlatformLogStore(directory, config)
+    const started = await afterCleanup.list('security-log', null, now)
+    expect(started.rows.map(row => row.time)).toEqual([
+      recent,
+      afterCutoff,
+      atCutoff,
+    ])
+    const rolling = await afterCleanup.list('security-log', null, cleanupAt)
+    expect(rolling.rows.map(row => row.time)).toEqual([recent])
+    await afterCleanup.prune(cleanupAt)
+    await afterCleanup.changeRetention(security, 30, undefined, cleanupAt)
+    const stored = await afterCleanup.list('security-log', null, cleanupAt)
+    expect(stored.rows.map(row => row.time)).toEqual([recent])
   })
 
   it('prunes only records older than the exact cutoff, including a wholly expired cutoff-day file', async () => {

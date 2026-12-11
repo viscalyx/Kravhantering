@@ -99,9 +99,10 @@ external collection.
 
 Each rule starts at 30 days. Choose the source and stream in **Logging →
 Settings**, then check the destination and the allowed fields. Enter the
-retention in days and save. For shorter periods, review the UTC cutoff
-and confirm. The platform removes expired retained records during its
-cleanup cycle. The host journal also follows its own host-level retention
+retention in days and save. For shorter periods, review the UTC cutoff and
+confirm within five minutes. The first cleanup removes records older than
+the confirmed cutoff. After that, the cutoff moves according to the new
+retention period. The host journal also follows its own host-level retention
 policy. Check the retention required by your organization before you confirm
 the cutoff.
 

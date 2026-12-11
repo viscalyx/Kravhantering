@@ -286,7 +286,7 @@ function Journal() {
 
 function LoggingSettings() {
   const t = useTranslations('adminLogging')
-  const dates = useLoggingDateFormatter()
+  const dates = useLoggingDateFormatter('milliseconds')
   const { confirm } = useConfirmModal()
   const streamId = useId()
   const daysId = useId()
