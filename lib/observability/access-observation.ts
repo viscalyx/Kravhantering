@@ -1,4 +1,5 @@
 import { recordSecurityEvent } from '@/lib/auth/audit'
+import { parseIngressStartedAt } from './ingress-timestamp'
 import { resolveRequestCorrelationIds } from './request-ids'
 
 export const accessOperations = [
@@ -77,9 +78,9 @@ export function accessNow(): number {
 }
 
 export function readAccessIngressStart(request: Request): number {
-  const epoch = Number(request.headers.get(accessIngressStartedAtHeader))
+  const headerValue = request.headers.get(accessIngressStartedAtHeader)
   const now = accessNow()
-  return Number.isFinite(epoch) && epoch > 0 && epoch <= now ? epoch : now
+  return parseIngressStartedAt(headerValue, now) ?? now
 }
 
 export class AccessAttempt {

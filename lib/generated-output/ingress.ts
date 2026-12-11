@@ -1,5 +1,6 @@
 import { SpanStatusCode } from '@opentelemetry/api'
 import type { ResolvedRestPolicy } from '@/lib/http/route-security-policy'
+import { parseIngressStartedAt } from '@/lib/observability/ingress-timestamp'
 import type { RequestCorrelationIds } from '@/lib/observability/request-ids'
 import {
   parseSpecificationReportProfile,
@@ -18,14 +19,11 @@ export const generatedOutputIngressStartedAtHeader =
 export function readGeneratedOutputIngressStart(
   request: Pick<Request, 'headers'>,
 ): number | undefined {
-  const startedAt = Number(
-    request.headers.get(generatedOutputIngressStartedAtHeader),
-  )
   // The proxy replaces this header before forwarding the request.
-  const now = performance.timeOrigin + performance.now()
-  return Number.isFinite(startedAt) && startedAt > 0 && startedAt <= now
-    ? startedAt
-    : undefined
+  return parseIngressStartedAt(
+    request.headers.get(generatedOutputIngressStartedAtHeader),
+    performance.timeOrigin + performance.now(),
+  )
 }
 
 function readUniqueQueryValue(

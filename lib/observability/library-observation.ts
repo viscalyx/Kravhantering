@@ -195,6 +195,7 @@ export async function observeLibraryRead(
   const ingress = Number(
     request.headers.get('x-kravhantering-library-started-at'),
   )
+  // Library latency requires a positive offset from this process's time origin.
   const offset = ingress - performance.timeOrigin
   const started =
     Number.isFinite(offset) && offset > 0 && offset <= now ? offset : now

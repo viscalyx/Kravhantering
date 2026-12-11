@@ -2,6 +2,7 @@ import { resolveRestPolicy } from '@/lib/http/route-security-policy'
 import { getAdministrationRestOperation } from './administration-operations'
 import { getGovernanceOperation } from './governance-operations'
 import { importOperations } from './import-operations'
+import { parseIngressStartedAt } from './ingress-timestamp'
 import {
   requirementWriteOperations,
   unclassifiedTransitionOperation,
@@ -97,11 +98,10 @@ export function observeRestWrite(
 export function readWriteIngressStart(
   request: Pick<Request, 'headers'>,
 ): number | undefined {
-  const startedAt = Number(request.headers.get(writeIngressStartedAtHeader))
-  const now = performance.timeOrigin + performance.now()
-  return Number.isFinite(startedAt) && startedAt > 0 && startedAt <= now
-    ? startedAt
-    : undefined
+  return parseIngressStartedAt(
+    request.headers.get(writeIngressStartedAtHeader),
+    performance.timeOrigin + performance.now(),
+  )
 }
 
 export function observeSpecificationRead<
