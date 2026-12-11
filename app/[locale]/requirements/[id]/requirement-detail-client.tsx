@@ -23,7 +23,10 @@ import {
   readResponseMessage,
   readSqlFailureMessage,
 } from '@/lib/http/response-message'
-import { useLibraryViewObservation } from '@/lib/observability/library-browser'
+import {
+  type InlineDetailOpening,
+  useLibraryViewObservation,
+} from '@/lib/observability/library-browser'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 import type {
   LibraryRequirementDetailCache,
@@ -91,12 +94,12 @@ interface RequirementDetailClientPropsBase {
   detailPrefetchContext?: RequirementDetailPrefetchContext
   expectedVersionId?: number
   inline?: boolean
+  inlineDetailOpening?: InlineDetailOpening
   onChange?: (detail?: RequirementDetailResponse) => void | Promise<void>
   onClose?: () => void
   onRemoveFromSpecification?: (anchorEl: HTMLElement) => void | Promise<void>
   removeFromSpecificationDisabled?: boolean
   requirementId: number | string
-  selectedAt?: number
   specificationPermissions?: SpecificationDeviationPermissions
 }
 
@@ -123,6 +126,7 @@ export default function RequirementDetailClient({
   detailCache,
   detailPrefetchContext,
   inline,
+  inlineDetailOpening,
   onChange,
   onClose,
   onRemoveFromSpecification,
@@ -131,7 +135,6 @@ export default function RequirementDetailClient({
   specificationItemId,
   specificationId,
   requirementId,
-  selectedAt,
 }: RequirementDetailClientProps) {
   useHelpContent(inline ? null : REQUIREMENT_DETAIL_HELP)
   const t = useTranslations('requirement')
@@ -236,7 +239,7 @@ export default function RequirementDetailClient({
         : detailState === 'loading'
           ? undefined
           : 'rejected',
-    selectedAt,
+    inlineDetailOpening,
   )
   const deviationWorkflow = useDeviationWorkflow({
     isSpecificationItemContext,

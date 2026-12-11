@@ -930,9 +930,10 @@ emot ett larm med miljö, release, antal och första felsökningsåtgärd.
     "kind": "external-client",
     "observation": "Kontrollera att jourmottagaren faktiskt tar emot ett larm med miljö, release, antal och första felsökningsåtgärd."
   },
-  "reference": "Isolerad Grafana-miljö och publicerat krav med två läsbara versioner. Styr väntetid och fel vid leverans av listsvaret i webbläsaren.",
+  "reference": "Isolerad Grafana-miljö och publicerat krav med två läsbara versioner. Styr väntetid och framkalla kontrollerade renderingsfel i listan och vid det första försöket att visa en vald detalj.",
   "outcomes": [
     "Ett öppningsfel efter ett lyckat serversvar visas som renderingsfel i samma miljö och release. Saknad klientobservation är okänd.",
+    "Ett fel när en vald detalj visas för första gången registreras en gång för kravdetaljen, med tid från radvalet. Listans lyckade öppning finns kvar som egen observation.",
     "En tom sökning lyckas. Förhämtning som återanvänds räknas som en serverläsning. Ett avbrutet val redovisas separat och lokalt versionsval ger ingen ny serverläsning.",
     "Vid upprepade verkliga öppningsfel får utvecklingsmiljöns jourmottagare en avisering med berörd release och första åtgärd."
   ]
@@ -948,5 +949,12 @@ emot ett larm med miljö, release, antal och första felsökningsåtgärd.
    de redan hämtade versionerna.
 3. Öppna biblioteket på nytt. Låt servern leverera ett lyckat listsvar
    och gör det kontrollerat oläsbart för renderingen i webbläsaren.
-4. Jämför vy, utfall, svarstider och antal i Grafana över provets tidsfönster.
-   Upprepa felet tills jourregeln löser ut och kontrollera mottagningen.
+4. Öppna biblioteket igen, fokusera kravraden och låt förhämtningen bli klar.
+   Aktivera det kontrollerade felet för detaljens första rendering. Välj raden.
+   Kontrollera att felvyn visas. Använd det kontrollerade fallet i
+   [releasetestet](../../tests/release-smoke/library-observability.spec.ts).
+5. Jämför vy, utfall, svarstider och antal i Grafana över provets tidsfönster.
+   Kontrollera att den senaste listöppningen lyckades och att kravdetaljen
+   fick ett renderingsfel med uppmätt tid från radvalet.
+   Upprepa listfelet från steg 3 tills jourregeln löser ut och kontrollera
+   mottagningen.

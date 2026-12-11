@@ -1,9 +1,10 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AUTH_REAUTH_REQUIRED_EVENT } from '@/lib/auth/client-events'
 import {
   sendLibraryObservation,
+  useLibraryInlineDetailObservation,
   useLibraryRenderError,
   useLibraryViewObservation,
 } from '@/lib/observability/library-browser'
@@ -46,6 +47,74 @@ describe('browser attempt reports', () => {
         outcome: 'success',
         durationMs: expect.any(Number),
       },
+      {
+        view: 'requirement_detail',
+        outcome: 'aborted',
+        durationMs: expect.any(Number),
+      },
+    ])
+  })
+
+  it('keeps one inline opening across detail remounts and ends a superseded selection once', () => {
+    const deferred = vi.fn((_url: string, _init: RequestInit) => undefined)
+    vi.stubGlobal('fetchLater', deferred)
+    const owner = renderHook(
+      () => useLibraryInlineDetailObservation('/sv/requirements'),
+      {
+        wrapper: StrictMode,
+      },
+    )
+
+    act(() => owner.result.current.select(1))
+    const superseded = owner.result.current.opening
+    act(() => owner.result.current.select(2))
+    const selected = owner.result.current.opening
+    superseded?.finish('success')
+
+    const pending = renderHook(() =>
+      useLibraryViewObservation('requirement_detail', 2, undefined, selected),
+    )
+    pending.unmount()
+    const usable = renderHook(
+      () =>
+        useLibraryViewObservation('requirement_detail', 2, 'success', selected),
+      { wrapper: StrictMode },
+    )
+    usable.unmount()
+    act(() => owner.result.current.select(null))
+
+    expect(
+      deferred.mock.calls.map(([, init]) => JSON.parse(String(init.body))),
+    ).toEqual([
+      {
+        view: 'requirement_detail',
+        outcome: 'aborted',
+        durationMs: expect.any(Number),
+      },
+      {
+        view: 'requirement_detail',
+        outcome: 'success',
+        durationMs: expect.any(Number),
+      },
+    ])
+  })
+
+  it('keeps a standalone detail observation separate from an inline opening on another route', async () => {
+    const deferred = vi.fn((_url: string, _init: RequestInit) => undefined)
+    vi.stubGlobal('fetchLater', deferred)
+    const { result, unmount } = renderHook(() =>
+      useLibraryInlineDetailObservation('/sv/requirements'),
+    )
+    act(() => result.current.select(1))
+    const error = new Error('Standalone rendering failure')
+    renderHook(() => useLibraryRenderError('/sv/requirements/2', error))
+    unmount()
+
+    await waitFor(() => expect(deferred).toHaveBeenCalledTimes(2))
+    expect(
+      deferred.mock.calls.map(([, init]) => JSON.parse(String(init.body))),
+    ).toEqual([
+      { view: 'requirement_detail', outcome: 'render_error' },
       {
         view: 'requirement_detail',
         outcome: 'aborted',

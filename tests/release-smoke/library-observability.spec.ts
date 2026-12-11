@@ -74,6 +74,103 @@ test('reports a render failure following a successful library server response', 
   })
 })
 
+test('attributes a first-render failure after selecting a prefetched row to the requirement detail', async ({
+  page,
+  request,
+}) => {
+  test.skip(
+    process.env.PRODUCTION_SMOKE_SCOPE === 'core',
+    'Core release fixture has an empty library',
+  )
+  const results = await request.get('/api/requirements?limit=5&statuses=3')
+  expect(results.ok()).toBe(true)
+  const [requirement] = (await results.json()).requirements as {
+    id: number
+    uniqueId: string
+  }[]
+  expect(requirement).toBeDefined()
+
+  const observations: unknown[] = []
+  page.on('request', observed => {
+    if (new URL(observed.url()).pathname === telemetryPath) {
+      observations.push(observed.postDataJSON())
+    }
+  })
+  await test.step('open the library and receive its successful opening report', async () => {
+    const library = report(page, 'requirements_library', 'success')
+    await page.goto('/sv/requirements')
+    expect((await library).status()).toBe(204)
+  })
+  const row = page.getByRole('button', {
+    name: new RegExp(`^${requirement.uniqueId}\\b`),
+  })
+
+  await test.step('prefetch the detail through its normal server read', async () => {
+    await page.getByRole('button', { name: 'Filtrera efter Krav-ID' }).click()
+    await page
+      .getByRole('textbox', { name: 'Krav-ID', exact: true })
+      .fill(requirement.uniqueId)
+    await page.keyboard.press('Enter')
+    const prefetched = page.waitForResponse(async response => {
+      return (
+        new URL(response.url()).pathname ===
+          `/api/requirements/${requirement.id}` &&
+        (await response
+          .request()
+          .headerValue('x-kravhantering-library-source')) === 'prefetch'
+      )
+    })
+    await row.focus()
+    const response = await prefetched
+    expect(response.status()).toBe(200)
+    expect(await response.finished()).toBeNull()
+  })
+
+  await test.step('fail the first detail render and observe one timed detail failure', async () => {
+    await page.evaluate(() => {
+      // The inline detail serializes its actor and four absent specification
+      // fields during render, before any of its effects have run.
+      JSON.stringify = new Proxy(JSON.stringify, {
+        apply(target, receiver, args) {
+          const [input] = args
+          if (
+            Array.isArray(input) &&
+            input.length === 5 &&
+            (typeof input[0] === 'string' || input[0] === null) &&
+            input.slice(1).every(value => value === undefined)
+          ) {
+            throw new Error('Release smoke: first detail render failed')
+          }
+          return Reflect.apply(target, receiver, args)
+        },
+      })
+    })
+    const failure = page.waitForResponse(response => {
+      return (
+        new URL(response.url()).pathname === telemetryPath &&
+        response.request().postDataJSON().outcome === 'render_error'
+      )
+    })
+    await row.click()
+    await expect(
+      page.getByRole('alert', { name: 'Något gick fel' }),
+    ).toBeVisible()
+    expect((await failure).status()).toBe(204)
+    expect(observations).toEqual([
+      {
+        view: 'requirements_library',
+        outcome: 'success',
+        durationMs: expect.any(Number),
+      },
+      {
+        view: 'requirement_detail',
+        outcome: 'render_error',
+        durationMs: expect.any(Number),
+      },
+    ])
+  })
+})
+
 test('renders an empty search after a delayed successful server read', async ({
   page,
 }) => {

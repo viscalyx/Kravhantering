@@ -7,7 +7,9 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Component, type ReactNode, StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import LocaleError from '@/app/[locale]/error'
 import RequirementsClient from '@/app/[locale]/requirements/requirements-client'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import type { RequirementsTableProps } from '@/components/RequirementsTable'
@@ -41,6 +43,7 @@ const tableState = vi.hoisted(() => ({
     number,
     (detail?: RequirementDetailResponse) => void | Promise<void>
   >(),
+  detailRenderFault: undefined as (() => never) | undefined,
   renderSpy: vi.fn(),
 }))
 
@@ -70,6 +73,7 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/sv/requirements',
   useSearchParams: () => navigationState.searchParams,
 }))
 
@@ -301,6 +305,7 @@ vi.mock('@/app/[locale]/requirements/[id]/requirement-detail-client', () => ({
     onClose?: () => void
     requirementId?: number
   }) => {
+    tableState.detailRenderFault?.()
     if (requirementId != null && onChange) {
       tableState.detailChangeHandlers.set(requirementId, onChange)
     }
@@ -621,6 +626,25 @@ function latestFloatingActions(): FloatingAction[] {
   return calls.at(-1)?.[0].floatingActions ?? []
 }
 
+class LibraryErrorBoundary extends Component<
+  { children: ReactNode },
+  { error: Error | null }
+> {
+  state = { error: null }
+
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+
+  render() {
+    return this.state.error ? (
+      <LocaleError error={this.state.error} reset={() => undefined} />
+    ) : (
+      this.props.children
+    )
+  }
+}
+
 describe('RequirementsClient', () => {
   beforeEach(() => {
     localeState.value = 'sv'
@@ -637,6 +661,7 @@ describe('RequirementsClient', () => {
     storageSetItem.mockReset()
     tableState.renderSpy.mockReset()
     tableState.detailChangeHandlers.clear()
+    tableState.detailRenderFault = undefined
     aiGeneratorState.renderSpy.mockReset()
     importDialogState.renderSpy.mockReset()
     pdfDownloadState.clearError.mockReset()
@@ -666,6 +691,48 @@ describe('RequirementsClient', () => {
       writable: true,
     })
     window.history.replaceState({}, '', '/')
+  })
+
+  it('reports the selected detail as a timed render failure when its first render throws', async () => {
+    mockCommonFetches()
+    vi.stubGlobal('fetch', fetchMock)
+    const schedule = vi.fn((_url: string, _init: RequestInit) => undefined)
+    vi.stubGlobal('fetchLater', schedule)
+    let now = 100
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now)
+    const error = new Error('First detail render failed')
+    tableState.detailRenderFault = () => {
+      now = 537
+      throw error
+    }
+
+    try {
+      render(
+        <StrictMode>
+          <LibraryErrorBoundary>
+            <RequirementsClient />
+          </LibraryErrorBoundary>
+        </StrictMode>,
+        { onCaughtError: () => undefined },
+      )
+
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole('button', { name: 'row-1' }))
+      expect(await screen.findByRole('alert', { name: 'title' })).toBeVisible()
+      expect(
+        schedule.mock.calls.map(([, init]) => JSON.parse(String(init.body))),
+      ).toEqual([
+        { view: 'requirements_library', outcome: 'success', durationMs: 0 },
+        {
+          view: 'requirement_detail',
+          outcome: 'render_error',
+          durationMs: 437,
+        },
+      ])
+    } finally {
+      clock.mockRestore()
+      vi.unstubAllGlobals()
+    }
   })
 
   it('registers help content for inline detail and lifecycle guidance', () => {

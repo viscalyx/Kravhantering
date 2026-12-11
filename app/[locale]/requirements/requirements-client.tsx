@@ -9,7 +9,7 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react'
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import {
   useCallback,
@@ -36,7 +36,10 @@ import {
 import { apiFetch } from '@/lib/http/api-fetch'
 import { readSqlFailureMessage } from '@/lib/http/response-message'
 import { registerLocaleChangeQuery } from '@/lib/locale-change-href'
-import { useLibraryViewObservation } from '@/lib/observability/library-browser'
+import {
+  useLibraryInlineDetailObservation,
+  useLibraryViewObservation,
+} from '@/lib/observability/library-browser'
 import {
   type LibraryBrowserOutcome,
   libraryReadHeaders,
@@ -348,7 +351,8 @@ export default function RequirementsClient({
   const [openingFailure, setOpeningFailure] =
     useState<LibraryBrowserOutcome>('read_error')
   const firstListResult = useRef(false)
-  const selectedAt = useRef<number | undefined>(undefined)
+  const { opening: inlineDetailOpening, select: observeDetailSelection } =
+    useLibraryInlineDetailObservation(usePathname())
   useLibraryViewObservation(
     'requirements_library',
     openingAttempt,
@@ -533,6 +537,7 @@ export default function RequirementsClient({
                   setPinnedSqlFailure(details)
                 } else {
                   selectedIdRef.current = null
+                  observeDetailSelection(null)
                   setSelectedId(null)
                   scrollToIdRef.current = null
                 }
@@ -541,6 +546,7 @@ export default function RequirementsClient({
           } catch {
             if (hasCurrentPinnedSelection() && !inResults) {
               selectedIdRef.current = null
+              observeDetailSelection(null)
               setSelectedId(null)
               scrollToIdRef.current = null
             }
@@ -602,7 +608,13 @@ export default function RequirementsClient({
         }
       }
     },
-    [filters, locale, requirementListRefreshedMessage, sortState],
+    [
+      filters,
+      locale,
+      observeDetailSelection,
+      requirementListRefreshedMessage,
+      sortState,
+    ],
   )
 
   const applyChangedRequirementDetail = useCallback(
@@ -815,12 +827,12 @@ export default function RequirementsClient({
     if (!sel) return
 
     const controller = new AbortController()
-    selectedAt.current = performance.now()
     const numId = Number(sel)
     const numericSelectedId =
       !Number.isNaN(numId) && Number.isInteger(numId) && numId > 0
         ? numId
         : null
+    observeDetailSelection(numericSelectedId ?? sel)
     const urlSelectionStillCurrent = () =>
       !controller.signal.aborted &&
       (selectedIdRef.current === sel ||
@@ -874,7 +886,7 @@ export default function RequirementsClient({
     void resolveSelectedRequirement()
 
     return () => controller.abort()
-  }, [searchParams, refreshRows])
+  }, [searchParams, refreshRows, observeDetailSelection])
 
   // Scroll to the selected requirement once the expanded detail row is in the
   // DOM. This effect runs after React commits a render that includes the new
@@ -1443,6 +1455,7 @@ export default function RequirementsClient({
                   onFilterChange={val => {
                     setFilters(val)
                     selectedIdRef.current = null
+                    observeDetailSelection(null)
                     setSelectedId(null)
                     setPinnedRow(null)
                     setSelectedIds(new Set())
@@ -1459,8 +1472,7 @@ export default function RequirementsClient({
                   onRowClick={id => {
                     const previousSelectedId = selectedIdRef.current
                     const nextSelectedId = previousSelectedId === id ? null : id
-                    selectedAt.current =
-                      nextSelectedId === null ? undefined : performance.now()
+                    observeDetailSelection(nextSelectedId)
                     selectedIdRef.current = nextSelectedId
                     setPinnedSqlFailure(null)
                     setSelectedId(nextSelectedId)
@@ -1496,15 +1508,16 @@ export default function RequirementsClient({
                       detailCache={detailCache}
                       detailPrefetchContext={libraryDetailContext}
                       inline
+                      inlineDetailOpening={inlineDetailOpening}
                       onChange={detail => handleRequirementChange(id, detail)}
                       onClose={() => {
                         selectedIdRef.current = null
+                        observeDetailSelection(null)
                         setSelectedId(null)
                         setPinnedRow(null)
                         fetchData()
                       }}
                       requirementId={id}
-                      selectedAt={selectedAt.current}
                     />
                   )}
                   requirementPackageCatalogStatus={

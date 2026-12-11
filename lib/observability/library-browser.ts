@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   type LibraryBrowserOutcome,
   type LibraryView,
@@ -12,7 +12,7 @@ export function sendLibraryObservation(
   outcome: LibraryBrowserOutcome,
   startedAt?: number,
   afterOpening?: true,
-) {
+): void {
   const url = '/api/telemetry/library'
   const init = {
     body: JSON.stringify({
@@ -33,30 +33,120 @@ export function sendLibraryObservation(
 }
 
 interface ViewAttempt {
-  key: unknown
-  mounted: boolean
   outcome?: LibraryBrowserOutcome
   startedAt: number
   view: LibraryView
 }
 
-const activeViews = new Map<LibraryView, ViewAttempt>()
+interface MountedViewAttempt extends ViewAttempt {
+  key: unknown
+  mounted: boolean
+}
 
-function complete(attempt: ViewAttempt, outcome: LibraryBrowserOutcome) {
+export interface InlineDetailOpening {
+  finish: (outcome: LibraryBrowserOutcome) => void
+}
+
+interface InlineDetailAttempt extends ViewAttempt, InlineDetailOpening {
+  pathname: string
+  selection: number | string
+}
+
+const activeViews = new Map<LibraryView, MountedViewAttempt>()
+const inlineDetails = new Map<string, InlineDetailAttempt>()
+
+function complete(attempt: ViewAttempt, outcome: LibraryBrowserOutcome): void {
   if (attempt.outcome) return
   attempt.outcome = outcome
   sendLibraryObservation(attempt.view, outcome, attempt.startedAt)
+}
+
+function beginInlineDetail(
+  pathname: string,
+  selection: number | string,
+): InlineDetailAttempt {
+  const attempt: InlineDetailAttempt = {
+    finish: (outcome): void => {
+      complete(attempt, outcome)
+      if (inlineDetails.get(pathname) === attempt)
+        inlineDetails.delete(pathname)
+    },
+    pathname,
+    selection,
+    startedAt: performance.now(),
+    view: 'requirement_detail',
+  }
+  inlineDetails.set(pathname, attempt)
+  return attempt
+}
+
+interface InlineDetailObservation {
+  opening: InlineDetailOpening | undefined
+  select: (selection: number | string | null) => void
+}
+
+export function useLibraryInlineDetailObservation(
+  pathname: string,
+): InlineDetailObservation {
+  const current = useRef<InlineDetailAttempt | null>(null)
+  const mountedPath = useRef<string | null>(null)
+  const [opening, setOpening] = useState<InlineDetailAttempt | null>(null)
+
+  const select = useCallback(
+    (selection: number | string | null): void => {
+      const previous = current.current
+      if (previous?.selection === selection && previous.pathname === pathname) {
+        return
+      }
+      previous?.finish('aborted')
+
+      // Register before React tries to render the detail for this selection.
+      const attempt =
+        selection === null ? null : beginInlineDetail(pathname, selection)
+      current.current = attempt
+      setOpening(attempt)
+    },
+    [pathname],
+  )
+
+  useEffect(() => {
+    mountedPath.current = pathname
+    const pageHidden = (): void => {
+      current.current?.finish('aborted')
+    }
+    window.addEventListener('pagehide', pageHidden)
+    return () => {
+      window.removeEventListener('pagehide', pageHidden)
+      mountedPath.current = null
+      const attempt = current.current
+      // Let the route boundary finish the attempt before treating this as a
+      // navigation away. Strict Mode's effect replay keeps the owner mounted.
+      queueMicrotask(() => {
+        if (
+          attempt?.pathname === pathname &&
+          mountedPath.current !== pathname
+        ) {
+          attempt.finish('aborted')
+        }
+      })
+    }
+  }, [pathname])
+
+  return {
+    opening: opening?.pathname === pathname ? opening : undefined,
+    select,
+  }
 }
 
 export function useLibraryViewObservation(
   view: LibraryView | undefined,
   key: unknown,
   outcome?: LibraryBrowserOutcome,
-  startedAt?: number,
-) {
-  const attemptRef = useRef<ViewAttempt | null>(null)
+  inlineOpening?: InlineDetailOpening,
+): void {
+  const attemptRef = useRef<MountedViewAttempt | null>(null)
   useEffect(() => {
-    if (!view) return
+    if (!view || inlineOpening) return
     const existing = attemptRef.current
     const attempt =
       existing && existing.key === key && existing.view === view
@@ -64,7 +154,7 @@ export function useLibraryViewObservation(
         : {
             key,
             view,
-            startedAt: startedAt ?? performance.now(),
+            startedAt: performance.now(),
             mounted: true,
           }
     attempt.mounted = true
@@ -83,31 +173,38 @@ export function useLibraryViewObservation(
         if (activeViews.get(view) === attempt) activeViews.delete(view)
       })
     }
-  }, [key, startedAt, view])
+  }, [inlineOpening, key, view])
 
   useEffect(() => {
+    if (!outcome) return
+    if (inlineOpening) {
+      inlineOpening.finish(outcome)
+      return
+    }
     const attempt = attemptRef.current
-    if (view && attempt && attempt.key === key && outcome) {
+    if (view && attempt && attempt.key === key) {
       complete(attempt, outcome)
     }
-  }, [key, outcome, view])
+  }, [inlineOpening, key, outcome, view])
 }
 
 export function useLibraryRenderError(
   pathname: string | null,
   error: Error & { digest?: string },
-) {
+): void {
   const reported = useRef<Error | undefined>(undefined)
   useEffect(() => {
-    const view = pathname && libraryView(pathname)
     // Next server errors carry a digest. Browser rendering remains unknown.
-    if (!view || error.digest || reported.current === error) return
+    if (!pathname || error.digest || reported.current === error) return
+    const view = libraryView(pathname)
+    if (!view) return
     reported.current = error
-    const detail =
-      view === 'requirements_library'
-        ? activeViews.get('requirement_detail')
-        : undefined
-    const attempt = detail && !detail.outcome ? detail : activeViews.get(view)
+    const detail = inlineDetails.get(pathname)
+    if (detail) {
+      detail.finish('render_error')
+      return
+    }
+    const attempt = activeViews.get(view)
     if (attempt && !attempt.outcome) complete(attempt, 'render_error')
     else
       sendLibraryObservation(
