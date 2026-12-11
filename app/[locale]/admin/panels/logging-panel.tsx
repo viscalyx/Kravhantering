@@ -1,6 +1,6 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { Check, LoaderCircle } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import {
@@ -563,7 +563,16 @@ export default function LoggingPanel() {
       ) : (
         <Suspense
           fallback={
-            <p role="status">{admin('panelLoading', { tab: t('tests') })}</p>
+            <p
+              className="flex items-center gap-2 text-secondary-600 dark:text-secondary-300"
+              role="status"
+            >
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-4 shrink-0 motion-safe:animate-spin"
+              />
+              {admin('panelLoading', { tab: t('tests') })}
+            </p>
           }
         >
           <LoggingTests />

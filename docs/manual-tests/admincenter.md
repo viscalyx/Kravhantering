@@ -3055,6 +3055,9 @@ tillfälligt byte av token för provuppslag på loggtjänsten så att
 applikationens uppslag i säkerhetsloggen nekas. Återställ de ursprungliga
 inställningarna efter provet.
 
+För att hinna se laddningssymbolen, inaktivera webbläsarens cache och
+begränsa nätverkshastigheten före första öppningen av **Test**.
+
 **Automatiskt motsvarande test (integration eller webbläsare):**
 [logging.spec.ts](../../tests/integration/admin/logging.spec.ts), ADMIN-58.
 Provet använder kontrollerade mottagarsvar.
@@ -3094,12 +3097,14 @@ Provet använder kontrollerade mottagarsvar.
 1. Använd ljust tema och öppna **Administrationscenter → Loggning**.
    Kontrollera att bara **Inställningar** har en bock. Fokusera knappen
    **Test** och tryck på Enter. Kontrollera att bocken flyttar till
-   **Test** och att knappen behåller fokus. Håll tillbaka det första
-   svaret och kontrollera att **Kontrollerar leverans…** visas, att
-   **Testreferens** är skrivskyddad och att båda åtgärderna är
-   inaktiverade. Släpp igenom svaret och kontrollera att fältet kan
-   redigeras. Öppna hjälpen vid **Testreferens** och kontrollera att den
-   beskriver hur du använder en tidigare referens.
+   **Test** och att knappen behåller fokus. Under väntan på vyn ska en
+   laddningssymbol visas bredvid **Laddar Test…**. Återställ
+   webbläsarens nätverksinställningar när vyn har öppnats. Medan det första
+   svaret hålls tillbaka ska **Kontrollerar leverans…** visas,
+   **Testreferens** vara skrivskyddad och båda åtgärderna vara inaktiverade.
+   Släpp igenom svaret och kontrollera att fältet kan redigeras. Öppna
+   hjälpen vid **Testreferens** och kontrollera att den beskriver hur du
+   använder en tidigare referens.
 2. Fokusera hjälpknappen för **Typ av observation** och tryck på Enter.
    Kontrollera att hjälpen beskriver **OTLP och säkerhetslogg** samt de
    separata alternativen **Säkerhetslogg** och **Kapacitetslogg**. Tryck på
