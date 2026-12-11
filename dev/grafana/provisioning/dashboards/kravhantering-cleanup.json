@@ -429,7 +429,7 @@
     {
       "id": 9,
       "title": "Oldest remaining expired row",
-      "description": "Age from final inspection. Zero means this target has no expired rows left.",
+      "description": "Age from final inspection. Zero means this target has no expired rows left. Gaps indicate unknown values.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -533,6 +533,78 @@
         {
           "title": "Open the protected cleanup journal",
           "url": "https://github.com/viscalyx/Kravhantering/blob/main/docs/operations/transient-state-cleanup.md#verification-and-monitoring"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Schedule and service history",
+      "description": "Follow expected starts and service results over the selected time. Inspect the timer and protected journal at the affected time.",
+      "type": "state-timeline",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                },
+                "0": {
+                  "text": "Missed start",
+                  "color": "orange"
+                },
+                "1": {
+                  "text": "Started",
+                  "color": "green"
+                },
+                "2": {
+                  "text": "Unknown"
+                },
+                "3": {
+                  "text": "Failed",
+                  "color": "red"
+                },
+                "4": {
+                  "text": "Succeeded",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(kravhantering_cleanup_schedule_state{environment=~\"$environment\",cleanup_host=~\"$host\"}) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "Schedule {{cleanup_host}}",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "((kravhantering_cleanup_result{environment=~\"$environment\",cleanup_host=~\"$host\"}) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)) + 3",
+          "legendFormat": "Service {{cleanup_host}}",
+          "instant": false,
+          "range": true
         }
       ]
     }
