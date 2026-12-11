@@ -627,8 +627,9 @@ to the on-call channel before AI is enabled.
 Provision the **AI runs** dashboard and the enabled **AI runtime** rules.
 Select one environment and service. The provider population starts when the
 trusted transport calls the provider and ends on response, failure or observed
-cancellation. Run timing starts at the coordinator. The first queue interval
-is measured through admission, rejection or abandonment. A provider retry
+cancellation. Run timing and the first queue interval start at the coordinator.
+The queue interval ends when the coordinator acquires capacity or observes
+a rejection, cancellation, deadline or coordination failure. A provider retry
 yields a separate provider terminal and one overall run terminal. Use the
 terminal counts as the denominators for their respective technical failure
 rates. Expected request, capability and rate-limit rejections and observed

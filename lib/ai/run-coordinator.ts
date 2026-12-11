@@ -748,6 +748,9 @@ export function createAiRunCoordinator(
         | { activeConcurrency?: number; queueDepth?: number }
         | undefined
       let queueWaitMs: number | undefined
+      const finishQueueTiming = (): void => {
+        queueWaitMs ??= Math.max(0, now() - startedAt)
+      }
       const providerAttempts: AiProviderAttemptObservation[] = []
       let observedUsage: AiRunUsage | undefined
       let attemptsRun = 0
@@ -760,6 +763,7 @@ export function createAiRunCoordinator(
           totalDeadlineAt,
         })
         if (admission.status !== 'queued') {
+          finishQueueTiming()
           if (admission.status === 'queue_full') {
             observedCapacity = {
               activeConcurrency: admission.activeConcurrency,
@@ -781,46 +785,40 @@ export function createAiRunCoordinator(
         coordinationState = 'queued'
 
         for (let attempt = 1; attempt <= 2; attempt += 1) {
-          let acquired = false
+          let acquisition: AiRunAcquireResult | undefined
           while (!controller.signal.aborted && now() < totalDeadline) {
-            const result = await options.coordination.acquire({
+            acquisition = await options.coordination.acquire({
               applicationRunId: request.applicationRunId,
               fencingToken,
               leaseDurationMs: DEFAULT_LEASE_MS,
               leaseOwnerId,
             })
-            if (result.status === 'acquired') {
-              acquired = true
-              coordinationState = 'running'
-              observedCapacity = result
-              queueWaitMs ??= Math.max(0, now() - startedAt)
-              break
-            }
-            if (result.status === 'breaker_open') {
-              finalEvent = failure(
-                request.identity,
-                'connection_unavailable',
-                'circuit_breaker_open',
-                Boolean(result.retryAfterSeconds),
-                result.retryAfterSeconds,
-              )
-              yield finalEvent
-              return
-            }
-            if (result.status === 'cancelled') {
-              administrativeCancellationReason = result.reason
-              administrativeCancellationRequestedAt = result.requestedAt
-              finalEvent = cancellation(request.identity)
-              yield finalEvent
-              return
-            }
-            if (result.status === 'expired') break
+            if (acquisition.status !== 'waiting') break
             await delay(
               Math.min(pollIntervalMs, totalDeadline - now()),
               controller.signal,
             )
           }
-          if (!acquired) {
+          finishQueueTiming()
+          if (acquisition?.status === 'breaker_open') {
+            finalEvent = failure(
+              request.identity,
+              'connection_unavailable',
+              'circuit_breaker_open',
+              Boolean(acquisition.retryAfterSeconds),
+              acquisition.retryAfterSeconds,
+            )
+            yield finalEvent
+            return
+          }
+          if (acquisition?.status === 'cancelled') {
+            administrativeCancellationReason = acquisition.reason
+            administrativeCancellationRequestedAt = acquisition.requestedAt
+            finalEvent = cancellation(request.identity)
+            yield finalEvent
+            return
+          }
+          if (acquisition?.status !== 'acquired') {
             finalEvent = controller.signal.aborted
               ? cancellation(request.identity)
               : failure(
@@ -832,6 +830,8 @@ export function createAiRunCoordinator(
             yield finalEvent
             return
           }
+          coordinationState = 'running'
+          observedCapacity = acquisition
 
           const attemptController = new AbortController()
           const abortAttempt = (): void => attemptController.abort()
@@ -1217,6 +1217,7 @@ export function createAiRunCoordinator(
         }
       } catch {
         if (!finalEvent) {
+          finishQueueTiming()
           controller.abort()
           finalEvent = failure(
             request.identity,
@@ -1228,7 +1229,6 @@ export function createAiRunCoordinator(
         }
       } finally {
         request.abortSignal.removeEventListener('abort', onAbort)
-        queueWaitMs ??= Math.max(0, now() - startedAt)
         if (!finalEvent) {
           controller.abort()
           finalEvent = cancellation(request.identity)
