@@ -81,7 +81,7 @@ openings, and technical failures of requested server navigations to that
 page. Each failed server page response supplies one observation even if
 Next.js reports multiple render errors. The site uses the server observation
 for these failures, including when the main library fails before it mounts.
-Prefetches, background revalidations, API reads, detail and history
+Prefetches, background cache refreshes, API reads, detail and history
 openings, and errors after a browser opening has already succeeded are
 outside the alert population. The alert groups failures by environment and
 release. It fires at three failures in 15 minutes when observations are
