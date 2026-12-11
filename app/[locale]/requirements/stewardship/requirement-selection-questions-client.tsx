@@ -671,16 +671,16 @@ function localizedName(
     : (obj.nameEn ?? obj.nameSv)
 }
 
-async function readSqlFailureFromResponses(
+async function readFailedResponseSqlMessages(
   responses: readonly Response[],
-): Promise<{ message: string | null } | null> {
+): Promise<{ sqlMessage: string | null } | null> {
   const failedResponses = responses.filter(response => !response.ok)
   if (failedResponses.length === 0) return null
 
   const messages = await Promise.all(
     failedResponses.map(response => readSqlFailureMessage(response)),
   )
-  return { message: messages.filter(Boolean).join(' ') || null }
+  return { sqlMessage: messages.filter(Boolean).join(' ') || null }
 }
 
 interface CompactRequirementDetailProps {
@@ -1391,10 +1391,10 @@ export default function RequirementSelectionQuestionsClient() {
       }),
     ])
       .then(async responses => {
-        const failure = await readSqlFailureFromResponses(responses)
+        const failure = await readFailedResponseSqlMessages(responses)
         if (failure) {
           if (!controller.signal.aborted) {
-            setRequirementSearchSqlFailure(failure.message)
+            setRequirementSearchSqlFailure(failure.sqlMessage)
             setRequirementSearchResults([])
             setRequirementSearchStatus('error')
           }
@@ -1786,13 +1786,13 @@ export default function RequirementSelectionQuestionsClient() {
           apiFetch('/api/requirement-packages'),
           apiFetch('/api/requirement-selection-questions?includeArchived=true'),
         ])
-      const failure = await readSqlFailureFromResponses([
+      const failure = await readFailedResponseSqlMessages([
         areasResponse,
         packagesResponse,
         questionsResponse,
       ])
       if (failure) {
-        setError(failure.message ?? copy.error)
+        setError(failure.sqlMessage ?? copy.error)
         return
       }
       const areasData = (await areasResponse.json()) as {

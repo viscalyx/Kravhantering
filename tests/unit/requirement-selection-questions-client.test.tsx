@@ -3200,7 +3200,7 @@ describe('RequirementSelectionQuestionsClient', () => {
     )
   })
 
-  it('shows both localized SQL failure references when loading requirement selection questions', async () => {
+  it('shows localized SQL failure references while keeping catalogue diagnostics restricted', async () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url === '/api/requirement-areas') {
         return Response.json(
@@ -3779,10 +3779,10 @@ describe('RequirementSelectionQuestionsClient', () => {
     await waitFor(() => expect(readOldFailure).toHaveBeenCalled())
     fireEvent.change(search, { target: { value: 'current' } })
     const supportMessage =
+      'The database operation could not be confirmed. Check saved state before repeating the operation. ' +
       'Reference: current-search-reference. Code: sql_failure. Timestamp: 2026-12-10T12:00:00.000Z.'
     const alert = await dialog.findByRole('alert')
-    expect(alert).toHaveTextContent(supportMessage)
-    expect(alert).not.toHaveTextContent('Access denied')
+    expect(alert.textContent?.trim()).toBe(supportMessage)
 
     await act(async () => {
       oldFailure.resolve({
@@ -3791,10 +3791,7 @@ describe('RequirementSelectionQuestionsClient', () => {
         timestamp: '2026-12-10T11:00:00.000Z',
       })
     })
-    expect(dialog.getByRole('alert')).toHaveTextContent(supportMessage)
-    expect(dialog.getByRole('alert')).not.toHaveTextContent(
-      'old-search-reference',
-    )
+    expect(dialog.getByRole('alert').textContent?.trim()).toBe(supportMessage)
   })
 
   it('keeps and then discards an incomplete standalone visibility draft', async () => {
