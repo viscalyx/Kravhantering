@@ -23,22 +23,23 @@ Run the `gh` command directly if it fails inside a shell script.
    release documentation convention.
    - If the repository uses operator upgrade notes, inspect the committed
      diff for `docs/operations/operator-upgrade-notes.md`. A meaningful
-     addition or correction under `## Unreleased` that covers the source
-     changes being published qualifies. Otherwise, invoke `operator-upgrade-notes`
-     for the complete committed diff and relevant adjacent code. Review and
-     commit any required notes, or record the skill's explicit no-notes result.
-     Reassess if the source changes.
-   - Otherwise, if the repository uses `CHANGELOG.md`, check its
+     addition under `## Unreleased` that covers the source changes being
+     published, or a meaningful correction there, qualifies. Otherwise, invoke
+     `operator-upgrade-notes` for the complete committed diff and relevant
+     adjacent code. Review and commit any required notes, or record the skill's
+     explicit no-notes result. Reassess if the source changes.
+   - If the repository has a changelog, check its
      `Unreleased` section (including `## [Unreleased]`) for an entry
-     covering the changes. Reuse an accurate entry. If the repository
-     requires an entry and coverage is missing or incomplete, add or amend
-     the entry in the existing format, review it, and commit it before pushing.
+     covering the changes. Reuse an accurate entry. If coverage is missing
+     or incomplete, add or amend the entry in the existing format, review it,
+     and commit it before pushing.
 4. Verify the worktree is clean and push with `git push -u my HEAD`. Populate
    the PR body from the repository's pull request template and preserve its
    markers. If the template has a changelog checkbox, mark it when the
    committed Unreleased entry covers the changes. For an Operator Upgrade
    Impact section, select `Operator notes updated` for qualifying committed
-   guidance or `No operator notes needed` for the skill's explicit result.
+   guidance; select `No operator notes needed` only for the skill's explicit
+   result when no qualifying guidance is committed.
 5. Create the PR with `gh pr create --repo <origin-owner>/<origin-repo> --base
    <default> --head <my-owner>:<current-branch>`, using the validated `origin`
    repository, its default branch, and the populated template body. Use an
