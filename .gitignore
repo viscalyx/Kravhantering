@@ -291,6 +291,8 @@ __pycache__/
 !.agents/skills/
 
 devcontainer-lock.json
+!/.devcontainer/devcontainer-lock.json
+!/.devcontainer/elevated/devcontainer-lock.json
 
 .npm-cache
 

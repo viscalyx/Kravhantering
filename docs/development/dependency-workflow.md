@@ -117,6 +117,13 @@ npm toolchain, Lychee toolchain, devcontainer base image, and production image
 drift creates issues labeled `automation:dependency-drift`, `dependencies`,
 and `ready-for-agent`.
 
+The weekly Dependabot check for Dev Container Features covers the default and
+elevated profiles. Keep `devcontainer-lock.json` in Git beside each profile's
+`devcontainer.json`. Dependabot can then propose patch updates to the locked
+installer versions even when the major tags in the configuration stay the same.
+The lockfile diff in the pull request shows the exact Feature versions and
+digests that the next rebuild will use.
+
 The workflow also checks Schemathesis and Hypothesis against stable PyPI
 releases. The Security API workflow installs both from
 `scripts/security/schemathesis-requirements.in`. Verify that the two versions

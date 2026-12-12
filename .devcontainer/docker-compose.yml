@@ -147,6 +147,8 @@ services:
       timeout: 5s
 
   hsa-mtls-provisioner:
+    # The provisioner's toolchain.lock.json pins x86_64 OpenSSL RPMs.
+    platform: linux/amd64
     build:
       context: ${WORKSPACE_BUILD_ROOT:-..}
       dockerfile: containers/hsa-mtls-provisioner/Dockerfile
