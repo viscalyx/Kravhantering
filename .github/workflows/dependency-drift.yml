@@ -12,6 +12,8 @@ on:
           - all
           - npm
           - lychee
+          - schemathesis
+          - hypothesis
           - devcontainer-base
           - ubi-node-runtime
           - nginx

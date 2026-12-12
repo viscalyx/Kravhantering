@@ -17,6 +17,22 @@ describe('shared release selection', () => {
     expect(result.releaseEligible).toBe(false)
     expect(result.reasons.documents).toContain('documentation')
   })
+
+  it('selects document checks for skill prose and retains full validation for unknown skill inputs', () => {
+    const select = file =>
+      selectValidation({
+        ...input,
+        collection: { complete: true, files: [file] },
+      })
+
+    const skillGuide = select('.agents/skills/tdd/SKILL.md')
+    expect(skillGuide.owners).toEqual(['documents'])
+    expect(skillGuide.releaseEligible).toBe(false)
+
+    const skillScript = select('.agents/skills/example/scripts/example.sh')
+    expect(skillScript.owners).toContain('trusted')
+    expect(skillScript.releaseEligible).toBe(true)
+  })
 })
 
 describe('complete validation owners', () => {

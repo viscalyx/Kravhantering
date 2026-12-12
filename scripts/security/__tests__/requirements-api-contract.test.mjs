@@ -59,10 +59,11 @@ describe('requirements REST API contract', () => {
       }
     },
   )
-  it('documents the HTTP runtime limit for oversized export requests', () => {
-    expect(
-      contract.paths['/api/requirements/export'].get.responses['431'],
-    ).toEqual({
+  it.each([
+    '/api/requirements/export',
+    '/api/requirements-specifications/{id}/requirement-packages',
+  ])('documents the HTTP runtime limit for oversized requests to %s', path => {
+    expect(contract.paths[path].get.responses['431']).toEqual({
       $ref: '#/components/responses/RequestHeaderFieldsTooLarge',
     })
     expect(
