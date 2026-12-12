@@ -18,6 +18,7 @@ const IGNORED_DIRECTORY_NAMES = new Set([
 const PINNABLE_PACKAGE_VERSION_PATTERN =
   /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u
 const PACKAGE_MANAGER_PATTERN = /^npm@(\d+\.\d+\.\d+)$/u
+export const STABLE_PYPI_VERSION_PATTERN = /^\d+\.\d+\.\d+$/u
 const DOCKER_NPM_BOOTSTRAP_PATTERN =
   /\bnpm\s+install\s+--global\s+"?npm@\$\(\s*node\s+-p\s+(?:'require\(\s*"\.\/package\.json"\s*\)\s*\.packageManager\s*\.slice\(\s*4\s*\)'|"require\(\s*'\.\/package\.json'\s*\)\s*\.packageManager\s*\.slice\(\s*4\s*\)")\s*\)"?/u
 export const DEVCONTAINER_BASE_TAG_PATTERN =
@@ -128,6 +129,10 @@ const ISSUE_DETECTOR_CONTRACTS = {
     kind: 'npm-toolchain',
     skill: DEPENDENCY_DRIFT_SKILL,
   },
+  pypi: {
+    kind: 'pypi-package',
+    skill: DEPENDENCY_DRIFT_SKILL,
+  },
   sqlserver: {
     kind: 'image-lock',
     skill: DEPENDENCY_DRIFT_SKILL,
@@ -160,6 +165,35 @@ function readJson(root, relativePath) {
 
 function readText(root, relativePath) {
   return fs.readFileSync(path.join(root, relativePath), 'utf8')
+}
+
+export function readPypiPin(unit, root) {
+  if (
+    !/^[a-z][a-z0-9-]*$/u.test(unit.id) ||
+    !Array.isArray(unit.paths) ||
+    unit.paths.length !== 1
+  ) {
+    throw new Error(
+      `PyPI unit "${unit.id}" must name one package and requirements file.`,
+    )
+  }
+  const [requirementsPath] = unit.paths
+  const pins = readText(root, requirementsPath)
+    .split(/\r?\n/u)
+    .map(line => line.split('#', 1)[0].trim().split('=='))
+    .filter(([name]) => name === unit.id)
+  const [pin] = pins
+  const version = pin?.[1]
+  if (
+    pins.length !== 1 ||
+    pin.length !== 2 ||
+    !STABLE_PYPI_VERSION_PATTERN.test(version ?? '')
+  ) {
+    throw new Error(
+      `${requirementsPath} must pin ${unit.id} to one stable version.`,
+    )
+  }
+  return version
 }
 
 export function normalizeImageRepository(reference) {
@@ -544,6 +578,13 @@ function validateRegistryShape(root, registry) {
           errors.push(
             `UBI unit "${unit.id}" must declare unique synchronized Dockerfile paths.`,
           )
+        }
+      }
+      if (unit.kind === 'pypi-package') {
+        try {
+          readPypiPin(unit, root)
+        } catch (error) {
+          errors.push(error.message)
         }
       }
       if (unit.kind === 'release-toolchain') {

@@ -116,7 +116,7 @@ The workflow:
 
 1. Installs the exact npm version declared by root `package.json`, then
    installs Node dependencies with `npm ci`.
-2. Installs pinned `schemathesis==4.15.2` with Python.
+2. Installs the pinned Schemathesis and Hypothesis versions with Python.
 3. Starts SQL Server with `.env.sqlserver.ci` and runs `npm run db:setup`.
 4. Starts the local Keycloak realm.
 5. Builds and starts the prodlike app on `127.0.0.1:3001`.
@@ -186,7 +186,7 @@ Install and run the pinned scanner from the repository root:
 <!-- markdownlint-disable MD013 -->
 
 ```bash
-python -m pip install "schemathesis==4.15.2"
+python -m pip install -r scripts/security/schemathesis-requirements.in
 mkdir -p test-results/schemathesis
 COOKIE="$(APP_BASE_URL=http://localhost:3001 node scripts/security/get-session-cookie.mjs ada.admin)"
 schemathesis run openapi/requirements-api.yaml \
@@ -243,7 +243,8 @@ Swedish messages, privacy handling and coordinated operational tuning.
 The library CSV and data-subject JSON/PDF exports are covered by Schemathesis.
 Their contract includes actor and service-capacity `429` responses,
 bounded-output `422` responses and temporary `503` failures. The library CSV
-contract also allows Node's `431` response for an oversized request target.
+export and the specification-scoped requirement-package list document Node's
+`431` response for an oversized request target.
 Keep these expected failures route-specific; do not relax status conformance
 for unrelated operations. Other export/report and admin setting operations
 retain focused coverage outside Schemathesis.

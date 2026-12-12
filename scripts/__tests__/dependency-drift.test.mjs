@@ -777,6 +777,78 @@ describe('drift detection', () => {
     })
   })
 
+  it.each([
+    ['6.10.0', '6.11.0', true],
+    ['6.10.0', '6.10.0', false],
+    ['6.10.0', '6.9.0', false],
+  ])('compares a PyPI pin %s with %s', async (current, available, drift) => {
+    const root = temporaryDirectory()
+    const requirementsPath = 'scripts/security/schemathesis-requirements.in'
+    write(
+      root,
+      requirementsPath,
+      `schemathesis==4.35.3\nhypothesis==${current}\n`,
+    )
+    const fetchPypiProject = vi.fn(async () => ({
+      info: { version: available },
+      urls: [{ yanked: false }],
+    }))
+    const [detection] = await detectUnits(
+      [
+        {
+          id: 'hypothesis',
+          kind: 'pypi-package',
+          paths: [requirementsPath],
+          skill: 'resolve-dependency-drift',
+        },
+      ],
+      root,
+      { fetchPypiProject },
+    )
+
+    expect(fetchPypiProject).toHaveBeenCalledWith(
+      'https://pypi.org/pypi/hypothesis/json',
+    )
+    expect(detection).toMatchObject({
+      current: { package: 'hypothesis', version: current },
+      available: { package: 'hypothesis', version: available },
+      drift,
+    })
+    const body = renderIssueBody(detection, new Date('2026-12-11'))
+    expect(body).toContain(`Available state: \`hypothesis ${available}\``)
+    expect(body).toContain('Verify the Security API workflow')
+  })
+
+  it.each([
+    ['6.11.0rc1', false],
+    ['6.11.0', true],
+  ])(
+    'rejects an unavailable stable PyPI release %s (yanked: %s)',
+    async (version, yanked) => {
+      const root = temporaryDirectory()
+      write(root, 'requirements.in', 'hypothesis==6.10.0\n')
+
+      await expect(
+        detectUnits(
+          [
+            {
+              id: 'hypothesis',
+              kind: 'pypi-package',
+              paths: ['requirements.in'],
+            },
+          ],
+          root,
+          {
+            fetchPypiProject: async () => ({
+              info: { version },
+              urls: [{ yanked }],
+            }),
+          },
+        ),
+      ).rejects.toThrow('PyPI returned no stable, non-yanked release')
+    },
+  )
+
   it('detects a supported Lychee release with both published asset digests', async () => {
     const root = temporaryDirectory()
     writeLycheeState(root, 'v1.2.3')

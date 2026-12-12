@@ -294,6 +294,26 @@ updates:
 })
 
 describe('dependency maintenance policy', () => {
+  it.each([
+    'hypothesis>=6.173.0',
+    'hypothesis==6.174.0rc1',
+    'hypothesis==6.173.0\nhypothesis==6.174.0',
+  ])(
+    'requires one stable Hypothesis pin in the scanner requirements (%s)',
+    pin => {
+      const root = fixture()
+      write(
+        root,
+        'scripts/security/schemathesis-requirements.in',
+        `schemathesis==4.35.3\n${pin}\n`,
+      )
+
+      expect(validateDependencyMaintenance(root)).toContain(
+        'scripts/security/schemathesis-requirements.in must pin hypothesis to one stable version.',
+      )
+    },
+  )
+
   it.each(['latest', '10.2-source', '11.0-1788245909', '10.2@bad:latest'])(
     'rejects invalid immutable UBI selection %s',
     tag => {
