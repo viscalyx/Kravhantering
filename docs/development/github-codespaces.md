@@ -74,17 +74,16 @@ container configuration. Wait for it to finish before using the workspace.
 
 ### Post-start (runs on every container start/restart)
 
-The hook starts supporting services and runs `npm run db:setup`. Database
-setup retries once on failure.
+The hook starts supporting services and runs `npm run db:setup`. If database
+setup fails, the hook waits 10 seconds and retries once. If the retry fails,
+Codespaces reports the post-start hook failure.
 
 **Every start resets the development database.** `db:setup` recreates and
 seeds it with development data. Save any application data you need before
 stopping or restarting the Codespace.
 
-Check the lifecycle output for `SQL Server setup completed`. A terminal
-prompt alone does not prove success: the hook can finish after printing that
-both database setup attempts failed. Diagnose that failure before starting
-the app.
+Check the lifecycle output for `SQL Server setup completed` before starting
+the app. If the hook fails, check the database container logs.
 
 The devcontainer starts SQL Server (`db`), Keycloak (`idp`), and the HSA
 support services automatically. Database connections come from the configured
