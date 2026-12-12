@@ -7,9 +7,8 @@ This guide covers running the **main** branch of
 in a GitHub Codespace, accessing the application, sharing an MCP endpoint,
 and cleaning up afterwards.
 
-The committed devcontainer configuration assumes a prepared Docker host.
-A fresh Codespace needs the configuration below before the application can
-start; creating a Codespace alone does not complete setup.
+The devcontainer profiles prepare missing database environment files before
+Compose starts. The host mounts below may need separate setup.
 
 ## Prerequisites
 
@@ -20,13 +19,10 @@ The browser editor needs no local development runtime. To use the committed
 localhost login configuration, use VS Code desktop with Codespaces support
 and local port forwarding as described in step 4.
 
-### Repository configuration required before startup
+### Startup configuration
 
-- Provide `.devcontainer/.env` from `.devcontainer/.env.example` and configure
-  the database credentials. Compose requires `MSSQL_SA_PASSWORD` before it
-  can create services; the app also needs the matching `DB_*` settings.
-  The elevated profile additionally needs `.devcontainer/elevated/.env`
-  for Compose variable substitution. Follow the
+- Both profiles initialize missing `.env` files using the repository's
+  development defaults. For local overrides, follow the
   [devcontainer configuration instructions](./devcontainer-developer-workflow.md#configurations).
 - Both Compose profiles bind-mount `${HOME}/.codex/auth.json` and several
   host directories. These paths refer to the Docker host, not your local
@@ -37,9 +33,7 @@ and local port forwarding as described in step 4.
 If creation fails, inspect the build log for missing environment variables
 or mount sources. GitHub's
 [creation troubleshooting guide](https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-creation-and-deletion-of-codespaces)
-explains how to open recovery mode, fix configuration, and rebuild. The
-repository does not provide a separate Codespaces bootstrap that prepares
-these host dependencies.
+explains how to open recovery mode, fix configuration, and rebuild.
 
 ## 1 — Create a Codespace
 
