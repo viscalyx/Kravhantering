@@ -12,22 +12,21 @@ needs elevated container permissions such as `SYS_ADMIN` and
 `seccomp=unconfined`. The elevated configuration lives at
 [.devcontainer/elevated/devcontainer.json](../../.devcontainer/elevated/devcontainer.json).
 
-Before the first rebuild, run this from the repository root if
-`.devcontainer/.env` does not exist:
+Both profiles create missing environment files before Compose starts. The host
+initialization script copies `.devcontainer/.env.example` to `.devcontainer/.env`,
+then uses `.devcontainer/.env` to seed `.devcontainer/elevated/.env`. Existing
+files are preserved.
+
+When invoking Docker Compose directly, run the initialization script from the
+repository root first:
 
 ```bash
-cp .devcontainer/.env.example .devcontainer/.env
+sh .devcontainer/initialize-env.sh
 ```
 
-Review the local database settings in that file. Keep it on subsequent
-rebuilds so your settings are preserved. For the elevated profile, also copy
-the configured file to `.devcontainer/elevated/.env` and keep both copies in
-sync: the services read the parent file, while Compose resolves variables such
-as `MSSQL_SA_PASSWORD` from the elevated project directory.
-
-```bash
-cp .devcontainer/.env .devcontainer/elevated/.env
-```
+When changing local database settings for the elevated profile, keep the two
+files in sync. The services read the parent file, and Compose resolves variables
+such as `MSSQL_SA_PASSWORD` from the elevated project directory.
 
 ## GitHub Token Forwarding
 

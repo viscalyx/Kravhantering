@@ -519,10 +519,6 @@ describe('development environment contract', () => {
 
   it('provisions distinct runtime and migration SQL identities in every development topology', () => {
     const devcontainerEnv = readWorkspaceFile('.devcontainer/.env.example')
-    const defaultProfile = readWorkspaceFile('.devcontainer/devcontainer.json')
-    const elevatedProfile = readWorkspaceFile(
-      '.devcontainer/elevated/devcontainer.json',
-    )
     const azureBootstrap = readWorkspaceFile(
       'scripts/azure-dev/templates/bootstrap-host.sh',
     )
@@ -534,8 +530,20 @@ describe('development environment contract', () => {
     expect(devcontainerEnv).toMatch(/^DB_RUNTIME_USER=kravhantering_app$/mu)
     expect(devcontainerEnv).toMatch(/^DB_MIGRATION_USER=kravhantering_job$/mu)
     expect(devcontainerEnv).toContain('DB_BOOTSTRAP_ADMIN_USER=sa')
-    expect(defaultProfile).toContain('npm run db:setup')
-    expect(elevatedProfile).toContain('npm run db:setup')
+    for (const relativePath of [
+      '.devcontainer/devcontainer.json',
+      '.devcontainer/elevated/devcontainer.json',
+    ]) {
+      const { postStartCommand } = parseJsonc(
+        readWorkspaceFile(relativePath),
+      ) as {
+        postStartCommand: string
+      }
+
+      expect(postStartCommand, relativePath).toMatch(
+        /;\s*sh\s+\.devcontainer\/setup-database\.sh'$/u,
+      )
+    }
     expect(azureBootstrap).toContain(
       "printf 'DB_MIGRATION_USER=kravhantering_job\\n'",
     )
