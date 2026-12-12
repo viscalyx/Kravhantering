@@ -23,10 +23,11 @@ Run the `gh` command directly if it fails inside a shell script.
    release documentation convention.
    - If the repository uses operator upgrade notes, inspect the committed
      diff for `docs/operations/operator-upgrade-notes.md`. A meaningful
-     addition or correction under `## Unreleased` qualifies. Otherwise,
-     invoke `operator-upgrade-notes` for the complete committed diff and
-     relevant adjacent code. Review and commit any required notes, or record
-     the skill's explicit no-notes result. Reassess if the source changes.
+     addition or correction under `## Unreleased` that covers the source
+     changes being published qualifies. Otherwise, invoke `operator-upgrade-notes`
+     for the complete committed diff and relevant adjacent code. Review and
+     commit any required notes, or record the skill's explicit no-notes result.
+     Reassess if the source changes.
    - Otherwise, if the repository uses `CHANGELOG.md`, check its
      `Unreleased` section (including `## [Unreleased]`) for an entry
      covering the changes. Reuse an accurate entry. If the repository
