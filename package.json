@@ -189,7 +189,7 @@
     "framer-motion": "^14.14.0",
     "iron-session": "^9.1.1",
     "jose": "^6.3.0",
-    "lucide-react": "^1.88.0",
+    "lucide-react": "^1.89.0",
     "mssql": "^12.8.4",
     "next": "^16.5.0",
     "next-intl": "^4.16.3",
