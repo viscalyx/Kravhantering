@@ -18,7 +18,8 @@ issue's assignees include the login returned by `gh api user --jq .login`.
 
 - **Drift ticket:** Read its maintenance unit, current and available state,
   and completion checklist. Find the unit in the repository's dependency
-  maintenance configuration. Read the [toolchain update](references/toolchain-update.md)
+  maintenance configuration. Read the [toolchain update](references/toolchain-update.md),
+  [Python package update](references/toolchain-update.md#python-package-update),
   or [container image update](references/image-update.md) for that unit.
 - **Remediation ticket:** [Recheck the ticket](references/remediation.md#recheck-existing-tickets)
   against the relevant upstream image. Assess scan findings when a fix is

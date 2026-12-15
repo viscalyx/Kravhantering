@@ -16,12 +16,9 @@ already exist:
 cp .env.sqlserver.example .env.sqlserver
 ```
 
-For the default devcontainer profile, create its environment file if it does
-not already exist, then rebuild the devcontainer:
-
-```bash
-cp .devcontainer/.env.example .devcontainer/.env
-```
+For either devcontainer profile, the
+[host initialization script](./devcontainer-developer-workflow.md#configurations)
+creates the environment files before Compose starts.
 
 Start the local SQL Server Developer container with:
 

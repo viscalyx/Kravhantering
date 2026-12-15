@@ -13,7 +13,10 @@ microdnf remove -y nodejs-nodemon
 # Public RPM fixes can precede refreshed base images. Keep this hook when the
 # list is empty; README.md#runtime-security-packages owns the entry rules and
 # records each entry's vulnerabilities and advisory.
-security_update_packages='json-glib libzstd sqlite-libs'
+security_update_packages='glibc glibc-common glibc-minimal-langpack json-glib libzstd sqlite-libs'
+if [ "${UBI_COMPAT_OPENSSL_LOCKED:-0}" != 1 ]; then
+  security_update_packages="$security_update_packages openssl-libs"
+fi
 if [ -n "$security_update_packages" ]; then
   # shellcheck disable=SC2086 # Split the package list into arguments.
   microdnf --disablerepo='*' --enablerepo=ubi-10-baseos-rpms \

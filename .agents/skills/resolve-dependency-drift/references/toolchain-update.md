@@ -44,3 +44,12 @@ the read-only detector result.
   canonical npm toolchain.
 - Preserve the repository's verified rolling channels for standalone tools.
 - Keep explicit lifecycle-script approvals limited to reviewed dependencies.
+
+## Python package update
+
+Confirm the available stable release in PyPI. Review the release notes and
+check that it supports the Python version used by Security API and the other
+package pinned in `scripts/security/schemathesis-requirements.in`.
+Update the exact pin and verify a clean install. Run the Security API workflow
+to check the full contract. Recheck the unit with the read-only detector
+`detectUnits` before updating the drift issue.

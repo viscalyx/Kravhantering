@@ -101,7 +101,9 @@ function classifyPath(file) {
   if (
     documentation.test(file) ||
     (prose.test(file) &&
-      /^(?:containers|packages|scripts|\.github)\//u.test(file))
+      /^(?:containers|packages|scripts|\.github|\.agents\/skills)\//u.test(
+        file,
+      ))
   ) {
     return rule('documentation', ['documents'])
   }

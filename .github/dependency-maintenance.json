@@ -57,6 +57,22 @@
       ]
     },
     {
+      "id": "schemathesis",
+      "kind": "pypi-package",
+      "lane": "issue",
+      "detector": "pypi",
+      "skill": "resolve-dependency-drift",
+      "paths": ["scripts/security/schemathesis-requirements.in"]
+    },
+    {
+      "id": "hypothesis",
+      "kind": "pypi-package",
+      "lane": "issue",
+      "detector": "pypi",
+      "skill": "resolve-dependency-drift",
+      "paths": ["scripts/security/schemathesis-requirements.in"]
+    },
+    {
       "id": "github-actions",
       "kind": "github-actions",
       "lane": "dependabot",

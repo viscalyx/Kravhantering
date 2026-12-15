@@ -41,7 +41,7 @@ RUN --mount=type=bind,source=containers/node,target=/tmp/ubi-compat \
     "openssl-${OPENSSL_VERSION}" \
     "openssl-libs-${OPENSSL_VERSION}" \
   && microdnf clean all \
-  && sh /tmp/ubi-compat/ubi-compat.sh
+  && UBI_COMPAT_OPENSSL_LOCKED=1 sh /tmp/ubi-compat/ubi-compat.sh
 
 COPY containers/hsa-mtls-provisioner/toolchain.lock.json /tmp/toolchain.lock.json
 COPY containers/hsa-mtls-provisioner/toolchain /tmp/toolchain-verifier

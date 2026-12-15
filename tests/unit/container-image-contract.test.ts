@@ -82,10 +82,12 @@ describe('container image contract', () => {
       '.devcontainer/elevated/docker-compose.yml',
     ]) {
       const compose = parseYaml(readWorkspaceFile(relativePath)) as {
-        services?: Record<string, { command?: string[] }>
+        services: Record<string, { command: string[]; platform: string }>
       }
 
-      expect(compose.services?.['hsa-mtls-provisioner']?.command).toEqual([
+      const provisioner = compose.services['hsa-mtls-provisioner']
+      expect(provisioner.platform).toBe('linux/amd64')
+      expect(provisioner.command).toEqual([
         'activate',
         '--lifetime',
         'persistent',
