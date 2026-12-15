@@ -536,12 +536,13 @@ remain blocked. Duplicate CIDRs are allowed because multiple workstations can
 share one NAT address.
 
 The managed OpenSSH block is bounded by markers and is the only part of
-`~/.ssh/config` the tool may change. The block uses the configured host alias,
-the `vscode` user, `IdentitiesOnly yes`, `ForwardAgent yes`, the configured
-private key, and the local forwards documented in the development guide. It
-also contains `SendEnv` entries for `GH_TOKEN` and
-`COPILOT_GITHUB_TOKEN`; both token values remain in the workstation
-environment and are never written to the managed block.
+`~/.ssh/config` the tool may change. The configured alias owns the local
+forwards documented in the development guide. A second alias adds the
+`-container` suffix and leaves those ports available for VS Code Dev Containers.
+Both entries share the VM address, `vscode` user, private key, host key checks,
+`IdentitiesOnly yes` and `ForwardAgent yes`. The `SendEnv` entries name
+`GH_TOKEN` and `COPILOT_GITHUB_TOKEN`. Both token values remain in the
+workstation environment and are never written to the managed block.
 
 The readiness command checks token presence only in its current PowerShell
 process. It does not inspect Zsh, Bash, or other shell startup files. Missing

@@ -1154,15 +1154,32 @@ access. A `/32` is the default. Explicit `/24` through `/31` ranges require
 commands use the normalized local hostname as the workstation name by default;
 pass `-WorkstationName "<name>"` to override it.
 
-Print or explicitly apply the managed SSH block:
+### Refresh the SSH aliases
+
+From the repository root on your workstation, preview the managed block in
+`~/.ssh/config` and apply it without running setup again.
 
 ```powershell
 ./scripts/azure-dev.ps1 ssh-config
 ./scripts/azure-dev.ps1 ssh-config -Apply
 ```
 
-Forwarded ports are `3000`, `3001`, `4443`, `1433`, `8080`, `18000`, `9323`,
-and `51204`.
+Setup and `ssh-config -Apply` manage both aliases. If you customize
+`AZURE_DEV_VM_SSH_HOST_ALIAS`, append `-container` to that value for the
+second alias.
+
+- For development directly on the VM, use `kravhantering-azure-dev`. SSH
+  forwards `3000`, `3001`, `4443`, `1433`, `8080`, `18000`, `9323` and `51204`.
+- For a dev container on the VM, close existing SSH sessions using the first
+  alias to release the workstation ports. Connect to
+  `kravhantering-azure-dev-container` in VS Code Remote SSH, open `/workspace`
+  and run **Dev Containers: Reopen in Container**. This alias leaves port
+  forwarding to VS Code.
+
+In the container window, verify that the **Ports** panel maps Next.js to
+`localhost:3000` and Keycloak to `localhost:8080`. If a previous mapping
+persists, use **Change Local Address Port** on that row. Start the app with
+`npm run dev:fresh` and open `http://localhost:3000` on the workstation.
 
 ## Step 9: Add Another Workstation
 
