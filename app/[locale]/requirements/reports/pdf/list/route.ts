@@ -1,18 +1,15 @@
 import type { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { getApplicationSettings } from '@/lib/dal/application-settings'
-import { runWithExportActorQuota } from '@/lib/generated-output/actor-quota'
+import { GeneratedOutputError } from '@/lib/generated-output/errors'
 import {
-  GeneratedOutputError,
-  generatedOutputErrorResponse,
-  isGeneratedOutputError,
-} from '@/lib/generated-output/errors'
+  observeGeneratedOutputRequest,
+  observeGeneratedOutputStage,
+  runObservedGeneratedOutput,
+  setGeneratedOutputMetrics,
+} from '@/lib/generated-output/observe'
 import {
-  ClientCancelledGeneratedOutputError,
-  createGeneratedOutputTerminalRecorder,
   createGenerationDeadline,
-  GeneratedOutputTimeoutError,
-  generatedOutputErrorFromTimeout,
   throwIfGenerationAborted,
 } from '@/lib/generated-output/operation'
 import {
@@ -50,6 +47,7 @@ import {
 import {
   authorizeRequirementReportRead,
   createReportRuntime,
+  observeReportAuthorization,
   type ReportRouteParams,
   type ReportRuntime,
   reportErrorResponse,
@@ -222,14 +220,62 @@ async function collectFilteredRequirementsForListReport(
     },
   )
 
-  if (requirements.length === 0) {
-    throw new ReportDataError('No requirements matched report filters', 400)
-  }
-
   return requirements
 }
 
-export async function GET(
+async function collectRequirementsForListReport(
+  runtime: ReportRuntime,
+  query: ListReportQuery,
+  locale: 'en' | 'sv',
+  maxRequirements: number,
+  signal: AbortSignal,
+): Promise<RequirementReportData[]> {
+  if (query.ids == null) {
+    const requirements = await observeReportAuthorization(() =>
+      collectFilteredRequirementsForListReport(
+        runtime,
+        query,
+        locale,
+        maxRequirements,
+        signal,
+      ),
+    )
+    if (requirements.length === 0) {
+      throw new ReportDataError('No requirements matched report filters', 400)
+    }
+    return requirements
+  }
+
+  const ids = [...new Set(splitCsvParam(query.ids))]
+  if (ids.length === 0) {
+    throw new ReportDataError('No requirement IDs provided', 400)
+  }
+  if (ids.length > maxRequirements) {
+    throw new GeneratedOutputError(
+      'output_limit_exceeded',
+      'item_limit_exceeded',
+      {
+        limit: maxRequirements,
+        limitKind: 'items',
+        output: 'pdf',
+      },
+    )
+  }
+  await observeReportAuthorization(async () => {
+    for (const id of ids) {
+      throwIfGenerationAborted(signal)
+      await authorizeRequirementReportRead(
+        runtime.authorization,
+        runtime.context,
+        id,
+        'detail',
+      )
+    }
+  })
+  return collectMultipleRequirementListItemsForReport(runtime.db, ids)
+}
+
+async function getHandler(
   request: NextRequest,
   { params }: { params: ReportRouteParams },
 ) {
@@ -248,20 +294,16 @@ export async function GET(
     }
 
     const runtime = await createReportRuntime(request)
-    return await runWithExportActorQuota(
+    return await runObservedGeneratedOutput(
       runtime.db,
       runtime.context,
-      'pdf',
+      'requirements.list_pdf_report',
       request.signal,
       async actorSignal => {
         const settings = await getApplicationSettings(runtime.db)
-        const terminal = createGeneratedOutputTerminalRecorder(
-          'requirements.list_pdf_report',
-          runtime.context,
-        )
         let byteCount = 0
         let itemCount = 0
-        const terminalMetrics = () => ({
+        setGeneratedOutputMetrics(() => ({
           activeCount: generatedOutputCapacitySnapshot().activePdf,
           byteCount,
           concurrencyLimit: settings.pdfReportConcurrencyPerNode,
@@ -269,93 +311,53 @@ export async function GET(
           itemLimit: settings.pdfReportMaxRequirements,
           timeoutMs: settings.pdfReportTimeoutSeconds * 1000,
           workerMemoryLimitBytes: settings.pdfWorkerMemoryMib * 1024 * 1024,
-        })
+        }))
 
         try {
-          spool = await acquireGeneratedOutputSpool({
-            concurrencyLimit: settings.pdfReportConcurrencyPerNode,
-            maxFileBytes: settings.pdfReportMaxFileBytes,
-            output: 'pdf',
-          })
+          spool = await observeGeneratedOutputStage('admission', () =>
+            acquireGeneratedOutputSpool({
+              concurrencyLimit: settings.pdfReportConcurrencyPerNode,
+              maxFileBytes: settings.pdfReportMaxFileBytes,
+              output: 'pdf',
+            }),
+          )
           deadline = createGenerationDeadline(
             settings.pdfReportTimeoutSeconds,
             actorSignal,
           )
-          const ids = splitCsvParam(parsedQuery.data.ids ?? null)
-          const uniqueIds = [...new Set(ids)]
-          const requirements =
-            parsedQuery.data.ids == null
-              ? await collectFilteredRequirementsForListReport(
-                  runtime,
-                  parsedQuery.data,
-                  reportLocale(locale),
-                  settings.pdfReportMaxRequirements,
-                  deadline.signal,
-                )
-              : await (async () => {
-                  if (ids.length === 0) {
-                    throw new ReportDataError(
-                      'No requirement IDs provided',
-                      400,
-                    )
-                  }
-                  if (uniqueIds.length > settings.pdfReportMaxRequirements) {
-                    throw new GeneratedOutputError(
-                      'output_limit_exceeded',
-                      'item_limit_exceeded',
-                      {
-                        limit: settings.pdfReportMaxRequirements,
-                        limitKind: 'items',
-                        output: 'pdf',
-                      },
-                    )
-                  }
-                  for (const id of uniqueIds) {
-                    throwIfGenerationAborted(deadline?.signal ?? request.signal)
-                    await authorizeRequirementReportRead(
-                      runtime.authorization,
-                      runtime.context,
-                      id,
-                      'detail',
-                    )
-                  }
-                  return collectMultipleRequirementListItemsForReport(
-                    runtime.db,
-                    uniqueIds,
-                  )
-                })()
+          const generationSignal = deadline.signal
+          const requirements = await observeGeneratedOutputStage('data', () =>
+            collectRequirementsForListReport(
+              runtime,
+              parsedQuery.data,
+              reportLocale(locale),
+              settings.pdfReportMaxRequirements,
+              generationSignal,
+            ),
+          )
           itemCount = requirements.length
           throwIfGenerationAborted(deadline.signal)
-          byteCount = await renderReportInWorker({
-            locale,
-            maxBytes: settings.pdfReportMaxFileBytes,
-            memoryLimitMib: settings.pdfWorkerMemoryMib,
-            model: buildListReport(requirements, locale),
-            outputPath: spool.filePath,
-            signal: deadline.signal,
-          })
+          const outputPath = spool.filePath
+          byteCount = await observeGeneratedOutputStage('generation', () =>
+            renderReportInWorker({
+              locale,
+              maxBytes: settings.pdfReportMaxFileBytes,
+              memoryLimitMib: settings.pdfWorkerMemoryMib,
+              model: buildListReport(requirements, locale),
+              outputPath,
+              signal: generationSignal,
+            }),
+          )
           throwIfGenerationAborted(deadline.signal)
           deadline.dispose()
           deadline = undefined
 
           const label = getReportLabels(locale).filenames.list
           const filename = `${label} ${timestampForFilename()}.pdf`
-          const response = await createGeneratedOutputFileResponse(
-            spool,
-            {
-              'Content-Disposition': pdfContentDisposition(filename),
-              'Content-Type': 'application/pdf',
-            },
-            {
-              onCancel: () => terminal.cancelled(terminalMetrics()),
-              onComplete: () => terminal.completed(terminalMetrics()),
-              onError: () =>
-                terminal.failed(
-                  new Error('PDF response stream failed'),
-                  terminalMetrics(),
-                ),
-            },
-          )
+          const response = await createGeneratedOutputFileResponse(spool, {
+            'Content-Disposition': pdfContentDisposition(filename),
+            'Content-Type': 'application/pdf',
+          })
           spool = undefined
           return response
         } catch (error) {
@@ -364,22 +366,6 @@ export async function GET(
           spool?.releaseGeneration()
           await spool?.releaseSpool().catch(() => {})
           spool = undefined
-          terminal.failed(error, terminalMetrics())
-
-          if (error instanceof GeneratedOutputTimeoutError) {
-            return generatedOutputErrorResponse(
-              generatedOutputErrorFromTimeout('pdf', error),
-            )
-          }
-          if (isGeneratedOutputError(error)) {
-            return generatedOutputErrorResponse(error, request)
-          }
-          if (error instanceof ClientCancelledGeneratedOutputError) {
-            return new Response(null, {
-              headers: { 'Cache-Control': 'no-store' },
-              status: 499,
-            })
-          }
           throw error
         }
       },
@@ -392,3 +378,8 @@ export async function GET(
     await spool?.releaseSpool().catch(() => {})
   }
 }
+
+export const GET = observeGeneratedOutputRequest(
+  'requirements.list_pdf_report',
+  getHandler,
+)

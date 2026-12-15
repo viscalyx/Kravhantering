@@ -129,11 +129,12 @@ describe('privacy erasure routes', () => {
             .map(value => JSON.parse(value)),
         ).toContainEqual(
           expect.objectContaining({
+            channel: 'restricted-governance-diagnostics',
             event: 'sql.operation.failed',
             correlation_id: body.correlationId,
             timestamp: body.timestamp,
             error: expect.objectContaining({
-              message: 'Database unavailable password=[REDACTED]',
+              message: 'Protected SQL operation failed',
               sql: { number: 1205, code: 'EREQUEST' },
             }),
           }),
@@ -409,7 +410,17 @@ describe('privacy erasure routes', () => {
 
     expect(response.status).toBe(403)
     expect(routeState.executePrivacyErasure).not.toHaveBeenCalled()
-    expect(routeState.recordSecurityEvent).not.toHaveBeenCalled()
+    expect(routeState.recordSecurityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        event: 'auth.access.observed',
+        detail: {
+          operation: 'rest',
+          reason: 'permission_denied',
+          stage: 'permission',
+        },
+        outcome: 'failure',
+      }),
+    )
     expect(routeState.recordDeniedActionAuditEvent).toHaveBeenCalledWith(
       { db: true },
       expect.objectContaining({ requestId: 'request-1' }),

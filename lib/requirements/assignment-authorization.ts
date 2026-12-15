@@ -1,4 +1,7 @@
 import { getRequestSqlServerDataSource, type SqlServerDatabase } from '@/lib/db'
+import { getRequirementTransitionOperation } from '@/lib/observability/requirement-write-operations'
+import { observeRestAuthorization } from '@/lib/observability/rest-access'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import type {
   AuthorizationService,
   RequestContext,
@@ -23,6 +26,7 @@ export interface RequirementTarget {
   areaId: number
   hasPublishedVersion: boolean
   id: number
+  latestArchiveInitiatedAt?: string | Date | null
   latestStatusId: number | null
   uniqueId: string
 }
@@ -357,6 +361,7 @@ export class SqlAssignmentLookup implements AssignmentLookup {
           requirement.unique_id AS uniqueId,
           requirement.requirement_area_id AS areaId,
           latest.requirement_status_id AS latestStatusId,
+          latest.archive_initiated_at AS latestArchiveInitiatedAt,
           CASE WHEN EXISTS (
             SELECT 1
             FROM requirement_versions published_version
@@ -365,7 +370,7 @@ export class SqlAssignmentLookup implements AssignmentLookup {
           ) THEN 1 ELSE 0 END AS hasPublishedVersion
         FROM requirements requirement
         OUTER APPLY (
-          SELECT TOP (1) requirement_status_id
+          SELECT TOP (1) requirement_status_id, archive_initiated_at
           FROM requirement_versions latest_version
           WHERE latest_version.requirement_id = requirement.id
           ORDER BY latest_version.version_number DESC
@@ -387,6 +392,10 @@ export class SqlAssignmentLookup implements AssignmentLookup {
       id: Number(row.id),
       latestStatusId:
         row.latestStatusId == null ? null : Number(row.latestStatusId),
+      ...(row.latestArchiveInitiatedAt instanceof Date ||
+      typeof row.latestArchiveInitiatedAt === 'string'
+        ? { latestArchiveInitiatedAt: row.latestArchiveInitiatedAt }
+        : {}),
       uniqueId: String(row.uniqueId),
     }
   }
@@ -673,6 +682,15 @@ export class AssignmentBasedAuthorizationService
     action: RequirementsAction,
     context: RequestContext,
   ): Promise<void> {
+    return observeRestAuthorization('permission', () =>
+      this.assertActionAuthorized(action, context),
+    )
+  }
+
+  private async assertActionAuthorized(
+    action: RequirementsAction,
+    context: RequestContext,
+  ): Promise<void> {
     requireAuthenticated(context)
 
     if (action.kind === 'get_specification_child') {
@@ -910,6 +928,14 @@ export class AssignmentBasedAuthorizationService
     action: Extract<RequirementsAction, { kind: 'transition_requirement' }>,
   ): Promise<void> {
     const target = await this.lookup.resolveRequirementTarget(action)
+    const attempt = getWriteAttempt()
+    attempt?.setTarget({ id: target.id, uniqueId: target.uniqueId })
+    attempt?.setOperation(
+      getRequirementTransitionOperation(action.toStatusId, {
+        archiveInitiatedAt: target.latestArchiveInitiatedAt,
+        statusId: target.latestStatusId,
+      }),
+    )
     if (
       action.toStatusId === STATUS_PUBLISHED ||
       action.toStatusId === STATUS_ARCHIVED ||

@@ -1,0 +1,528 @@
+{
+  "title": "Kravhantering AI controls",
+  "uid": "kravhantering-ai-controls",
+  "schemaVersion": 41,
+  "description": "Configuration, active profile checks, automatic health probes and controlled safety checks.",
+  "tags": ["ai", "operations"],
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timezone": "utc",
+  "editable": false,
+  "refresh": "30s",
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "description": "The model candidate is examined without modifying any active profile.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "dateTimeAsIso",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "((topk by (environment, job, control, run_type) (1, kravhantering_ai_control_last_completed_seconds{environment=~\"$environment\",job=~\"$service\",control=\"model_verification\"})) > time() - ${freshness_seconds}) * 1000 or on() vector(0)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{control}} / {{run_type}} / {{result}} / impact: {{active_profile_impact}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Latest model verification",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "description": "Profile dependency checks observed at the application entry. The legend shows the run type, outcome and active-profile impact.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "dateTimeAsIso",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "((topk by (environment, job, control, run_type) (1, kravhantering_ai_control_last_completed_seconds{environment=~\"$environment\",job=~\"$service\",control=\"profile_resolution\"})) > time() - ${freshness_seconds}) * 1000 or on() vector(0)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{control}} / {{run_type}} / {{result}} / impact: {{active_profile_impact}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Latest active-profile checks",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "description": "The most recent explicit administrator health check. Its result has no effect on the automatic recovery timestamp.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "dateTimeAsIso",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "((topk by (environment, job, control, run_type) (1, kravhantering_ai_control_last_completed_seconds{environment=~\"$environment\",job=~\"$service\",control=\"manual_health\"})) > time() - ${freshness_seconds}) * 1000 or on() vector(0)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{control}} / {{run_type}} / {{result}} / impact: {{active_profile_impact}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Latest manual health check",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "description": "UTC completion time for the automatic recovery probe. Manual probes and user runs do not update this value.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "dateTimeAsIso",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 6
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "((topk by (environment, job, control, run_type) (1, kravhantering_ai_control_last_completed_seconds{environment=~\"$environment\",job=~\"$service\",control=\"automatic_health\"})) > time() - ${freshness_seconds}) * 1000 or on() vector(0)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{run_type}} / {{result}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Latest automatic health probes",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "description": "Age of the last observed automatic recovery probe. An absent or stale probe is unknown.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "s",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 12
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "time() - ((topk by (environment, job, control, run_type) (1, kravhantering_ai_control_last_completed_seconds{environment=~\"$environment\",job=~\"$service\",control=\"automatic_health\"})) > time() - ${freshness_seconds}) or on() vector(-1)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{run_type}} / {{result}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Automatic health probe age",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "description": "UTC completion time for the designated synthetic input. A recognized rule block is the expected result.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "dateTimeAsIso",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 12
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "((topk by (environment, job, control, run_type) (1, kravhantering_ai_control_last_completed_seconds{environment=~\"$environment\",job=~\"$service\",control=\"safety_probe\"})) > time() - ${freshness_seconds}) * 1000 or on() vector(0)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{result}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Latest controlled safety check",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "description": "Attempts by control and outcome over the selected period. Retried controls count separately.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "id": 7,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "sum by (environment, job, control, run_type, outcome) (((last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\"}[$__range]) - last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\"}[3m] offset $__range)) or (last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\"}[$__range]) and (last_over_time(kravhantering_ai_control_first_completed_seconds{environment=~\"$environment\",job=~\"$service\"}[$__range]) > time() - $__range_s)))) or on() vector(-1)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{control}} / {{run_type}} / {{outcome}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Completed control attempts",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "description": "Technical failures use all observed completed attempts as the denominator. A deliberate synthetic block is a successful check.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "percentunit",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "id": 8,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "((sum by (environment, job, control, run_type) (((last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=\"technical_error\"}[$__range]) - last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=\"technical_error\"}[3m] offset $__range)) or (last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\",outcome=\"technical_error\"}[$__range]) and (last_over_time(kravhantering_ai_control_first_completed_seconds{environment=~\"$environment\",job=~\"$service\",outcome=\"technical_error\"}[$__range]) > time() - $__range_s)))) or (sum by (environment, job, control, run_type) (((last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\"}[$__range]) - last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\"}[3m] offset $__range)) or (last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\"}[$__range]) and (last_over_time(kravhantering_ai_control_first_completed_seconds{environment=~\"$environment\",job=~\"$service\"}[$__range]) > time() - $__range_s)))) * 0)) / (sum by (environment, job, control, run_type) (((last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\"}[$__range]) - last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\"}[3m] offset $__range)) or (last_over_time(kravhantering_ai_control_attempts_total{environment=~\"$environment\",job=~\"$service\"}[$__range]) and (last_over_time(kravhantering_ai_control_first_completed_seconds{environment=~\"$environment\",job=~\"$service\"}[$__range]) > time() - $__range_s)))) > 0)) or on() vector(-1)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{control}} / {{run_type}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Technical failure rate",
+      "type": "stat"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_ai_control_last_completed_seconds, environment)",
+        "refresh": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_ai_control_last_completed_seconds{environment=~\"$environment\"}, job)",
+        "refresh": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "freshness_seconds",
+        "label": "Freshness in seconds",
+        "type": "constant",
+        "query": "86400",
+        "current": {
+          "text": "86400",
+          "value": "86400"
+        }
+      }
+    ]
+  }
+}

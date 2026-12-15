@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createSpecificationLocalRequirement,
   createSpecificationNeedsReference,
+  findSpecificationIdentity,
+  getSpecificationByCode,
   linkRequirementsToSpecificationAtomically,
 } from '@/lib/dal/requirements-specifications'
 import { createRequirementsService } from '@/lib/requirements/service'
@@ -15,6 +17,26 @@ import {
 
 describe('requirements specification mutations', () => {
   const appDb = useSqlIntegrationDatabase()
+
+  it('binds a code alias only to the canonical specification that it resolves to', async () => {
+    const db = appDb()
+    const specification = await createSpecificationFixture(db, 'SQL-CODE-01')
+    const other = await createSpecificationFixture(db, 'SQL-CODE-02')
+    const alias = 'SQL-CODE-01 '
+    expect((await getSpecificationByCode(db, alias))?.id).toBe(specification.id)
+    await expect(
+      findSpecificationIdentity(db, specification.id, alias),
+    ).resolves.toEqual({
+      id: specification.id,
+      matchesExpectedCode: true,
+    })
+    await expect(
+      findSpecificationIdentity(db, other.id, alias),
+    ).resolves.toEqual({
+      id: other.id,
+      matchesExpectedCode: false,
+    })
+  })
 
   it('makes new library bindings current even when the application clock is ahead', async () => {
     const db = appDb()

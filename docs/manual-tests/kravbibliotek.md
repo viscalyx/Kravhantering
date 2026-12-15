@@ -1275,6 +1275,7 @@ read-only requirement detail from the answer modal”.
   },
   "reference": "Använd en redigerbar kravurvalsfråga med flera svar och ett svar som har koppling till krav och kravpaket.",
   "outcomes": [
+    "Förhandsvisningen visar en varningsikon tillsammans med SQL-felets referens och UTC-tid vid det första försöket.",
     "Kravet visas skrivskyddat med `Kravtext` och utan arkiverings- eller livscykelåtgärder. Områdesinformationen kan läsas med tangentbord; Escape återför fokus till infoikonen och lämnar svarsredigeraren öppen. Escape i paketväljaren stänger bara väljaren och återför fokus till dess öppningsknapp. När valet `Utan kravurval` döljer väljaren öppnar Escape bekräftelsen för att kassera ändringarna i svaret."
   ]
 }
@@ -1285,7 +1286,13 @@ read-only requirement detail from the answer modal”.
 **Steg:**
 
 1. Öppna en seedad kravurvalsfråga, redigera ett svar och öppna ett krav från
-   svarets kravurvalsförhandsvisning.
+   svarets kravurvalsförhandsvisning. Första gången du öppnar svaret låter
+   du testproxyn svara med HTTP 500 för anropet till
+   `/api/requirement-selection-questions/matched-requirements`. Ange
+   `sql_failure`, en felreferens och UTC-tid. Kontrollera varningsikonen
+   och läs uppgifterna i dialogen.
+   Ta bort felsvaret, stäng redigeraren och öppna den på nytt innan du öppnar
+   kravdetaljen.
 1. Öppna paketväljaren, fokusera dess sökfält och stäng den med Escape.
 1. Öppna områdesinformationen med Enter, tabba till panelen och stäng den med
    Escape.
@@ -1294,6 +1301,8 @@ read-only requirement detail from the answer modal”.
 
 **Förväntat resultat:**
 
+- Förhandsvisningen visar en varningsikon tillsammans med felreferens och
+  UTC-tid när läsningen misslyckas.
 - Kravet visas skrivskyddat med `Kravtext` och utan
   arkiverings- eller livscykelåtgärder. Områdesinformationen kan läsas med
   tangentbord; Escape återför fokus till infoikonen och lämnar svarsredigeraren
@@ -2804,7 +2813,8 @@ the request without a download”.
 **Användare:** `ada.admin` (Admin).
 
 **Förutsättningar:** Ha webbläsarens nätverkspanel öppen. Prova på ett krav
-vars detalj går att läsa innan du ändrar nätverksvillkoren.
+vars detalj går att läsa innan du ändrar nätverksvillkoren. Förbered två
+HTTP 500-svar med `sql_failure`, olika felreferenser och UTC-tid.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -2830,6 +2840,7 @@ suppresses the empty state and Retry confirms an empty result”.
   },
   "reference": "Ha webbläsarens nätverkspanel öppen. Prova på ett krav vars detalj går att läsa innan du ändrar nätverksvillkoren.",
   "outcomes": [
+    "Felrutan visar den aktuella SQL-referensen och UTC-tiden för båda misslyckade försöken.",
     "Under den första förfrågan visas laddningsytan. Efter felet visas ett översatt fel med `Försök igen`; tabellen och `Inga resultat hittades` visas inte. Ett andra försök kan inte startas medan förfrågan pågår, och fokus återgår till `Försök igen` om förfrågan misslyckas. Efter den lyckade tomma förfrågan visas tabellen och `Inga resultat hittades`."
   ]
 }
@@ -2839,15 +2850,16 @@ suppresses the empty state and Retry confirms an empty result”.
 
 **Steg:**
 
-1. Simulera ett tillfälligt fel för den första listförfrågan och öppna
+1. Svara med det första SQL-felet vid inläsning av kravlistan och öppna
    `/sv/requirements`.
-1. Kontrollera felinformationen och välj `Försök igen`.
-1. Låt även försöket misslyckas och kontrollera fokus.
+1. Kontrollera felreferensen och UTC-tiden och välj `Försök igen`.
+1. Svara med det andra SQL-felet och kontrollera fokus och den nya referensen.
 1. Välj sedan `Försök igen` och låt den nya förfrågan lyckas med ett tomt
    resultat.
 
 **Förväntat resultat:**
 
+- Felrutan visar respektive felreferens och UTC-tid.
 - Under den första förfrågan visas laddningsytan. Efter
   felet visas ett översatt fel med `Försök igen`; tabellen och
   `Inga resultat hittades` visas inte. Ett andra försök kan inte startas medan
@@ -3024,7 +3036,8 @@ med Tab. Öppna kravet och jämför det du ser med anropen i nätverkspanelen.
 
 **Förutsättningar:** Kravet `INT0001` finns. Använd webbläsarens
 nätverksverktyg för att blockera detaljförfrågan `/api/requirements/<id>` och
-därefter ersätta dess svar med HTTP 500. Lämna listförfrågan och övriga
+därefter ersätta dess svar med HTTP 500 och `sql_failure`, felreferens
+och UTC-tid. Lämna listförfrågan och övriga
 resurser tillgängliga.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
@@ -3051,6 +3064,7 @@ på kravets egen sida.
   },
   "reference": "Kravet `INT0001` finns. Använd webbläsarens nätverksverktyg för att blockera detaljförfrågan `/api/requirements/<id>` och därefter ersätta dess svar med HTTP 500. Lämna listförfrågan och övriga resurser tillgängliga.",
   "outcomes": [
+    "Det andra försöket visar SQL-felets referens och UTC-tid med samma kontroll för nytt försök.",
     "Ett översatt läsfel visas med en återförsöksknapp. Felet beskrivs inte som ett saknat krav. Efter upprepat fel kan samma knapp aktiveras med tangentbordet. Efter lyckat försök visas kravets detalj och åtgärder. Detaljytan och listans valda krav ligger kvar."
   ]
 }
@@ -3061,9 +3075,10 @@ på kravets egen sida.
 **Steg:**
 
 1. Öppna `/sv/requirements?selected=INT0001` med blockeringen aktiv.
-2. Kontrollera felinformationen. Byt blockeringen till HTTP 500 och aktivera
+2. Kontrollera felinformationen. Byt blockeringen till SQL-felsvaret och aktivera
    `Försök igen` med tangentbordet.
-3. Kontrollera att fokus ligger kvar på `Försök igen`. Ta bort felsimuleringen
+3. Läs felreferensen och UTC-tiden och kontrollera att fokus ligger kvar på
+   `Försök igen`. Ta bort felsimuleringen
    och aktivera knappen igen.
 4. Upprepa på `/sv/requirements/INT0001` och med språkprefixet `/en/`.
 
@@ -4904,3 +4919,56 @@ mobilvy.
 
 - Handtaget ligger utanför detaljen och täcker den inte. Du kan ändra
   kravtextkolumnens bredd nedanför detaljen och den nya bredden sparas i vyn.
+
+<a id="req-111"></a>
+
+### REQ-111: Läs felreferensen när ett länkat krav inte kan öppnas
+
+**Syfte:** Hitta feluppgifter när en delningslänk pekar på ett krav som
+tillfälligt är otillgängligt.
+
+**Användare:** `ada.admin` (Admin).
+
+**Förutsättningar:** Använd en läsbar post som det aktuella listfiltret
+utesluter. Förbered en delningslänk till posten. Låt en lokal testproxy ge
+HTTP 500 på läsningen av den länkade posten. Ange felkoden `sql_failure`,
+en felreferens och UTC-tid i JSON-svaret.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+[list-recovery.spec.ts](../../tests/integration/requirements/list-recovery.spec.ts),
+REQ-111.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "spec": "tests/integration/requirements/list-recovery.spec.ts",
+    "caseId": "REQ-111"
+  },
+  "reference": "Kravet finns utanför listresultatet. Ett kontrollerat SQL-felsvar hindrar tillfälligt läsningen av det länkade kravet.",
+  "outcomes": [
+    "Felrutan visar en varningsikon, referens, UTC-tid och Försök igen.",
+    "Hjälp beskriver hur användaren sparar felreferensen och UTC-tiden och försöker öppna det länkade kravet igen.",
+    "När läsningen lyckas vid det nya försöket öppnas det krav som länken gäller."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna länken och läs felreferensen och UTC-tiden.
+2. Öppna **Hjälp** i huvudnavigeringen och läs **Öppna ett länkat krav
+   igen**. Stäng hjälpdialogen.
+3. Ta bort det kontrollerade felsvaret. Välj **Försök igen** i felrutan.
+
+**Förväntat resultat:**
+
+- Felrutan visar en varningsikon, referensen och tiden för det misslyckade anropet.
+- Hjälpen förklarar hur du sparar felreferensen och UTC-tiden för
+  felsökning och försöker öppna det länkade kravet igen.
+- När läsningen lyckas visas det krav som länken gäller och felrutan försvinner.

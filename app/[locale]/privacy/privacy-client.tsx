@@ -22,6 +22,11 @@ const PRIVACY_DATA_EXPORT_HELP: HelpContent = {
       headingKey: 'privacyDataExport.limits.heading',
       kind: 'text',
     },
+    {
+      bodyKey: 'privacyDataExport.loginDiagnostics.body',
+      headingKey: 'privacyDataExport.loginDiagnostics.heading',
+      kind: 'text',
+    },
   ],
   titleKey: 'privacyDataExport.title',
 }
@@ -145,6 +150,24 @@ export default function PrivacyClient({ currentUser }: ComponentProps) {
                 </a>
               </div>
             )}
+          </section>
+          <section
+            aria-labelledby="login-observation-cookie-title"
+            className="mt-6 rounded-4xl border border-secondary-200/70 bg-white/90 p-6 shadow-sm dark:border-secondary-700/60 dark:bg-secondary-900/80"
+          >
+            <h2
+              className="text-xl font-semibold text-secondary-950 dark:text-secondary-50"
+              id="login-observation-cookie-title"
+            >
+              {t('loginObservationCookie.title')}
+            </h2>
+            <div className="mt-2 space-y-3 text-sm text-secondary-700 dark:text-secondary-300">
+              <p>{t('loginObservationCookie.purpose')}</p>
+              <p>{t('loginObservationCookie.names')}</p>
+              <p>{t('loginObservationCookie.lifetime')}</p>
+              <p>{t('loginObservationCookie.removal')}</p>
+              <p>{t('loginObservationCookie.serverRetention')}</p>
+            </div>
           </section>
         </div>
       </main>

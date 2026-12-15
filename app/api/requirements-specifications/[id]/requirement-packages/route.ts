@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getSpecificationById } from '@/lib/dal/requirements-specifications'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
   idParamSchema,
@@ -43,7 +44,7 @@ const querySchema = z
   })
   .strict()
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: Params },
 ) {
@@ -87,3 +88,5 @@ export async function GET(
     return NextResponse.json(body, { status })
   }
 }
+
+export const GET = withRestResponsePolicy(getHandler)

@@ -6,6 +6,7 @@ import {
 } from '@/lib/dal/requirement-selection-questions'
 import { findSpecificationIdentity } from '@/lib/dal/requirements-specifications'
 import type { SqlServerDatabase } from '@/lib/db'
+import { specificationTransaction } from '@/lib/observability/specification-write-transaction'
 import { DELETED_USER_INTERNAL_NAME } from '@/lib/privacy/display-name'
 import type {
   AuthorizationService,
@@ -59,7 +60,8 @@ export function createSpecificationRequirementSelectionAnswerMutationWorkflow({
       const action = replacementAction(input.specificationId)
       await authorize(authorization, action, context)
 
-      return db.transaction(async manager => {
+      const transaction = specificationTransaction(db)
+      return transaction(async (manager, markWriteStarted) => {
         const specification = await findSpecificationIdentity(
           manager,
           input.specificationId,
@@ -82,7 +84,10 @@ export function createSpecificationRequirementSelectionAnswerMutationWorkflow({
               DELETED_USER_INTERNAL_NAME,
             hsaId: context.actor.hsaId,
           },
-          { confirmHiddenAnswerClear: input.confirmHiddenAnswerClear },
+          {
+            confirmHiddenAnswerClear: input.confirmHiddenAnswerClear,
+            markWriteStarted,
+          },
         )
         await recordAllowedActionAuditEvent(manager, context, {
           action: 'specification_requirement_selection_answer.replace',

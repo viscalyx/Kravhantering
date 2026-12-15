@@ -103,7 +103,9 @@ describe('classification collection routes', () => {
 
   it('returns requirement categories', async () => {
     state.listCategories.mockResolvedValue([{ id: 1, nameEn: 'Functional' }])
-    const response = await getCategories()
+    const response = await getCategories(
+      new Request('https://example.test/api/requirement-categories'),
+    )
     await expect(response.json()).resolves.toEqual({
       categories: [{ id: 1, nameEn: 'Functional' }],
     })
@@ -112,7 +114,9 @@ describe('classification collection routes', () => {
 
   it('returns requirement types', async () => {
     state.listTypes.mockResolvedValue([{ id: 1, nameEn: 'Functional' }])
-    const response = await getTypes()
+    const response = await getTypes(
+      new Request('https://example.test/api/requirement-types'),
+    )
     await expect(response.json()).resolves.toEqual({
       types: [{ id: 1, nameEn: 'Functional' }],
     })
@@ -122,7 +126,9 @@ describe('classification collection routes', () => {
   it('defaults a missing linked-requirement count to zero', async () => {
     state.listPriorityLevels.mockResolvedValue([{ id: 7, code: 'P7' }])
     state.countLinkedRequirements.mockResolvedValue({})
-    const response = await getPriorityLevels()
+    const response = await getPriorityLevels(
+      new Request('https://example.test/api/priority-levels'),
+    )
     await expect(response.json()).resolves.toEqual({
       priorityLevels: [{ id: 7, code: 'P7', linkedRequirementCount: 0 }],
     })

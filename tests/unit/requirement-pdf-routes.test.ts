@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { QueryFailedError } from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_APPLICATION_SETTINGS } from '@/lib/application-settings'
+import { markGeneratedOutputFileReady } from '@/lib/generated-output/observation-context'
 
 vi.mock('@/lib/generated-output/actor-quota', async () => ({
   runWithExportActorQuota: (
@@ -86,7 +87,8 @@ vi.mock('@/lib/generated-output/spool', () => ({
   generatedOutputCapacitySnapshot: routeState.generatedOutputCapacitySnapshot,
 }))
 
-vi.mock('@/lib/observability/capacity', () => ({
+vi.mock('@/lib/observability/capacity', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/observability/capacity')>()),
   recordCapacityEvent: routeState.recordCapacityEvent,
 }))
 
@@ -163,11 +165,14 @@ vi.mock('@/components/reports/pdf/report-response', () => ({
 }))
 
 function pdfResponse(filename: string): Response {
-  return new Response('%PDF', {
+  const file = '%PDF'
+  markGeneratedOutputFileReady(file.length)
+  return new Response(file, {
     headers: {
       'Cache-Control': 'no-store',
       'Content-Disposition': `attachment; filename="${filename}"`,
       'Content-Type': 'application/pdf',
+      'X-Generated-Output-Bytes': String(file.length),
     },
   })
 }
@@ -284,12 +289,8 @@ describe('requirement PDF routes', () => {
       releaseSpool: vi.fn(async () => {}),
     })
     routeState.createGeneratedOutputFileResponse.mockImplementation(
-      async (
-        _spool: unknown,
-        headers: HeadersInit,
-        lifecycle: { onComplete: () => void },
-      ) => {
-        lifecycle.onComplete()
+      async (_spool: unknown, headers: HeadersInit) => {
+        markGeneratedOutputFileReady(4)
         return new Response('%PDF', { headers, status: 200 })
       },
     )
@@ -625,6 +626,38 @@ describe('requirement PDF routes', () => {
     })
   })
 
+  it('serves localized HTML for a navigated PDF admission failure', async () => {
+    const { GeneratedOutputError } = await import(
+      '@/lib/generated-output/errors'
+    )
+    routeState.renderReportInWorker.mockRejectedValueOnce(
+      new GeneratedOutputError('capacity_busy', 'concurrency_limit', {
+        output: 'pdf',
+        retryAfterSeconds: 7,
+      }),
+    )
+    const { GET } = await import(
+      '@/app/[locale]/requirements/reports/pdf/list/route'
+    )
+
+    const response = await GET(
+      new NextRequest(
+        'http://localhost/sv/requirements/reports/pdf/list?ids=REQ-1',
+        { headers: { Accept: 'text/html' } },
+      ),
+      { params: Promise.resolve({ locale: 'sv' }) },
+    )
+
+    expect(response.status).toBe(429)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(response.headers.get('Content-Type')).toBe(
+      'text/html; charset=utf-8',
+    )
+    expect(response.headers.get('Retry-After')).toBe('7')
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
+    expect(await response.text()).toContain('<html lang="sv">')
+  })
+
   it('resolves list PDFs from the complete active filter and sort query', async () => {
     routeState.traverseCompleteRequirementList.mockImplementationOnce(
       async (
@@ -813,11 +846,13 @@ describe('requirement PDF routes', () => {
     const response = await GET(
       new NextRequest(
         'http://localhost/en/requirements/reports/pdf/list?ids=REQ-1',
+        { headers: { Accept: 'text/html' } },
       ),
       { params: Promise.resolve({ locale: 'en' }) },
     )
 
     expect(response.status).toBe(503)
+    expect(response.headers.get('Content-Type')).toBe('application/json')
     await expect(response.json()).resolves.toMatchObject({
       code: 'generation_timeout',
       details: { output: 'pdf', timeoutSeconds: 180 },
@@ -874,12 +909,6 @@ describe('requirement PDF routes', () => {
   })
 
   it('records cancellation from the PDF response stream', async () => {
-    routeState.createGeneratedOutputFileResponse.mockImplementationOnce(
-      async (_spool, headers: HeadersInit, lifecycle) => {
-        lifecycle.onCancel()
-        return new Response('%PDF', { headers, status: 200 })
-      },
-    )
     const { GET } = await import(
       '@/app/[locale]/requirements/reports/pdf/list/route'
     )
@@ -892,7 +921,7 @@ describe('requirement PDF routes', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(await response.text()).toBe('%PDF')
+    await response.body?.cancel()
     expect(routeState.recordCapacityEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'capacity.operation.cancelled',
@@ -905,9 +934,16 @@ describe('requirement PDF routes', () => {
 
   it('records failure from the PDF response stream', async () => {
     routeState.createGeneratedOutputFileResponse.mockImplementationOnce(
-      async (_spool, headers: HeadersInit, lifecycle) => {
-        lifecycle.onError()
-        return new Response('%PDF', { headers, status: 200 })
+      async (_spool, headers: HeadersInit) => {
+        markGeneratedOutputFileReady(4)
+        return new Response(
+          new ReadableStream({
+            pull(controller) {
+              controller.error(new Error('PDF test transfer failed'))
+            },
+          }),
+          { headers },
+        )
       },
     )
     const { GET } = await import(
@@ -922,7 +958,9 @@ describe('requirement PDF routes', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(await response.text()).toBe('%PDF')
+    await expect(response.arrayBuffer()).rejects.toThrow(
+      'PDF test transfer failed',
+    )
     expect(routeState.recordCapacityEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'capacity.operation.failed',
@@ -1223,6 +1261,19 @@ describe('requirement PDF routes', () => {
     )
 
     expect(response.status).toBe(200)
+    expect(routeState.recordCapacityEvent).not.toHaveBeenCalled()
+    await expect(response.text()).resolves.toBe('%PDF')
+    expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        statusCode: 200,
+        operation: 'requirements.specification_procurement_pdf',
+        generatedOutput: expect.objectContaining({
+          output_outcome: 'success',
+          output_stage: 'transfer',
+          server_transfer: 'completed',
+        }),
+      }),
+    )
     expect(routeState.authorization.assertAuthorized).toHaveBeenCalledWith(
       { kind: 'get_specification_items', specificationId: 42 },
       routeState.context,
@@ -1243,6 +1294,45 @@ describe('requirement PDF routes', () => {
       }),
       'procurement',
       'en',
+    )
+  })
+
+  it('returns specification PDF metadata for HEAD and records one completed generation', async () => {
+    const { GET } = await import(
+      '@/app/[locale]/specifications/[specificationId]/reports/pdf/[profile]/route'
+    )
+
+    const response = await GET(
+      new NextRequest(
+        'http://localhost/en/specifications/42/reports/pdf/procurement',
+        { method: 'HEAD' },
+      ),
+      {
+        params: Promise.resolve({
+          locale: 'en',
+          profile: 'procurement',
+          specificationId: '42',
+        }),
+      },
+    )
+
+    expect(response.status).toBe(200)
+    expect(response.body).toBeNull()
+    expect(response.headers.get('Content-Type')).toBe('application/pdf')
+    expect(response.headers.get('Content-Disposition')).toContain('.pdf')
+    expect(response.headers.get('X-Generated-Output-Bytes')).toBe('4')
+    expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        statusCode: 200,
+        operation: 'requirements.specification_procurement_pdf',
+        generatedOutput: expect.objectContaining({
+          client_receipt: 'unknown',
+          generated_file: 'ready',
+          output_outcome: 'success',
+          output_stage: 'generation',
+          server_transfer: 'not_started',
+        }),
+      }),
     )
   })
 
@@ -1400,7 +1490,7 @@ describe('requirement PDF routes', () => {
     { lifecycleStatusId: 1, profile: 'management' },
     { lifecycleStatusId: 3, profile: 'procurement' },
   ])(
-    'rejects the unavailable $profile specification PDF profile',
+    'observes the unavailable $profile PDF as an admission rejection',
     async ({ lifecycleStatusId, profile }) => {
       routeState.getSpecificationById.mockResolvedValueOnce({
         id: 42,
@@ -1424,6 +1514,25 @@ describe('requirement PDF routes', () => {
       )
 
       expect(response.status).toBe(409)
+      expect(response.headers.get('Cache-Control')).toBe('no-store')
+      expect(routeState.getApplicationSettings).not.toHaveBeenCalled()
+      expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          statusCode: 409,
+          requestId: 'req-report',
+          operation: `requirements.specification_${profile}_pdf`,
+          generatedOutput: {
+            client_receipt: 'unknown',
+            generated_file: 'not_ready',
+            output_format: 'pdf',
+            output_outcome: 'rejected',
+            output_reason: 'request_rejected',
+            output_stage: 'admission',
+            report_family: profile,
+            server_transfer: 'not_started',
+          },
+        }),
+      )
       expect(
         routeState.collectCompleteSpecificationOutputData,
       ).not.toHaveBeenCalled()

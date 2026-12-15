@@ -7,12 +7,13 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useCallback, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
 import ListWorkspace from '@/components/ListWorkspace'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 
 import { apiFetch } from '@/lib/http/api-fetch'
+import { readSqlFailureMessage } from '@/lib/http/response-message'
 
 const REQUIREMENT_TYPES_HELP: HelpContent = {
   sections: [
@@ -41,11 +42,6 @@ type CatalogFailureReason =
   | 'reauthentication'
   | 'server'
 
-type RetryableCatalogFailureReason = Exclude<
-  CatalogFailureReason,
-  'reauthentication'
->
-
 interface Type {
   id: number
   nameEn: string
@@ -62,13 +58,16 @@ interface TypeCategory {
 }
 
 interface FailedCatalogSource {
+  message: string
   name: string
-  reason: string
   source: 'quality-characteristics' | 'types'
 }
 
 class CatalogLoadError extends Error {
-  constructor(readonly reason: CatalogFailureReason) {
+  constructor(
+    readonly reason: CatalogFailureReason,
+    readonly sqlFailure: string | null = null,
+  ) {
     super('Catalog source unavailable')
     this.name = 'CatalogLoadError'
   }
@@ -97,7 +96,7 @@ async function loadCatalogArray<T>(
     throw new CatalogLoadError('reauthentication')
   }
   if (!response.ok) {
-    throw new CatalogLoadError('server')
+    throw new CatalogLoadError('server', await readSqlFailureMessage(response))
   }
 
   let payload: unknown
@@ -120,23 +119,6 @@ async function loadCatalogArray<T>(
     throw new CatalogLoadError('invalidResponse')
   }
   return catalog as T[]
-}
-
-function getCatalogFailureReason(error: unknown): string {
-  return error instanceof CatalogLoadError ? error.reason : 'invalidResponse'
-}
-
-function getRetryableFailure(
-  error: string | null,
-): RetryableCatalogFailureReason | null {
-  if (
-    error === 'invalidResponse' ||
-    error === 'network' ||
-    error === 'server'
-  ) {
-    return error
-  }
-  return null
 }
 
 function compareChapterIds(a: string, b: string): number {
@@ -172,10 +154,19 @@ export default function RequirementTypesClient() {
   )
   const [recovered, setRecovered] = useState(false)
 
+  function getCatalogErrorMessage(error: unknown): string {
+    if (!(error instanceof CatalogLoadError)) {
+      return tp('reasons.invalidResponse')
+    }
+    // apiFetch already starts the reauthentication flow for a 401 response.
+    if (error.reason === 'reauthentication') return ''
+    return error.sqlFailure ?? tp(`reasons.${error.reason}`)
+  }
+
   const typesResource = useAsyncResource<Type[]>({
     fetcher: signal =>
       loadCatalogArray<Type>('/api/requirement-types', 'types', signal),
-    getErrorMessage: getCatalogFailureReason,
+    getErrorMessage: getCatalogErrorMessage,
     key: 'requirement-types',
   })
   const qualityCharacteristicsResource = useAsyncResource<TypeCategory[]>({
@@ -185,73 +176,58 @@ export default function RequirementTypesClient() {
         'qualityCharacteristics',
         signal,
       ),
-    getErrorMessage: getCatalogFailureReason,
+    getErrorMessage: getCatalogErrorMessage,
     key: 'quality-characteristics',
   })
+  const resources = {
+    types: typesResource,
+    'quality-characteristics': qualityCharacteristicsResource,
+  }
 
   const getName = (cat: TypeCategory) =>
     locale === 'sv' ? cat.nameSv : cat.nameEn
   const getTypeName = (type: Type) =>
     locale === 'sv' ? type.nameSv : type.nameEn
 
-  const typesFailure = getRetryableFailure(typesResource.error)
-  const qualityCharacteristicsFailure = getRetryableFailure(
-    qualityCharacteristicsResource.error,
-  )
+  const typesFailure = typesResource.error ?? typesResource.refreshError
+  const qualityCharacteristicsFailure =
+    qualityCharacteristicsResource.error ??
+    qualityCharacteristicsResource.refreshError
   const failedSources: FailedCatalogSource[] = [
     typesFailure
       ? {
+          message: typesFailure,
           name: tp('sources.types'),
-          reason: tp(`reasons.${typesFailure}`),
           source: 'types' as const,
         }
       : null,
     qualityCharacteristicsFailure
       ? {
+          message: qualityCharacteristicsFailure,
           name: tp('sources.qualityCharacteristics'),
-          reason: tp(`reasons.${qualityCharacteristicsFailure}`),
           source: 'quality-characteristics' as const,
         }
       : null,
   ].filter(source => source !== null)
   const visibleFailedSources =
-    failedSources.length > 0 ? failedSources : retryingSources
+    failedSources.length > 0
+      ? failedSources
+      : retryingSources.filter(source => {
+          const { loading, refreshing } = resources[source.source]
+          return loading || refreshing
+        })
 
-  const retryFailedSources = useCallback(async () => {
-    if (retryInFlightRef.current) return
-
-    const retries: Array<Promise<unknown>> = []
-    if (typesFailure) retries.push(typesResource.reload())
-    if (qualityCharacteristicsFailure) {
-      retries.push(qualityCharacteristicsResource.reload())
-    }
-    if (retries.length === 0) return
+  async function retryFailedSources() {
+    if (retryInFlightRef.current || failedSources.length === 0) return
 
     retryInFlightRef.current = true
     setRecovered(false)
-    setRetryingSources([
-      ...(typesFailure
-        ? [
-            {
-              name: tp('sources.types'),
-              reason: tp(`reasons.${typesFailure}`),
-              source: 'types' as const,
-            },
-          ]
-        : []),
-      ...(qualityCharacteristicsFailure
-        ? [
-            {
-              name: tp('sources.qualityCharacteristics'),
-              reason: tp(`reasons.${qualityCharacteristicsFailure}`),
-              source: 'quality-characteristics' as const,
-            },
-          ]
-        : []),
-    ])
+    setRetryingSources(failedSources)
     setRetrying(true)
     try {
-      const results = await Promise.all(retries)
+      const results = await Promise.all(
+        failedSources.map(source => resources[source.source].reload()),
+      )
       if (results.every(result => result !== undefined)) {
         setRecovered(true)
       }
@@ -260,13 +236,7 @@ export default function RequirementTypesClient() {
       setRetrying(false)
       setRetryingSources([])
     }
-  }, [
-    qualityCharacteristicsFailure,
-    qualityCharacteristicsResource.reload,
-    tp,
-    typesFailure,
-    typesResource.reload,
-  ])
+  }
 
   const types = typesResource.data
   const qualityCharacteristics = qualityCharacteristicsResource.data
@@ -294,7 +264,7 @@ export default function RequirementTypesClient() {
                   {visibleFailedSources.map(source => (
                     <li key={source.source}>
                       <span className="font-medium">{source.name}:</span>{' '}
-                      {source.reason}
+                      {source.message}
                     </li>
                   ))}
                 </ul>

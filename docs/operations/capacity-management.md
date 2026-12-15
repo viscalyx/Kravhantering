@@ -17,6 +17,9 @@ JSON request, including field names, verification tokens and base64 images.
 | Operation | Maximum |
 | --- | --- |
 | Ordinary REST mutation | 256 KiB |
+| Admin Center Logging retention preview and save | 2 KiB |
+| Admin Center Logging delivery tests | 128 bytes |
+| Browser reports for the Requirements Library and specification deviations | 512 bytes |
 | Full HSA-id prefix catalog updates | 1 MiB |
 | Co-author updates for areas, packages and specifications | 1 MiB |
 | Selection-question visibility groups | 6 MiB |
@@ -37,8 +40,7 @@ proxy when diagnosing a 413.
 
 ## Event Flow
 
-The application does not send events directly to an external service. Instead,
-it writes one JSON line per event to stdout or stderr:
+The application writes one JSON line per event to stdout or stderr.
 
 ```json
 {
@@ -61,6 +63,78 @@ The external service should filter on
 `channel == "capacity-observability"` and use the log platform to build
 dashboards, alerts, and retention policies. Security audit events remain on the
 separate `security-audit` channel.
+
+## OpenTelemetry export
+
+To send the same sanitized events to a platform collector, set
+`OTEL_SDK_ENABLED=true` and configure the OTLP endpoint for the environment.
+For example:
+
+```dotenv
+OTEL_SDK_ENABLED=true
+OTEL_EXPORTER_OTLP_ENDPOINT=https://otel-collector.example.com
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_SERVICE_NAME=kravhantering
+```
+
+Each event produces a span named `capacity <operation>`, metrics under
+`kravhantering.capacity.*` and a log record. Request, correlation and event
+IDs are available on spans and logs. Metrics use event, operation, source,
+outcome and status code as labels to bound the number of time series.
+
+Keep local JSON collection active after verifying export and dashboards in
+the target environment. The application keeps writing JSON when export is
+disabled or interrupted. Operations owns collector routing, sampling,
+retention and dashboard promotion. The app exports OTLP over HTTP with
+protobuf encoding. To sample ten percent of new traces, set
+`OTEL_TRACES_SAMPLER=parentbased_traceidratio` and
+`OTEL_TRACES_SAMPLER_ARG=0.1`. Metrics and logs continue independently.
+The JavaScript Logs Bridge API in the selected SDK is experimental.
+
+The capacity recorder uses private providers that export approved application
+events. Request and correlation identifiers in UUID or 32-digit hexadecimal
+form are represented by their SHA-256 hashes in exported logs and spans.
+This permits correlation without
+sending a caller's raw header value. Other identifier formats are omitted.
+A valid W3C trace parent on a measured request supplies the parent span. The
+capacity log carries the resulting trace and span IDs. Threshold warnings
+increment event counts. Usage and duration histograms count the terminal
+measurement once. The cost histogram records provider-reported USD amounts.
+
+### Inspect exporter handoffs
+
+Set `deployment.environment.name` in `OTEL_RESOURCE_ATTRIBUTES` to the
+deployment's approved environment name. For each configured signal, set an
+approved alias in `OTEL_EXPORTER_OTLP_LOGS_RECEIVER`,
+`OTEL_EXPORTER_OTLP_METRICS_RECEIVER`, or
+`OTEL_EXPORTER_OTLP_TRACES_RECEIVER` when the default `otlp-collector` cannot
+identify the immediate receiver. Aliases accept up to 40 letters, digits,
+hyphens and underscores. Keep the endpoint and credentials in the existing
+OTLP connection settings.
+
+Read the application service's local journal with an authorized operator
+account. Filter JSON entries on `channel == "otlp-export"` and select the
+latest `ts` for the environment, service, signal and approved receiver.
+For example, on a rootless Quadlet host run the following command as the
+account that owns the application service.
+
+```sh
+journalctl --user-unit kravhantering-app-runtime.service -o cat |
+  jq -Rc 'fromjson? | objects | select(.channel == "otlp-export")'
+```
+
+The journal records one `otlp.export.completed` entry per finished SDK export
+attempt. One batch can include multiple observations. A background probe sends
+an empty OTLP request at startup and every minute while export is enabled.
+The first failed attempt writes a warning, continuing failures trigger a
+reminder after five minutes, and the next acknowledgement records recovery.
+An acknowledgement is the SDK's result for the configured endpoint. Verify
+delivery and access at the intended final receiver separately. Treat an
+absent or stale handoff entry as unknown.
+
+The `reason` field identifies an acknowledgement, a rejected response from
+the configured endpoint, or an export failure without a known reply. Check the
+configured endpoint and its local service logs when investigating a failure.
 
 ## Identifiers
 
@@ -254,12 +328,100 @@ and recovery boundary are documented in the
   and lock pressure.
 - Repeated `temporary_storage_unavailable` failures; check free space,
   configured spool-directory access, and `/api/ready`.
-- Any `capacity.operation.failed` event for
-  `requirements.hsa_verification`; correlate it with SQL Server availability,
-  migration readiness, runtime permissions, and lock pressure.
+- Follow the [HSA verification alerts](./hsa-verification-observability.md#route-alerts)
+  for quota coordination failures and sustained HSA verification impact.
 - p95 `duration_ms` above 30 seconds for AI-assisted authoring.
 - p95 `duration_ms` above 10 seconds for report data.
 - Rising daily `cost` or `token_count` for AI-assisted authoring.
 
 Operations is responsible for setting environment-specific thresholds and
 reviewing capacity data at least monthly or before major releases.
+
+## Reports and exports in Grafana
+
+Open **Kravhantering reports and exports**. Select the service, environment,
+report family, file format, and UTC interval. Ordinary reports and exports
+enter the population when the route can identify a supported report family
+and format. This includes requests that reach the route and stop during
+validation, record lookup, access checks, or lifecycle checks before the
+actor quota. The Action Log CSV export has this coverage. Viewing the
+Action Log as a list is a separate operation.
+The dashboard groups completed attempts by result and measures server duration
+until the response ends, fails, is interrupted, or generation is declined.
+The report count includes earlier observed attempts in the selected interval.
+The collector receives a periodic metric for each supported report family and
+format, even while it receives no attempts. The count is zero when those
+deliveries are current and there were no attempts in the selected interval.
+If the selected family and format have no delivery sample in the last three
+minutes, their count is unknown. The technical failure rate divides technical
+failures by all observed attempts, including quota and size declines. It is
+unknown when the observed count is zero or delivery evidence is missing.
+
+Use the terminal record to open its Tempo trace. Admission covers request
+checks before generation, the shared actor quota and local capacity. Data
+covers collection. Generation covers rendering and writing the file, including
+CSV headers and rows. CSV collection and generation alternate as pages are
+read and written. Read `data_ms` and `generation_ms` in the terminal record or
+`active_duration_ms` on each CSV stage span for the time spent in that stage.
+Each CSV span covers the interval from the stage's first activity to its last.
+Worker-based PDFs have a child span for the worker's lifetime. Transfer
+measures server stream delivery. Temporary storage errors can occur during
+admission, generation, or transfer.
+
+The JSON and OTLP forms of one terminal record share an `event_id`. Use
+the report attempt counter for totals. When comparing logs, deduplicate by
+`event_id`. Admission records and threshold warnings are separate events.
+Shared Grafana uses fixed family, format, stage, outcome, and reason labels.
+Access review, data subject, and archive export records use the protected
+report channel with restricted readers. Archive exports have a fixed JSON
+format, so the protected attempt includes early admission outcomes. Access
+review and data subject exports enter that population once the route reads
+JSON with a supported delivery format. If access is denied before the
+request body is read, use the separate governance operation for the denial.
+Add the channel to the source allowlist
+of a dedicated protected journal only when its operator is approved to read
+that area's data. The generic journal skips that channel by default.
+
+### Confirm delivery
+
+The report may have a complete file even if the client disconnected.
+`generated_file=ready` confirms file generation and
+`server_transfer=completed` confirms that the server delivered the full
+file to its HTTP response stream. The server records client receipt as
+unknown. To confirm receipt, an authorized client compares the number of
+bytes of the received file after HTTP decoding with
+`X-Generated-Output-Bytes`. Compare bytes after removing any HTTP transfer
+or content coding. A short or interrupted response does not confirm receipt.
+For a report that contains non-public information, give support the UTC time,
+family, format, and byte counts without sending file content.
+
+### Route report alerts
+
+The provisioned rules start enabled. Match `receiver` within
+`area=generated_output` to route repeated report failures to
+`application_on_call` and storage or quota coordination to `operations`.
+Set the evaluation window, thresholds, and pending periods for the
+environment. An administrator or operator can pause the rules in
+provisioning and reload them.
+
+- First quota coordination failure. Check SQL availability, runtime
+  permissions, and lock waits.
+- Repeated temporary storage failures. The first failed attempt appears in
+  Grafana. For repeat failures, check free space, write permission, and
+  readiness.
+- Repeated other technical failures. Check the family, format, and terminal
+  stage. Check SQL lock waits during admission or collection, worker errors
+  and limits during PDF generation, and delivery diagnostics during transfer.
+
+The repeated technical failure rule holds a burst of three qualifying failures
+in its 15-minute evaluation window while the family and format continue to
+deliver metrics. The default pending period is five minutes. The rule excludes
+quota coordination and temporary storage failures because their rules already
+cover them. A change in the most frequent stage or reason updates the
+notification details for that family and format. The pending period or
+active alert continues. Retire environment-specific duplicate rules. In
+development, compare a quota decline with controlled technical faults.
+Keep one family and format above the threshold while changing its leading
+failure stage. Verify that application on-call receives one alert after the
+original pending period. Check that the first coordination failure and
+repeated storage failures go to the configured operations destination.

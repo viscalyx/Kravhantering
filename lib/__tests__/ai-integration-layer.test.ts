@@ -7,6 +7,7 @@ import {
   type AiIntegrationLayerWithSafeInvalidOutput,
   createAiIntegrationLayer,
 } from '@/lib/ai/integration-layer'
+import { openRouterAdapterRegistration } from '@/lib/ai/openrouter-adapter'
 import { openRouterAdminAdapterRegistration } from '@/lib/ai/openrouter-admin-adapter'
 import {
   type AiPersistedRunProfile,
@@ -34,6 +35,7 @@ import type {
 import { createAiRunCoordinator } from '@/lib/ai/run-coordinator'
 import type { AiRunTrustBoundary } from '@/lib/ai/run-trust-boundary'
 import type { SqlServerDatabase } from '@/lib/db'
+import { aiRunTelemetry } from '@/lib/observability/ai-runs'
 
 const USAGE: AiRunUsage = {
   analysisTokens: { reason: 'not_reported', status: 'unavailable' },
@@ -1263,7 +1265,133 @@ describe('AI integration layer', () => {
     expect(received?.task.instructions).toContain('"required":["requirements"]')
   })
 
-  it('accounts for schema-invalid output as one failed coordinated terminal', async () => {
+  it.each([
+    { wire: '1e-7', amount: '0.0000001' },
+    { wire: '1.23456789e-8', amount: '0.0000000123456789' },
+    { wire: '1e+21', amount: '1000000000000000000000' },
+    { wire: '5e-324', amount: '5e-324' },
+    { wire: '1.7976931348623157e+308', amount: '1.7976931348623157e+308' },
+    { wire: '0', amount: '0' },
+    { wire: '1e309', amount: null },
+    { wire: '-1', amount: null },
+    { wire: '"0.0042"', amount: null },
+    { wire: null, amount: null },
+  ])(
+    'preserves both terminal events for OpenRouter cost $wire',
+    async ({ wire, amount }) => {
+      const costField = wire === null ? '' : `,"cost":${wire}`
+      const stored = {
+        ...profile('openrouter', '1'),
+        verifiedCapabilitiesJson: JSON.stringify({
+          aiAnalysis: false,
+          cost: true,
+          imageInput: false,
+          jsonSchemaSteering: true,
+          reasoning: true,
+          reasoningControl: true,
+          streaming: true,
+          tokenUsage: true,
+          validatableJson: true,
+        }),
+      }
+      const layer = createAiIntegrationLayer({
+        adapterRegistry: createAiConnectionAdapterRegistry([
+          openRouterAdapterRegistration,
+        ]),
+        profileResolver: createAiRunProfileResolver({
+          profileSource: { findProfile: async () => stored },
+          resolveAdapterConfiguration: async (_profile, use) => {
+            await use({
+              connection: { credential: 'synthetic-provider-secret' },
+              modelRevision: {},
+            })
+          },
+        }),
+        runCoordinator: createAiRunCoordinator({
+          coordination: coordinationStore(),
+          telemetry: aiRunTelemetry,
+        }),
+        trustBoundary: {
+          ...PASSING_TRUST_BOUNDARY,
+          prepareRun: async input => ({
+            egress: {
+              async fetch(_input, _init, onCallStarted): Promise<Response> {
+                onCallStarted?.()
+                return new Response(
+                  'data: {"choices":[{"delta":{"content":"{\\"private_output\\":true}"}}]}\n\n' +
+                    `data: {"choices":[],"usage":{"total_tokens":19${costField}}}\n\n` +
+                    'data: [DONE]\n\n',
+                  { headers: { 'Content-Type': 'text/event-stream' } },
+                )
+              },
+            },
+            task: input.task,
+          }),
+        },
+      })
+      const runRequest = request()
+      runRequest.context.deadlineAt = new Date(
+        Date.now() + 30_000,
+      ).toISOString()
+      const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+
+      try {
+        const events = await collect(layer.run(runRequest))
+        expect(events.at(-1)).toMatchObject({
+          type: 'completed',
+          usage: {
+            cost:
+              amount === null
+                ? { reason: 'not_reported', status: 'unavailable' }
+                : { status: 'reported', value: { amount, currency: 'USD' } },
+          },
+        })
+
+        const terminals = info.mock.calls
+          .map(([message]) => JSON.parse(String(message)))
+          .filter(payload =>
+            ['ai_provider_attempt_terminal', 'ai_run_terminal'].includes(
+              payload.event,
+            ),
+          )
+        expect(terminals).toEqual([
+          expect.objectContaining({
+            event: 'ai_provider_attempt_terminal',
+            outcome: 'completed',
+            total_tokens: 19,
+          }),
+          expect.objectContaining({
+            event: 'ai_run_terminal',
+            outcome: 'completed',
+            total_tokens: 19,
+          }),
+        ])
+        for (const terminal of terminals) {
+          if (amount === null) {
+            expect(terminal).not.toHaveProperty('cost_amount')
+            expect(terminal).not.toHaveProperty('cost_currency')
+          } else {
+            expect(terminal).toMatchObject({
+              cost_amount: amount,
+              cost_currency: 'USD',
+            })
+          }
+        }
+        expect(JSON.stringify(terminals)).not.toContain('private_output')
+        expect(JSON.stringify(terminals)).not.toContain(
+          'synthetic-provider-secret',
+        )
+      } finally {
+        info.mockRestore()
+      }
+    },
+  )
+
+  it('records a successful provider response separately from failed output validation', async () => {
+    const usage: AiRunUsage = {
+      ...USAGE,
+      cost: { status: 'reported', value: { amount: '0', currency: 'USD' } },
+    }
     const trustBoundary: AiRunTrustBoundary = {
       approveCompleted: vi.fn(async () => ({
         issues: [
@@ -1276,11 +1404,25 @@ describe('AI integration layer', () => {
         valid: false as const,
       })),
       preflightSafetyRules: async () => undefined,
-      prepareRun: async input => ({ egress: TEST_EGRESS, task: input.task }),
+      prepareRun: async input => ({
+        egress: {
+          async fetch(_input, _init, onCallStarted) {
+            onCallStarted?.()
+            return Response.json({})
+          },
+        },
+        task: input.task,
+      }),
     }
     const adapter: AIConnectionAdapter = {
       forceClose: () => undefined,
       async *run(adapterRequest) {
+        await adapterRequest.context.egress.fetch(
+          'https://capture.invalid/v1',
+          {
+            redirect: 'error',
+          },
+        )
         yield {
           delta: '{"partial":"must remain quarantined"}',
           type: 'output_delta',
@@ -1296,7 +1438,7 @@ describe('AI integration layer', () => {
           },
           rawOutput: '{"schemaVersion":"wrong"}',
           type: 'completed',
-          usage: USAGE,
+          usage,
         }
       },
     }
@@ -1344,6 +1486,12 @@ describe('AI integration layer', () => {
     expect(telemetry).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
+          durationMs: expect.any(Number),
+          name: 'ai_provider_attempt_terminal',
+          outcome: 'completed',
+          usage,
+        }),
+        expect.objectContaining({
           failureCategory: 'invalid_response',
           name: 'ai_attempt_terminal',
           outcome: 'failed',
@@ -1352,14 +1500,13 @@ describe('AI integration layer', () => {
           failureCategory: 'invalid_response',
           name: 'ai_run_terminal',
           outcome: 'failed',
+          usage,
         }),
       ]),
     )
-    expect(telemetry).not.toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ outcome: 'completed' }),
-      ]),
-    )
+    expect(
+      telemetry.filter(event => event.outcome === 'completed'),
+    ).toHaveLength(1)
   })
 
   it('retains screened invalid output only for its failed terminal projection', async () => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiFetch } from '@/lib/http/api-fetch'
+import { readSqlFailureMessage } from '@/lib/http/response-message'
 import type { SpecificationItemDetailContext } from './types'
 
 interface UseSpecificationItemContextOptions {
@@ -11,6 +12,7 @@ interface UseSpecificationItemContextResult {
   isSpecificationItemContext: boolean
   refreshSpecificationItemDetail: () => Promise<void>
   specificationItemDetail: SpecificationItemDetailContext | null
+  specificationItemSqlFailure: string | null
 }
 
 export function useSpecificationItemContext({
@@ -20,10 +22,13 @@ export function useSpecificationItemContext({
   const isSpecificationItemContext = !!specificationItemId && !!specificationId
   const [specificationItemDetail, setSpecificationItemDetail] =
     useState<SpecificationItemDetailContext | null>(null)
+  const [specificationItemSqlFailure, setSpecificationItemSqlFailure] =
+    useState<string | null>(null)
   const specificationItemDetailAbortRef = useRef<AbortController | null>(null)
 
   const refreshSpecificationItemDetail = useCallback(async () => {
     specificationItemDetailAbortRef.current?.abort()
+    setSpecificationItemSqlFailure(null)
 
     if (
       !isSpecificationItemContext ||
@@ -52,7 +57,9 @@ export function useSpecificationItemContext({
             (await res.json()) as SpecificationItemDetailContext,
           )
         } else {
-          setSpecificationItemDetail(null)
+          const details = await readSqlFailureMessage(res)
+          if (!controller.signal.aborted)
+            setSpecificationItemSqlFailure(details)
         }
       }
     } catch (err) {
@@ -73,6 +80,7 @@ export function useSpecificationItemContext({
   return {
     isSpecificationItemContext,
     specificationItemDetail,
+    specificationItemSqlFailure,
     refreshSpecificationItemDetail,
   }
 }

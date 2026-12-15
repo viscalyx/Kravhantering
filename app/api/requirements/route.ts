@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { logSanitizedError } from '@/lib/http/safe-errors'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
@@ -16,6 +16,10 @@ import {
   queryBooleanStringSchema,
   uniquePositiveIntegerArraySchema,
 } from '@/lib/http/validation'
+import { observeLibraryRead } from '@/lib/observability/library-observation'
+import { requirementWriteOperations } from '@/lib/observability/requirement-write-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { queryRequirementList } from '@/lib/requirements/list-query'
 import {
   DEFAULT_REQUIREMENT_SORT,
@@ -85,7 +89,7 @@ const requirementMutationSchema = z
 
 type RequirementMutationBody = z.infer<typeof requirementMutationSchema>
 
-export async function GET(request: NextRequest) {
+async function readRequirement(request: NextRequest) {
   const url = new URL(request.url)
   const parsedQuery = parseSearchParams(
     url.searchParams,
@@ -160,7 +164,12 @@ export async function GET(request: NextRequest) {
   }
 }
 
+async function getHandler(request: NextRequest) {
+  return observeLibraryRead(request, 'list', () => readRequirement(request))
+}
+
 export const POST = secureMutationRoute<RequirementMutationBody>({
+  observe: observeRestWrite(requirementWriteOperations.create),
   bodySchema: requirementMutationSchema,
   policy: requirementsMutationPolicy<RequirementMutationBody>(({ body }) => ({
     areaId: body.areaId,
@@ -168,32 +177,29 @@ export const POST = secureMutationRoute<RequirementMutationBody>({
     operation: 'create',
   })),
   handler: async ({ body, context, request }) => {
-    try {
-      const { service } = await createRequirementsRestRuntime(request, {
-        context,
-      })
-      const result = await service.manageRequirement(context, {
-        operation: 'create',
-        requirement: {
-          acceptanceCriteria: body.acceptanceCriteria,
-          areaId: body.areaId,
-          categoryId: body.categoryId,
-          description: body.description,
-          normReferenceIds: body.normReferenceIds,
-          verifiable: body.verifiable,
-          verificationMethod: body.verificationMethod,
-          requirementPackageIds: body.requirementPackageIds,
-          qualityCharacteristicId: body.qualityCharacteristicId,
-          priorityLevelId: body.priorityLevelId,
-          typeId: body.typeId,
-        },
-      })
+    const { service } = await createRequirementsRestRuntime(request, {
+      context,
+    })
+    const result = await service.manageRequirement(context, {
+      operation: 'create',
+      requirement: {
+        acceptanceCriteria: body.acceptanceCriteria,
+        areaId: body.areaId,
+        categoryId: body.categoryId,
+        description: body.description,
+        normReferenceIds: body.normReferenceIds,
+        verifiable: body.verifiable,
+        verificationMethod: body.verificationMethod,
+        requirementPackageIds: body.requirementPackageIds,
+        qualityCharacteristicId: body.qualityCharacteristicId,
+        priorityLevelId: body.priorityLevelId,
+        typeId: body.typeId,
+      },
+    })
 
-      return NextResponse.json(result.result, { status: 201 })
-    } catch (error) {
-      logSanitizedError('[API] Failed to create requirement', error)
-      const { body: errorBody, status } = toHttpErrorPayload(error)
-      return NextResponse.json(errorBody, { status })
-    }
+    getWriteAttempt()?.setStage('response')
+    return NextResponse.json(result.result, { status: 201 })
   },
 })
+
+export const GET = withRestResponsePolicy(getHandler)

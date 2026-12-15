@@ -1,3 +1,4 @@
 {
-  "sqlFailure": "The database operation could not be confirmed. Check saved state before repeating the operation. Reference: {reference}. Code: sql_failure. Timestamp: {timestamp}."
+  "sqlFailure": "The database operation could not be confirmed. Check saved state before repeating the operation. Reference: {reference}. Code: sql_failure. Timestamp: {timestamp}.",
+  "writeFailure": "The save could not be confirmed. Check saved state before repeating the operation. Reference: {reference}. Code: write_failure. Timestamp: {timestamp}."
 }

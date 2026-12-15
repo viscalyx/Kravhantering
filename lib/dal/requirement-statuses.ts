@@ -5,6 +5,10 @@ import {
   requirementStatusEntity,
 } from '@/lib/typeorm/entities'
 import { toBoolean } from '@/lib/typeorm/value-mappers'
+import {
+  markAdministrationWrite,
+  observeAdministrationReadback,
+} from './observed-administration-write'
 
 export interface RequirementStatusRow {
   color: string
@@ -91,8 +95,10 @@ export async function updateStatus(
   if (data.color !== undefined) patch.color = data.color
   if (data.iconName !== undefined) patch.iconName = data.iconName
   if (Object.keys(patch).length > 0) {
+    markAdministrationWrite()
     await repository.update(id, patch)
   }
+  observeAdministrationReadback()
   const row = await repository.findOne({ where: { id } })
   return row ? mapStatus(row) : undefined
 }

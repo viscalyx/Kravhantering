@@ -5,6 +5,7 @@ import {
   listSpecificationTraceabilityItems,
   type SpecificationItemRef,
 } from '@/lib/dal/requirements-specifications'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   idParamSchema,
   parseRouteParams,
@@ -43,7 +44,7 @@ const querySchema = z
   })
   .strict()
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: Params },
 ) {
@@ -106,3 +107,5 @@ export async function GET(
     return NextResponse.json(body, { status })
   }
 }
+
+export const GET = withRestResponsePolicy(getHandler)

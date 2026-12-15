@@ -402,12 +402,12 @@ export default function RequirementsSpecificationsClient({
       )
 
       if (!res.ok) {
-        const details = (await res.text()).trim()
+        const details = await readResponseMessage(res)
         await confirm({
           anchorEl,
           confirmText: tc('confirm'),
           icon: 'caution',
-          message: details || tc('error'),
+          message: details ?? tc('error'),
           showCancel: false,
           title: tc('error'),
           variant: 'danger',

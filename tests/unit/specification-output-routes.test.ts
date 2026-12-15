@@ -2,6 +2,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { NextRequest } from 'next/server'
+import { QueryFailedError } from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_APPLICATION_SETTINGS } from '@/lib/application-settings'
 
@@ -20,7 +21,13 @@ const routeState = vi.hoisted(() => ({
   createRequirementsRestRuntime: vi.fn(),
   getApplicationSettings: vi.fn(),
   getSpecificationById: vi.fn(),
+  recordCapacityEvent: vi.fn(),
   visitSpecificationOutputPages: vi.fn(),
+}))
+
+vi.mock('@/lib/observability/capacity', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/observability/capacity')>()),
+  recordCapacityEvent: routeState.recordCapacityEvent,
 }))
 
 vi.mock('@/lib/requirements/server', () => ({
@@ -144,6 +151,18 @@ describe('specification output routes', () => {
     expect(await response.json()).toEqual({
       sections: [{ type: 'notice', message: 'ok', severity: 'info' }],
     })
+    expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        statusCode: 200,
+        operation: 'requirements.specification_procurement_json',
+        generatedOutput: expect.objectContaining({
+          output_outcome: 'success',
+          output_stage: 'transfer',
+          generated_file: 'ready',
+          server_transfer: 'completed',
+        }),
+      }),
+    )
     expect(routeState.authorize).toHaveBeenCalledWith(
       expect.anything(),
       { kind: 'get_specification_items', specificationId: 42 },
@@ -432,6 +451,16 @@ describe('specification output routes', () => {
     )
 
     expect(response.status).toBe(409)
+    expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        statusCode: 409,
+        operation: 'requirements.specification_csv_export',
+        generatedOutput: expect.objectContaining({
+          output_outcome: 'rejected',
+          output_stage: 'admission',
+        }),
+      }),
+    )
     expect(routeState.getApplicationSettings).not.toHaveBeenCalled()
     expect(routeState.visitSpecificationOutputPages).not.toHaveBeenCalled()
   })
@@ -542,9 +571,74 @@ describe('specification output routes', () => {
       error:
         'Report profile is not available for this specification lifecycle status',
     })
+    expect(routeState.getApplicationSettings).not.toHaveBeenCalled()
+    expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        statusCode: 409,
+        requestId: 'req',
+        operation: 'requirements.specification_management_json',
+        durationMs: expect.any(Number),
+        metrics: expect.objectContaining({ admission_ms: expect.any(Number) }),
+        generatedOutput: {
+          client_receipt: 'unknown',
+          generated_file: 'not_ready',
+          output_format: 'json',
+          output_outcome: 'rejected',
+          output_reason: 'request_rejected',
+          output_stage: 'admission',
+          report_family: 'management',
+          server_transfer: 'not_started',
+        },
+      }),
+    )
     expect(
       routeState.collectCompleteSpecificationOutputData,
     ).not.toHaveBeenCalled()
+  })
+
+  it('observes a SQL lock timeout during report admission', async () => {
+    const { GET } = await import(
+      '@/app/api/requirements-specifications/[id]/report-output/route'
+    )
+    routeState.getSpecificationById.mockRejectedValueOnce(
+      new QueryFailedError(
+        'SELECT id FROM specifications',
+        [],
+        Object.assign(new Error('Lock request time out period exceeded'), {
+          number: 1222,
+        }),
+      ),
+    )
+    const sqlLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const response = await GET(
+        new NextRequest(
+          'http://localhost/api/requirements-specifications/42/report-output?profile=procurement',
+        ),
+        { params: Promise.resolve({ id: '42' }) },
+      )
+
+      expect(response.status).toBe(500)
+      expect(response.headers.get('X-Request-Id')).toBe('req')
+      await expect(response.json()).resolves.toMatchObject({
+        code: 'sql_failure',
+      })
+      expect(routeState.getApplicationSettings).not.toHaveBeenCalled()
+      expect(routeState.recordCapacityEvent).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          statusCode: 500,
+          operation: 'requirements.specification_procurement_json',
+          generatedOutput: expect.objectContaining({
+            output_outcome: 'technical_error',
+            output_reason: 'sql_lock_timeout',
+            output_stage: 'admission',
+            server_transfer: 'not_started',
+          }),
+        }),
+      )
+    } finally {
+      sqlLog.mockRestore()
+    }
   })
 
   it.each(['exports', 'report-output'] as const)(

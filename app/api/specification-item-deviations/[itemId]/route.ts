@@ -22,6 +22,8 @@ import {
   routeSegmentSchema,
   SQL_SERVER_INT_MAX,
 } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import {
   type RequirementsAction,
   requireHumanActorSnapshot,
@@ -194,6 +196,7 @@ async function getHandler(
 export const GET = withRestResponsePolicy(getHandler)
 
 export const POST = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.deviation),
   bodySchema: createDeviationSchema,
   errorMessage: 'Failed to create deviation',
   paramsSchema: itemDeviationParamSchema,

@@ -113,6 +113,7 @@ describe('Archive preservation and atomic disposal through SQL Server', () => {
       db,
       context,
       output: 'json',
+      operation: 'admin.archive_json_export',
       collect: ({ transaction }) =>
         exportArchivingRetentionArchive(
           { transaction },
@@ -248,6 +249,7 @@ describe('Archive preservation and atomic disposal through SQL Server', () => {
       db,
       context,
       output: 'json',
+      operation: 'admin.archive_json_export',
       collect: ({ transaction }) =>
         exportArchivingRetentionArchive(
           { transaction },

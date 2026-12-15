@@ -1,17 +1,15 @@
 import { NextResponse } from 'next/server'
-import { logSanitizedError, reportSqlFailure } from '@/lib/http/safe-errors'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema } from '@/lib/http/validation'
-import { isRequirementsServiceError } from '@/lib/requirements/errors'
-import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
 
 export const dynamic = 'force-dynamic'
 
 export const POST = secureMutationRoute({
+  errorMessage: 'Failed to request review',
   paramsSchema: idParamSchema,
   policy: requirementsMutationPolicy<unknown, { id: number }>(({ params }) => ({
     kind: 'manage_suggestion',
@@ -19,29 +17,14 @@ export const POST = secureMutationRoute({
     suggestionId: params.id,
   })),
   handler: async ({ context, params, request }) => {
-    try {
-      const { service } = await createRequirementsRestRuntime(request, {
-        context,
-      })
-      await service.manageSuggestion(context, {
-        operation: 'request_review',
-        suggestionId: params.id,
-        responseFormat: 'json',
-      })
-      return NextResponse.json({ ok: true })
-    } catch (error) {
-      if (isRequirementsServiceError(error)) {
-        const { body, status } = toHttpErrorPayload(error)
-        return NextResponse.json(body, { status })
-      }
-      logSanitizedError('Failed to request suggestion review', error)
-      return NextResponse.json(
-        reportSqlFailure(error, {
-          source: 'rest',
-          operation: 'improvement-suggestions/[id]/request-review',
-        }) ?? { error: 'Failed to request review' },
-        { status: 500 },
-      )
-    }
+    const { service } = await createRequirementsRestRuntime(request, {
+      context,
+    })
+    await service.manageSuggestion(context, {
+      operation: 'request_review',
+      suggestionId: params.id,
+      responseFormat: 'json',
+    })
+    return NextResponse.json({ ok: true })
   },
 })

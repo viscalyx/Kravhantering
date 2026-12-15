@@ -52,6 +52,89 @@ test('ADMIN-55: required catalog SQL failures keep safe references and form edit
   expect(saveAttempts).toBe(0)
 })
 
+test('LIFE-25: creating and editing requirements displays the SQL failure reference and UTC time', async ({
+  browser,
+  request,
+}) => {
+  const areas = await request.get('/api/requirement-areas')
+  await expectApiResponseOk(areas, 'load fixture requirement area')
+  const { areas: requirementAreas } = await areas.json()
+  const draft = await request.post('/api/requirements', {
+    data: {
+      areaId: requirementAreas[0].id,
+      description: 'Utkast före kontrollerat SQL-fel',
+    },
+  })
+  await expectApiResponseOk(draft, 'create draft for controlled edit failure')
+  const { requirement } = await draft.json()
+
+  try {
+    for (const variant of [
+      { method: 'POST', form: '/new', api: '/api/requirements' },
+      {
+        method: 'PUT',
+        form: `/${requirement.uniqueId}/edit`,
+        api: `/api/requirements/${requirement.uniqueId}`,
+      },
+    ]) {
+      await withVariantPage(browser, variant.method, {}, async page => {
+        const correlationId = `life-25-${variant.method.toLowerCase()}`
+        const timestamp = '2026-12-10T12:00:00.000Z'
+        let attempts = 0
+        await page.route(`**${variant.api}`, route => {
+          if (route.request().method() !== variant.method)
+            return route.continue()
+
+          attempts++
+          return route.fulfill({
+            status: 500,
+            json: {
+              code: 'sql_failure',
+              correlationId,
+              error: 'Private database fixture detail',
+              timestamp,
+            },
+          })
+        })
+        const description = page.getByRole('textbox', { name: /^Kravtext/ })
+        await test.step('Open the requirement form and enter the new text', async () => {
+          await page.goto(`/sv/requirements${variant.form}`)
+          if (variant.method === 'POST')
+            await page.locator('#areaId').selectOption({ index: 1 })
+          await description.fill('Behåll den inmatade kravtexten')
+        })
+
+        await test.step('Save and verify the error reference and retained text', async () => {
+          await page.getByRole('button', { name: 'Spara', exact: true }).click()
+
+          const alert = page
+            .getByRole('alert')
+            .filter({ hasText: correlationId })
+          await expect(alert).toContainText(
+            'Databasåtgärden kunde inte bekräftas. Kontrollera sparat tillstånd',
+          )
+          await expect(alert).toContainText(timestamp)
+          await expect(alert).toContainText('sql_failure')
+          await expect(alert).not.toContainText(
+            'Private database fixture detail',
+          )
+          await expect(description).toHaveValue(
+            'Behåll den inmatade kravtexten',
+          )
+          expect(attempts).toBe(1)
+        })
+      })
+    }
+  } finally {
+    await expectApiResponseOk(
+      await request.post(
+        `/api/requirements/${requirement.uniqueId}/delete-draft`,
+      ),
+      'delete controlled edit failure draft',
+    )
+  }
+})
+
 test('LIFE-01A: retry a failed catalog and save the original draft', async ({
   page,
   request,

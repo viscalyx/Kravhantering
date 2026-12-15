@@ -198,6 +198,7 @@ export async function assertApplicationFollowupAllowed(
 export interface WorkingRequirementChangeOptions {
   actorHsaId?: string | null
   authorizeDeviationEndings?: boolean
+  markWriteStarted?: () => void
 }
 
 export async function retireSpecificationApplications(
@@ -274,7 +275,9 @@ export async function retireSpecificationApplications(
         authorizeDeviationEndings: options.authorizeDeviationEndings,
       },
       new Date(),
+      options.markWriteStarted,
     )
+  options.markWriteStarted?.()
   const rows = await db.query<Array<{ id: number }>>(
     `UPDATE item SET valid_until = SYSUTCDATETIME(), needs_reference_snapshot = needs.text
      OUTPUT INSERTED.id AS id FROM ${table} item

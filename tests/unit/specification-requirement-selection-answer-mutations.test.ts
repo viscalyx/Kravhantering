@@ -118,7 +118,10 @@ describe('specification requirement-selection answer mutation workflow', () => {
         displayName: 'author-1',
         hsaId: 'SE5560000001-author1',
       },
-      { confirmHiddenAnswerClear: undefined },
+      {
+        confirmHiddenAnswerClear: undefined,
+        markWriteStarted: expect.any(Function),
+      },
     )
     expect(mocks.recordAllowedActionAuditEvent).toHaveBeenCalledWith(
       manager,

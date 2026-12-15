@@ -1,0 +1,612 @@
+{
+  "uid": "kravhantering-cleanup",
+  "title": "Kravhantering scheduled cleanup",
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "15s",
+  "tags": ["kravhantering", "operations"],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "type": "query",
+        "label": "Environment",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_cleanup_observed_at_seconds,environment)",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "host",
+        "type": "query",
+        "label": "Cleanup host",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\"},cleanup_host)",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Schedule",
+      "description": "Latest evaluated calendar slot. The grace period allows normal systemd delay.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                },
+                "0": {
+                  "text": "Missed start"
+                },
+                "1": {
+                  "text": "Started"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(kravhantering_cleanup_schedule_state{environment=~\"$environment\",cleanup_host=~\"$host\"}) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "{{cleanup_host}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Timer",
+      "description": "Current state of the paired host timer.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                },
+                "0": {
+                  "text": "Inactive"
+                },
+                "1": {
+                  "text": "Active"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(kravhantering_cleanup_timer_active{environment=~\"$environment\",cleanup_host=~\"$host\"}) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "{{cleanup_host}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Latest service result",
+      "description": "Result of the latest completed service invocation in the configured journal window.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                },
+                "0": {
+                  "text": "Failed"
+                },
+                "1": {
+                  "text": "Succeeded"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(kravhantering_cleanup_result{environment=~\"$environment\",cleanup_host=~\"$host\"}) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "{{cleanup_host}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Exit status",
+      "description": "Numeric process exit status when recorded by systemd.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(kravhantering_cleanup_exit_status{environment=~\"$environment\",cleanup_host=~\"$host\"}) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "{{cleanup_host}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Expected and actual starts",
+      "description": "Compare the evaluated slot, native service start, and timer trigger times.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsIso",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((kravhantering_cleanup_expected_start_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} > 0) * 1000) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "Expected {{cleanup_host}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "((kravhantering_cleanup_actual_start_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} > 0) * 1000) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "Started {{cleanup_host}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "((kravhantering_cleanup_last_trigger_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} > 0) * 1000) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "Last trigger {{cleanup_host}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "expr": "((kravhantering_cleanup_next_trigger_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} > 0) * 1000) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "Next trigger {{cleanup_host}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "expr": "((kravhantering_cleanup_completed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} > 0) * 1000) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "Completed {{cleanup_host}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "links": [
+        {
+          "title": "Open the protected cleanup journal",
+          "url": "https://github.com/viscalyx/Kravhantering/blob/main/docs/operations/transient-state-cleanup.md#verification-and-monitoring"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Observed cleanup invocations",
+      "description": "Each completed systemd invocation is counted once in the rolling interval. A missed start is excluded.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(kravhantering_cleanup_completed_count{environment=~\"$environment\",cleanup_host=~\"$host\"}) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "Completed {{cleanup_host}}",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "(kravhantering_cleanup_failed_count{environment=~\"$environment\",cleanup_host=~\"$host\"}) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "Failed {{cleanup_host}}",
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Technical failure rate",
+      "description": "Service failures divided by all completed invocations in the configured rolling interval.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(kravhantering_cleanup_failed_count{environment=~\"$environment\",cleanup_host=~\"$host\"} / (kravhantering_cleanup_completed_count{environment=~\"$environment\",cleanup_host=~\"$host\"} > 0)) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "{{cleanup_host}}",
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Remaining expired rows",
+      "description": "Target counts from the latest service invocation with a journal terminal record. Gaps indicate unknown values.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(kravhantering_cleanup_remaining_expired_count{environment=~\"$environment\",cleanup_host=~\"$host\"} >= 0) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "{{cleanup_host}} / {{cleanup_target}}",
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Oldest remaining expired row",
+      "description": "Age from final inspection. Zero means this target has no expired rows left. Gaps indicate unknown values.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(kravhantering_cleanup_remaining_oldest_age_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} >= 0) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "{{cleanup_host}} / {{cleanup_target}}",
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Counting window",
+      "description": "The window used by the completed and failed invocation gauges.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 8,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(kravhantering_cleanup_window_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"}) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "{{cleanup_host}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Last observation",
+      "description": "Last successful source poll. Use the protected journal if this stops advancing.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 28,
+        "w": 16,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsIso",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"}[24h]) * 1000",
+          "legendFormat": "{{cleanup_host}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "links": [
+        {
+          "title": "Open the protected cleanup journal",
+          "url": "https://github.com/viscalyx/Kravhantering/blob/main/docs/operations/transient-state-cleanup.md#verification-and-monitoring"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Schedule and service history",
+      "description": "Follow expected starts and service results over the selected time. Inspect the timer and protected journal at the affected time.",
+      "type": "state-timeline",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown"
+                },
+                "0": {
+                  "text": "Missed start",
+                  "color": "orange"
+                },
+                "1": {
+                  "text": "Started",
+                  "color": "green"
+                },
+                "2": {
+                  "text": "Unknown"
+                },
+                "3": {
+                  "text": "Failed",
+                  "color": "red"
+                },
+                "4": {
+                  "text": "Succeeded",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(kravhantering_cleanup_schedule_state{environment=~\"$environment\",cleanup_host=~\"$host\"}) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)",
+          "legendFormat": "Schedule {{cleanup_host}}",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "((kravhantering_cleanup_result{environment=~\"$environment\",cleanup_host=~\"$host\"}) and on (environment, cleanup_host) (time() - kravhantering_cleanup_observed_at_seconds{environment=~\"$environment\",cleanup_host=~\"$host\"} < 45)) + 3",
+          "legendFormat": "Service {{cleanup_host}}",
+          "instant": false,
+          "range": true
+        }
+      ]
+    }
+  ]
+}

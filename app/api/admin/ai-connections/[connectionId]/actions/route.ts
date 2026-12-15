@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import {
+  type AiConnectionAction,
   aiConnectionActionSchema,
   aiConnectionParamsSchema,
 } from '@/lib/ai/admin-contracts'
@@ -11,13 +12,25 @@ import {
   adminMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
+import { aiAdministrationActionOperations } from '@/lib/observability/administration-operations'
+import {
+  aiControlFailure,
+  recordAiControl,
+} from '@/lib/observability/ai-control-observation'
+import type { WriteOperation } from '@/lib/observability/write-attempt'
+
+const observedActions: Partial<
+  Record<AiConnectionAction['action'], WriteOperation>
+> = aiAdministrationActionOperations
 
 export const POST = secureMutationRoute({
   bodySchema: aiConnectionActionSchema,
   errorMessage: 'Failed to perform AI connection action.',
   handlerErrorDetails: 'ai_admin_model_dependencies',
+  observeBody: body => observedActions[body.action],
   paramsSchema: aiConnectionParamsSchema,
   policy: adminMutationPolicy(),
+  protectedSqlErrors: true,
   handler: async ({ body, context, params, request }) => {
     if (body.action === 'verify_live_path') {
       assertAiStagingLiveVerificationAllowed(body.expectedEnvironmentId)
@@ -159,6 +172,7 @@ export const POST = secureMutationRoute({
                 abortVerification()
               }
             }
+            const started = performance.now()
             try {
               const result = await service.verifyModelCandidate({
                 candidate: {
@@ -174,8 +188,36 @@ export const POST = secureMutationRoute({
                 onProgress: progress => send({ progress, type: 'progress' }),
                 signal: verificationAbort.signal,
               })
+              const failures = [
+                result.connection,
+                result.baseline,
+                ...Object.values(result.capabilities ?? {}),
+              ].flatMap(check => check?.failureCategory ?? [])
+              const technicalFailure = failures.some(
+                category =>
+                  category !== 'capability_mismatch' &&
+                  category !== 'request_rejected',
+              )
+              const check = result.saveable
+                ? ({ outcome: 'success', result: 'passed' } as const)
+                : technicalFailure || failures.length === 0
+                  ? ({ outcome: 'technical_error', result: 'failed' } as const)
+                  : ({ outcome: 'rejected', result: 'incompatible' } as const)
+              recordAiControl(
+                { control: 'model_verification' },
+                { ...check, activeProfileImpact: 'none' },
+                started,
+              )
               send({ result, type: 'completed' })
             } catch (error) {
+              recordAiControl(
+                { control: 'model_verification' },
+                {
+                  ...aiControlFailure(error, verificationAbort.signal.aborted),
+                  activeProfileImpact: 'none',
+                },
+                started,
+              )
               send({
                 ...(reportSqlFailure(error, {
                   ...context,

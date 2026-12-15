@@ -76,6 +76,7 @@ export const DEMO_RESET_TABLES = Object.freeze([
   'requirement_import_validation_rate_buckets',
   'requirement_import_validation_sessions',
   'export_actor_quota_entries',
+  'interactive_login_observations',
   'hsa_verification_quota_buckets',
   'ai_forensic_evidence_events',
   'ai_forensic_capture_windows',

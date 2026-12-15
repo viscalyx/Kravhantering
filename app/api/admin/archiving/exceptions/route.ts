@@ -7,6 +7,7 @@ import {
 import { recordAllowedActionAuditEventWithExecutor } from '@/lib/audit/action-audit'
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { CsrfError } from '@/lib/auth/csrf'
+import { observedWriteTransaction } from '@/lib/dal/observed-write-transaction'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
@@ -18,6 +19,7 @@ import {
   optionalBoundedDbStringSchema,
   positiveIntegerSchema,
 } from '@/lib/http/validation'
+import { getGovernanceAttempt } from '@/lib/observability/write-attempt'
 import {
   assertPrivacyOfficer,
   auditActor,
@@ -66,24 +68,33 @@ export const POST = secureMutationRoute({
     try {
       const db = await getRequestSqlServerDataSource()
       const actor = requireHumanActorSnapshot(context)
-      let exception!: Awaited<
-        ReturnType<typeof createArchivingRetentionException>
-      >
-      await db.transaction(async manager => {
-        const tx = manager as unknown as typeof db
-        exception = await createArchivingRetentionException(tx, body, actor)
-        await recordAllowedActionAuditEventWithExecutor(manager, context, {
-          action: 'admin.archiving_exception.create',
-          details: {
-            exceptionId: exception.id,
-            policyId: exception.policyId,
-            sourceKey: exception.sourceKey,
-            subjectTable: exception.subjectTable,
-          },
-          targetId: exception.id,
-          targetKind: 'ArchivingRetentionException',
-        })
-      })
+      const attempt = getGovernanceAttempt()
+      const exception = await observedWriteTransaction(
+        db,
+        async (manager, markWriteStarted) => {
+          const result = await createArchivingRetentionException(
+            manager,
+            body,
+            actor,
+            markWriteStarted,
+          )
+          markWriteStarted()
+          attempt?.setStage('audit')
+          await recordAllowedActionAuditEventWithExecutor(manager, context, {
+            action: 'admin.archiving_exception.create',
+            details: {
+              exceptionId: result.id,
+              policyId: result.policyId,
+              sourceKey: result.sourceKey,
+              subjectTable: result.subjectTable,
+            },
+            targetId: result.id,
+            targetKind: 'ArchivingRetentionException',
+          })
+          return result
+        },
+        { attempt },
+      )
       recordSecurityEvent({
         actor: auditActor(context),
         detail: {
@@ -122,20 +133,29 @@ export const DELETE = secureMutationRoute({
   handler: async ({ body, context, request }) => {
     try {
       const db = await getRequestSqlServerDataSource()
-      let deleted = false
-      await db.transaction(async manager => {
-        const tx = manager as unknown as typeof db
-        deleted = await deleteArchivingRetentionException(tx, body.id)
-        await recordAllowedActionAuditEventWithExecutor(manager, context, {
-          action: 'admin.archiving_exception.delete',
-          details: {
-            deleted,
-            exceptionId: body.id,
-          },
-          targetId: body.id,
-          targetKind: 'ArchivingRetentionException',
-        })
-      })
+      const attempt = getGovernanceAttempt()
+      const deleted = await observedWriteTransaction(
+        db,
+        async (manager, markWriteStarted) => {
+          markWriteStarted()
+          const result = await deleteArchivingRetentionException(
+            manager,
+            body.id,
+          )
+          attempt?.setStage('audit')
+          await recordAllowedActionAuditEventWithExecutor(manager, context, {
+            action: 'admin.archiving_exception.delete',
+            details: {
+              deleted: result,
+              exceptionId: body.id,
+            },
+            targetId: body.id,
+            targetKind: 'ArchivingRetentionException',
+          })
+          return result
+        },
+        { attempt },
+      )
       recordSecurityEvent({
         actor: auditActor(context),
         detail: {

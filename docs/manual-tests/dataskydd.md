@@ -5,8 +5,8 @@
 
 # Manuella testfall för dataskydd och personuppgifter
 
-Förhandsgranska, exportera och radera personuppgifter och följ upp åtgärden i
-loggen.
+Förhandsgranska, exportera och radera personuppgifter, följ upp åtgärden i
+loggen och läs informationen om kakan för inloggningsdiagnostik.
 
 Anteckna commit, webbläsare och resultat för varje provad variant.
 
@@ -74,6 +74,71 @@ without target override”.
 
 - Exporten innehåller den inloggade användarens uppgifter.
 
+<a id="priv-14"></a>
+
+### PRIV-14: läs om kakan för inloggningsdiagnostik
+
+**Syfte:** Hitta informationen om kakan och kontrollera att svenska och
+engelska beskriver samma hantering.
+
+**Användare:** En inloggad användare, till exempel `ada.admin`.
+
+**Förutsättningar:** Öppna kravbiblioteket på svenska.
+
+**Automatiskt motsvarande test (integration eller webbläsare):**
+
+Utveckling · användarflöde. Användarmenyn leder till informationen på båda
+språken.
+[data-export.spec.ts](../../tests/integration/privacy/data-export.spec.ts),
+PRIV-14.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "counterpart": {
+    "runner": "playwright",
+    "suite": "integration",
+    "environment": "dev",
+    "spec": "tests/integration/privacy/data-export.spec.ts",
+    "caseId": "PRIV-14"
+  },
+  "reference": "En inloggad användare öppnar kravbiblioteket på svenska och jämför sedan informationen på båda språken.",
+  "outcomes": [
+    "Mina personuppgifter visar kakans namn och egenskaper, syfte, giltighetstid och hur användaren kan ta bort den. Båda språken skiljer webbläsarkakan från de tillfälliga serverposterna.",
+    "Hjälp på svenska och engelska hänvisar till avsnittet som förklarar hur kakan kan tas bort i webbläsaren."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Öppna användarmenyn och välj **Mina personuppgifter**.
+2. Läs avsnittet **Kaka för inloggningsdiagnostik**.
+3. Öppna **Hjälp** och läs **Kaka för inloggningsdiagnostik** i dialogen.
+   Stäng den.
+4. Välj **Byt språk** och läs **Login diagnostics cookie** på samma sida.
+5. Öppna **Help** och läs **Login diagnostics cookie** i dialogen.
+
+**Förväntat resultat:**
+
+- Informationen anger att Kravhantering sätter förstapartskakan för
+  driftfelsökning när övervakningen är aktiverad. Den förklarar kopplingen
+  mellan inloggningen och det första åtkomstbeskedet.
+- Båda språken anger `__Host-kravhantering_session_login_access` för säkra
+  HTTPS-byggen och `kravhantering_session_login_access` för HTTP-utveckling.
+  Informationen anger namnregeln för egna sessionskakor, egenskaperna
+  `HttpOnly`, `SameSite=Lax` och `Path=/`, att kakan bara gäller för
+  applikationens värdnamn och att säkra byggen sätter `Secure`.
+- Kakan kan finnas kvar i upp till fem minuter, även när webbläsaren stängs.
+  Endast en ny övervakad inloggning ersätter kakan. Vid behov kan användaren
+  ta bort den i webbläsaren utan att logga ut. Serverposterna har en egen
+  rensningstid.
+- Hjälpen på båda språken hänvisar till avsnittet som visar hur användaren
+  kan ta bort kakan i webbläsaren.
+
 <a id="priv-02"></a>
 
 ### PRIV-02: förhandsgranska personuppgifter med HSA-id
@@ -137,6 +202,11 @@ PRIV-02.
 **Förutsättningar:** Använd en kravansvarsperson med uppdrag som både
 kravområdesansvarig och kravpaketsansvarig. Anteckna personens HSA-id.
 
+**Separat förberedelse:** Använd en lokal testproxy för att hålla tillbaka
+svaret på det första POST-anropet till `/api/privacy/data-subject-export`.
+Släpp igenom svaret efter kontrollen av vänteläget och ta sedan bort
+fördröjningen.
+
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
 Utveckling · användarflöde. Både PDF och JSON hämtas för personen i
@@ -159,8 +229,9 @@ preview target”.
     "purpose": "Både PDF och JSON hämtas för personen i förhandsgranskningen.",
     "caseId": "PRIV-03"
   },
-  "reference": "Använd en kravansvarsperson med uppdrag som både kravområdesansvarig och kravpaketsansvarig. Anteckna personens HSA-id.",
+  "reference": "Använd en kravansvarsperson med båda uppdragen. Håll tillbaka det första exportsvaret tillfälligt.",
   "outcomes": [
+    "Dialogen visar att JSON-export förbereds och Avbryt har fokus. PDF-exporten är inaktiverad tills JSON-exporten är klar.",
     "JSON och PDF laddas ned och avser samma målperson. PDF-filen visar Kravområdesansvarig och Kravpaketsansvarig under Aktiva uppdrag."
   ]
 }
@@ -170,13 +241,19 @@ preview target”.
 
 **Steg:**
 
-1. Kör dataskyddsförhandsgranskning och exportera i båda formaten.
-2. Öppna PDF-filen och läs rubrikerna under **Aktiva uppdrag**.
+1. Kör dataskyddsförhandsgranskningen och aktivera **Exportera JSON**
+   med Enter.
+2. Kontrollera att dialogen visar **Förbereder JSON-export …**, att
+   **Avbryt** har fokus och att **Exportera PDF** är inaktiverad.
+   Släpp igenom svaret.
+3. Välj **Exportera PDF** när JSON-exporten är klar. Öppna PDF-filen och
+   läs rubrikerna under **Aktiva uppdrag**.
 
 **Förväntat resultat:**
 
 - JSON och PDF laddas ned och avser samma målperson. PDF-filen visar
   **Kravområdesansvarig** och **Kravpaketsansvarig** under **Aktiva uppdrag**.
+- PDF-exporten blir tillgänglig när JSON-exporten är klar.
 
 <a id="priv-04"></a>
 

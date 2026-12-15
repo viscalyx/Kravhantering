@@ -6,6 +6,7 @@ import {
   listSpecificationImplementationTypes,
 } from '@/lib/dal/specification-implementation-types'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import {
   adminMutationPolicy,
   secureMutationRoute,
@@ -21,11 +22,13 @@ const implementationTypeSchema = z
   })
   .strict()
 
-export async function GET() {
+async function getHandler() {
   const db = await getRequestSqlServerDataSource()
   const types = await listSpecificationImplementationTypes(db)
   return NextResponse.json({ types })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const POST = secureMutationRoute({
   bodySchema: implementationTypeSchema,

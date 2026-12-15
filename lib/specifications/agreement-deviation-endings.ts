@@ -21,6 +21,7 @@ export async function guardAgreementRequirementChange(
     authorizeDeviationEndings?: boolean
   },
   now: Date,
+  markWriteStarted?: () => void,
 ): Promise<void> {
   const ref = parseSpecificationItemRef(input.itemRef)
   if (!ref) throw notFoundError('Requirement not found')
@@ -90,6 +91,7 @@ export async function guardAgreementRequirementChange(
         }
       : membership[0]
   if (!item) throw conflictError('An editable draft requirement is required')
+  markWriteStarted?.()
   for (const deviation of cases) {
     await db.query(
       `INSERT INTO specification_deviation_endings

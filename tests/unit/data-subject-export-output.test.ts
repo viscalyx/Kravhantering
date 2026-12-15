@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GeneratedOutputError } from '@/lib/generated-output/errors'
-import { createGenerationDeadline } from '@/lib/generated-output/operation'
-import type { GeneratedOutputStreamLifecycle } from '@/lib/generated-output/spool'
+import { markGeneratedOutputFileReady } from '@/lib/generated-output/observation-context'
+import {
+  ClientCancelledGeneratedOutputError,
+  createGenerationDeadline,
+} from '@/lib/generated-output/operation'
 import { collectDataSubjectExport } from '@/lib/privacy/data-subject-export'
 import type { DataSubjectExportV1 } from '@/lib/privacy/data-subject-export-types'
 
@@ -18,7 +21,6 @@ const outputState = vi.hoisted(() => ({
   createFileResponse: vi.fn(),
   disposeDeadline: vi.fn(),
   failed: vi.fn(),
-  lifecycle: undefined as GeneratedOutputStreamLifecycle | undefined,
   operations: [] as string[],
   payload: undefined as DataSubjectExportV1 | undefined,
   releaseGeneration: vi.fn(),
@@ -42,7 +44,8 @@ vi.mock('@/lib/dal/application-settings', () => ({
   })),
 }))
 
-vi.mock('@/lib/generated-output/operation', () => ({
+vi.mock(import('@/lib/generated-output/operation'), async importOriginal => ({
+  ...(await importOriginal()),
   createGeneratedOutputTerminalRecorder: vi.fn((operation: string) => {
     outputState.operations.push(operation)
     return {
@@ -52,9 +55,9 @@ vi.mock('@/lib/generated-output/operation', () => ({
     }
   }),
   createGenerationDeadline: vi.fn(
-    (_timeout: number, requestSignal: AbortSignal) => ({
+    (_timeout: number, requestSignal?: AbortSignal) => ({
       dispose: outputState.disposeDeadline,
-      signal: requestSignal,
+      signal: requestSignal ?? new AbortController().signal,
     }),
   ),
   throwIfGenerationAborted: vi.fn((signal: AbortSignal) =>
@@ -136,7 +139,6 @@ function options(delivery: 'json' | 'pdf'): GenerateDataSubjectExportOptions {
 describe('data-subject export output orchestration', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    outputState.lifecycle = undefined
     outputState.operations.length = 0
     outputState.payload = payload()
     outputState.serializedJson = ''
@@ -150,9 +152,12 @@ describe('data-subject export output orchestration', () => {
       releaseSpool: outputState.releaseSpool,
     })
     outputState.createFileResponse.mockImplementation(
-      async (_spool, _headers, lifecycle) => {
-        outputState.lifecycle = lifecycle
-        return new Response('{}')
+      async (_spool, _headers) => {
+        const bytes = outputState.serializedJson
+          ? Buffer.from(outputState.serializedJson)
+          : Buffer.from('%PDF')
+        markGeneratedOutputFileReady(bytes.length)
+        return new Response(bytes)
       },
     )
     outputState.renderPdf.mockResolvedValue(4)
@@ -181,10 +186,24 @@ describe('data-subject export output orchestration', () => {
     const generator = () =>
       isPdf ? outputState.renderPdf : outputState.writeFile
 
-    it.each(['onComplete', 'onCancel', 'onError'] as const)(
+    it.each(['complete', 'cancel', 'stream failure'] as const)(
       'transfers the spool to the response and records %s metrics',
       async callback => {
         const input = options(delivery)
+        if (callback === 'stream failure') {
+          outputState.createFileResponse.mockImplementationOnce(async () => {
+            markGeneratedOutputFileReady(
+              isPdf ? 4 : Buffer.byteLength(outputState.serializedJson),
+            )
+            return new Response(
+              new ReadableStream({
+                pull(controller) {
+                  controller.error(new Error('fixture stream failed'))
+                },
+              }),
+            )
+          })
+        }
         const result = await generateDataSubjectExport(input)
         const byteCount = isPdf
           ? 4
@@ -213,21 +232,28 @@ describe('data-subject export output orchestration', () => {
         expect(outputState.releaseGeneration).not.toHaveBeenCalled()
         expect(outputState.releaseSpool).not.toHaveBeenCalled()
         expect(outputState.completed).not.toHaveBeenCalled()
-        expect(outputState.lifecycle?.[callback]).toBeTypeOf('function')
-        outputState.lifecycle?.[callback]?.()
-        if (callback === 'onError') {
+        if (callback === 'stream failure') {
+          await expect(result.response.arrayBuffer()).rejects.toThrow(
+            'fixture stream failed',
+          )
           expect(outputState.failed).toHaveBeenCalledWith(
-            new Error(
-              `Privacy ${delivery.toUpperCase()} response stream failed`,
-            ),
+            new Error('Generated output transfer failed'),
+            { ...metrics, byteCount },
+          )
+        } else if (callback === 'cancel') {
+          await result.response.body?.cancel()
+          expect(outputState.failed).toHaveBeenCalledWith(
+            expect.any(ClientCancelledGeneratedOutputError),
             { ...metrics, byteCount },
           )
         } else {
-          expect(
-            callback === 'onComplete'
-              ? outputState.completed
-              : outputState.cancelled,
-          ).toHaveBeenCalledWith({ ...metrics, byteCount })
+          expect((await result.response.arrayBuffer()).byteLength).toBe(
+            byteCount,
+          )
+          expect(outputState.completed).toHaveBeenCalledWith({
+            ...metrics,
+            byteCount,
+          })
         }
         expect(outputState.operations).toEqual([
           `privacy.data_subject_${delivery}_export`,
@@ -364,10 +390,13 @@ describe('data-subject export output orchestration', () => {
         })
       }
       await expect(generateDataSubjectExport(input)).rejects.toBe(error)
-      expect(outputState.failed).toHaveBeenCalledWith(error, {
-        ...metrics,
-        byteCount: timing === 'after generation' ? 4 : 0,
-      })
+      expect(outputState.failed).toHaveBeenCalledWith(
+        expect.any(ClientCancelledGeneratedOutputError),
+        {
+          ...metrics,
+          byteCount: timing === 'after generation' ? 4 : 0,
+        },
+      )
       expect(outputState.createFileResponse).not.toHaveBeenCalled()
       expect(outputState.disposeDeadline).toHaveBeenCalledOnce()
       expect(outputState.releaseGeneration).toHaveBeenCalledOnce()

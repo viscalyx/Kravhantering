@@ -11,6 +11,7 @@ import {
   type ActionAuditLogSearchParams,
   actionAuditLogFiltersFromSearchParams,
 } from '@/lib/audit/action-audit-query'
+import { readLoginPageDecision } from '@/lib/auth/interactive-login-observation'
 import { getSession, isSignedIn } from '@/lib/auth/session'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 
@@ -44,11 +45,16 @@ export default async function AuditLogPage({
   const { locale: requestedLocale } = await params
   const locale = resolveLocale(requestedLocale)
   const t = await getTranslations({ locale, namespace: 'admin.auditLog' })
-  const session = await getSession()
+  const [session, decision] = await Promise.all([
+    getSession(),
+    readLoginPageDecision(),
+  ])
   if (!isSignedIn(session) || !session.roles.includes('Admin')) {
+    decision?.('denied')
     notFound()
   }
 
+  decision?.('allowed')
   const query = await searchParams
   const db = await getRequestSqlServerDataSource()
   const result = await listActionAuditEvents(

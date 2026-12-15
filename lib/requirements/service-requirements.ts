@@ -35,6 +35,7 @@ import {
 } from '@/lib/dal/requirements'
 import { listSpecificationItemStatuses } from '@/lib/dal/specification-item-statuses'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import {
   type AuthorizationService,
   requireHumanActorSnapshot,
@@ -805,6 +806,8 @@ export function createRequirementWorkflow({
     async manageRequirement(context, input: ManageRequirementInput) {
       const responseFormat = input.responseFormat ?? 'markdown'
       const locale = input.locale ?? 'en'
+      const attempt = getWriteAttempt()
+      attempt?.setStage('authorization')
 
       await authorize(
         authorization,
@@ -829,6 +832,7 @@ export function createRequirementWorkflow({
           version_number: input.versionNumber,
         },
         async () => {
+          attempt?.setStage('validation')
           if (input.operation === 'create') {
             const payload = input.requirement
             const description = payload?.description?.trim()
@@ -859,6 +863,7 @@ export function createRequirementWorkflow({
                   requirementPackageIds: payload.requirementPackageIds,
                 },
                 {
+                  attempt,
                   audit: (executor, result) =>
                     audit(executor, {
                       action: 'requirement.create',
@@ -871,6 +876,7 @@ export function createRequirementWorkflow({
               ),
             )
 
+            attempt?.setStage('readback')
             const detail = formatRequirementDetail(
               (await getRequirementById(db, created.requirement.id)) ??
                 (() => {
@@ -905,7 +911,9 @@ export function createRequirementWorkflow({
             }
           }
 
+          attempt?.setStage('read')
           const requirementId = await resolveRequirementId(db, input)
+          attempt?.setTarget({ id: requirementId })
 
           if (input.operation === 'edit') {
             const payload = input.requirement
@@ -949,6 +957,7 @@ export function createRequirementWorkflow({
                     requirementPackageIds: payload.requirementPackageIds,
                   },
                   {
+                    attempt,
                     audit: async (executor, result) => {
                       const requirementUniqueId =
                         await getRequirementUniqueIdForAudit(
@@ -972,6 +981,8 @@ export function createRequirementWorkflow({
                 error.code === 'conflict' &&
                 error.details?.reason === 'stale_requirement_edit'
               ) {
+                attempt?.setExpectedRejectionReason('version_conflict')
+                attempt?.setStage('readback')
                 const latest = await getRequirementById(db, requirementId)
                 throw conflictError(error.message, {
                   ...error.details,
@@ -980,6 +991,7 @@ export function createRequirementWorkflow({
               }
               throw error
             }
+            attempt?.setStage('readback')
             const detail = formatRequirementDetail(
               (await getRequirementById(db, requirementId)) ??
                 (() => {
@@ -1005,6 +1017,7 @@ export function createRequirementWorkflow({
           if (input.operation === 'archive') {
             await withSensitiveMutationAudit(context, audit =>
               initiateArchiving(db, requirementId, {
+                attempt,
                 audit: async executor => {
                   const requirementUniqueId =
                     await getRequirementUniqueIdForAudit(
@@ -1020,6 +1033,7 @@ export function createRequirementWorkflow({
                 },
               }),
             )
+            attempt?.setStage('readback')
             const detail = formatRequirementDetail(
               (await getRequirementById(db, requirementId)) ??
                 (() => {
@@ -1043,6 +1057,7 @@ export function createRequirementWorkflow({
           if (input.operation === 'approve_archiving') {
             await withSensitiveMutationAudit(context, audit =>
               approveArchiving(db, requirementId, {
+                attempt,
                 audit: async executor => {
                   const requirementUniqueId =
                     await getRequirementUniqueIdForAudit(
@@ -1073,6 +1088,7 @@ export function createRequirementWorkflow({
                 },
               }),
             )
+            attempt?.setStage('readback')
             const detail = formatRequirementDetail(
               (await getRequirementById(db, requirementId)) ??
                 (() => {
@@ -1096,6 +1112,7 @@ export function createRequirementWorkflow({
           if (input.operation === 'cancel_archiving') {
             await withSensitiveMutationAudit(context, audit =>
               cancelArchiving(db, requirementId, {
+                attempt,
                 audit: async executor => {
                   const requirementUniqueId =
                     await getRequirementUniqueIdForAudit(
@@ -1111,6 +1128,7 @@ export function createRequirementWorkflow({
                 },
               }),
             )
+            attempt?.setStage('readback')
             const detail = formatRequirementDetail(
               (await getRequirementById(db, requirementId)) ??
                 (() => {
@@ -1134,6 +1152,7 @@ export function createRequirementWorkflow({
           if (input.operation === 'delete_draft') {
             const result = await withSensitiveMutationAudit(context, audit =>
               deleteDraftVersion(db, requirementId, {
+                attempt,
                 audit: async (executor, deleteResult) => {
                   const deletedDraft = deleteResult.deleted.find(
                     item => item.type === 'draftRequirementVersion',
@@ -1154,6 +1173,7 @@ export function createRequirementWorkflow({
             const requirementDeleted = result.deleted.some(
               item => item.type === 'requirement',
             )
+            attempt?.setStage('readback')
             const detail = await getRequirementById(db, requirementId)
             return {
               detail: detail ? formatRequirementDetail(detail) : undefined,
@@ -1180,6 +1200,7 @@ export function createRequirementWorkflow({
                 actor.displayName,
                 actor.hsaId,
                 {
+                  attempt,
                   audit: async executor => {
                     const requirementUniqueId =
                       await getRequirementUniqueIdForAudit(
@@ -1196,6 +1217,7 @@ export function createRequirementWorkflow({
                 },
               ),
             )
+            attempt?.setStage('readback')
             const detail = formatRequirementDetail(
               (await getRequirementById(db, requirementId)) ??
                 (() => {
@@ -1227,6 +1249,7 @@ export function createRequirementWorkflow({
             })
           }
 
+          attempt?.setTarget({ versionNumber: input.versionNumber })
           const history = await getVersionHistory(db, requirementId)
           const version = history.find(
             item => item.versionNumber === input.versionNumber,
@@ -1248,6 +1271,7 @@ export function createRequirementWorkflow({
               actor.displayName,
               actor.hsaId,
               {
+                attempt,
                 audit: async (executor, result) => {
                   const requirementUniqueId =
                     await getRequirementUniqueIdForAudit(
@@ -1267,6 +1291,7 @@ export function createRequirementWorkflow({
             ),
           )
 
+          attempt?.setStage('readback')
           const detail = formatRequirementDetail(
             (await getRequirementById(db, requirementId)) ??
               (() => {
@@ -1293,6 +1318,9 @@ export function createRequirementWorkflow({
     async transitionRequirement(context, input: TransitionRequirementInput) {
       const responseFormat = input.responseFormat ?? 'markdown'
       const locale = input.locale ?? 'en'
+      const attempt = getWriteAttempt()
+
+      attempt?.setStage('authorization')
 
       await authorize(
         authorization,
@@ -1315,9 +1343,12 @@ export function createRequirementWorkflow({
           to_status_id: input.toStatusId,
         },
         async () => {
+          attempt?.setStage('read')
           const requirementId = await resolveRequirementId(db, input)
+          attempt?.setTarget({ id: requirementId })
           await withSensitiveMutationAudit(context, audit =>
             transitionStatus(db, requirementId, input.toStatusId, {
+              ...(attempt ? { attempt } : {}),
               audit: async (executor, result) => {
                 const requirementUniqueId =
                   await getRequirementUniqueIdForAudit(executor, requirementId)
@@ -1347,6 +1378,7 @@ export function createRequirementWorkflow({
               },
             }),
           )
+          attempt?.setStage('readback')
           const detail = formatRequirementDetail(
             (await getRequirementById(db, requirementId)) ??
               (() => {

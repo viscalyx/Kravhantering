@@ -18,6 +18,7 @@ const removeTermsSchema = z
 export const POST = secureMutationRoute({
   bodySchema: removeTermsSchema,
   policy: adminMutationPolicy(),
+  protectedSqlErrors: true,
   handler: async ({ body, context }) => {
     const db = await getRequestSqlServerDataSource()
     const result = await withPrivilegedMutationAudit(context, audit =>

@@ -4,10 +4,18 @@ import {
   MCP_REQUEST_PAYLOAD_DEFAULT_BYTES,
 } from '@/lib/ai/generation-availability'
 import { recordSecurityEvent } from '@/lib/auth/audit'
-import { McpAuthError, verifyMcpBearerToken } from '@/lib/auth/mcp-token'
+import {
+  describeMcpAccessFailure,
+  McpAuthError,
+  verifyMcpBearerToken,
+} from '@/lib/auth/mcp-token'
 import { getCachedMcpRuntimeSettings } from '@/lib/dal/ai-settings'
 import type { SqlServerDatabase } from '@/lib/db'
 import { createKravhanteringMcpServer } from '@/lib/mcp/server'
+import {
+  AccessAttempt,
+  recordAccessDiagnostic,
+} from '@/lib/observability/access-observation'
 import { attachVerifiedActor } from '@/lib/requirements/auth'
 import { createRequirementsRuntime } from '@/lib/requirements/server'
 
@@ -124,18 +132,28 @@ export async function handleRequirementsMcpRequest(
   request: Request,
   getDatabase: () => Promise<SqlServerDatabase>,
 ): Promise<Response> {
+  const receivedAt = performance.timeOrigin + performance.now()
   if (!['DELETE', 'GET', 'POST'].includes(request.method)) {
     return createMethodNotAllowedResponse()
   }
 
+  const access = new AccessAttempt('mcp_token', receivedAt)
   try {
-    const verified = await verifyMcpBearerToken(request)
+    const verified = await verifyMcpBearerToken(request, access)
     attachVerifiedActor(request, verified.actor)
+    access.finish({
+      outcome: 'success',
+      reason: 'token_accepted',
+      stage: 'token_validation',
+    })
   } catch (err) {
     const authError =
       err instanceof McpAuthError
         ? err
         : new McpAuthError('auth_boundary_failed')
+    const result = describeMcpAccessFailure(authError)
+    access.finish(result)
+    if (result.blocking) recordAccessDiagnostic(request, 'mcp_token', result)
     if (!(err instanceof McpAuthError)) {
       recordSecurityEvent({
         event: 'auth.token.rejected',
@@ -163,7 +181,12 @@ export async function handleRequirementsMcpRequest(
   }
 
   const { service } = createRequirementsRuntime(db)
-  const server = createKravhanteringMcpServer(service, request, mcpSettings)
+  const server = createKravhanteringMcpServer(
+    service,
+    request,
+    mcpSettings,
+    receivedAt,
+  )
   const transport = new WebStandardStreamableHTTPServerTransport({
     // The SDK applies its own 4 MiB default; keep the configured limit authoritative.
     maxRequestBodySize: mcpSettings.mcpMaxRequestBytes,

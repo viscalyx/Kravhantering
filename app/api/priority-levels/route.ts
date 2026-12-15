@@ -4,8 +4,9 @@ import {
   listPriorityLevels,
 } from '@/lib/dal/priority-levels'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 
-export async function GET() {
+async function getHandler() {
   const db = await getRequestSqlServerDataSource()
   const [priorityLevels, counts] = await Promise.all([
     listPriorityLevels(db),
@@ -18,3 +19,5 @@ export async function GET() {
     })),
   })
 }
+
+export const GET = withSqlFailureResponse(getHandler)

@@ -1,11 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isHsaId } from '@/lib/auth/hsa-id'
+import { observedWriteTransaction } from '@/lib/dal/observed-write-transaction'
 import {
   cleanupUnassignedRequirementResponsibilityPeople,
   upsertRequirementResponsibilityPerson,
 } from '@/lib/dal/requirement-responsibility-people'
 import type { SqlServerDatabase } from '@/lib/db'
 import { mcpImportValidationPrincipalFingerprint } from '@/lib/mcp/import-validation-principal'
+import { getGovernanceAttempt } from '@/lib/observability/write-attempt'
 import { DELETED_USER_INTERNAL_NAME } from '@/lib/privacy/display-name'
 import {
   reviewedPrivacyRecords,
@@ -1428,73 +1430,81 @@ export async function executePrivacyErasure(
   const target = normalizeTarget(input.target)
   const requestId = randomUUID()
   let result!: PrivacyErasureResult
-  await db.transaction('SERIALIZABLE', async manager => {
-    assertPrivacyOfficer(input.context)
-    const tx: QueryExecutor = {
-      query: (sql, params) => manager.query(sql, params),
-    }
-    const preview = await previewPrivacyErasure(tx, { ...input, target })
-    if (preview.previewToken !== input.previewToken) {
-      throw conflictError(
-        'Privacy erasure preview is stale. Run preview again before executing.',
-        { reason: 'stale_privacy_preview' },
-      )
-    }
-    const actions = resolveActions(preview, input.actions)
-    const responsibilityPersonCleanupHsaIds = new Set<string>()
-    const switchesIdentity = Object.values(actions).includes('switch')
-    const replacement =
-      input.replacement && switchesIdentity
-        ? normalizeReplacement(input.replacement)
-        : null
-    for (const group of preview.groups) {
-      const policy = POLICY_BY_KEY.get(group.key)
-      if (!policy) continue
-      const action = actions[group.key] ?? group.recommendedAction
-      if (policy.kind === 'ownerReference') {
-        await applyOwnerReferences(
-          tx,
-          policy,
-          action,
-          target.hsaId,
-          replacement,
+  const attempt = getGovernanceAttempt()
+  await observedWriteTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      assertPrivacyOfficer(input.context)
+      const tx: QueryExecutor = {
+        query: (sql, params) => manager.query(sql, params),
+      }
+      const preview = await previewPrivacyErasure(tx, { ...input, target })
+      if (preview.previewToken !== input.previewToken) {
+        attempt?.setExpectedRejectionReason('stale_preview')
+        throw conflictError(
+          'Privacy erasure preview is stale. Run preview again before executing.',
+          { reason: 'stale_privacy_preview' },
         )
-        if (usesRequirementResponsibilityPerson(policy)) {
-          responsibilityPersonCleanupHsaIds.add(target.hsaId)
+      }
+      const actions = resolveActions(preview, input.actions)
+      const responsibilityPersonCleanupHsaIds = new Set<string>()
+      const switchesIdentity = Object.values(actions).includes('switch')
+      const replacement =
+        input.replacement && switchesIdentity
+          ? normalizeReplacement(input.replacement)
+          : null
+      markWriteStarted()
+      for (const group of preview.groups) {
+        const policy = POLICY_BY_KEY.get(group.key)
+        if (!policy) continue
+        const action = actions[group.key] ?? group.recommendedAction
+        if (policy.kind === 'ownerReference') {
+          await applyOwnerReferences(
+            tx,
+            policy,
+            action,
+            target.hsaId,
+            replacement,
+          )
+          if (usesRequirementResponsibilityPerson(policy)) {
+            responsibilityPersonCleanupHsaIds.add(target.hsaId)
+          }
         }
       }
-    }
 
-    for (const group of preview.groups) {
-      const policy = POLICY_BY_KEY.get(group.key)
-      if (!policy) continue
-      const action = actions[group.key] ?? group.recommendedAction
-      if (policy.kind !== 'ownerReference') {
-        await applyDirectHsaGroup(
-          tx,
-          policy,
-          action,
-          policyTargetValue(policy, target.hsaId),
-          replacement,
-        )
-        if (usesRequirementResponsibilityPerson(policy)) {
-          responsibilityPersonCleanupHsaIds.add(target.hsaId)
+      for (const group of preview.groups) {
+        const policy = POLICY_BY_KEY.get(group.key)
+        if (!policy) continue
+        const action = actions[group.key] ?? group.recommendedAction
+        if (policy.kind !== 'ownerReference') {
+          await applyDirectHsaGroup(
+            tx,
+            policy,
+            action,
+            policyTargetValue(policy, target.hsaId),
+            replacement,
+          )
+          if (usesRequirementResponsibilityPerson(policy)) {
+            responsibilityPersonCleanupHsaIds.add(target.hsaId)
+          }
         }
       }
-    }
 
-    await cleanupUnassignedRequirementResponsibilityPeople(tx, [
-      ...responsibilityPersonCleanupHsaIds,
-    ])
+      await cleanupUnassignedRequirementResponsibilityPeople(tx, [
+        ...responsibilityPersonCleanupHsaIds,
+      ])
 
-    result = {
-      actions: summarizeActions(preview, actions),
-      groups: preview.groups,
-      requestId,
-      targetFingerprint: preview.targetFingerprint,
-      totalCount: preview.totalCount,
-    }
-    await input.audit?.(tx, result)
-  })
+      result = {
+        actions: summarizeActions(preview, actions),
+        groups: preview.groups,
+        requestId,
+        targetFingerprint: preview.targetFingerprint,
+        totalCount: preview.totalCount,
+      }
+      attempt?.setStage('audit')
+      await input.audit?.(tx, result)
+    },
+    { attempt, isolation: 'SERIALIZABLE' },
+  )
   return result
 }

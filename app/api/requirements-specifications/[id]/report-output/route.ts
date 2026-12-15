@@ -2,6 +2,12 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { getSpecificationById } from '@/lib/dal/requirements-specifications'
+import { specificationJsonOutputOperation } from '@/lib/generated-output/ingress'
+import {
+  observeGeneratedOutputError,
+  observeGeneratedOutputRequest,
+  setGeneratedOutputRequestCorrelation,
+} from '@/lib/generated-output/observe'
 import { runBoundedStructuredOutput } from '@/lib/generated-output/structured-runner'
 import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
@@ -15,7 +21,10 @@ import { applyResponseCorrelationHeaders } from '@/lib/observability/request-ids
 import { synchronousGeneratedOutputErrorResponse } from '@/lib/pdf/synchronous-generation'
 import { ReportDataError } from '@/lib/reports/data/server'
 import { collectCompleteSpecificationOutputData } from '@/lib/reports/data/specification-output'
-import { getSpecificationReportProfileForLifecycleStatus } from '@/lib/reports/specification-profiles'
+import {
+  getSpecificationReportProfileForLifecycleStatus,
+  SPECIFICATION_REPORT_PROFILES,
+} from '@/lib/reports/specification-profiles'
 import { buildSpecificationProfileReport } from '@/lib/reports/templates/specification-profile-template'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
@@ -31,7 +40,7 @@ const reportOutputQuerySchema = z
   .object({
     agreementId: positiveIntegerStringSchema.optional(),
     locale: localeSchema.optional().default('en'),
-    profile: z.enum(['procurement', 'progress', 'management']),
+    profile: z.enum(SPECIFICATION_REPORT_PROFILES),
   })
   .strict()
 
@@ -63,9 +72,10 @@ async function getHandler(
   }
 
   const { id } = parsedParams.data
-  const { profile } = parsedQuery.data
-
+  const query = parsedQuery.data
+  const { profile } = query
   const runtime = await createRequirementsRestRuntime(request)
+  setGeneratedOutputRequestCorrelation(runtime.context)
   try {
     const specification = await getSpecificationById(runtime.db, id)
     if (!specification) {
@@ -92,6 +102,7 @@ async function getHandler(
     const response = await runBoundedStructuredOutput({
       db: runtime.db,
       context: runtime.context,
+      operation: `requirements.specification_${profile}_json`,
       output: 'json',
       requestSignal: request.signal,
       collect: async ({ maxItems, signal, itemLimitError }) => {
@@ -99,27 +110,35 @@ async function getHandler(
           runtime.db,
           specification.id,
           {
-            agreementId: parsedQuery.data.agreementId,
+            agreementId: query.agreementId,
             maxItems,
             signal,
             createItemLimitError: itemLimitError,
           },
         )
-        return buildSpecificationProfileReport(
-          data,
-          profile,
-          parsedQuery.data.locale,
-        )
+        return buildSpecificationProfileReport(data, profile, query.locale)
       },
     })
     return applyResponseCorrelationHeaders(response, runtime.context)
   } catch (error) {
-    return applyResponseCorrelationHeaders(
-      synchronousGeneratedOutputErrorResponse('json', error) ??
-        errorResponse(error),
-      runtime.context,
+    return observeGeneratedOutputError(
+      error,
+      applyResponseCorrelationHeaders(
+        synchronousGeneratedOutputErrorResponse('json', error) ??
+          errorResponse(error),
+        runtime.context,
+      ),
     )
   }
 }
 
-export const GET = withRestResponsePolicy(getHandler)
+export const GET = withRestResponsePolicy(
+  (request: NextRequest, args: { params: Params }) => {
+    const operation = specificationJsonOutputOperation(
+      request.nextUrl.searchParams,
+    )
+    return operation
+      ? observeGeneratedOutputRequest(operation, getHandler)(request, args)
+      : getHandler(request, args)
+  },
+)

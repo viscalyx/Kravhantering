@@ -3,15 +3,21 @@ import { z } from 'zod'
 import {
   authorizeSpecificationReportRead,
   createReportRuntime,
+  observeReportAuthorization,
   type ReportRouteParams,
   reportErrorResponse,
   resolveReportSpecification,
 } from '@/app/[locale]/requirements/reports/pdf/route-helpers'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
 import {
+  observeGeneratedOutputRequest,
+  observeGeneratedOutputStage,
+} from '@/lib/generated-output/observe'
+import {
   parseSearchParams,
   positiveIntegerStringSchema,
 } from '@/lib/http/validation'
+import { observeCapacity } from '@/lib/observability/capacity'
 import {
   createPdfItemLimitError,
   runSynchronousPdfGeneration,
@@ -36,13 +42,27 @@ export async function GET(
   },
 ) {
   const { locale, profile: rawProfile, specificationId } = await params
+  const profile = parseSpecificationReportProfile(rawProfile)
+  if (!profile) {
+    return reportErrorResponse(
+      new ReportDataError('Invalid report profile', 400),
+      request,
+    )
+  }
 
+  return observeGeneratedOutputRequest(
+    `requirements.specification_${profile}_pdf`,
+    generateProfilePdf,
+  )(request, locale, profile, specificationId)
+}
+
+async function generateProfilePdf(
+  request: NextRequest,
+  locale: string,
+  profile: NonNullable<ReturnType<typeof parseSpecificationReportProfile>>,
+  specificationId: string,
+) {
   try {
-    const profile = parseSpecificationReportProfile(rawProfile)
-    if (!profile) {
-      throw new ReportDataError('Invalid report profile', 400)
-    }
-
     const queryParams = new URLSearchParams(request.nextUrl.searchParams)
     const parsedQuery = parseSearchParams(
       queryParams,
@@ -52,16 +72,18 @@ export async function GET(
     )
     if (!parsedQuery.ok) return parsedQuery.response
     const runtime = await createReportRuntime(request)
-    const specification = await resolveReportSpecification(
-      runtime.db,
-      specificationId,
-    )
-
-    await authorizeSpecificationReportRead(
-      runtime.authorization,
-      runtime.context,
-      specification.id,
-    )
+    const specification = await observeReportAuthorization(async () => {
+      const specification = await resolveReportSpecification(
+        runtime.db,
+        specificationId,
+      )
+      await authorizeSpecificationReportRead(
+        runtime.authorization,
+        runtime.context,
+        specification.id,
+      )
+      return specification
+    })
 
     if (
       getSpecificationReportProfileForLifecycleStatus(
@@ -77,18 +99,21 @@ export async function GET(
     return await runSynchronousPdfGeneration(
       runtime.db,
       runtime.context,
+      `requirements.specification_${profile}_pdf`,
       request.signal,
       async ({ capacity, itemLimit, signal }) => {
-        const data = await collectCompleteSpecificationOutputData(
-          runtime.db,
-          specification.id,
-          {
-            createItemLimitError: createPdfItemLimitError,
-            agreementId: parsedQuery.data.agreementId,
-            maxItems: itemLimit,
-            signal,
-          },
-        )
+        const data = await observeGeneratedOutputStage('data', async () => {
+          return collectCompleteSpecificationOutputData(
+            runtime.db,
+            specification.id,
+            {
+              createItemLimitError: createPdfItemLimitError,
+              agreementId: parsedQuery.data.agreementId,
+              maxItems: itemLimit,
+              signal,
+            },
+          )
+        })
         const labels = getReportLabels(locale).columns
         const title =
           profile === 'procurement'
@@ -97,11 +122,22 @@ export async function GET(
               ? labels.managementReportTitle
               : labels.progressReportTitle
 
-        return renderReportModelPdfResponse(
-          buildSpecificationProfileReport(data, profile, locale),
-          locale,
-          `${title} ${data.specification.name} ${data.specification.specificationCode}.pdf`,
-          capacity,
+        return observeCapacity(
+          {
+            request,
+            correlationId: runtime.context.correlationId,
+            requestId: runtime.context.requestId,
+            operation: 'reports.specification_pdf_render',
+            source: 'rest',
+            metrics: { item_count: data.items.length },
+          },
+          () =>
+            renderReportModelPdfResponse(
+              buildSpecificationProfileReport(data, profile, locale),
+              locale,
+              `${title} ${data.specification.name} ${data.specification.specificationCode}.pdf`,
+              capacity,
+            ),
         )
       },
     )

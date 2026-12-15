@@ -6,6 +6,11 @@ import {
   validationError,
 } from '@/lib/requirements/errors'
 import { toBoolean } from '@/lib/typeorm/value-mappers'
+import {
+  markAdministrationWrite,
+  observeAdministrationReadback,
+  observedAdministrationTransaction,
+} from './observed-administration-write'
 
 export const AI_SAFETY_RULE_IDS = [
   'encoded_smuggling',
@@ -409,7 +414,7 @@ export async function createAiSafetyRuleTerm(
   const direction = assertTermDirection(values.direction)
   const termType = assertTermType(values.termType)
   const now = new Date().toISOString()
-  const saved = await db.transaction(async manager => {
+  const saved = await observedAdministrationTransaction(db, async manager => {
     const ruleDatabaseId = await getRuleDatabaseId(manager, values.ruleId)
     const existing = (await manager.query(
       `
@@ -428,6 +433,7 @@ export async function createAiSafetyRuleTerm(
       })
     }
 
+    markAdministrationWrite()
     const rows = (await manager.query(
       `
         INSERT INTO [ai_safety_rule_terms] (
@@ -473,6 +479,7 @@ export async function createAiSafetyRuleTerm(
     if (!insertedId)
       throw new Error('Created AI safety term id was not returned.')
     await options.audit?.(manager, { id: insertedId })
+    observeAdministrationReadback()
     return getAiSafetyRuleTermById(manager, insertedId)
   })
 
@@ -504,8 +511,9 @@ export async function updateAiSafetyRuleTerm(
   if (values.direction !== undefined) assertTermDirection(values.direction)
   const now = new Date().toISOString()
 
-  const saved = await db.transaction(async manager => {
+  const saved = await observedAdministrationTransaction(db, async manager => {
     await assertTermExists(manager, termId)
+    markAdministrationWrite()
     await manager.query(
       `
         UPDATE [ai_safety_rule_terms]
@@ -523,6 +531,7 @@ export async function updateAiSafetyRuleTerm(
       ],
     )
     await options.audit?.(manager, { id: termId })
+    observeAdministrationReadback()
     return getAiSafetyRuleTermById(manager, termId)
   })
 
@@ -544,7 +553,7 @@ export async function deleteCustomAiSafetyRuleTerm(
   }
   let deleted: AiSafetyRuleAdminTerm | undefined
 
-  await db.transaction(async manager => {
+  await observedAdministrationTransaction(db, async manager => {
     const term = await getAiSafetyRuleTermById(manager, termId)
     if (term.isStandard) {
       throw conflictError('Standard AI safety terms can only be deactivated', {
@@ -552,6 +561,7 @@ export async function deleteCustomAiSafetyRuleTerm(
         termId,
       })
     }
+    markAdministrationWrite()
     await manager.query(`DELETE FROM [ai_safety_rule_terms] WHERE [id] = @0`, [
       termId,
     ])
@@ -582,7 +592,7 @@ export async function removeAiSafetyRuleTerms(
   const idList = parametersForIds(ids)
   const now = new Date().toISOString()
 
-  await db.transaction(async manager => {
+  await observedAdministrationTransaction(db, async manager => {
     const rows = (await manager.query(
       `
         SELECT [id], [is_standard] AS isStandard
@@ -604,6 +614,7 @@ export async function removeAiSafetyRuleTerms(
       .filter(row => !toBoolean(row.isStandard))
       .map(row => Number(row.id))
 
+    markAdministrationWrite()
     if (standardIds.length > 0) {
       await manager.query(
         `
@@ -645,8 +656,9 @@ export async function restoreAiSafetyRuleDefaults(
 ): Promise<number> {
   let affectedCount = 0
   const now = new Date().toISOString()
-  await db.transaction(async manager => {
+  await observedAdministrationTransaction(db, async manager => {
     const ruleDatabaseId = await getRuleDatabaseId(manager, ruleId)
+    markAdministrationWrite()
     const result = (await manager.query(
       `
         UPDATE [ai_safety_rule_terms]

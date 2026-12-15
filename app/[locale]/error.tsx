@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import ErrorRecoveryPanel from '@/components/ErrorRecoveryPanel'
 import { normalizeAppLocale } from '@/lib/error-boundary-recovery'
 
+import { useLibraryRenderError } from '@/lib/observability/library-browser'
+
 interface ErrorBoundaryProps {
   error: Error & { digest?: string }
   reset: () => void
@@ -17,6 +19,7 @@ export default function LocaleError({
   unstable_retry,
 }: ErrorBoundaryProps) {
   const pathname = usePathname()
+  useLibraryRenderError(pathname, error)
   const locale = normalizeAppLocale(useLocale())
   const t = useTranslations('errorBoundary')
 

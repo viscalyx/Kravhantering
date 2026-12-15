@@ -2,8 +2,23 @@ import type {
   AiRunTelemetry,
   AiRunTelemetryEvent,
 } from '@/lib/ai/run-coordinator'
+import { readAiRunCost } from '@/lib/ai/run-cost'
 
 type AiRunLogValue = boolean | number | string | null
+type AiRunOtelRecorder = (
+  event: Readonly<AiRunTelemetryEvent>,
+  eventId: string,
+) => string | undefined
+
+const runtime = globalThis as typeof globalThis & {
+  recordKravAiRunOtel?: AiRunOtelRecorder
+}
+
+export function setAiRunOtelRecorder(
+  record: AiRunOtelRecorder | undefined,
+): void {
+  runtime.recordKravAiRunOtel = record
+}
 
 const SAFE_IDENTIFIER = /^[A-Za-z0-9._:-]{1,160}$/u
 const ALARM_NAMES = new Set([
@@ -55,6 +70,13 @@ export function recordAiRunTelemetryEvent(
 ): void {
   try {
     const level = ALARM_NAMES.has(event.name) ? 'error' : 'info'
+    const eventId = crypto.randomUUID()
+    let traceId: string | undefined
+    try {
+      traceId = runtime.recordKravAiRunOtel?.(event, eventId)
+    } catch {
+      // Telemetry receiver failure cannot erase the original process event.
+    }
     const payload: Record<string, AiRunLogValue> = {
       adapter_type: safeIdentifier(event.adapterType, 'adapter type'),
       adapter_version: safeIdentifier(event.adapterVersion, 'adapter version'),
@@ -82,12 +104,13 @@ export function recordAiRunTelemetryEvent(
         'correlation identifier',
       ),
       event: event.name,
-      event_id: crypto.randomUUID(),
+      event_id: eventId,
       level,
       request_id: safeIdentifier(event.requestId, 'request identifier'),
       run_type: event.runType,
       ts: new Date().toISOString(),
     }
+    if (traceId) payload.trace_id = traceId
     const optionalIdentifiers = {
       actor_id: event.actorId,
       cancellation_reason: event.cancellationReason,
@@ -126,13 +149,13 @@ export function recordAiRunTelemetryEvent(
       if (outputTokens !== null) payload.output_tokens = outputTokens
       if (analysisTokens !== null) payload.analysis_tokens = analysisTokens
       if (totalTokens !== null) payload.total_tokens = totalTokens
-      if (event.usage.cost.status !== 'unavailable') {
-        const { amount, currency } = event.usage.cost.value
-        if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/u.test(amount)) {
-          throw new Error('Invalid cost amount.')
+      const cost = event.usage.cost
+      if (cost && cost.status !== 'unavailable') {
+        const normalized = readAiRunCost(cost.value)
+        if (normalized) {
+          payload.cost_amount = normalized.amount
+          payload.cost_currency = normalized.currency
         }
-        payload.cost_amount = amount.slice(0, 80)
-        payload.cost_currency = safeIdentifier(currency, 'cost currency')
       }
     }
     writeAiRunLog(level, payload)

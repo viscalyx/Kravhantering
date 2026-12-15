@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom'
 import AnimatedHelpPanel from '@/components/AnimatedHelpPanel'
 import DirtyStateButton from '@/components/DirtyStateButton'
 import FieldHelpButton from '@/components/FieldHelpButton'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 import { modalResizableTextareaRows4ClassName } from '@/components/modal-textarea-class'
 import StatusBadge from '@/components/StatusBadge'
 import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirmation'
@@ -242,12 +243,9 @@ export default function DeviationFormModal({
               </div>
 
               {error && (
-                <p
-                  className="text-sm text-red-700 dark:text-red-300"
-                  role="alert"
-                >
+                <InlineErrorNotice className="text-red-700 dark:text-red-300">
                   {error}
-                </p>
+                </InlineErrorNotice>
               )}
               <div className="flex gap-2 justify-end">
                 <button

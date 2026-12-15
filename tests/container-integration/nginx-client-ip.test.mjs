@@ -486,8 +486,16 @@ describe.runIf(enabled)('nginx trusted client-IP boundary', () => {
     const { port } = startLoadBalancedEdge(`set_real_ip_from ${gateway}/32;\n`)
     const kib = 1024
     const mib = kib * kib
-    for (const [pathname, limit] of [
+    for (const [pathname, limit, method = 'POST'] of [
       ['/api/requirements', 256 * kib],
+      ['/api/admin/logging', 2 * kib],
+      ['/api/admin/logging/', 2 * kib, 'PATCH'],
+      ['/api/admin/logging/tests', 128],
+      ['/api/admin/logging/tests/', 128],
+      ['/api/telemetry/library', 512],
+      ['/api/telemetry/library/', 512],
+      ['/api/telemetry/specification-deviations', 512],
+      ['/api/telemetry/specification-deviations/', 512],
       ['/api/requirement-packages/1/co-authors', mib],
       ['/api/admin/hsa-id-prefixes', mib],
       ['/api/requirement-selection-questions/1/visibility', 6 * mib],
@@ -508,7 +516,7 @@ describe.runIf(enabled)('nginx trusted client-IP boundary', () => {
         const response = await fetch(`http://127.0.0.1:${port}${pathname}`, {
           body: '{}'.padEnd(limit + extra),
           headers: { 'Content-Type': 'application/json' },
-          method: 'POST',
+          method,
         })
         expect(response.status, pathname).toBe(extra ? 413 : 204)
         if (!extra)

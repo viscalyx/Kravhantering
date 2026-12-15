@@ -7,7 +7,6 @@ import {
 } from '@/lib/dal/deviations'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { withRestResponsePolicy } from '@/lib/http/response-policy'
-import { logSanitizedError, reportSqlFailure } from '@/lib/http/safe-errors'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
@@ -81,28 +80,13 @@ export const PUT = secureMutationRoute({
     }),
   }),
   handler: async ({ body, context, db: authorizedDb, params }) => {
-    try {
-      requireHumanActorSnapshot(context)
-      const db = authorizedDb ?? (await getRequestSqlServerDataSource())
-      await updateDeviation(db, params.id, {
-        motivation: body.motivation,
-        agreementId: body.agreementId,
-      })
-      return NextResponse.json({ ok: true })
-    } catch (error) {
-      if (isRequirementsServiceError(error)) {
-        const { body, status } = toHttpErrorPayload(error)
-        return NextResponse.json(body, { status })
-      }
-      logSanitizedError('Failed to update deviation', error)
-      return NextResponse.json(
-        reportSqlFailure(error, {
-          source: 'rest',
-          operation: 'deviations/[id]',
-        }) ?? { error: 'Failed to update deviation' },
-        { status: 500 },
-      )
-    }
+    requireHumanActorSnapshot(context)
+    const db = authorizedDb ?? (await getRequestSqlServerDataSource())
+    await updateDeviation(db, params.id, {
+      motivation: body.motivation,
+      agreementId: body.agreementId,
+    })
+    return NextResponse.json({ ok: true })
   },
 })
 
@@ -116,24 +100,9 @@ export const DELETE = secureMutationRoute({
     operation: 'delete',
   })),
   handler: async ({ context, db: authorizedDb, params }) => {
-    try {
-      requireHumanActorSnapshot(context)
-      const db = authorizedDb ?? (await getRequestSqlServerDataSource())
-      await deleteDeviation(db, params.id)
-      return NextResponse.json({ ok: true })
-    } catch (error) {
-      if (isRequirementsServiceError(error)) {
-        const { body, status } = toHttpErrorPayload(error)
-        return NextResponse.json(body, { status })
-      }
-      logSanitizedError('Failed to delete deviation', error)
-      return NextResponse.json(
-        reportSqlFailure(error, {
-          source: 'rest',
-          operation: 'deviations/[id]',
-        }) ?? { error: 'Failed to delete deviation' },
-        { status: 500 },
-      )
-    }
+    requireHumanActorSnapshot(context)
+    const db = authorizedDb ?? (await getRequestSqlServerDataSource())
+    await deleteDeviation(db, params.id)
+    return NextResponse.json({ ok: true })
   },
 })

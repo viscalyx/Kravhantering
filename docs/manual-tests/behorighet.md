@@ -62,7 +62,9 @@ Kontrollera användarnamnet i varje webbläsarprofil innan du byter roll.
 **Användare:** `ada.admin`.
 
 **Förutsättningar:** Ha en utloggad webbläsarprofil tillgänglig. Starta den
-lokala inloggningstjänsten enligt områdets förberedelser.
+lokala inloggningstjänsten enligt områdets förberedelser. Kontrollera
+diagnostikkakan med inloggningsövervakningen aktiverad. Se
+[inloggningsövervakning](../operations/interactive-login-observability.md).
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -71,6 +73,9 @@ gäller för den produktionslika miljön.
 [login.spec.ts](../../tests/integration/authentication/login.spec.ts)
 ”chromium > login flow > AUTH-01: signs in with the effective cookies and
 clears the session on logout”.
+Ett enhetstest kontrollerar diagnostikkakans namn, egenskaper och
+giltighetstid i både HTTP-utveckling och säkra byggen.
+[auth-cookie-names.test.ts](../../tests/unit/auth-cookie-names.test.ts).
 
 <!-- markdownlint-disable MD013 -->
 <!--
@@ -88,7 +93,8 @@ clears the session on logout”.
   },
   "reference": "Ha en utloggad webbläsarprofil tillgänglig. Starta den lokala inloggningstjänsten enligt områdets förberedelser.",
   "outcomes": [
-    "Kravbiblioteket visas och användarmenyn visar Admin-behörighet. I HTTP-utveckling används `kravhantering_session` eller ett giltigt eget namn. I säkra byggen används `__Host-` för både sessionen och inloggningsläget; inloggningsläget förbrukas när inloggningen slutförs. Kontrollera även ett eget konfigurerat namn."
+    "Kravbiblioteket visas och användarmenyn visar Admin-behörighet. I HTTP-utveckling används `kravhantering_session` eller ett giltigt eget namn. I säkra byggen används `__Host-` för både sessionen och inloggningsläget; inloggningsläget förbrukas när inloggningen slutförs. Kontrollera även ett eget konfigurerat namn.",
+    "Med övervakningen aktiverad får webbläsaren en separat diagnostikkaka som gäller i fem minuter. Det går att ta bort den utan att förlora sessionen."
   ]
 }
 ```
@@ -101,6 +107,10 @@ clears the session on logout”.
 1. Följ omdirigeringen till Keycloak.
 1. Logga in som `ada.admin`.
 1. Kontrollera användarmenyn i applikationen.
+1. Öppna webbplatsens kakor i webbläsarens utvecklarverktyg med
+   inloggningsövervakning aktiverad. Kontrollera att diagnostikkakan har
+   egenskaperna i [beskrivningen av kakan](../security-privacy/auth-how-it-works.md#login-diagnostics-cookie).
+   Ta bort enbart den kakan och ladda om kravbiblioteket.
 
 **Förväntat resultat:**
 
@@ -109,9 +119,16 @@ clears the session on logout”.
   ett giltigt eget namn. I säkra byggen används `__Host-` för både sessionen
   och inloggningsläget; inloggningsläget förbrukas när inloggningen slutförs.
   Kontrollera även ett eget konfigurerat namn.
+- Med övervakningen aktiverad heter diagnostikkakan som standard
+  `kravhantering_session_login_access` i HTTP-utveckling och
+  `__Host-kravhantering_session_login_access` i säkra byggen. Den gäller i
+  fem minuter. Kravbiblioteket går att öppna efter att du har tagit bort
+  enbart diagnostikkakan.
 
 För namnbyte i en pågående eller tidigare session, följ [AUTH-19](#auth-19).
 För inloggning från mobilmenyn, följ [AUTH-18](#auth-18).
+För informationen som användaren får om kakan, följ
+[PRIV-14](./dataskydd.md#priv-14).
 
 <a id="auth-02"></a>
 
@@ -469,7 +486,7 @@ kontot i varje session före rollbytet.
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
 Utveckling · användarflöde. Dataskyddsflikarna visas för handläggaren. Flikar
-som kräver Admin är dolda.
+som kräver Admin, inklusive Loggning, är dolda.
 [10-privacy-officer.spec.ts](../../tests/integration/authorization/10-privacy-officer.spec.ts)
 ”chromium > Admin Center tab permissions for PrivacyOfficer users > AUTH-07:
 shows privacy tabs while Admin-only tabs stay hidden”.
@@ -485,12 +502,12 @@ shows privacy tabs while Admin-only tabs stay hidden”.
     "spec": "tests/integration/authorization/10-privacy-officer.spec.ts",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Dataskyddsflikarna visas för handläggaren. Flikar som kräver Admin är dolda.",
+    "purpose": "Dataskyddsflikarna visas för handläggaren. Flikar som kräver Admin, inklusive Loggning, är dolda.",
     "caseId": "AUTH-07"
   },
   "reference": "Använd testkontonas förberedda tilldelningar. Kontrollera kontot i varje session före rollbytet.",
   "outcomes": [
-    "En direktlänk till Åtgärdslogg öppnar **Behörighetsöversyn** och sidan förklarar att behörighet till den begärda fliken saknas. Arkivering och Dataskydd visas. Flikar som kräver Admin är dolda."
+    "En direktlänk till Åtgärdslogg öppnar **Behörighetsöversyn** och sidan förklarar att behörighet till den begärda fliken saknas. Arkivering och Dataskydd visas. Flikar som kräver Admin, inklusive Loggning, är dolda."
   ],
   "evidence": [
     {
@@ -528,7 +545,7 @@ shows privacy tabs while Admin-only tabs stay hidden”.
 
 - En direktlänk till Åtgärdslogg öppnar **Behörighetsöversyn** och sidan
   förklarar att behörighet till den begärda fliken saknas. Arkivering och
-  Dataskydd visas. Flikar som kräver Admin är dolda.
+  Dataskydd visas. Flikar som kräver Admin, inklusive Loggning, är dolda.
 
 För själva förhandsgranskningen och exporten av personuppgifter, följ
 [AUTHZ-14](#authz-14).

@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { recordAllowedActionAuditEvent } from '@/lib/audit/action-audit'
+import { stewardshipTransaction } from '@/lib/dal/observed-stewardship-write'
 import {
   countLinkedRequirementsByPackage,
   createRequirementPackage,
   listRequirementPackages,
 } from '@/lib/dal/requirement-packages'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import {
   contextMutationPolicy,
   secureMutationRoute,
@@ -19,6 +21,7 @@ import {
   positiveIntegerStringSchema,
   queryBooleanSchema,
 } from '@/lib/http/validation'
+import { getStewardshipAttempt } from '@/lib/observability/write-attempt'
 import {
   createRequestContext,
   requireHumanActorSnapshot,
@@ -40,7 +43,7 @@ const querySchema = z
   })
   .passthrough()
 
-export async function GET(request: Request) {
+async function getHandler(request: Request) {
   const parsedQuery = parseSearchParams(
     new URL(request.url).searchParams,
     querySchema,
@@ -70,6 +73,8 @@ export async function GET(request: Request) {
   })
 }
 
+export const GET = withSqlFailureResponse(getHandler)
+
 export const POST = secureMutationRoute({
   bodySchema: requirementPackageSchema,
   policy: contextMutationPolicy('requirement_package.create', async args => {
@@ -80,26 +85,32 @@ export const POST = secureMutationRoute({
     const db = await getRequestSqlServerDataSource()
     const actor = requireHumanActorSnapshot(context)
     const leadPerson = requirementResponsibilityPersonFromActor(context.actor)
-    const requirementPackage = await db.transaction(async manager => {
-      const createdRequirementPackage = await createRequirementPackage(
-        manager,
-        {
-          ...body,
-          leadHsaId: actor.hsaId,
-          leadPerson,
-        },
-        { useExistingTransaction: true },
-      )
-      await recordAllowedActionAuditEvent(manager, context, {
-        action: 'requirement_package.create',
-        details: {
-          changedFields: ['leadHsaId', ...Object.keys(body)],
-        },
-        targetId: createdRequirementPackage.id,
-        targetKind: 'requirement_package',
-      })
-      return createdRequirementPackage
-    })
+    const requirementPackage = await stewardshipTransaction(
+      db,
+      async (manager, markWriteStarted) => {
+        markWriteStarted()
+        const createdRequirementPackage = await createRequirementPackage(
+          manager,
+          {
+            ...body,
+            leadHsaId: actor.hsaId,
+            leadPerson,
+          },
+          { useExistingTransaction: true },
+        )
+        getStewardshipAttempt()?.setStage('audit')
+        await recordAllowedActionAuditEvent(manager, context, {
+          action: 'requirement_package.create',
+          details: {
+            changedFields: ['leadHsaId', ...Object.keys(body)],
+          },
+          targetId: createdRequirementPackage.id,
+          targetKind: 'requirement_package',
+        })
+        return createdRequirementPackage
+      },
+    )
+    getStewardshipAttempt()?.setStage('response')
     return NextResponse.json(requirementPackage, { status: 201 })
   },
 })

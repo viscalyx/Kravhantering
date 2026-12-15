@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { routingLinkMock } from './helpers/admin-client-test-helpers'
 
 const confirmMock = vi.fn()
 
@@ -18,13 +19,7 @@ vi.mock('next-intl', () => ({
     }),
 }))
 
-vi.mock('@/i18n/routing', () => ({
-  Link: ({ children, href, ...props }: Record<string, unknown>) => (
-    <a href={href as string} {...props}>
-      {children as React.ReactNode}
-    </a>
-  ),
-}))
+vi.mock('@/i18n/routing', () => routingLinkMock())
 
 vi.mock('@/components/ConfirmModal', () => ({
   useConfirmModal: () => ({ confirm: confirmMock }),

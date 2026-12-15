@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RequestContext } from '@/lib/requirements/auth'
+import { validationError } from '@/lib/requirements/errors'
 
 const mockTransitionRequirement = vi.fn()
 const mockCreateRequestContext = vi.hoisted(() => {
@@ -42,10 +43,6 @@ vi.mock('@/lib/requirements/auth', () => ({
 vi.mock('@/lib/requirements/service', () => ({
   createRequirementsService: () => ({
     transitionRequirement: mockTransitionRequirement,
-  }),
-  toHttpErrorPayload: (err: Error) => ({
-    body: { error: err.message },
-    status: 400,
   }),
 }))
 
@@ -130,7 +127,9 @@ describe('requirements/[id]/transition route', () => {
   })
 
   it('returns error on service failure', async () => {
-    mockTransitionRequirement.mockRejectedValue(new Error('Invalid transition'))
+    mockTransitionRequirement.mockRejectedValue(
+      validationError('Invalid transition'),
+    )
     const req = new NextRequest('http://localhost', {
       method: 'POST',
       body: JSON.stringify({ statusId: 5 }),

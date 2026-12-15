@@ -368,6 +368,11 @@ bytes before HTTP compression. Compare this value with the full downloaded
 file size. Next.js removes `Content-Length` from these streamed responses;
 clients must not require that HTTP framing header.
 
+`HEAD` requests for report and export downloads apply the same authorization,
+validation, and generation limits as `GET`. Successful responses provide the
+file metadata without a response body. `X-Generated-Output-Bytes` on `HEAD`
+describes the generated file size.
+
 The browser shows `Generating/Preparing` while generation runs and
 `Downloading` while receiving the completed output. The server filename takes
 precedence over the localized fallback. Filenames preserve Unicode, remove

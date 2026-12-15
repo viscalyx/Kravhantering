@@ -24,6 +24,7 @@ import {
   adminMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
+import { reportAdministrationSqlFailure } from '@/lib/observability/write-attempt'
 import { createRequestContext } from '@/lib/requirements/auth'
 import {
   forbiddenError,
@@ -165,7 +166,7 @@ export const PUT = secureMutationRoute({
 
       logSanitizedError('Failed to save admin AI settings', error)
       return NextResponse.json(
-        reportSqlFailure(error, {
+        reportAdministrationSqlFailure(error, {
           source: 'rest',
           operation: 'admin/ai-settings',
         }) ?? { error: 'Failed to save AI settings.' },
@@ -203,7 +204,7 @@ export const PATCH = secureMutationRoute({
 
       logSanitizedError('Failed to update admin AI settings', error)
       return NextResponse.json(
-        reportSqlFailure(error, {
+        reportAdministrationSqlFailure(error, {
           source: 'rest',
           operation: 'admin/ai-settings',
         }) ?? { error: 'Failed to save AI settings.' },

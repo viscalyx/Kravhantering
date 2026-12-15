@@ -6,6 +6,7 @@ import ActionAuditLogPage from '@/app/[locale]/admin/workspaces/action-audit-log
 import ArchivingPage from '@/app/[locale]/admin/workspaces/archiving/page'
 import ColumnsPage from '@/app/[locale]/admin/workspaces/columns/page'
 import IdentityPage from '@/app/[locale]/admin/workspaces/identity/page'
+import LoggingPage from '@/app/[locale]/admin/workspaces/logging/page'
 import PrivacyPage from '@/app/[locale]/admin/workspaces/privacy/page'
 import SettingsPage from '@/app/[locale]/admin/workspaces/settings/page'
 import StatusesPage from '@/app/[locale]/admin/workspaces/statuses-and-workflows/page'
@@ -38,6 +39,9 @@ vi.mock('@/app/[locale]/admin/panels/columns-panel', () => ({
 vi.mock('@/app/[locale]/admin/panels/identity-panel', () => ({
   default: () => <p>identity panel</p>,
 }))
+vi.mock('@/app/[locale]/admin/panels/logging-panel', () => ({
+  default: () => <p>logging panel</p>,
+}))
 vi.mock('@/app/[locale]/admin/panels/privacy-panel', () => ({
   default: () => <p>privacy panel</p>,
 }))
@@ -69,6 +73,11 @@ describe.each([
     Page: SettingsPage,
     content: 'settings panel',
     tab: 'settings',
+  },
+  {
+    Page: LoggingPage,
+    content: 'logging panel',
+    tab: 'logging',
   },
   {
     Page: TaxonomyPage,

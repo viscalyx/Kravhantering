@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto'
+import { observeAdministrationReadback } from '@/lib/dal/observed-administration-write'
 import type { SqlServerEntityManager } from '@/lib/db'
 import { reportSqlFailure } from '@/lib/http/safe-errors'
+import {
+  aiControlFailure,
+  recordAiControl,
+} from '@/lib/observability/ai-control-observation'
 import {
   conflictError,
   internalError,
@@ -909,9 +914,8 @@ export class AiConnectionAdministrationService {
   async createConnection(
     input: CreateAiConnection,
   ): Promise<AiAdminConnectionDetail> {
-    return this.#withSecretAvailability(
-      await this.#store.createConnection(input),
-    )
+    const saved = await this.#store.createConnection(input)
+    return this.#presentSavedConnection(saved)
   }
 
   async updateConnection(input: {
@@ -921,7 +925,14 @@ export class AiConnectionAdministrationService {
   }): Promise<AiAdminConnectionDetail> {
     const stored = await this.#store.updateConnection(input)
     if (!stored) activationConflict()
-    return this.#withSecretAvailability(stored)
+    return this.#presentSavedConnection(stored)
+  }
+
+  #presentSavedConnection(
+    saved: AiAdminStoredConnectionDetail,
+  ): Promise<AiAdminConnectionDetail> {
+    if (saved.authenticationType !== 'none') observeAdministrationReadback()
+    return this.#withSecretAvailability(saved)
   }
 
   async saveAttestation(input: {
@@ -1140,18 +1151,39 @@ export class AiConnectionAdministrationService {
     if (modelRevision.revisionToken !== input.revisionToken)
       activationConflict()
     await this.#assertAuthorizedTarget(connection)
-    const result = await this.#external.probeHealth(connection, modelRevision)
-    return this.#withSecretAvailability(
-      await this.#store.recordHealth({
-        connectionConfigurationVersion: connection.configurationVersion,
-        connectionId: input.connectionId,
-        connectionRevisionToken: connection.revisionToken,
-        health: result.health,
-        invalidationScope: result.invalidationScope,
-        modelRevisionId: input.modelRevisionId,
-        modelRevisionToken: input.revisionToken,
-      }),
-    )
+    const started = performance.now()
+    try {
+      const result = await this.#external.probeHealth(connection, modelRevision)
+      const updated = await this.#withSecretAvailability(
+        await this.#store.recordHealth({
+          connectionConfigurationVersion: connection.configurationVersion,
+          connectionId: input.connectionId,
+          connectionRevisionToken: connection.revisionToken,
+          health: result.health,
+          invalidationScope: result.invalidationScope,
+          modelRevisionId: input.modelRevisionId,
+          modelRevisionToken: input.revisionToken,
+        }),
+      )
+      recordAiControl(
+        { control: 'manual_health' },
+        {
+          outcome: result.health === 'healthy' ? 'success' : 'technical_error',
+          result: result.health === 'healthy' ? 'healthy' : 'unhealthy',
+          activeProfileImpact:
+            result.invalidationScope === 'none' ? 'none' : 'unknown',
+        },
+        started,
+      )
+      return updated
+    } catch (error) {
+      recordAiControl(
+        { control: 'manual_health' },
+        { ...aiControlFailure(error, false), activeProfileImpact: 'unknown' },
+        started,
+      )
+      throw error
+    }
   }
 
   async saveModelRevision(input: {

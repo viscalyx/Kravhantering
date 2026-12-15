@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { withRestResponsePolicy } from '@/lib/http/response-policy'
-import { logSanitizedError, reportSqlFailure } from '@/lib/http/safe-errors'
+import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
@@ -56,6 +56,7 @@ async function getHandler(
 export const GET = withRestResponsePolicy(getHandler)
 
 export const POST = secureMutationRoute({
+  errorMessage: 'Failed to create improvement suggestion',
   bodySchema: createSuggestionSchema,
   paramsSchema: idParamSchema,
   policy: requirementsMutationPolicy<
@@ -70,32 +71,17 @@ export const POST = secureMutationRoute({
   }),
   handler: async ({ body, context, params, request }) => {
     const { content, createdBy, requirementVersionId } = body
-    try {
-      const { service } = await createRequirementsRestRuntime(request, {
-        context,
-      })
-      const payload = await service.manageSuggestion(context, {
-        operation: 'create',
-        requirementId: params.id,
-        requirementVersionId: requirementVersionId ?? null,
-        content,
-        createdBy: createdBy ?? null,
-        responseFormat: 'json',
-      })
-      return NextResponse.json(payload.result, { status: 201 })
-    } catch (error) {
-      if (isRequirementsServiceError(error)) {
-        const { body, status } = toHttpErrorPayload(error)
-        return NextResponse.json(body, { status })
-      }
-      logSanitizedError('Failed to create improvement suggestion', error)
-      return NextResponse.json(
-        reportSqlFailure(error, {
-          source: 'rest',
-          operation: 'requirement-suggestions/[id]',
-        }) ?? { error: 'Failed to create improvement suggestion' },
-        { status: 500 },
-      )
-    }
+    const { service } = await createRequirementsRestRuntime(request, {
+      context,
+    })
+    const payload = await service.manageSuggestion(context, {
+      operation: 'create',
+      requirementId: params.id,
+      requirementVersionId: requirementVersionId ?? null,
+      content,
+      createdBy: createdBy ?? null,
+      responseFormat: 'json',
+    })
+    return NextResponse.json(payload.result, { status: 201 })
   },
 })

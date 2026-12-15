@@ -1,4 +1,5 @@
 import { recordCapacityEvent } from '@/lib/observability/capacity'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import {
   importCapacityBusyError,
   REQUIREMENT_IMPORT_CAPACITY_RETRY_AFTER_SECONDS,
@@ -31,6 +32,7 @@ export async function withRequirementImportCapacity<T>(
 ): Promise<T> {
   const lease = tryAcquireRequirementImportCapacity()
   if (!lease) {
+    getWriteAttempt()?.setExpectedRejectionReason('import_capacity_busy')
     recordCapacityEvent({
       capacityReason: 'concurrency_limit',
       event: 'capacity.throttled',

@@ -86,7 +86,9 @@ uppgiftslämnaren.
 **Användare:** `ada.admin` (Admin).
 
 **Förutsättningar:** Använd ett eget krav. Förbered ett förslag i det läge som
-åtgärden kräver och anteckna kravets ID.
+åtgärden kräver och anteckna kravets ID. Låt en lokal testproxy ge ett
+kontrollerat SQL-felsvar på det första sparanropet för förslaget. Sätt
+`code` till `sql_failure` och ange en felreferens och en UTC-tid.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
@@ -112,6 +114,7 @@ suggestion from requirement detail”.
   },
   "reference": "Använd ett eget krav. Förbered ett förslag i det läge som åtgärden kräver och anteckna kravets ID.",
   "outcomes": [
+    "När sparandet ger ett SQL-fel visar dialogen en varningsikon, referensen och UTC-tiden. Texten finns kvar inför nästa försök.",
     "Förslaget visas som utkast med samma inloggade person som skapare. Ingen namninmatning krävs. Åtgärderna för att lösa eller avvisa är inte tillgängliga före granskning."
   ]
 }
@@ -124,11 +127,15 @@ suggestion from requirement detail”.
 1. Öppna ett krav och registrera ett förbättringsförslag.
 1. Kontrollera att din inloggade identitet visas som skrivskyddad information
    under Inskickad av.
-1. Fyll i innehållet och spara.
-1. Försök lösa eller avvisa förslaget innan granskning begärts.
+1. Fyll i innehållet och spara under det kontrollerade felet. Kontrollera
+   referensen, UTC-tiden och det ifyllda innehållet i dialogen.
+1. Ta bort det kontrollerade felsvaret och spara. Försök sedan lösa eller
+   avvisa förslaget innan granskning begärts.
 
 **Förväntat resultat:**
 
+- Dialogen visar en varningsikon, felreferensen och UTC-tiden. Innehållet finns
+  kvar.
 - Förslaget visas som utkast med samma inloggade person
   som skapare. Ingen namninmatning krävs. Åtgärderna för att lösa eller avvisa
   är inte tillgängliga före granskning.
@@ -194,12 +201,16 @@ the original submitter”.
 
 **Användare:** `ada.admin` (Admin).
 
-**Förutsättningar:** Använd ett eget krav. Förbered ett förslag i det läge som
-åtgärden kräver och anteckna kravets ID.
+**Förutsättningar:** Använd ett eget krav med ett förslagsutkast. Låt en lokal
+testproxy ge status 500 på det första anropet till
+`POST /api/improvement-suggestions/{id}/request-review`. Sätt `code` till
+`sql_failure`, `correlationId` till 128 bokstäver utan mellanslag och
+`timestamp` till en tid i UTC.
 
 **Automatiskt motsvarande test (integration eller webbläsare):**
 
-Utveckling · användarflöde. Utkastet går att skicka till granskning.
+Utveckling · användarflöde. Utkastet går att skicka till granskning efter ett
+kontrollerat SQL-fel.
 [collaboration.spec.ts](../../tests/integration/requirements/collaboration.spec.ts)
 ”chromium > Requirement collaboration > COL-03: requests review for a draft
 improvement suggestion”.
@@ -216,10 +227,11 @@ improvement suggestion”.
     "title": "chromium > Requirement collaboration > COL-03: requests review for a draft improvement suggestion",
     "kind": "overlap",
     "coverage": "partial",
-    "purpose": "Utkastet går att skicka till granskning."
+    "purpose": "Utkastet går att skicka till granskning efter ett kontrollerat SQL-fel."
   },
-  "reference": "Använd ett eget krav. Förbered ett förslag i det läge som åtgärden kräver och anteckna kravets ID.",
+  "reference": "Använd ett eget krav med ett förslagsutkast. Det första anropet för att begära granskning ger ett kontrollerat SQL-fel.",
   "outcomes": [
+    "Vid ett SQL-fel visar avsnittet Förbättringsförslag en varningsikon, hela felreferensen, felkoden och UTC-tiden. Den långa referensen radbryts och förslaget är kvar som utkast.",
     "Status visar att granskning begärts."
   ]
 }
@@ -229,11 +241,16 @@ improvement suggestion”.
 
 **Steg:**
 
-1. Öppna ett förslag och skicka det till granskning.
+1. Öppna kravet och välj **Granskning ↗** under **Förbättringsförslag**.
+2. Läs felbeskedet i avsnittet och kontrollera att förslaget är kvar som
+   utkast. Ta bort det kontrollerade felsvaret och välj **Granskning ↗** igen.
 
 **Förväntat resultat:**
 
-- Status visar att granskning begärts.
+- Vid ett SQL-fel visar avsnittet en varningsikon, hela felreferensen,
+  felkoden och UTC-tiden. Den långa referensen radbryts och förslaget är kvar
+  som utkast.
+- Efter nästa försök visar statusen **Väntande**.
 
 <a id="col-04"></a>
 

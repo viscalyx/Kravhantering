@@ -116,11 +116,26 @@ describe('AI registry request state', () => {
   })
 
   it('reports a registry load failure and retries', async () => {
-    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }))
+    fetchMock.mockResolvedValueOnce(
+      Response.json(
+        {
+          code: 'sql_failure',
+          correlationId: 'ai-registry-reference',
+          timestamp: '2026-12-10T12:00:00.000Z',
+          error: 'Private database fixture detail',
+        },
+        { status: 500 },
+      ),
+    )
     fetchMock.mockResolvedValueOnce(new Response('[]', { status: 200 }))
     const { result } = renderHook(() => useRegistryRequestState())
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.error?.kind).toBe('load')
+    expect(result.current.error?.message).toContain('ai-registry-reference')
+    expect(result.current.error?.message).toContain('2026-12-10T12:00:00.000Z')
+    expect(result.current.error?.message).not.toContain(
+      'Private database fixture detail',
+    )
 
     successfulLoad()
     await act(async () => result.current.loadRegistry())

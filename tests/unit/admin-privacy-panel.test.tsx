@@ -1,5 +1,12 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import PrivacySubjectExport from '@/app/[locale]/admin/panels/privacy/subject-export'
 import PrivacyPanel from '@/app/[locale]/admin/panels/privacy-panel'
 import {
   expectAdminPanelContract,
@@ -8,6 +15,7 @@ import {
 
 const state = vi.hoisted(() => ({
   download: vi.fn(),
+  downloadError: null as string | null,
   fetch: vi.fn(),
 }))
 
@@ -16,19 +24,23 @@ vi.mock('@/components/privacy/useDataSubjectExportDownload', () => ({
     dialog: null,
     download: state.download,
     downloading: null,
-    error: null,
+    error: state.downloadError,
   }),
 }))
 
 vi.mock('next-intl', () => ({
   useLocale: () => 'sv',
-  useTranslations: (namespace: string) => (key: string) =>
-    `${namespace}.${key}`,
+  useTranslations:
+    (namespace: string) => (key: string, values?: { detail?: string }) =>
+      values?.detail
+        ? `${namespace}.${key} ${values.detail}`
+        : `${namespace}.${key}`,
 }))
 
 describe('PrivacyPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    state.downloadError = null
     vi.stubGlobal('fetch', state.fetch)
   })
 
@@ -37,7 +49,26 @@ describe('PrivacyPanel', () => {
     expectAdminPanelContract({ tabId: 'privacy' })
   })
 
+  it('pairs the export failure message with a decorative icon', () => {
+    state.downloadError =
+      'Reference: privacy-export. Timestamp: 2026-11-17T12:00:00.000Z.'
+    render(
+      <PrivacySubjectExport
+        disabled={false}
+        locale="sv"
+        targetHsaId="SE5560000001-target1"
+      />,
+    )
+
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent(
+      'admin.privacy.exportError Reference: privacy-export. Timestamp: 2026-11-17T12:00:00.000Z.',
+    )
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
   it('previews diverse occurrences, exports evidence, and executes actions', async () => {
+    const execution = Promise.withResolvers<Response>()
     const groups = [
       {
         affectedReferences: ['Area one'],
@@ -96,16 +127,7 @@ describe('PrivacyPanel', () => {
           { headers: { 'Content-Type': 'application/json' }, status: 200 },
         )
       }
-      return new Response(
-        JSON.stringify({
-          actions: { anonymize: 0, delete: 0, skip: 3, switch: 2 },
-          groups: [],
-          requestId: 'erase-1',
-          targetFingerprint: 'fingerprint',
-          totalCount: 5,
-        }),
-        { headers: { 'Content-Type': 'application/json' }, status: 201 },
-      )
+      return execution.promise
     })
 
     renderAdminPanel(<PrivacyPanel />, { confirmModal: true })
@@ -138,10 +160,10 @@ describe('PrivacyPanel', () => {
     expect(await screen.findByText('0123456789abcdef')).toBeVisible()
     expect(screen.getByText('Area one')).toBeVisible()
     fireEvent.click(
-      screen.getByRole('button', { name: 'admin.privacy.exportJson' }),
+      await screen.findByRole('button', { name: 'admin.privacy.exportJson' }),
     )
     fireEvent.click(
-      screen.getByRole('button', { name: 'admin.privacy.exportPdf' }),
+      await screen.findByRole('button', { name: 'admin.privacy.exportPdf' }),
     )
     expect(state.download).toHaveBeenCalledTimes(2)
 
@@ -173,6 +195,27 @@ describe('PrivacyPanel', () => {
       within(confirmDialog).getByRole('button', {
         name: 'admin.privacy.execute',
       }),
+    )
+    expect(
+      screen.getByText('admin.privacy.exportBlockedByOperation'),
+    ).toHaveAttribute('role', 'status')
+    expect(
+      screen.getByRole('button', { name: 'admin.privacy.exportJson' }),
+    ).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'admin.privacy.exportPdf' }),
+    ).toHaveAccessibleDescription('admin.privacy.exportBlockedByOperation')
+    execution.resolve(
+      Response.json(
+        {
+          actions: { anonymize: 0, delete: 0, skip: 3, switch: 2 },
+          groups: [],
+          requestId: 'erase-1',
+          targetFingerprint: 'fingerprint',
+          totalCount: 5,
+        },
+        { status: 201 },
+      ),
     )
     expect(
       await screen.findByText('admin.privacy.executeSuccess'),

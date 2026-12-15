@@ -1,0 +1,9 @@
+{
+  "name": "loki",
+  "role": "development-observability",
+  "image": "docker.io/grafana/loki",
+  "tag": "3.7.11",
+  "manifestDigest": "sha256:a553c31d41ebd82bc676c87835bbfd6d7625b5382d1884fe124fc81de01c3461",
+  "imageId": "sha256:d19c30c3537546ddcc49f437eeb70d730e9eae7f87abeadd97fab83a1cd8844b",
+  "source": "https://github.com/grafana/loki/releases"
+}

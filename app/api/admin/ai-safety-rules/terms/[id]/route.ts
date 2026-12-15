@@ -33,6 +33,7 @@ export const PATCH = secureMutationRoute({
   bodySchema: updateTermSchema,
   paramsSchema,
   policy: adminMutationPolicy(),
+  protectedSqlErrors: true,
   handler: async ({ body, context, params }) => {
     const db = await getRequestSqlServerDataSource()
     const term = await withPrivilegedMutationAudit(context, audit =>
@@ -54,6 +55,7 @@ export const PATCH = secureMutationRoute({
 export const DELETE = secureMutationRoute({
   paramsSchema,
   policy: adminMutationPolicy(),
+  protectedSqlErrors: true,
   handler: async ({ context, params }) => {
     const db = await getRequestSqlServerDataSource()
     const term = await withPrivilegedMutationAudit(context, audit =>

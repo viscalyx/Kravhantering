@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getAiGenerationAvailability: vi.fn(),
   getSpecificationItems: vi.fn(),
   getRequestSqlServerDataSource: vi.fn(),
+  findSpecificationIdentity: vi.fn(),
   getSpecificationByCode: vi.fn(),
   getSpecificationCodeById: vi.fn(),
   getSpecificationForbiddenSummaryById: vi.fn(),
@@ -50,6 +51,7 @@ vi.mock('@/lib/dal/requirements-specifications', async importOriginal => {
     >()
   return {
     ...actual,
+    findSpecificationIdentity: mocks.findSpecificationIdentity,
     getSpecificationByCode: mocks.getSpecificationByCode,
     getSpecificationCodeById: mocks.getSpecificationCodeById,
     getSpecificationForbiddenSummaryById:
@@ -120,6 +122,7 @@ describe('specifications preload', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.getRequestSqlServerDataSource.mockResolvedValue(mockDb)
+    mocks.findSpecificationIdentity.mockResolvedValue({ id: 42 })
     mocks.getSpecificationByCode.mockResolvedValue(null)
     mocks.getSpecificationById.mockResolvedValue({ id: 42 })
     mocks.getSpecificationForbiddenSummaryById.mockResolvedValue(null)
@@ -218,7 +221,11 @@ describe('specifications preload', () => {
       fromCode: false,
       id: 42,
     })
-    expect(mocks.getSpecificationById).toHaveBeenCalledWith(mockDb, 42)
+    expect(mocks.findSpecificationIdentity).toHaveBeenCalledWith(
+      mockDb,
+      42,
+      undefined,
+    )
     expect(mocks.getSpecificationByCode).not.toHaveBeenCalled()
   })
 
@@ -226,7 +233,7 @@ describe('specifications preload', () => {
     await expect(
       resolveRequirementsSpecificationRouteParam('2147483648'),
     ).resolves.toBeNull()
-    expect(mocks.getSpecificationById).not.toHaveBeenCalled()
+    expect(mocks.findSpecificationIdentity).not.toHaveBeenCalled()
     expect(mocks.getSpecificationByCode).not.toHaveBeenCalled()
   })
 
@@ -243,11 +250,11 @@ describe('specifications preload', () => {
       mockDb,
       'ETJANST-UPP-2026',
     )
-    expect(mocks.getSpecificationById).not.toHaveBeenCalled()
+    expect(mocks.findSpecificationIdentity).not.toHaveBeenCalled()
   })
 
   it('returns null when a canonical id or code does not identify a specification', async () => {
-    mocks.getSpecificationById.mockResolvedValueOnce(null)
+    mocks.findSpecificationIdentity.mockResolvedValueOnce(null)
 
     await expect(
       resolveRequirementsSpecificationRouteParam('42'),

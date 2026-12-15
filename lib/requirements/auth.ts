@@ -9,6 +9,7 @@ import {
 } from '@/lib/auth/session'
 import type { SqlServerDatabase } from '@/lib/db'
 import { resolveRequestCorrelationIds } from '@/lib/observability/request-ids'
+import { observeRestAuthorization } from '@/lib/observability/rest-access'
 import { AssignmentBasedAuthorizationService } from '@/lib/requirements/assignment-authorization'
 import { forbiddenError, validationError } from '@/lib/requirements/errors'
 
@@ -385,7 +386,9 @@ export async function createRequestContext(
     request.headers,
   )
   return {
-    actor: await getActorContextFromSession(request),
+    actor: await observeRestAuthorization('session_validation', () =>
+      getActorContextFromSession(request),
+    ),
     correlationId,
     request: buildSecurityEventRequest(request, requestId),
     requestId,

@@ -1,4 +1,16 @@
 import { getEventListeners } from 'node:events'
+import { LoggerProvider } from '@opentelemetry/sdk-logs'
+import {
+  AggregationTemporality,
+  InMemoryMetricExporter,
+  MeterProvider,
+  PeriodicExportingMetricReader,
+} from '@opentelemetry/sdk-metrics'
+import {
+  BasicTracerProvider,
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+} from '@opentelemetry/sdk-trace-base'
 import { describe, expect, it, vi } from 'vitest'
 import type { AiRunEvent, AiRunIdentity } from '@/lib/ai/run-contracts'
 import {
@@ -7,6 +19,7 @@ import {
   type AiRunTelemetryEvent,
   createAiRunCoordinator,
 } from '@/lib/ai/run-coordinator'
+import { createAiRunOtelRecorder } from '@/lib/observability/ai-run-signals'
 
 const IDENTITY = {
   aiConnectionId: 'connection-1',
@@ -210,9 +223,14 @@ describe('AI run coordinator', () => {
     })
   })
 
-  it.each(['automatic', 'manual'] as const)(
-    'emits the breaker-open alarm for a %s probe transition',
-    async kind => {
+  it.each([
+    ['automatic', 'deadline_exceeded'],
+    ['manual', 'deadline_exceeded'],
+    ['automatic', 'authentication_failed'],
+    ['manual', 'authentication_failed'],
+  ] as const)(
+    'records a %s breaker transition after %s with the applicable alarm diagnostics',
+    async (kind, category) => {
       const target = {
         adapterType: 'controlled_test',
         adapterVersion: '1',
@@ -242,19 +260,25 @@ describe('AI run coordinator', () => {
         },
       })
 
+      const execute = async (): Promise<AiHealthProbeResult> => ({
+        failure: { category, retryable: false },
+        succeeded: false,
+      })
       if (kind === 'automatic') {
-        await coordinator.runDueRecoveryProbes(async () => ({
-          succeeded: false,
-        }))
+        await coordinator.runDueRecoveryProbes(execute)
       } else {
-        await coordinator.runManualHealthProbe(target, 'actor', async () => ({
-          succeeded: false,
-        }))
+        await coordinator.runManualHealthProbe(target, 'actor', execute)
       }
 
-      expect(telemetry.map(event => event.name)).toContain(
-        'ai_alarm_breaker_opened',
+      const alarms = telemetry.filter(event =>
+        event.name.startsWith('ai_alarm_'),
       )
+      expect(alarms.map(event => event.name)).toEqual(
+        category === 'authentication_failed'
+          ? ['ai_alarm_authentication_failed', 'ai_alarm_breaker_opened']
+          : ['ai_alarm_breaker_opened'],
+      )
+      expect(alarms.at(-1)).toMatchObject({ failureCategory: category })
     },
   )
 
@@ -414,31 +438,53 @@ describe('AI run coordinator', () => {
   it.each([
     ['queue_full', 'rate_limited'],
     ['breaker_open', 'connection_unavailable'],
-  ] as const)('normalizes rejected %s admission', async (status, category) => {
-    const coordination = store({
-      enqueue: vi.fn(async () =>
-        status === 'queue_full'
-          ? {
-              activeConcurrency: 2,
-              queueDepth: 3,
-              retryAfterSeconds: 60,
-              status,
-            }
-          : { retryAfterSeconds: 60, status },
-      ),
-    })
-
-    await expect(
-      collect(
-        createAiRunCoordinator({ coordination }).coordinate(
+  ] as const)(
+    'records the queue stage for rejected %s admission',
+    async (status, category) => {
+      let currentTime = 1_000
+      const emit = vi.fn<(event: AiRunTelemetryEvent) => void>()
+      const coordination = store({
+        enqueue: vi.fn(async () => {
+          currentTime += 20
+          return status === 'queue_full'
+            ? {
+                activeConcurrency: 2,
+                queueDepth: 3,
+                retryAfterSeconds: 60,
+                status,
+              }
+            : { retryAfterSeconds: 60, status }
+        }),
+      })
+      const iterator = createAiRunCoordinator({
+        coordination,
+        now: () => currentTime,
+        telemetry: { emit },
+      })
+        .coordinate(
           request(),
           () => (async function* () {})(),
           () => undefined,
-        ),
-      ),
-    ).resolves.toMatchObject([{ failure: { category }, type: 'failed' }])
-    expect(coordination.finish).not.toHaveBeenCalled()
-  })
+        )
+        [Symbol.asyncIterator]()
+      expect((await iterator.next()).value).toMatchObject({
+        failure: { category },
+        type: 'failed',
+      })
+      currentTime += 200
+      expect(await iterator.next()).toMatchObject({ done: true })
+      expect(emit).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          name: 'ai_run_terminal',
+          queueWaitMs: 20,
+          providerAttempts: [],
+        }),
+      )
+      expect(coordination.acquire).not.toHaveBeenCalled()
+      expect(coordination.abandon).not.toHaveBeenCalled()
+      expect(coordination.finish).not.toHaveBeenCalled()
+    },
+  )
 
   it.each([
     ['breaker_open', 'circuit_breaker_open'],
@@ -875,11 +921,22 @@ describe('AI run coordinator', () => {
   })
 
   it('retries once against the same revision only before the first delta', async () => {
-    const coordination = store()
+    let currentTime = 1_000
+    const emit = vi.fn<(event: AiRunTelemetryEvent) => void>()
+    const coordination = store({
+      acquire: vi.fn(async () => {
+        currentTime += 25
+        return { status: 'acquired' as const }
+      }),
+    })
     const coordinator = createAiRunCoordinator({
       coordination,
-      delay: async () => undefined,
+      delay: async milliseconds => {
+        currentTime += milliseconds
+      },
+      now: () => currentTime,
       random: () => 0,
+      telemetry: { emit },
     })
     const execute = vi.fn((attempt: number) =>
       (async function* () {
@@ -934,6 +991,9 @@ describe('AI run coordinator', () => {
     expect(execute).toHaveBeenCalledTimes(2)
     expect(coordination.requeueForRetry).toHaveBeenCalledTimes(1)
     expect(coordination.acquire).toHaveBeenCalledTimes(2)
+    expect(emit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'ai_run_terminal', queueWaitMs: 25 }),
+    )
   })
 
   it('stops with one safe terminal when retry requeue loses its live lease', async () => {
@@ -1201,6 +1261,113 @@ describe('AI run coordinator', () => {
     ])
     expect(execute).not.toHaveBeenCalled()
   })
+
+  it.each([
+    { abort: false, outcome: 'failed' },
+    { abort: true, outcome: 'cancelled' },
+  ] as const)(
+    'ends the exported queue interval of a $outcome run at the queue decision',
+    async ({ abort, outcome }) => {
+      const metricExporter = new InMemoryMetricExporter(
+        AggregationTemporality.CUMULATIVE,
+      )
+      const meters = new MeterProvider({
+        readers: [
+          new PeriodicExportingMetricReader({ exporter: metricExporter }),
+        ],
+      })
+      const spanExporter = new InMemorySpanExporter()
+      const spans = new BasicTracerProvider({
+        spanProcessors: [new SimpleSpanProcessor(spanExporter)],
+      })
+      const logs = new LoggerProvider()
+      const record = createAiRunOtelRecorder(
+        spans.getTracer('test'),
+        meters.getMeter('test'),
+        logs.getLogger('test'),
+      )
+      const controller = new AbortController()
+      const queuedRequest = request(controller.signal)
+      queuedRequest.profile.totalTimeBudgetMs = abort ? 1_000 : 100
+      const startedAt = Date.now()
+      let currentTime = startedAt
+      const coordination = store({
+        abandon: vi.fn(async () => {
+          currentTime += 300
+        }),
+        acquire: vi.fn(async () => ({ status: 'waiting' as const })),
+      })
+      const execute = vi.fn(() => (async function* () {})())
+      const iterator = createAiRunCoordinator({
+        coordination,
+        delay: async milliseconds => {
+          currentTime += milliseconds
+          if (abort) controller.abort()
+        },
+        now: () => currentTime,
+        pollIntervalMs: 100,
+        telemetry: {
+          emit: event => {
+            record(event, event.name)
+          },
+        },
+      })
+        .coordinate(queuedRequest, execute, () => undefined)
+        [Symbol.asyncIterator]()
+
+      try {
+        const terminal = await iterator.next()
+        expect(terminal.value).toMatchObject(
+          abort
+            ? { type: 'cancelled' }
+            : { type: 'failed', failure: { category: 'deadline_exceeded' } },
+        )
+        currentTime += 200
+        expect(await iterator.next()).toMatchObject({ done: true })
+        expect(coordination.abandon).toHaveBeenCalledOnce()
+        expect(execute).not.toHaveBeenCalled()
+
+        await meters.forceFlush()
+        const points = metricExporter
+          .getMetrics()[0]
+          .scopeMetrics.flatMap(scope => scope.metrics)
+          .find(
+            metric => metric.descriptor.name === 'kravhantering.ai.duration',
+          )?.dataPoints
+        expect(points).toHaveLength(2)
+        expect(
+          points?.filter(point => point.attributes.operation === 'queue'),
+        ).toEqual([
+          expect.objectContaining({
+            attributes: {
+              adapter_type: 'controlled_test',
+              environment: expect.any(String),
+              operation: 'queue',
+              run_type: 'generate_without_images',
+            },
+            value: expect.objectContaining({ count: 1, sum: 100 }),
+          }),
+        ])
+
+        const finishedSpans = spanExporter.getFinishedSpans()
+        expect(finishedSpans.map(span => span.name)).toEqual([
+          'ai.queue',
+          'ai.run',
+        ])
+        const [queue, run] = finishedSpans
+        expect(queue.startTime).toEqual(run.startTime)
+        expect(queue.duration).toEqual([0, 100_000_000])
+        expect(queue.parentSpanContext?.spanId).toBe(run.spanContext().spanId)
+        expect(run.attributes.outcome).toBe(outcome)
+      } finally {
+        await Promise.all([
+          meters.shutdown(),
+          spans.shutdown(),
+          logs.shutdown(),
+        ])
+      }
+    },
+  )
 
   it('ends a never-settling completion decision at the total deadline', async () => {
     vi.useFakeTimers()
@@ -1544,9 +1711,16 @@ describe('AI run coordinator', () => {
     expect(coordination.finish).not.toHaveBeenCalled()
   })
 
-  it('emits content-free telemetry and binding alarm categories', async () => {
+  it('records both diagnostics when authentication opens the breaker', async () => {
     const telemetry: AiRunTelemetryEvent[] = []
-    const coordination = store()
+    const coordination = store({
+      finish: vi.fn(async () => ({
+        breakerOpened: true,
+        breakerStatus: 'open' as const,
+        healthStateChanged: false,
+        healthStatus: 'unavailable' as const,
+      })),
+    })
     const coordinator = createAiRunCoordinator({
       coordination,
       leaseOwnerId: 'worker-1',
@@ -1574,8 +1748,12 @@ describe('AI run coordinator', () => {
       'ai_run_started',
       'ai_attempt_terminal',
       'ai_alarm_authentication_failed',
+      'ai_alarm_breaker_opened',
       'ai_run_terminal',
     ])
+    expect(telemetry[3]).toMatchObject({
+      failureCategory: 'authentication_failed',
+    })
     expect(telemetry.at(-1)).toMatchObject({
       adapterType: 'controlled_test',
       adapterVersion: '1',

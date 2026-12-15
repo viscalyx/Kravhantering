@@ -11,6 +11,15 @@ import {
   parseRouteParams,
   positiveIntegerStringSchema,
 } from '@/lib/http/validation'
+import {
+  agreementWriteOperations,
+  specificationOperations,
+} from '@/lib/observability/specification-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import {
+  observeRestWrite,
+  observeSpecificationRead,
+} from '@/lib/observability/write-ingress'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
 import { agreementMutationSchema } from '@/lib/specifications/agreement-contract'
@@ -18,95 +27,93 @@ import { createSpecificationAgreementWorkflow } from '@/lib/specifications/agree
 
 export const dynamic = 'force-dynamic'
 
-export const GET = withRestResponsePolicy(
-  async (
-    request: NextRequest,
-    { params }: { params: Promise<{ id: string }> },
-  ) => {
-    const parsed = await parseRouteParams(params, idParamSchema)
-    if (!parsed.ok) return parsed.response
-    try {
-      const runtime = await createRequirementsRestRuntime(request)
-      const workflow = createSpecificationAgreementWorkflow(runtime.db)
-      const query = z
-        .object({
-          itemRef: z
-            .string()
-            .regex(/^lib:[1-9]\d*$/)
-            .optional(),
-          agreementId: positiveIntegerStringSchema.optional(),
-          itemRefs: z
-            .string()
-            .transform(value => value.split(','))
-            .pipe(z.array(z.string().regex(/^(lib|local):[1-9]\d*$/)).max(200))
-            .optional(),
-          endPreview: z.literal('true').optional(),
-          historyItemRef: z
-            .string()
-            .regex(/^(lib|local):[1-9]\d*$/)
-            .optional(),
-        })
-        .strict()
-        .refine(
-          query =>
-            !query.historyItemRef ||
-            (query.agreementId !== undefined &&
-              !query.itemRef &&
-              !query.itemRefs &&
-              !query.endPreview),
-        )
-        .refine(
-          query =>
-            !query.endPreview ||
-            (query.agreementId !== undefined &&
-              !query.itemRefs &&
-              !query.itemRef),
-        )
-        .refine(query => !query.itemRef || !query.itemRefs)
-        .safeParse(Object.fromEntries(request.nextUrl.searchParams))
-      if (!query.success)
-        return NextResponse.json(
-          { error: 'Invalid query parameters' },
-          { status: 400 },
-        )
-      const { itemRef, agreementId, historyItemRef, itemRefs, endPreview } =
-        query.data
-      const result =
-        endPreview && agreementId !== undefined
-          ? await workflow.endPreview(
+async function read(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const parsed = await parseRouteParams(params, idParamSchema)
+  if (!parsed.ok) return parsed.response
+  try {
+    const runtime = await createRequirementsRestRuntime(request)
+    const workflow = createSpecificationAgreementWorkflow(runtime.db)
+    const query = z
+      .object({
+        itemRef: z
+          .string()
+          .regex(/^lib:[1-9]\d*$/)
+          .optional(),
+        agreementId: positiveIntegerStringSchema.optional(),
+        itemRefs: z
+          .string()
+          .transform(value => value.split(','))
+          .pipe(z.array(z.string().regex(/^(lib|local):[1-9]\d*$/)).max(200))
+          .optional(),
+        endPreview: z.literal('true').optional(),
+        historyItemRef: z
+          .string()
+          .regex(/^(lib|local):[1-9]\d*$/)
+          .optional(),
+      })
+      .strict()
+      .refine(
+        query =>
+          !query.historyItemRef ||
+          (query.agreementId !== undefined &&
+            !query.itemRef &&
+            !query.itemRefs &&
+            !query.endPreview),
+      )
+      .refine(
+        query =>
+          !query.endPreview ||
+          (query.agreementId !== undefined &&
+            !query.itemRefs &&
+            !query.itemRef),
+      )
+      .refine(query => !query.itemRef || !query.itemRefs)
+      .safeParse(Object.fromEntries(request.nextUrl.searchParams))
+    if (!query.success)
+      return NextResponse.json(
+        { error: 'Invalid query parameters' },
+        { status: 400 },
+      )
+    const { itemRef, agreementId, historyItemRef, itemRefs, endPreview } =
+      query.data
+    const result =
+      endPreview && agreementId !== undefined
+        ? await workflow.endPreview(
+            runtime.context,
+            parsed.data.id,
+            agreementId,
+          )
+        : historyItemRef && agreementId !== undefined
+          ? await workflow.history(
               runtime.context,
               parsed.data.id,
               agreementId,
+              historyItemRef,
             )
-          : historyItemRef && agreementId !== undefined
-            ? await workflow.history(
-                runtime.context,
-                parsed.data.id,
+          : itemRef
+            ? await workflow.compare(runtime.context, parsed.data.id, itemRef, {
                 agreementId,
-                historyItemRef,
-              )
-            : itemRef
-              ? await workflow.compare(
-                  runtime.context,
-                  parsed.data.id,
-                  itemRef,
-                  {
-                    agreementId,
-                  },
-                )
-              : await workflow.read(runtime.context, parsed.data.id, {
-                  agreementId,
-                  itemRefs: itemRefs ?? [],
-                })
-      return NextResponse.json(result)
-    } catch (error) {
-      const { body, status } = toHttpErrorPayload(error)
-      return NextResponse.json(body, { status })
-    }
-  },
+              })
+            : await workflow.read(runtime.context, parsed.data.id, {
+                agreementId,
+                itemRefs: itemRefs ?? [],
+              })
+    return NextResponse.json(result)
+  } catch (error) {
+    const { body, status } = toHttpErrorPayload(error)
+    return NextResponse.json(body, { status })
+  }
+}
+
+export const GET = withRestResponsePolicy(
+  observeSpecificationRead(specificationOperations.readAgreement, read),
 )
 
 export const POST = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.agreement),
   paramsSchema: idParamSchema,
   bodySchema: agreementMutationSchema,
   policy: requirementsMutationPolicy({
@@ -117,6 +124,7 @@ export const POST = secureMutationRoute({
     }),
   }),
   handler: async ({ context, db, params, body }) => {
+    getWriteAttempt()?.setOperation(agreementWriteOperations[body.operation])
     const result = await createSpecificationAgreementWorkflow(
       db ?? (await getRequestSqlServerDataSource()),
     ).mutate(context, params.id, body)

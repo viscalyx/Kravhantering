@@ -501,7 +501,15 @@
     "exportingJson": "Exporterar JSON…",
     "exportingPdf": "Exporterar PDF…",
     "exportError": "Kunde inte exportera personuppgifter: {detail}",
-    "signIn": "Logga in för att exportera dina personuppgifter"
+    "signIn": "Logga in för att exportera dina personuppgifter",
+    "loginObservationCookie": {
+      "title": "Kaka för inloggningsdiagnostik",
+      "purpose": "När inloggningsövervakning är aktiverad sätter Kravhantering den här förstapartskakan för driftfelsökning efter en lyckad inloggning. Den används för att mäta tiden från inloggningens början till det första åtkomstbeskedet för sidan du ville öppna. Sessionskakan hanterar inloggning och åtkomst oberoende av den här kakan.",
+      "names": "Kakan heter som standard __Host-kravhantering_session_login_access i säkra HTTPS-byggen och kravhantering_session_login_access vid utveckling med HTTP. Om installationen har ett eget namn på sessionskakan följer _login_access efter det namnet. Båda varianterna har HttpOnly, SameSite=Lax och Path=/ och gäller bara för applikationens värdnamn. Säkra byggen sätter Secure.",
+      "lifetime": "Webbläsaren sparar kakan i upp till fem minuter från inloggningen, även om du stänger webbläsaren. Tiden förlängs inte när du använder applikationen. Vid en ny övervakad inloggning ersätts kakan med en ny som gäller i fem minuter.",
+      "removal": "Kakan upphör automatiskt att gälla, även efter utloggning. Det finns ingen inställning för kakan i applikationen. Du kan ta bort den tidigare i webbläsarens inställningar för webbplatsdata. Om du bara tar bort den här kakan förblir du inloggad.",
+      "serverRetention": "Servern sparar tillfälliga inloggningsobservationer separat. Om du tar bort kakan finns serverposterna kvar tills de rensas. Vid ordinarie rensning tar servern bort mätuppgifterna när utfallet har behandlats och raderar den återstående posten tidigast tio minuter efter dess registrerade tidsgräns."
+    }
   },
   "roles": {
     "reviewer": "Kravgranskare",
@@ -1633,7 +1641,87 @@
     "en": "English",
     "switchTo": "Byt språk"
   },
+  "adminLogging": {
+    "tests": "Test",
+    "settings": "Inställningar",
+    "stream": "Loggström",
+    "streamHelp": "Välj en loggström för att se dess källa, kanal, mottagare, tillåtna fält, läsroller och lagringstid.",
+    "environment": "Miljö",
+    "source": "Källa",
+    "channel": "Kanal",
+    "receivers": "Godkända mottagare",
+    "allowedFields": "Tillåtna fält",
+    "readerRoles": "Läsroller",
+    "retentionDays": "Lagringstid i dagar",
+    "retentionHelp": "Ange ett heltal mellan 1 och {max}. När du förkortar lagringstiden behöver du bekräfta brytdatumet innan du sparar.",
+    "save": "Spara lagringstid",
+    "changeRetentionToSave": "Ändra lagringstiden innan du sparar.",
+    "confirmBeforeSaving": "Bekräfta eller avbryt den kortare lagringstiden.",
+    "saving": "Sparar lagringstid…",
+    "previewing": "Beräknar brytdatum…",
+    "cancel": "Avbryt",
+    "confirmTitle": "Förkorta lagringstiden",
+    "confirmCutoff": "Vid den första gallringen kan poster daterade före {cutoff} UTC tas bort. Därefter flyttas brytdatumet fram enligt den nya lagringstiden. Vill du spara den kortare lagringstiden?",
+    "saveFailed": "Lagringstiden kunde inte sparas. Läs in inställningarna på nytt och försök igen.",
+    "saved": "Lagringstiden har sparats.",
+    "loading": "Läser in loggningsinställningar…",
+    "journal": "Skyddad plattformsjournal",
+    "journalLoading": "Läser in journalen…",
+    "journalEmpty": "Journalen har inga bevarade poster.",
+    "journalFailed": "Journalen eller posten kunde inte hämtas.",
+    "timeUtc": "Tid (UTC)",
+    "record": "Loggpost",
+    "receivedTime": "(mottagningstid)",
+    "missingChannel": "Kanal saknas",
+    "openRecord": "Öppna post",
+    "openingRecord": "Öppnar post…",
+    "newest": "Nyaste posterna",
+    "loadingNewest": "Läser in nyaste posterna…",
+    "older": "Äldre poster",
+    "loadingOlder": "Läser in äldre poster…",
+    "unclassified": "Oklassificerade källposter",
+    "loadFailed": "Plattformens loggtjänst är inte tillgänglig."
+  },
+  "adminLoggingTests": {
+    "title": "Test",
+    "description": "Välj vilken väg du vill testa. Kontrollera testreferensen igen efter att mottagarna har bearbetat observationerna.",
+    "probeType": "Typ av observation",
+    "probeTypeHelp": "Välj OTLP och säkerhetslogg för att kontrollera både leveransen av mått, spår och loggar via OTLP och mottagningen i säkerhetsloggen. Välj Säkerhetslogg eller Kapacitetslogg för att kontrollera den loggens mottagare separat.",
+    "fullProbe": "OTLP och säkerhetslogg",
+    "send": "Skicka testobservationer",
+    "sending": "Skickar testobservationer…",
+    "reference": "Testreferens",
+    "referenceHelp": "Klistra in referensen från ett tidigare test eller lämna fältet tomt för att kontrollera det senaste testet i den här miljön.",
+    "check": "Kontrollera mottagning",
+    "checking": "Kontrollerar mottagning…",
+    "loading": "Kontrollerar leverans…",
+    "checked": "Leveransen har kontrollerats.",
+    "noProbe": "Inga aktuella testobservationer hittades.",
+    "unavailable": "Leveransen kunde inte kontrolleras. Kontrollera referensen och försök igen.",
+    "environment": "Miljö",
+    "sent": "Testet skickades",
+    "results": "Telemetrileverans",
+    "signal": "Signal",
+    "sharedSignal": "Gemensam · {signal}",
+    "privateSignal": "Skyddad styrning · {signal} (syntetiskt prov)",
+    "receiver": "Slutmottagare",
+    "handoff": "Senaste överlämning",
+    "receipt": "Senaste hittade prov",
+    "current": "Aktuell mottagning",
+    "receptionResult": "{signal} hos {receiver} – {status}.",
+    "selectedReceipt": "Det valda provets mottagning",
+    "unknown": "Okänd",
+    "confirmed": "Bekräftad",
+    "failed": "Misslyckad",
+    "acknowledged": "Kvitterad",
+    "metrics": "Mått",
+    "logs": "Loggar",
+    "traces": "Spår",
+    "security-log": "Säkerhetslogg",
+    "capacity-log": "Kapacitetslogg"
+  },
   "admin": {
+    "logging": "Loggning",
     "title": "Administrationscenter",
     "loading": "Laddar administrationscenter...",
     "accessDenied": {
@@ -1841,6 +1929,7 @@
       "exportingJson": "Exporterar JSON…",
       "exportingPdf": "Exporterar PDF…",
       "exportError": "Kunde inte exportera data: {detail}",
+      "exportBlockedByOperation": "Vänta tills den pågående dataskyddsåtgärden är klar.",
       "previewError": "Kunde inte förhandsgranska dataskyddsradering.",
       "executeError": "Raderingens resultat kunde inte bekräftas. Kontrollera sparade uppgifter och åtgärdsloggen innan du upprepar åtgärden.",
       "disabledTooltip": "Du behöver behörigheten Dataskyddshandläggare.",
@@ -3136,6 +3225,10 @@
         "heading": "Inläsning och återhämtning",
         "body": "Kravbiblioteket skiljer mellan otillgänglig information och ett bekräftat tomt resultat. Om den första inläsningen misslyckas använder du Försök igen. Om en senare uppdatering eller nästa sida misslyckas finns kraven som redan visas kvar tillsammans med en varning; använd Försök igen för att upprepa den misslyckade begäran. Filter och sortering är tillgängliga under uppdateringen, och ett nyare val ersätter den pågående begäran."
       },
+      "linkedRecovery": {
+        "heading": "Öppna ett länkat krav igen",
+        "body": "Om ett länkat krav visar ett databasfel, spara felreferensen och UTC-tiden för felsökning. Välj Försök igen i felrutan för att öppna det länkade kravet på nytt."
+      },
       "columns": {
         "heading": "Kolumner",
         "body": "Knappen Kolumner styr vilka metadata som visas i tabellen. Dra i kolumnkanterna för att ändra bredden. Kolumnerna Krav-ID och Kravtext är alltid synliga så att du kan orientera dig även när du anpassar vyn."
@@ -3496,6 +3589,17 @@
         "body": "Handläggaren måste bedöma att radering får göras och att ingen starkare rättslig grund eller bevarandeskyldighet hindrar åtgärden. Säkerhetsloggar och externa loggar hanteras enligt separat gallrings- eller anonymiseringspolicy. Att anonymisera handläggaridentitet i sådana loggar kan försämra spårbarheten."
       }
     },
+    "adminLogging": {
+      "title": "Loggning",
+      "settings": {
+        "heading": "Inställningar",
+        "body": "Välj en loggström för att se dess routning, läsroller och lagringstid. Granska brytdatumet i UTC innan du sparar en kortare lagringstid. Öppna en post i den skyddade plattformsjournalen för att läsa uppgifter från källan."
+      },
+      "tests": {
+        "heading": "Test",
+        "body": "Välj OTLP och säkerhetslogg för det samlade provet. Välj Säkerhetslogg eller Kapacitetslogg för att kontrollera en mottagare. Skicka testobservationer och spara referensen. Använd Kontrollera mottagning för att söka efter samma prov igen. För att verifiera mottagningen hos slutmottagaren behöver du ett konto med läsbehörighet där."
+      }
+    },
     "adminAccessReview": {
       "title": "Behörighetsöversyn",
       "overview": {
@@ -3528,6 +3632,10 @@
       "limits": {
         "heading": "Viktiga begränsningar",
         "body": "Applikationen skapar en komplett begränsad fil och laddar inte ned delar av innehållet. En export som överskrider den konfigurerade post- eller filstorleksgränsen avvisas med vägledning om att kontakta en administratör. Fritextfält skannas inte eftersom produkten instruerar användare att inte skriva personidentifierande uppgifter där. Plattformens säkerhetsloggar hanteras i driftens loggström och ingår inte i den här exporten från applikationen."
+      },
+      "loginDiagnostics": {
+        "heading": "Kaka för inloggningsdiagnostik",
+        "body": "När inloggningsövervakning är aktiverad använder applikationen en kaka som gäller i upp till fem minuter för att mäta tiden från inloggningens början till första åtkomstbeskedet. I avsnittet Kaka för inloggningsdiagnostik på den här sidan kan du läsa hur du tar bort kakan i webbläsaren."
       }
     },
     "requirementAreas": {

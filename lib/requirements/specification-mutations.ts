@@ -1,4 +1,5 @@
 import { recordAllowedActionAuditEvent } from '@/lib/audit/action-audit'
+import { observedWriteTransaction } from '@/lib/dal/observed-write-transaction'
 import {
   type CreatedSpecificationRecord,
   canAuthorSpecification,
@@ -12,6 +13,7 @@ import {
 } from '@/lib/dal/requirements-specifications'
 import type { SqlServerDatabase } from '@/lib/db'
 import { getErrorMessage } from '@/lib/http/safe-errors'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
 import type { RequestContext } from '@/lib/requirements/auth'
 import {
   conflictError,
@@ -146,54 +148,59 @@ export async function updateSpecificationWithAudit(
   context: RequestContext,
 ): Promise<UpdateSpecificationWithAuditResult> {
   return withSpecificationCodeConflictMapping(() =>
-    db.transaction(async manager => {
-      const snapshot = await lockSpecificationSnapshot(manager, id)
-      if (!snapshot) return { status: 'not_found' }
-      if (
-        !(await canAuthorSpecification(
+    observedWriteTransaction(
+      db,
+      async (manager, markWriteStarted) => {
+        const snapshot = await lockSpecificationSnapshot(manager, id)
+        if (!snapshot) return { status: 'not_found' }
+        if (
+          !(await canAuthorSpecification(
+            manager,
+            id,
+            context.actor.hsaId,
+            context.actor.roles.includes('Admin'),
+          ))
+        ) {
+          throw forbiddenError('Missing specification author permission', {
+            reason: 'specification_author_required',
+          })
+        }
+
+        markWriteStarted()
+        const specification = await updateSpecificationWithExecutor(
           manager,
           id,
-          context.actor.hsaId,
-          context.actor.roles.includes('Admin'),
-        ))
-      ) {
-        throw forbiddenError('Missing specification author permission', {
-          reason: 'specification_author_required',
+          data,
+        )
+        if (!specification) {
+          throw new Error('Locked requirements specification disappeared')
+        }
+
+        const lifecycleChanged =
+          data.specificationLifecycleStatusId !== undefined &&
+          data.specificationLifecycleStatusId !==
+            snapshot.specificationLifecycleStatusId
+        await recordAllowedActionAuditEvent(manager, context, {
+          action: 'specification.update',
+          details: {
+            changedFields: Object.keys(data).sort(),
+            ...(lifecycleChanged
+              ? {
+                  newSpecificationLifecycleStatusId:
+                    data.specificationLifecycleStatusId,
+                  previousSpecificationLifecycleStatusId:
+                    snapshot.specificationLifecycleStatusId,
+                }
+              : {}),
+          },
+          targetId: snapshot.id,
+          targetKind: 'RequirementsSpecification',
+          targetUniqueId: specification.specificationCode,
         })
-      }
-
-      const specification = await updateSpecificationWithExecutor(
-        manager,
-        id,
-        data,
-      )
-      if (!specification) {
-        throw new Error('Locked requirements specification disappeared')
-      }
-
-      const lifecycleChanged =
-        data.specificationLifecycleStatusId !== undefined &&
-        data.specificationLifecycleStatusId !==
-          snapshot.specificationLifecycleStatusId
-      await recordAllowedActionAuditEvent(manager, context, {
-        action: 'specification.update',
-        details: {
-          changedFields: Object.keys(data).sort(),
-          ...(lifecycleChanged
-            ? {
-                newSpecificationLifecycleStatusId:
-                  data.specificationLifecycleStatusId,
-                previousSpecificationLifecycleStatusId:
-                  snapshot.specificationLifecycleStatusId,
-              }
-            : {}),
-        },
-        targetId: snapshot.id,
-        targetKind: 'RequirementsSpecification',
-        targetUniqueId: specification.specificationCode,
-      })
-      return { specification, status: 'updated' }
-    }),
+        return { specification, status: 'updated' }
+      },
+      { attempt: getWriteAttempt() },
+    ),
   )
 }
 

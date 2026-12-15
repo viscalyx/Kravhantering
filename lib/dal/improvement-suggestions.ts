@@ -1,4 +1,5 @@
 import type { SqlServerDatabase } from '@/lib/db'
+import { getReviewAttempt } from '@/lib/observability/write-attempt'
 import {
   conflictError,
   notFoundError,
@@ -356,6 +357,9 @@ export async function createSuggestion(
     throw validationError('Content is required')
   }
 
+  const attempt = getReviewAttempt()
+  attempt?.setTarget({ id: data.requirementId })
+  attempt?.setStage('read')
   const requirementRows = (await db.query(
     `
       SELECT TOP (1) requirement.id AS id
@@ -388,6 +392,8 @@ export async function createSuggestion(
   }
 
   const createdByHsaId = data.createdByHsaId?.trim() || null
+  attempt?.setStage('write')
+  attempt?.setWriteOutcome('unknown')
   const insertedRows = (await db.query(
     `
       INSERT INTO improvement_suggestions (
@@ -411,18 +417,25 @@ export async function createSuggestion(
     ],
   )) as Array<{ id: number }>
 
-  return { id: Number(insertedRows[0]?.id) }
+  const id = Number(insertedRows[0]?.id)
+  if (Number.isSafeInteger(id) && id > 0) {
+    attempt?.setTarget({ id })
+    attempt?.setWriteOutcome('committed')
+  }
+  return { id }
 }
 
 export async function updateSuggestion(
   db: SqlExecutor,
   suggestionId: number,
   data: { content?: string },
+  markWriteStarted?: () => void,
 ): Promise<ImprovementSuggestionMutationTarget> {
   if (data.content !== undefined && !data.content.trim()) {
     throw validationError('Content is required')
   }
 
+  markWriteStarted?.()
   const rows = (await db.query(
     buildGuardedSuggestionMutationSql({
       outputAlias: 'INSERTED',
@@ -452,6 +465,7 @@ export async function recordResolution(
     resolvedBy: string
     resolvedByHsaId: string
   },
+  markWriteStarted?: () => void,
 ): Promise<ImprovementSuggestionMutationTarget> {
   if (
     data.resolution !== SUGGESTION_RESOLVED &&
@@ -486,6 +500,7 @@ export async function recordResolution(
     )
   }
 
+  markWriteStarted?.()
   const rows = (await db.query(
     buildGuardedSuggestionMutationSql({
       outputAlias: 'INSERTED',
@@ -533,7 +548,9 @@ export async function recordResolution(
 export async function deleteSuggestion(
   db: SqlExecutor,
   suggestionId: number,
+  markWriteStarted?: () => void,
 ): Promise<ImprovementSuggestionMutationTarget> {
+  markWriteStarted?.()
   const rows = (await db.query(
     buildGuardedSuggestionMutationSql({
       outputAlias: 'DELETED',
@@ -612,7 +629,9 @@ export async function countSuggestionsForRequirements(
 export async function requestReview(
   db: SqlExecutor,
   suggestionId: number,
+  markWriteStarted?: () => void,
 ): Promise<ImprovementSuggestionMutationTarget> {
+  markWriteStarted?.()
   const rows = (await db.query(
     buildGuardedSuggestionMutationSql({
       outputAlias: 'INSERTED',
@@ -648,7 +667,9 @@ export async function requestReview(
 export async function revertToDraft(
   db: SqlExecutor,
   suggestionId: number,
+  markWriteStarted?: () => void,
 ): Promise<ImprovementSuggestionMutationTarget> {
+  markWriteStarted?.()
   const rows = (await db.query(
     buildGuardedSuggestionMutationSql({
       outputAlias: 'INSERTED',
@@ -706,12 +727,14 @@ export async function attachSuggestionImplementation(
   db: SqlExecutor,
   suggestionId: number,
   implementingRequirementVersionId: number,
+  markWriteStarted?: () => void,
 ): Promise<ImprovementSuggestionMutationTarget> {
   await requireImplementingVersion(
     db,
     suggestionId,
     implementingRequirementVersionId,
   )
+  markWriteStarted?.()
   const rows = await db.query<ImprovementSuggestionMutationTarget[]>(
     buildGuardedSuggestionMutationSql({
       outputAlias: 'INSERTED',

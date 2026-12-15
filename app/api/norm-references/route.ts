@@ -5,6 +5,7 @@ import {
   listNormReferences,
 } from '@/lib/dal/norm-references'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import {
   authenticatedMutationPolicy,
   secureMutationRoute,
@@ -44,7 +45,7 @@ const normReferenceCreateSchema = z
   })
   .strict()
 
-export async function GET(request: Request) {
+async function getHandler(request: Request) {
   const parsedQuery = parseSearchParams(
     new URL(request.url).searchParams,
     normReferencesQuerySchema,
@@ -73,6 +74,8 @@ export async function GET(request: Request) {
   }
   return NextResponse.json({ normReferences: results })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const POST = secureMutationRoute({
   bodySchema: normReferenceCreateSchema,

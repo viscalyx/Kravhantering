@@ -165,6 +165,42 @@ describe('requirements-library import routes', () => {
     await expect(response.json()).resolves.toMatchObject({ code: 'forbidden' })
   })
 
+  it('records the denied import once at the authorization stage', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    routeMocks.assertAuthorized.mockRejectedValueOnce(forbiddenError())
+    try {
+      const response = await previewPost(
+        jsonRequest('/api/requirements/import/preview', {
+          areaId: 3,
+          locale: 'en',
+          payload: {
+            requirements: [{ description: 'Requirement' }],
+            schemaVersion: 'requirement-import.v4',
+          },
+        }),
+      )
+      expect(response.status).toBe(403)
+      const attempts = info.mock.calls
+        .flatMap(([entry]) =>
+          typeof entry === 'string' && entry.startsWith('{')
+            ? [JSON.parse(entry)]
+            : [],
+        )
+        .filter(entry => entry.event === 'write.attempt.completed')
+      expect(attempts).toEqual([
+        expect.objectContaining({
+          operation: 'import.library.preview',
+          response_outcome: 'rejected',
+          source: 'rest',
+          stage: 'authorization',
+          write_outcome: 'not_started',
+        }),
+      ])
+    } finally {
+      info.mockRestore()
+    }
+  })
+
   it('rejects preview authorization before runtime work', async () => {
     routeMocks.assertAuthorized.mockRejectedValueOnce(forbiddenError())
 

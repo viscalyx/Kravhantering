@@ -36,6 +36,7 @@ import { specificationRfiAssessmentEntity } from '@/lib/typeorm/entities/specifi
 export type { SpecificationRfiAssessmentEntity } from '@/lib/typeorm/entities/specification-rfi-assessment'
 
 import { exportActorQuotaEntryEntity } from './export-actor-quota-entry'
+import { interactiveLoginObservationEntity } from './interactive-login-observation'
 
 export {
   type ExportActorQuotaEntryEntity,
@@ -124,6 +125,7 @@ export const sqlServerEntities = [
   specificationAgreementItemEntity,
   specificationAgreementEntity,
   exportActorQuotaEntryEntity,
+  interactiveLoginObservationEntity,
   aiModelVerificationAttemptEntity,
   actionAuditEventEntity,
   aiConnectionEntity,
@@ -278,6 +280,7 @@ export {
   type AiModelVerificationAttemptEntity,
   aiModelVerificationAttemptEntity,
 } from './ai-model-verification-attempt'
+export type { InteractiveLoginObservationEntity } from './interactive-login-observation'
 export {
   accessReviewItemEntity,
   accessReviewRunEntity,
@@ -303,6 +306,7 @@ export {
   hsaIdPrefixEntity,
   hsaVerificationQuotaBucketEntity,
   improvementSuggestionEntity,
+  interactiveLoginObservationEntity,
   normReferenceEntity,
   priorityLevelEntity,
   qualityCharacteristicEntity,

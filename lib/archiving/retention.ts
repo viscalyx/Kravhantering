@@ -1,10 +1,12 @@
 // cspell:ignore SYSUTCDATETIME
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { observedWriteTransaction } from '@/lib/dal/observed-write-transaction'
 import {
   cleanupRequirementSelectionPackageLinks,
   type RequirementSelectionCleanupResult,
 } from '@/lib/dal/requirement-selection-questions'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getGovernanceAttempt } from '@/lib/observability/write-attempt'
 import { isDeletedUserInternalName } from '@/lib/privacy/display-name'
 import {
   conflictError,
@@ -1366,73 +1368,83 @@ export async function executeArchivingRetention(
 ): Promise<ArchivingRetentionRunResult> {
   const runRequestId = randomUUID()
   let result!: ArchivingRetentionRunResult
-  await db.transaction('SERIALIZABLE', async manager => {
-    const tx: QueryExecutor = {
-      query: (sql, params) => manager.query(sql, params),
-    }
-    const preview = await previewArchivingRetention(tx, {
-      policyId: input.policyId,
-    })
-    if (preview.previewToken !== input.previewToken) {
-      throw conflictError(
-        'Archiving retention preview is stale. Run preview again before executing.',
-        { reason: 'stale_archiving_retention_preview' },
-      )
-    }
-    if (
-      preview.candidates.some(candidate => candidate.requiresExport) &&
-      !(await consumeExportToken(tx, preview, input.exportToken))
-    ) {
-      throw conflictError(
-        'Archive export confirmation is required before executing retention.',
-        { reason: 'missing_archiving_export_confirmation' },
-      )
-    }
-    let archiveCount = 0
-    let deleteCount = 0
-    let skippedCount = 0
-    for (const candidate of preview.candidates) {
-      const { changed, cleanup } = await executeCandidate(tx, candidate)
-      if (!changed) {
-        skippedCount += 1
-        continue
+  const attempt = getGovernanceAttempt()
+  await observedWriteTransaction(
+    db,
+    async (manager, markWriteStarted) => {
+      const tx: QueryExecutor = {
+        query: (sql, params) => manager.query(sql, params),
       }
-      if (cleanup?.removedLinkCount) {
-        await input.cleanupAudit?.(tx, { candidate, cleanup })
+      const preview = await previewArchivingRetention(tx, {
+        policyId: input.policyId,
+      })
+      if (preview.previewToken !== input.previewToken) {
+        attempt?.setExpectedRejectionReason('stale_preview')
+        throw conflictError(
+          'Archiving retention preview is stale. Run preview again before executing.',
+          { reason: 'stale_archiving_retention_preview' },
+        )
       }
-      if (candidate.requiresExport) archiveCount += 1
-      if (candidate.action === 'delete') deleteCount += 1
-    }
-    const completedAt = new Date()
-    const finalSummary = {
-      ...preview.summary,
-      archiveCount,
-      deleteCount,
-      skippedCount,
-    }
-    const runId = await insertRun(tx, {
-      actor,
-      completedAt,
-      preview: {
-        ...preview,
-        summary: finalSummary,
-      },
-    })
-    await tx.query(
-      `UPDATE archiving_retention_policies
+      if (
+        preview.candidates.some(candidate => candidate.requiresExport) &&
+        !(await consumeExportToken(tx, preview, input.exportToken))
+      ) {
+        throw conflictError(
+          'Archive export confirmation is required before executing retention.',
+          { reason: 'missing_archiving_export_confirmation' },
+        )
+      }
+      markWriteStarted()
+      let archiveCount = 0
+      let deleteCount = 0
+      let skippedCount = 0
+      for (const candidate of preview.candidates) {
+        const { changed, cleanup } = await executeCandidate(tx, candidate)
+        if (!changed) {
+          skippedCount += 1
+          continue
+        }
+        if (cleanup?.removedLinkCount) {
+          attempt?.setStage('audit')
+          await input.cleanupAudit?.(tx, { candidate, cleanup })
+          attempt?.setStage('write')
+        }
+        if (candidate.requiresExport) archiveCount += 1
+        if (candidate.action === 'delete') deleteCount += 1
+      }
+      const completedAt = new Date()
+      const finalSummary = {
+        ...preview.summary,
+        archiveCount,
+        deleteCount,
+        skippedCount,
+      }
+      const runId = await insertRun(tx, {
+        actor,
+        completedAt,
+        preview: {
+          ...preview,
+          summary: finalSummary,
+        },
+      })
+      await tx.query(
+        `UPDATE archiving_retention_policies
         SET last_run_at = @0,
           updated_at = @0
         WHERE id = @1`,
-      [completedAt.toISOString(), preview.policy.id],
-    )
-    result = {
-      ...preview,
-      runId,
-      runRequestId,
-      summary: finalSummary,
-    }
-    await input.audit?.(tx, result)
-  })
+        [completedAt.toISOString(), preview.policy.id],
+      )
+      result = {
+        ...preview,
+        runId,
+        runRequestId,
+        summary: finalSummary,
+      }
+      attempt?.setStage('audit')
+      await input.audit?.(tx, result)
+    },
+    { attempt, isolation: 'SERIALIZABLE' },
+  )
   return result
 }
 
@@ -1906,6 +1918,7 @@ export async function exportArchivingRetentionArchive(
         policyId: input.policyId,
       })
       if (preview.previewToken !== input.previewToken) {
+        getGovernanceAttempt()?.setExpectedRejectionReason('stale_preview')
         throw conflictError(
           'Archiving retention preview is stale. Run preview again before exporting.',
           { reason: 'stale_archiving_retention_preview' },
@@ -1936,6 +1949,7 @@ export async function createArchivingRetentionException(
   db: QueryExecutor,
   input: ArchivingRetentionExceptionInput,
   actor: ArchivingRetentionActor,
+  markWriteStarted?: () => void,
 ): Promise<ArchivingRetentionException> {
   await getPolicy(db, input.policyId)
   const now = new Date()
@@ -1964,6 +1978,7 @@ export async function createArchivingRetentionException(
     if (existingExpiresAt === null || new Date(existingExpiresAt) > now) {
       return mapException(existing[0])
     }
+    markWriteStarted?.()
     const updated = (await db.query(
       `UPDATE archiving_retention_exceptions
         SET reason = @1,
@@ -1994,6 +2009,7 @@ export async function createArchivingRetentionException(
     return mapException(updated[0])
   }
 
+  markWriteStarted?.()
   const inserted = (await db.query(
     `INSERT INTO archiving_retention_exceptions (
         policy_id,

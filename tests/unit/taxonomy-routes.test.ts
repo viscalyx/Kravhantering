@@ -5,6 +5,7 @@ import type {
   HsaVerificationQuotaDecision,
   HsaVerificationQuotaInput,
 } from '@/lib/dal/hsa-verification-quota'
+import { setHsaVerificationRecorder } from '@/lib/observability/hsa-verification'
 import type { ActorContext } from '@/lib/requirements/auth'
 import {
   conflictError,
@@ -828,6 +829,7 @@ describe('requirement responsibility person verify route', () => {
     })
     expect(hsaLookupState.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-owner1',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
     expect(
       responsibilityPersonState.upsertRequirementResponsibilityPerson,
@@ -918,6 +920,53 @@ describe('requirement responsibility person verify route', () => {
       statusCode: 429,
     })
   })
+
+  it.each([
+    ['quota_rejected', 429],
+    ['quota_coordination_error', 503],
+  ] as const)(
+    'observes one local %s and no external lookup',
+    async (outcome, status) => {
+      authState.context.actor.roles = ['Admin']
+      if (status === 429) {
+        hsaVerificationQuotaState.consumeHsaVerificationQuota.mockResolvedValueOnce(
+          {
+            allowed: false,
+            bucket: 'target',
+            retryAfterSeconds: 17,
+          },
+        )
+      } else {
+        hsaVerificationQuotaState.consumeHsaVerificationQuota.mockRejectedValueOnce(
+          new Error('SQL coordination unavailable'),
+        )
+      }
+      const record = vi.fn()
+      setHsaVerificationRecorder(record)
+      try {
+        const reply = await postRequirementResponsibilityPersonVerify(
+          jsonReq('POST', {
+            hsaId: 'SE5560000001-owner1',
+            mode: 'refresh',
+            purpose: 'requirement_area_owner',
+          }),
+        )
+        expect(reply.status).toBe(status)
+        expect(record).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            operation: 'local_verification',
+            outcome,
+            stage: 'quota',
+          }),
+          [expect.objectContaining({ stage: 'quota' })],
+        )
+        expect(JSON.stringify(record.mock.calls)).not.toContain('SE5560000001')
+        expect(hsaLookupState.lookupHsaPersonStrict).not.toHaveBeenCalled()
+      } finally {
+        setHsaVerificationRecorder(undefined)
+      }
+    },
+  )
 
   it('uses one target bucket across HSA-id case variants', async () => {
     authState.context.actor.roles = ['Admin']
@@ -1268,6 +1317,7 @@ describe('requirement responsibility person verify route', () => {
     ).toHaveBeenCalledWith(expect.anything(), 7, 'SE5560000001-route', false)
     expect(hsaLookupState.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-owner2',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
   })
 
@@ -1307,6 +1357,7 @@ describe('requirement responsibility person verify route', () => {
     ).toHaveBeenCalledWith(expect.anything(), 7, 'SE5560000001-route', false)
     expect(hsaLookupState.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-coa1',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
   })
 
@@ -1362,6 +1413,7 @@ describe('requirement responsibility person verify route', () => {
     expect(allowed.status).toBe(200)
     expect(hsaLookupState.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-route',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
   })
 
@@ -1401,6 +1453,7 @@ describe('requirement responsibility person verify route', () => {
     ).not.toHaveBeenCalled()
     expect(hsaLookupState.lookupHsaPersonStrict).toHaveBeenCalledWith(
       'SE5560000001-route',
+      expect.objectContaining({ attempt: expect.any(Object) }),
     )
   })
 
@@ -1427,7 +1480,11 @@ describe('specification-implementation-types routes', () => {
   })
 
   it('GET returns types', async () => {
-    const r = await getImplTypes()
+    const r = await getImplTypes(
+      new Request(
+        'https://example.test/api/specification-implementation-types',
+      ),
+    )
     const j = (await r.json()) as { types: { id: number }[] }
     expect(j.types).toHaveLength(1)
   })
@@ -1543,7 +1600,9 @@ describe('specification-lifecycle-statuses routes', () => {
   )
 
   it('GET returns statuses', async () => {
-    const r = await getLifecycleStatuses()
+    const r = await getLifecycleStatuses(
+      new Request('https://example.test/api/specification-lifecycle-statuses'),
+    )
     const j = (await r.json()) as { statuses: { id: number }[] }
     expect(j.statuses).toHaveLength(1)
   })
@@ -1653,7 +1712,11 @@ describe('specification-governance-object-types routes', () => {
   })
 
   it('GET returns governance object types', async () => {
-    const r = await getGovernanceObjectTypes()
+    const r = await getGovernanceObjectTypes(
+      new Request(
+        'https://example.test/api/specification-governance-object-types',
+      ),
+    )
     const j = (await r.json()) as { governanceObjectTypes: { id: number }[] }
     expect(j.governanceObjectTypes).toHaveLength(1)
   })
@@ -1736,7 +1799,11 @@ describe('specification-item-statuses catalog routes', () => {
   })
 
   it('GET returns catalog statuses with linked item counts', async () => {
-    const r = await getSpecItemStatuses()
+    const r = await getSpecItemStatuses(
+      new Request(
+        'https://example.test/api/catalog/specification-item-statuses',
+      ),
+    )
 
     expect(r.status).toBe(200)
     await expect(r.json()).resolves.toEqual({
@@ -1757,7 +1824,11 @@ describe('specification-item-statuses catalog routes', () => {
       { id: 6, nameEn: 'Draft', nameSv: 'Utkast' },
     ])
 
-    const response = await getSpecItemStatuses()
+    const response = await getSpecItemStatuses(
+      new Request(
+        'https://example.test/api/catalog/specification-item-statuses',
+      ),
+    )
 
     await expect(response.json()).resolves.toEqual({
       statuses: [
@@ -2712,7 +2783,15 @@ describe('requirement-specifications routes', () => {
       const payload = await r.json()
 
       expect(r.status).toBe(500)
-      expect(payload).toEqual({ error: 'Failed to process mutation' })
+      if (operation === 'update') {
+        expect(payload).toMatchObject({
+          code: 'write_failure',
+          correlationId: expect.any(String),
+          timestamp: expect.stringMatching(/^\d{4}-.+Z$/),
+        })
+      } else {
+        expect(payload).toEqual({ error: 'Failed to process mutation' })
+      }
       expect(JSON.stringify(payload)).not.toContain('action_audit_events')
       expect(JSON.stringify(payload)).not.toContain('secret')
     },
@@ -3980,6 +4059,36 @@ describe('norm-references routes', () => {
       1,
     )
   })
+
+  it.each([
+    {
+      route: '/api/norm-reference-actions/1/archive',
+      handler: archiveNormReference,
+      failMutation: mockArchiveNormReference,
+    },
+    {
+      route: '/api/norm-references/1/reactivate',
+      handler: reactivateNormReference,
+      failMutation: mockReactivateNormReference,
+    },
+  ])(
+    'returns a support reference for a failed POST $route',
+    async ({ route, handler, failMutation }) => {
+      failMutation.mockRejectedValueOnce(new Error('SQL driver diagnostics'))
+      const response = await handler(
+        new NextRequest(`http://localhost${route}`, { method: 'POST' }),
+        makeParams('1'),
+      )
+      expect(response.status).toBe(500)
+      expect(await response.json()).toEqual({
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
+        timestamp: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.+Z$/u),
+      })
+    },
+  )
 })
 
 describe('read-only taxonomy routes', () => {
@@ -3988,7 +4097,9 @@ describe('read-only taxonomy routes', () => {
   })
 
   it('requirement-types GET returns types', async () => {
-    const r = await getTypes()
+    const r = await getTypes(
+      new Request('https://example.test/api/requirement-types'),
+    )
     const j = (await r.json()) as { types: { id: number }[] }
     expect(j.types).toHaveLength(1)
   })
@@ -4084,7 +4195,9 @@ describe('read-only taxonomy routes', () => {
   })
 
   it('requirement-categories GET returns categories', async () => {
-    const r = await getCats()
+    const r = await getCats(
+      new Request('https://example.test/api/requirement-categories'),
+    )
     const j = (await r.json()) as { categories: { id: number }[] }
     expect(j.categories).toHaveLength(1)
   })

@@ -11,6 +11,8 @@ import {
 } from '@/lib/http/secure-mutation-route'
 import { specificationLocalRequirementSchema } from '@/lib/http/specification-local-requirement-validation'
 import { idParamSchema } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { isRequirementsServiceError } from '@/lib/requirements/errors'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 
@@ -23,6 +25,7 @@ const specificationParamSchema = z
   .strict()
 
 export const POST = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.createLocal),
   bodySchema: specificationLocalRequirementSchema,
   paramsSchema: specificationParamSchema,
   policy: requirementsMutationPolicy<

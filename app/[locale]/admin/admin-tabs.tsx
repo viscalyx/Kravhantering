@@ -5,6 +5,7 @@ import {
   FileText,
   KeyRound,
   LayoutPanelTop,
+  ListChecks,
   type LucideIcon,
   ShieldCheck,
   SlidersHorizontal,
@@ -18,6 +19,7 @@ export type AdminTab =
   | 'archiving'
   | 'columns'
   | 'identity'
+  | 'logging'
   | 'privacy'
   | 'statusesAndWorkflows'
   | 'taxonomy'
@@ -33,6 +35,7 @@ export const adminTabs: ReadonlyArray<{ icon: LucideIcon; id: AdminTab }> = [
   { icon: LayoutPanelTop, id: 'columns' },
   { icon: KeyRound, id: 'identity' },
   { icon: SlidersHorizontal, id: 'settings' },
+  { icon: ListChecks, id: 'logging' },
   { icon: Tags, id: 'taxonomy' },
   { icon: CircleDot, id: 'statusesAndWorkflows' },
   { icon: ClipboardCheck, id: 'accessReview' },
@@ -88,14 +91,6 @@ export function adminTabFallbackReason(
   return reason === 'unauthorized' || reason === 'unavailable'
     ? reason
     : undefined
-}
-
-export function getAdminTabFallbackCleanupHref(searchParams: URLSearchParams) {
-  const query = new URLSearchParams(searchParams)
-  query.delete(ADMIN_TAB_FALLBACK_QUERY_KEY)
-  const queryString = query.toString()
-
-  return queryString ? `/admin?${queryString}` : '/admin'
 }
 
 export function getAdminTabHref(

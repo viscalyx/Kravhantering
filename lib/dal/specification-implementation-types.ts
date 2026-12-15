@@ -3,6 +3,10 @@ import {
   type SpecificationImplementationTypeEntity,
   specificationImplementationTypeEntity,
 } from '@/lib/typeorm/entities'
+import {
+  markAdministrationWrite,
+  observeAdministrationReadback,
+} from './observed-administration-write'
 
 export interface SpecificationImplementationTypeRow {
   id: number
@@ -30,6 +34,7 @@ export async function createSpecificationImplementationType(
   data: { nameSv: string; nameEn: string },
 ): Promise<SpecificationImplementationTypeRow> {
   const repository = db.getRepository(specificationImplementationTypeEntity)
+  markAdministrationWrite()
   const row = await repository.save(
     repository.create({ nameSv: data.nameSv, nameEn: data.nameEn }),
   )
@@ -46,8 +51,10 @@ export async function updateSpecificationImplementationType(
   if (data.nameSv !== undefined) patch.nameSv = data.nameSv
   if (data.nameEn !== undefined) patch.nameEn = data.nameEn
   if (Object.keys(patch).length > 0) {
+    markAdministrationWrite()
     await repository.update(id, patch)
   }
+  observeAdministrationReadback()
   const row = await repository.findOne({ where: { id } })
   return row ? map(row) : undefined
 }
@@ -56,6 +63,7 @@ export async function deleteSpecificationImplementationType(
   db: SqlServerExecutor,
   id: number,
 ): Promise<number> {
+  markAdministrationWrite()
   const result = await db
     .getRepository(specificationImplementationTypeEntity)
     .delete(id)

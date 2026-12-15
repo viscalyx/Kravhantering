@@ -6,6 +6,7 @@ import {
   listSpecificationGovernanceObjectTypes,
 } from '@/lib/dal/specification-governance-object-types'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import {
   adminMutationPolicy,
   secureMutationRoute,
@@ -19,11 +20,13 @@ const governanceObjectTypeSchema = z
   })
   .strict()
 
-export async function GET() {
+async function getHandler() {
   const db = await getRequestSqlServerDataSource()
   const governanceObjectTypes = await listSpecificationGovernanceObjectTypes(db)
   return NextResponse.json({ governanceObjectTypes })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const POST = secureMutationRoute({
   bodySchema: governanceObjectTypeSchema,

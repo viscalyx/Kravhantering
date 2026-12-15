@@ -57,6 +57,8 @@ vi.mock('@/i18n/routing', () => ({
       {children as React.ReactNode}
     </a>
   ),
+  getPathname: ({ href, locale }: { href: string; locale: string }) =>
+    `/${locale}${href}`,
   usePathname: () => '/requirements',
   useRouter: () => ({ push: mockPush }),
 }))

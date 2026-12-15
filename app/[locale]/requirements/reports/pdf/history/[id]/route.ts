@@ -1,6 +1,10 @@
 import type { NextRequest } from 'next/server'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
 import {
+  observeGeneratedOutputRequest,
+  observeGeneratedOutputStage,
+} from '@/lib/generated-output/observe'
+import {
   createPdfItemLimitError,
   runSynchronousPdfGeneration,
 } from '@/lib/pdf/synchronous-generation'
@@ -13,13 +17,14 @@ import { buildHistoryReport } from '@/lib/reports/templates/history-template'
 import {
   authorizeRequirementReportRead,
   createReportRuntime,
+  observeReportAuthorization,
   type ReportRouteParams,
   reportErrorResponse,
 } from '../../route-helpers'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: ReportRouteParams<{ id: string }> },
 ) {
@@ -27,23 +32,31 @@ export async function GET(
 
   try {
     const runtime = await createReportRuntime(request)
-    await authorizeRequirementReportRead(
-      runtime.authorization,
-      runtime.context,
-      id,
-      'history',
+    await observeReportAuthorization(() =>
+      authorizeRequirementReportRead(
+        runtime.authorization,
+        runtime.context,
+        id,
+        'history',
+      ),
     )
     return await runSynchronousPdfGeneration(
       runtime.db,
       runtime.context,
+      'requirements.history_pdf_report',
       request.signal,
       async ({ capacity, itemLimit }) => {
-        await assertRequirementReportItemLimit(runtime.db, id, {
-          collection: 'versions',
-          createItemLimitError: createPdfItemLimitError,
-          maxItems: itemLimit,
-        })
-        const requirement = await collectRequirementForReport(runtime.db, id)
+        const requirement = await observeGeneratedOutputStage(
+          'data',
+          async () => {
+            await assertRequirementReportItemLimit(runtime.db, id, {
+              collection: 'versions',
+              createItemLimitError: createPdfItemLimitError,
+              maxItems: itemLimit,
+            })
+            return collectRequirementForReport(runtime.db, id)
+          },
+        )
         const label = getReportLabels(locale).filenames.history
         return renderReportModelPdfResponse(
           buildHistoryReport(requirement, locale),
@@ -57,3 +70,8 @@ export async function GET(
     return reportErrorResponse(error, request)
   }
 }
+
+export const GET = observeGeneratedOutputRequest(
+  'requirements.history_pdf_report',
+  getHandler,
+)

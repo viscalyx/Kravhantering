@@ -5,6 +5,7 @@ import {
   getNormReferenceById,
 } from '@/lib/dal/norm-references'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import { secureMutationRoute } from '@/lib/http/secure-mutation-route'
 import {
   boundedDbStringSchema,
@@ -51,7 +52,7 @@ const normReferenceUpdateSchema = z
     { message: 'At least one field must be provided for update' },
   )
 
-export async function GET(
+async function getHandler(
   _request: NextRequest,
   { params }: { params: Params },
 ) {
@@ -68,6 +69,8 @@ export async function GET(
   }
   return NextResponse.json({ normReference, linkedRequirements })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const PUT = secureMutationRoute({
   bodySchema: normReferenceUpdateSchema,

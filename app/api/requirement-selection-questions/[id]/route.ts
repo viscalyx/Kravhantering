@@ -7,6 +7,7 @@ import {
   updateRequirementSelectionQuestion,
 } from '@/lib/dal/requirement-selection-questions'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import { secureMutationRoute } from '@/lib/http/secure-mutation-route'
 import { parseRouteParams } from '@/lib/http/validation'
 import { requirementSelectionQuestionPolicy } from '../_authorization'
@@ -14,7 +15,7 @@ import { questionRouteParamsSchema, questionUpdateSchema } from '../_schemas'
 
 type Params = Promise<{ id: string }>
 
-export async function GET(
+async function getHandler(
   _request: NextRequest,
   { params }: { params: Params },
 ) {
@@ -30,6 +31,8 @@ export async function GET(
   }
   return NextResponse.json({ question })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const PUT = secureMutationRoute({
   bodySchema: questionUpdateSchema,

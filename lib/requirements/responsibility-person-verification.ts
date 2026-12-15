@@ -4,6 +4,7 @@ import { getAuthConfig } from '@/lib/auth/config'
 import { HSA_ID_MAX_LENGTH, isHsaId } from '@/lib/auth/hsa-id'
 import { getRequirementResponsibilityPerson } from '@/lib/dal/requirement-responsibility-people'
 import { lookupHsaPersonStrict } from '@/lib/hsa/strict-person-lookup'
+import { HsaVerificationAttempt } from '@/lib/observability/hsa-verification'
 import type { ActorContext } from '@/lib/requirements/auth'
 import { validationError } from '@/lib/requirements/errors'
 import {
@@ -291,19 +292,27 @@ export async function verifyRequirementResponsibilityPerson(
   db: QueryExecutor,
   hsaId: string,
   mode: RequirementResponsibilityPersonVerificationMode,
+  attempt = new HsaVerificationAttempt(),
 ): Promise<RequirementResponsibilityPersonRecord> {
   const normalizedHsaId = hsaId.trim()
   assertValidNormalizedHsaId(normalizedHsaId)
 
   if (mode === 'reuse_local') {
-    const existing = await getRequirementResponsibilityPerson(
-      db,
-      normalizedHsaId,
-    )
-    if (existing) return existing
+    try {
+      const existing = await attempt.during('local_read', () =>
+        getRequirementResponsibilityPerson(db, normalizedHsaId),
+      )
+      if (existing) {
+        attempt.finishLocal('local_reuse', 'local_read')
+        return existing
+      }
+    } catch (error) {
+      attempt.finishLocal('local_read_error', 'local_read')
+      throw error
+    }
   }
 
-  return lookupHsaPersonStrict(normalizedHsaId)
+  return lookupHsaPersonStrict(normalizedHsaId, { attempt })
 }
 
 export function requirementResponsibilityPersonFromActor(

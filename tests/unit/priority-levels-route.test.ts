@@ -37,7 +37,9 @@ describe('priority-levels route', () => {
   })
 
   it('GET returns fixed priority levels with linked requirement counts', async () => {
-    const response = await route.GET()
+    const response = await route.GET(
+      new Request('https://example.test/api/priority-levels'),
+    )
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({

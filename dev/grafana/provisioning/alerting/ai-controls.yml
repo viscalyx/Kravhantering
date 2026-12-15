@@ -1,0 +1,63 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: AI controls
+    folder: Kravhantering
+    interval: 20s
+    rules:
+      - uid: ai-active-run-profile-blocked
+        title: Active AI run profile blocked
+        condition: B
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        isPaused: false
+        labels:
+          area: ai_controls
+          severity: page
+          team: ai_service_owner_and_product_administrator
+        annotations:
+          summary: 'Active AI profile for {{ $labels.run_type }} is blocked'
+          description: 'Check the profile dependencies in Admin Center. Verify the connection, model revision, and current configuration.'
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: Prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              instant: true
+              range: false
+              expr: |-
+                max by (environment, job, control, run_type) (
+                  (topk by (environment, job, control, run_type) (1,
+                    kravhantering_ai_control_last_completed_seconds{control="profile_resolution"}
+                  ) > time() - 300)
+                  and kravhantering_ai_control_last_completed_seconds{control="profile_resolution",active_profile_impact="blocked"}
+                )
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: B
+              type: threshold
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query

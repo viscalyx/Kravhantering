@@ -9,7 +9,6 @@ const routeState = vi.hoisted(() => ({
   createRequirementsRestRuntime: vi.fn(),
   executeSpecificationLocalImport: vi.fn(),
   getApplicationSettings: vi.fn(),
-  logSanitizedError: vi.fn(),
   previewSpecificationLocalImport: vi.fn(),
 }))
 
@@ -31,10 +30,6 @@ vi.mock('@/lib/requirements/auth', async importOriginal => ({
 }))
 vi.mock('@/lib/audit/action-audit', () => ({
   recordDeniedActionAuditEvent: vi.fn(),
-}))
-vi.mock('@/lib/http/safe-errors', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/http/safe-errors')>()),
-  logSanitizedError: routeState.logSanitizedError,
 }))
 vi.mock('@/lib/requirements/server', () => ({
   createRequirementsRestRuntime: routeState.createRequirementsRestRuntime,
@@ -347,7 +342,12 @@ describe('specification-local import routes', () => {
     const response = await testCase.invoke()
 
     expect(response.status).toBe(500)
-    expect(JSON.stringify(await response.json())).not.toContain(testCase.secret)
-    expect(routeState.logSanitizedError).toHaveBeenCalled()
+    const body = await response.json()
+    expect(body).toMatchObject({
+      code: 'write_failure',
+      correlationId: expect.any(String),
+      timestamp: expect.any(String),
+    })
+    expect(JSON.stringify(body)).not.toContain(testCase.secret)
   })
 })

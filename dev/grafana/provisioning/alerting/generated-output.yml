@@ -1,0 +1,247 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Report and export generation
+    folder: Kravhantering
+    interval: 1m
+    rules:
+      - uid: generated-output-repeated-failures
+        title: Repeated report and export failures
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        labels:
+          area: generated_output
+          receiver: application_on_call
+          severity: page
+        annotations:
+          summary: Repeated report and export failures
+          description: >-
+            Check {{ $labels.report_family }} ({{ $labels.output_format }}) in {{ $labels.environment }}.
+            {{ with $values.B -}}
+            The most frequent failure was at {{ .Labels.stage }} with reason {{ .Labels.reason }}.
+            {{ end -}}
+            Check database lock waits during data collection, PDF worker failure or limits during generation,
+            and transfer diagnostics after a file was generated.
+          observed_attempts: '{{ $values.A.Value }}'
+          __dashboardUid__: kravhantering-reports
+          __panelId__: '3'
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                sum by (environment, job, report_family, output_format) (
+                  (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m])
+                    - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[3m] offset 15m))
+                  or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]))
+                    and (last_over_time(kravhantering_report_first_observation_seconds{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) >= time() - 900)
+                )
+                and on (environment, job, report_family, output_format) (
+                  max by (environment, job, report_family, output_format) (
+                    kravhantering_report_telemetry_seconds
+                  ) > time() - 180
+                )
+              instant: true
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                topk by (environment, job, report_family, output_format) (1,
+                  sum by (environment, job, report_family, output_format, stage, reason) (
+                    (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m])
+                      - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[3m] offset 15m))
+                    or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]))
+                      and (last_over_time(kravhantering_report_first_observation_seconds{outcome="technical_error",reason!~"quota_check_unavailable|temporary_storage_unavailable"}[15m]) >= time() - 900)
+                  ) > 0
+                )
+              instant: true
+              range: false
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params: [2]
+                    type: gt
+                  operator: and
+                  query:
+                    params: [C]
+                  reducer:
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: C
+              type: threshold
+      - uid: generated-output-temporary-storage
+        title: Repeated report and export temporary storage failures
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        labels:
+          area: generated_output
+          receiver: operations
+          severity: page
+        annotations:
+          summary: Repeated report and export temporary storage failures
+          description: >-
+            Check spool free space, runtime write permission, and readiness for
+            {{ $labels.report_family }} ({{ $labels.output_format }}) in {{ $labels.environment }}.
+            {{ with $values.B -}}
+            The most frequent storage failure was at {{ .Labels.stage }}.
+            {{ end }}
+          observed_attempts: '{{ $values.A.Value }}'
+          __dashboardUid__: kravhantering-reports
+          __panelId__: '3'
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                sum by (environment, job, report_family, output_format) (
+                  (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m])
+                    - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[3m] offset 15m))
+                  or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]))
+                    and (last_over_time(kravhantering_report_first_observation_seconds{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) >= time() - 900)
+                )
+                and on (environment, job, report_family, output_format) (
+                  max by (environment, job, report_family, output_format) (
+                    kravhantering_report_telemetry_seconds
+                  ) > time() - 180
+                )
+              instant: true
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                topk by (environment, job, report_family, output_format) (1,
+                  sum by (environment, job, report_family, output_format, stage) (
+                    (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m])
+                      - last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[3m] offset 15m))
+                    or (last_over_time(kravhantering_report_attempts_total{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]))
+                      and (last_over_time(kravhantering_report_first_observation_seconds{outcome="technical_error",reason="temporary_storage_unavailable"}[15m]) >= time() - 900)
+                  ) > 0
+                )
+              instant: true
+              range: false
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params: [1]
+                    type: gt
+                  operator: and
+                  query:
+                    params: [C]
+                  reducer:
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: C
+              type: threshold
+      - uid: generated-output-quota-coordination
+        title: Report and export quota coordination failure
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        labels:
+          area: generated_output
+          receiver: operations
+          severity: page
+        annotations:
+          summary: Report and export quota coordination failure
+          description: 'Check availability, runtime permissions, and lock waits in SQL Server. The application could not coordinate the shared export quota.'
+          __dashboardUid__: kravhantering-reports
+          __panelId__: '3'
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            relativeTimeRange:
+              from: 900
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: Prometheus
+              editorMode: code
+              expr: |
+                max by (environment, job) (kravhantering_report_quota_failure_observation_seconds) > time() - 180
+              instant: true
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator: and
+                  query:
+                    params: [C]
+                  reducer:
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: C
+              type: threshold

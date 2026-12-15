@@ -8,6 +8,7 @@ import {
   listAreas,
 } from '@/lib/dal/requirement-areas'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import {
   adminMutationPolicy,
   secureMutationRoute,
@@ -40,7 +41,7 @@ const createAreaSchema = z
   })
   .strict()
 
-export async function GET(request: Request) {
+async function getHandler(request: Request) {
   const db = await getRequestSqlServerDataSource()
   const context = await createRequestContext(request, 'rest')
   const areas = await listAreas(db)
@@ -59,6 +60,8 @@ export async function GET(request: Request) {
     })),
   })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const POST = secureMutationRoute({
   bodySchema: createAreaSchema,

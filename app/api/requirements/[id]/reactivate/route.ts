@@ -5,8 +5,10 @@ import {
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { refOrPositiveIntegerSegmentSchema } from '@/lib/http/validation'
+import { requirementWriteOperations } from '@/lib/observability/requirement-write-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
-import { toHttpErrorPayload } from '@/lib/requirements/service'
 import { parseRequirementRef } from '../../parse-requirement-ref'
 
 export const dynamic = 'force-dynamic'
@@ -18,6 +20,7 @@ const requirementRefParamsSchema = z
   .strict()
 
 export const POST = secureMutationRoute({
+  observe: observeRestWrite(requirementWriteOperations.reactivate),
   paramsSchema: requirementRefParamsSchema,
   policy: requirementsMutationPolicy<
     unknown,
@@ -28,20 +31,16 @@ export const POST = secureMutationRoute({
     operation: 'reactivate',
   })),
   handler: async ({ context, params, request }) => {
-    try {
-      const { service } = await createRequirementsRestRuntime(request, {
-        context,
-      })
-      const { id } = params
-      const ref = parseRequirementRef(id)
-      await service.manageRequirement(context, {
-        ...ref,
-        operation: 'reactivate',
-      })
-      return NextResponse.json({ ok: true })
-    } catch (error) {
-      const { body, status } = toHttpErrorPayload(error)
-      return NextResponse.json(body, { status })
-    }
+    const { service } = await createRequirementsRestRuntime(request, {
+      context,
+    })
+    const { id } = params
+    const ref = parseRequirementRef(id)
+    await service.manageRequirement(context, {
+      ...ref,
+      operation: 'reactivate',
+    })
+    getWriteAttempt()?.setStage('response')
+    return NextResponse.json({ ok: true })
   },
 })

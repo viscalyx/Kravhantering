@@ -5,8 +5,10 @@ import {
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { refOrPositiveIntegerSegmentSchema } from '@/lib/http/validation'
+import { requirementWriteOperations } from '@/lib/observability/requirement-write-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
-import { toHttpErrorPayload } from '@/lib/requirements/service'
 import type { DeleteDraftResult } from '@/lib/requirements/types'
 import { parseRequirementRef } from '../../parse-requirement-ref'
 
@@ -48,6 +50,7 @@ const deleteDraftResultSchema = z
   .strict()
 
 export const POST = secureMutationRoute({
+  observe: observeRestWrite(requirementWriteOperations.delete_draft),
   paramsSchema: requirementRefParamsSchema,
   policy: requirementsMutationPolicy<
     unknown,
@@ -58,23 +61,19 @@ export const POST = secureMutationRoute({
     operation: 'delete_draft',
   })),
   handler: async ({ context, params, request }) => {
-    try {
-      const { service } = await createRequirementsRestRuntime(request, {
-        context,
-      })
-      const { id } = params
-      const ref = parseRequirementRef(id)
-      const result = await service.manageRequirement(context, {
-        ...ref,
-        operation: 'delete_draft',
-      })
-      const deleteResult: DeleteDraftResult = deleteDraftResultSchema.parse(
-        result.result,
-      )
-      return NextResponse.json(deleteResult)
-    } catch (error) {
-      const { body, status } = toHttpErrorPayload(error)
-      return NextResponse.json(body, { status })
-    }
+    const { service } = await createRequirementsRestRuntime(request, {
+      context,
+    })
+    const { id } = params
+    const ref = parseRequirementRef(id)
+    const result = await service.manageRequirement(context, {
+      ...ref,
+      operation: 'delete_draft',
+    })
+    const deleteResult: DeleteDraftResult = deleteDraftResultSchema.parse(
+      result.result,
+    )
+    getWriteAttempt()?.setStage('response')
+    return NextResponse.json(deleteResult)
   },
 })

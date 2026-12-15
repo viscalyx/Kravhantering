@@ -81,7 +81,6 @@ function params<T extends Record<string, string>>(value: T) {
 
 const deviationMutationFailureCases = [
   {
-    expectedError: 'Failed to update deviation',
     failureMock: routeState.updateDeviation,
     invoke: async () => {
       const { PUT } = await import('@/app/api/deviations/[id]/route')
@@ -95,7 +94,6 @@ const deviationMutationFailureCases = [
     label: 'editing',
   },
   {
-    expectedError: 'Failed to delete deviation',
     failureMock: routeState.deleteDeviation,
     invoke: async () => {
       const { DELETE } = await import('@/app/api/deviations/[id]/route')
@@ -109,7 +107,6 @@ const deviationMutationFailureCases = [
     label: 'deleting',
   },
   {
-    expectedError: 'Failed to record decision',
     failureMock: routeState.recordDecision,
     invoke: async () => {
       const { POST } = await import('@/app/api/deviations/[id]/decision/route')
@@ -128,7 +125,6 @@ const deviationMutationFailureCases = [
     label: 'deciding',
   },
   {
-    expectedError: 'Failed to request review',
     failureMock: routeState.requestReview,
     invoke: async () => {
       const { POST } = await import(
@@ -144,7 +140,6 @@ const deviationMutationFailureCases = [
     label: 'requesting review for',
   },
   {
-    expectedError: 'Failed to revert to draft',
     failureMock: routeState.revertToDraft,
     invoke: async () => {
       const { POST } = await import(
@@ -798,7 +793,11 @@ describe('deviation mutation routes', () => {
 
       expect(response.status).toBe(500)
       await expect(response.json()).resolves.toEqual({
-        error: 'Failed to record decision',
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        timestamp: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
       })
       expect(routeState.recordDecision).not.toHaveBeenCalled()
       expect(consoleErrorSpy).toHaveBeenCalled()
@@ -828,7 +827,11 @@ describe('deviation mutation routes', () => {
 
       expect(response.status).toBe(500)
       await expect(response.json()).resolves.toEqual({
-        error: 'Failed to request review',
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        timestamp: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
       })
       expect(routeState.requestReview).not.toHaveBeenCalled()
       expect(consoleErrorSpy).toHaveBeenCalled()
@@ -1152,7 +1155,6 @@ describe('deviation mutation routes', () => {
 
   it.each([
     {
-      expectedError: 'Failed to update specification-local deviation',
       failureMock: routeState.updateSpecificationLocalDeviation,
       invoke: async () => {
         const { PUT } = await import(
@@ -1168,7 +1170,6 @@ describe('deviation mutation routes', () => {
       },
     },
     {
-      expectedError: 'Failed to delete specification-local deviation',
       failureMock: routeState.deleteSpecificationLocalDeviation,
       invoke: async () => {
         const { DELETE } = await import(
@@ -1185,7 +1186,7 @@ describe('deviation mutation routes', () => {
     },
   ])(
     'sanitizes unexpected specification-local mutation failures',
-    async ({ expectedError, failureMock, invoke }) => {
+    async ({ failureMock, invoke }) => {
       const consoleError = vi
         .spyOn(console, 'error')
         .mockImplementation(() => undefined)
@@ -1194,7 +1195,13 @@ describe('deviation mutation routes', () => {
       const response = await invoke()
 
       expect(response.status).toBe(500)
-      await expect(response.json()).resolves.toEqual({ error: expectedError })
+      await expect(response.json()).resolves.toEqual({
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        timestamp: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
+      })
       expect(consoleError).toHaveBeenCalled()
     },
   )
@@ -1216,7 +1223,7 @@ describe('deviation mutation routes', () => {
 
   it.each(deviationMutationFailureCases)(
     'sanitizes unexpected errors while $label a deviation',
-    async ({ expectedError, failureMock, invoke }) => {
+    async ({ failureMock, invoke }) => {
       const consoleErrorSpy = vi
         .spyOn(console, 'error')
         .mockImplementation(() => undefined)
@@ -1227,7 +1234,13 @@ describe('deviation mutation routes', () => {
         const response = await invoke()
 
         expect(response.status).toBe(500)
-        await expect(response.json()).resolves.toEqual({ error: expectedError })
+        await expect(response.json()).resolves.toEqual({
+          code: 'write_failure',
+          correlationId: expect.any(String),
+          timestamp: expect.any(String),
+          error:
+            'The operation could not be confirmed. Check saved state before repeating the operation.',
+        })
         expect(consoleErrorSpy).toHaveBeenCalled()
       } finally {
         consoleErrorSpy.mockRestore()

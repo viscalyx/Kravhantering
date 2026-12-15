@@ -8,6 +8,8 @@ import { parseCapacityEvents } from '@/tests/helpers/capacity-events'
 describe('capacity observability', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
   })
 
   it('writes stable JSON events with correlation metadata', () => {
@@ -102,6 +104,41 @@ describe('capacity observability', () => {
     expect(event).not.toHaveProperty('item_count')
     expect(event).not.toHaveProperty('item_limit')
     expect(event).not.toHaveProperty('timeout_ms')
+  })
+
+  it('keeps capacity JSON available when OpenTelemetry exports the same event', () => {
+    vi.stubEnv('OTEL_SDK_ENABLED', 'true')
+    vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://127.0.0.1:4318')
+    const recorder = vi.fn()
+    vi.stubGlobal('recordKravCapacityOtel', recorder)
+    const infoSpy = vi
+      .spyOn(console, 'info')
+      .mockImplementation(() => undefined)
+
+    recordCapacityEvent({
+      correlationId: 'workflow-1',
+      event: 'capacity.operation.completed',
+      operation: 'reports.specification_items',
+      outcome: 'success',
+      requestId: 'request-1',
+      source: 'rest',
+    })
+
+    expect(parseCapacityEvents(infoSpy)).toEqual([
+      expect.objectContaining({
+        event: 'capacity.operation.completed',
+        operation: 'reports.specification_items',
+        request_id: 'request-1',
+        outcome: 'success',
+      }),
+    ])
+    expect(recorder).toHaveBeenCalledOnce()
+    expect(recorder.mock.calls[0]?.[0]).toMatchObject({
+      event: 'capacity.operation.completed',
+      operation: 'reports.specification_items',
+      request_id: 'request-1',
+      outcome: 'success',
+    })
   })
 
   it('records operation completion and threshold events', async () => {

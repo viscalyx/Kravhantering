@@ -113,7 +113,11 @@ describe('specification-local deviation lifecycle routes', () => {
 
       expect(response.status).toBe(500)
       await expect(response.json()).resolves.toEqual({
-        error: 'Failed to request review',
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        timestamp: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
       })
       expect(consoleErrorSpy).toHaveBeenCalled()
     } finally {
@@ -196,7 +200,11 @@ describe('specification-local deviation lifecycle routes', () => {
 
       expect(response.status).toBe(500)
       await expect(response.json()).resolves.toEqual({
-        error: 'Failed to record decision',
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        timestamp: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
       })
       expect(consoleErrorSpy).toHaveBeenCalled()
     } finally {
@@ -438,7 +446,11 @@ describe('specification-local deviation lifecycle routes', () => {
 
       expect(response.status).toBe(500)
       await expect(response.json()).resolves.toEqual({
-        error: 'Failed to revert to draft',
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        timestamp: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
       })
       expect(consoleErrorSpy).toHaveBeenCalled()
     } finally {
@@ -491,7 +503,6 @@ describe('specification-local deviation lifecycle routes', () => {
 
   it.each([
     {
-      expectedError: 'Failed to request review',
       failureMock: routeState.requestSpecificationLocalReview,
       invoke: () =>
         postRequestReview(
@@ -503,7 +514,6 @@ describe('specification-local deviation lifecycle routes', () => {
         ),
     },
     {
-      expectedError: 'Failed to record decision',
       failureMock: routeState.recordSpecificationLocalDecision,
       invoke: () =>
         postDecision(
@@ -522,7 +532,6 @@ describe('specification-local deviation lifecycle routes', () => {
         ),
     },
     {
-      expectedError: 'Failed to revert to draft',
       failureMock: routeState.revertSpecificationLocalToDraft,
       invoke: () =>
         postRevertToDraft(
@@ -535,7 +544,7 @@ describe('specification-local deviation lifecycle routes', () => {
     },
   ])(
     'sanitizes unexpected lifecycle persistence failures',
-    async ({ expectedError, failureMock, invoke }) => {
+    async ({ failureMock, invoke }) => {
       const consoleError = vi
         .spyOn(console, 'error')
         .mockImplementation(() => undefined)
@@ -544,7 +553,13 @@ describe('specification-local deviation lifecycle routes', () => {
       const response = await invoke()
 
       expect(response.status).toBe(500)
-      await expect(response.json()).resolves.toEqual({ error: expectedError })
+      await expect(response.json()).resolves.toEqual({
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        timestamp: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
+      })
       expect(consoleError).toHaveBeenCalled()
     },
   )

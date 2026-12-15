@@ -23,6 +23,8 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('@/i18n/routing', () => ({
+  getPathname: ({ href, locale }: { href: string; locale: string }) =>
+    `/${locale}${href}`,
   useRouter: () => ({ push: pushMock, back: backMock }),
 }))
 
@@ -145,6 +147,58 @@ describe('RequirementForm', () => {
       return Promise.resolve(okJson({}))
     })
   })
+
+  it.each([
+    { mode: 'create', method: 'POST', path: '/api/requirements' },
+    { mode: 'edit', method: 'PUT', path: '/api/requirements/5' },
+  ] as const)(
+    'shows the SQL failure reference and UTC time during $mode',
+    async ({ mode, method, path }) => {
+      const baseFetch = fetchMock.getMockImplementation()
+      const correlationId = 'requirement-save-test-reference'
+      const timestamp = '2026-11-17T12:00:00.000Z'
+      fetchMock.mockImplementation((url: string, options?: RequestInit) => {
+        if (url === path && options?.method === method) {
+          return Promise.resolve(
+            errJson(
+              {
+                code: 'sql_failure',
+                correlationId,
+                error: 'Private database detail',
+                timestamp,
+              },
+              500,
+            ),
+          )
+        }
+        return baseFetch?.(url, options)
+      })
+
+      render(
+        <RequirementForm
+          baseRevisionToken="11111111-1111-4111-8111-111111111111"
+          baseVersionId={10}
+          initialData={{ areaId: '1' }}
+          mode={mode}
+          requirementId={5}
+        />,
+      )
+      const description = screen.getByRole('textbox', {
+        name: /requirement\.description/,
+      })
+      fireEvent.change(description, { target: { value: 'Unsaved text' } })
+      const save = screen.getByRole('button', { name: 'common.save' })
+      await waitFor(() => expect(save).toBeEnabled())
+      fireEvent.click(save)
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent(correlationId)
+      expect(alert).toHaveTextContent(timestamp)
+      expect(alert).toHaveTextContent('sql_failure')
+      expect(alert).not.toHaveTextContent('Private database detail')
+      expect(description).toHaveValue('Unsaved text')
+    },
+  )
 
   it('renders create mode form', async () => {
     const { container } = render(<RequirementForm mode="create" />)

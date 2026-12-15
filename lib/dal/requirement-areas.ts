@@ -15,6 +15,10 @@ import {
   verifiedPeopleCoverAddedAssignments,
 } from '@/lib/requirements/responsibility-person'
 import { toIsoString } from '@/lib/typeorm/value-mappers'
+import {
+  markAdministrationWrite,
+  observedAdministrationTransaction,
+} from './observed-administration-write'
 
 export interface RequirementAreaRow {
   createdAt: Date | string
@@ -462,7 +466,8 @@ export async function createArea(
     return mapAreaRow((rows as RequirementAreaRow[])[0])
   }
 
-  return db.transaction(async manager => {
+  return observedAdministrationTransaction(db, async manager => {
+    markAdministrationWrite()
     if (ownerPerson)
       await upsertRequirementResponsibilityPerson(manager, ownerPerson)
     const area = await insertArea(manager)
@@ -546,7 +551,7 @@ export async function updateArea(
 ): Promise<RequirementAreaRow | undefined> {
   const ownerPerson = data.ownerPerson
 
-  return db.transaction(async manager => {
+  return observedAdministrationTransaction(db, async manager => {
     const oldRows = (await manager.query(
       `
         SELECT owner_hsa_id AS ownerHsaId
@@ -557,6 +562,7 @@ export async function updateArea(
     )) as Array<{ ownerHsaId: string }>
     if (!oldRows.length) return undefined
     await assertAreaManager(manager, id, options.actor, 'metadata')
+    markAdministrationWrite()
     const updated = await updateAreaFields(manager, id, data)
     if (!updated) return undefined
     if (ownerPerson) {
@@ -588,87 +594,92 @@ export async function updateAreaWithOwnerCheck(
     return updateArea(db, id, data, options)
   }
 
-  return db.transaction('SERIALIZABLE', async manager => {
-    const oldRows = (await manager.query(
-      `
+  return observedAdministrationTransaction(
+    db,
+    async manager => {
+      const oldRows = (await manager.query(
+        `
         SELECT owner_hsa_id AS ownerHsaId, prefix
         FROM requirement_areas WITH (UPDLOCK, HOLDLOCK)
         WHERE id = @0
       `,
-      [id],
-    )) as Array<{ ownerHsaId: string; prefix: string }>
-    if (oldRows.length === 0) return undefined
-    await assertAreaManager(manager, id, options.actor, 'metadata')
+        [id],
+      )) as Array<{ ownerHsaId: string; prefix: string }>
+      if (oldRows.length === 0) return undefined
+      await assertAreaManager(manager, id, options.actor, 'metadata')
 
-    if (data.prefix !== undefined && data.prefix !== oldRows[0].prefix) {
-      const requirementRows = (await manager.query(
-        `
+      if (data.prefix !== undefined && data.prefix !== oldRows[0].prefix) {
+        const requirementRows = (await manager.query(
+          `
           SELECT TOP (1) id
           FROM requirements WITH (UPDLOCK, HOLDLOCK)
           WHERE requirement_area_id = @0
         `,
-        [id],
-      )) as Array<{ id: number }>
-      if (requirementRows.length > 0) {
-        throw conflictError(
-          'Requirement area prefix cannot be changed after requirements exist',
-          { reason: 'requirement_area_prefix_locked', requirementAreaId: id },
-        )
+          [id],
+        )) as Array<{ id: number }>
+        if (requirementRows.length > 0) {
+          throw conflictError(
+            'Requirement area prefix cannot be changed after requirements exist',
+            { reason: 'requirement_area_prefix_locked', requirementAreaId: id },
+          )
+        }
       }
-    }
 
-    const ownerHsaId = data.ownerHsaId
-    if (ownerHsaId !== undefined) {
-      const coAuthorRows = (await manager.query(
-        `
+      const ownerHsaId = data.ownerHsaId
+      if (ownerHsaId !== undefined) {
+        const coAuthorRows = (await manager.query(
+          `
           SELECT TOP (1) area_id AS areaId
           FROM requirement_area_co_authors WITH (UPDLOCK, HOLDLOCK)
           WHERE area_id = @0
             AND hsa_id = @1
         `,
-        [id, ownerHsaId],
-      )) as Array<{ areaId: number }>
-      if (coAuthorRows.length > 0) {
-        throw validationError(
-          'Requirement area lead cannot also be requirement area co-author',
-          { reason: 'area_owner_cannot_be_co_author' },
-        )
+          [id, ownerHsaId],
+        )) as Array<{ areaId: number }>
+        if (coAuthorRows.length > 0) {
+          throw validationError(
+            'Requirement area lead cannot also be requirement area co-author',
+            { reason: 'area_owner_cannot_be_co_author' },
+          )
+        }
       }
-    }
 
-    const ownerPerson =
-      ownerHsaId === undefined
-        ? undefined
-        : data.ownerPerson
-          ? assertResponsibilityPersonHsaId(
-              data.ownerPerson,
-              ownerHsaId,
-              'owner_person_hsa_id_mismatch',
-              'Verified person must match the requirement area lead HSA-id',
-            )
-          : data.resolveOwnerPerson
+      const ownerPerson =
+        ownerHsaId === undefined
+          ? undefined
+          : data.ownerPerson
             ? assertResponsibilityPersonHsaId(
-                await data.resolveOwnerPerson(manager, ownerHsaId),
+                data.ownerPerson,
                 ownerHsaId,
                 'owner_person_hsa_id_mismatch',
                 'Verified person must match the requirement area lead HSA-id',
               )
-            : undefined
-    if (ownerPerson) {
-      await upsertRequirementResponsibilityPerson(manager, ownerPerson)
-    }
+            : data.resolveOwnerPerson
+              ? assertResponsibilityPersonHsaId(
+                  await data.resolveOwnerPerson(manager, ownerHsaId),
+                  ownerHsaId,
+                  'owner_person_hsa_id_mismatch',
+                  'Verified person must match the requirement area lead HSA-id',
+                )
+              : undefined
+      markAdministrationWrite()
+      if (ownerPerson) {
+        await upsertRequirementResponsibilityPerson(manager, ownerPerson)
+      }
 
-    const updated = await updateAreaFields(manager, id, data)
-    if (!updated) return undefined
-    if (ownerHsaId !== undefined) {
-      await cleanupUnassignedRequirementResponsibilityPeople(
-        manager,
-        oldRows.map(row => row.ownerHsaId),
-      )
-    }
-    await options.audit?.(manager, updated)
-    return updated
-  })
+      const updated = await updateAreaFields(manager, id, data)
+      if (!updated) return undefined
+      if (ownerHsaId !== undefined) {
+        await cleanupUnassignedRequirementResponsibilityPeople(
+          manager,
+          oldRows.map(row => row.ownerHsaId),
+        )
+      }
+      await options.audit?.(manager, updated)
+      return updated
+    },
+    'SERIALIZABLE',
+  )
 }
 
 async function insertRequirementAreaCoAuthors(
@@ -823,7 +834,7 @@ export async function deleteArea(
   id: number,
   options: { audit?: (executor: QueryExecutor) => Promise<void> } = {},
 ): Promise<number> {
-  return db.transaction(async manager => {
+  return observedAdministrationTransaction(db, async manager => {
     const assignmentRows = (await manager.query(
       `
         SELECT owner_hsa_id AS hsaId
@@ -836,6 +847,7 @@ export async function deleteArea(
       `,
       [id],
     )) as Array<{ hsaId: string }>
+    markAdministrationWrite()
     const rows = await manager.query(
       `
         DELETE FROM requirement_areas

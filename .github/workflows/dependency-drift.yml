@@ -16,6 +16,11 @@ on:
           - hypothesis
           - devcontainer-base
           - ubi-node-runtime
+          - grafana
+          - loki
+          - tempo
+          - prometheus
+          - otel-collector
           - nginx
           - sqlserver
           - keycloak

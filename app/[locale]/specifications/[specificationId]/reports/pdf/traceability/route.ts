@@ -2,11 +2,16 @@ import type { NextRequest } from 'next/server'
 import {
   authorizeSpecificationReportRead,
   createReportRuntime,
+  observeReportAuthorization,
   type ReportRouteParams,
   reportErrorResponse,
   resolveReportSpecification,
 } from '@/app/[locale]/requirements/reports/pdf/route-helpers'
 import { renderReportModelPdfResponse } from '@/components/reports/pdf/report-response'
+import {
+  observeGeneratedOutputRequest,
+  observeGeneratedOutputStage,
+} from '@/lib/generated-output/observe'
 import { parseSearchParams } from '@/lib/http/validation'
 import {
   createPdfItemLimitError,
@@ -19,7 +24,7 @@ import { specificationItemQueryStateSchema } from '@/lib/requirements/specificat
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: ReportRouteParams<{ specificationId: string }> },
 ) {
@@ -34,32 +39,37 @@ export async function GET(
     )
     if (!parsedQuery.ok) return parsedQuery.response
     const runtime = await createReportRuntime(request)
-    const specification = await resolveReportSpecification(
-      runtime.db,
-      specificationId,
-    )
-
-    await authorizeSpecificationReportRead(
-      runtime.authorization,
-      runtime.context,
-      specification.id,
-    )
+    const specification = await observeReportAuthorization(async () => {
+      const specification = await resolveReportSpecification(
+        runtime.db,
+        specificationId,
+      )
+      await authorizeSpecificationReportRead(
+        runtime.authorization,
+        runtime.context,
+        specification.id,
+      )
+      return specification
+    })
 
     return await runSynchronousPdfGeneration(
       runtime.db,
       runtime.context,
+      'requirements.specification_traceability_pdf',
       request.signal,
       async ({ capacity, itemLimit, signal }) => {
-        const data = await collectSpecificationTraceabilityData(
-          runtime.db,
-          specification,
-          parsedQuery.data,
-          {
-            createItemLimitError: createPdfItemLimitError,
-            maxItems: itemLimit,
-            signal,
-          },
-        )
+        const data = await observeGeneratedOutputStage('data', async () => {
+          return collectSpecificationTraceabilityData(
+            runtime.db,
+            specification,
+            parsedQuery.data,
+            {
+              createItemLimitError: createPdfItemLimitError,
+              maxItems: itemLimit,
+              signal,
+            },
+          )
+        })
         const label = getReportLabels(locale).filenames.traceability
         return renderReportModelPdfResponse(
           buildSpecificationTraceabilityReport(data, locale),
@@ -73,3 +83,8 @@ export async function GET(
     return reportErrorResponse(error, request)
   }
 }
+
+export const GET = observeGeneratedOutputRequest(
+  'requirements.specification_traceability_pdf',
+  getHandler,
+)

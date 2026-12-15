@@ -6,6 +6,7 @@ import type { AdminTab } from './admin-tabs'
 
 const AccessReviewPanel = lazy(() => import('./panels/access-review-panel'))
 const ActionAuditLogPanel = lazy(() => import('./action-audit-log-client'))
+const LoggingPanel = lazy(() => import('./panels/logging-panel'))
 const SettingsPanel = lazy(() => import('./panels/settings-panel'))
 const ArchivingPanel = lazy(() => import('./panels/archiving-panel'))
 const ColumnsPanel = lazy(() => import('./panels/columns-panel'))
@@ -30,6 +31,8 @@ export default function AdminPanelRouter({
       return <ColumnsPanel />
     case 'identity':
       return <IdentitySettingsPanel />
+    case 'logging':
+      return <LoggingPanel />
     case 'settings':
       return <SettingsPanel />
     case 'taxonomy':

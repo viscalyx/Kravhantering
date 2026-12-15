@@ -16,6 +16,7 @@ import {
 } from '@/lib/access-review/service'
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import {
   authenticatedMutationPolicy,
   secureMutationRoute,
@@ -55,7 +56,7 @@ const createAccessReviewSchema = z
     }
   })
 
-export async function GET(request: NextRequest) {
+async function getHandler(request: NextRequest) {
   try {
     const context = await createRequestContext(request, 'rest')
     const db = await getRequestSqlServerDataSource()
@@ -68,6 +69,8 @@ export async function GET(request: NextRequest) {
     return accessReviewErrorResponse('Failed to list access reviews', error)
   }
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const POST = secureMutationRoute({
   bodySchema: createAccessReviewSchema,

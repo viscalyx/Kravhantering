@@ -72,31 +72,29 @@ export const GET = withRestResponsePolicy(getHandler)
 
 export const POST = secureMutationRoute({
   bodySchema: createTermSchema,
+  errorMessage: 'Failed to create AI safety term.',
   policy: adminMutationPolicy(),
+  protectedSqlErrors: true,
   handler: async ({ body, context }) => {
-    try {
-      const db = await getRequestSqlServerDataSource()
-      const term = await withPrivilegedMutationAudit(context, audit =>
-        createAiSafetyRuleTerm(db, body, {
-          audit: (executor, term) =>
-            audit(executor, {
-              changedFields: ['direction', 'ruleId', 'termText', 'termType'],
-              details: {
-                direction: body.direction,
-                ruleId: body.ruleId,
-                termText: body.termText,
-                termType: body.termType,
-              },
-              operation: 'create',
-              resourceId: term.id,
-              resourceType: 'ai_safety_rule_term',
-            }),
-        }),
-      )
+    const db = await getRequestSqlServerDataSource()
+    const term = await withPrivilegedMutationAudit(context, audit =>
+      createAiSafetyRuleTerm(db, body, {
+        audit: (executor, term) =>
+          audit(executor, {
+            changedFields: ['direction', 'ruleId', 'termText', 'termType'],
+            details: {
+              direction: body.direction,
+              ruleId: body.ruleId,
+              termText: body.termText,
+              termType: body.termType,
+            },
+            operation: 'create',
+            resourceId: term.id,
+            resourceType: 'ai_safety_rule_term',
+          }),
+      }),
+    )
 
-      return NextResponse.json({ term })
-    } catch (error) {
-      return errorResponse(error, 'Failed to create AI safety term.')
-    }
+    return NextResponse.json({ term })
   },
 })

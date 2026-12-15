@@ -1,0 +1,9 @@
+{
+  "name": "tempo",
+  "role": "development-observability",
+  "image": "docker.io/grafana/tempo",
+  "tag": "3.1.1",
+  "manifestDigest": "sha256:24ded48437b982348fdb52d6353d6e0a6ea519e57b0517d6065d419112d4032c",
+  "imageId": "sha256:d1b47a86637121283f8bb3d9342ee2c77bd2bb92b1cb2dfb35f2b13629498961",
+  "source": "https://github.com/grafana/tempo/releases"
+}

@@ -2,7 +2,6 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getSuggestion } from '@/lib/dal/improvement-suggestions'
 import { withRestResponsePolicy } from '@/lib/http/response-policy'
-import { logSanitizedError, reportSqlFailure } from '@/lib/http/safe-errors'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
@@ -73,6 +72,7 @@ async function getHandler(
 export const GET = withRestResponsePolicy(getHandler)
 
 export const PUT = secureMutationRoute({
+  errorMessage: 'Failed to update improvement suggestion',
   bodySchema: suggestionUpdateSchema,
   paramsSchema: idParamSchema,
   policy: requirementsMutationPolicy<
@@ -86,35 +86,21 @@ export const PUT = secureMutationRoute({
     }),
   }),
   handler: async ({ body, context, params, request }) => {
-    try {
-      const { service } = await createRequirementsRestRuntime(request, {
-        context,
-      })
-      await service.manageSuggestion(context, {
-        operation: 'edit',
-        suggestionId: params.id,
-        content: body.content,
-        responseFormat: 'json',
-      })
-      return NextResponse.json({ ok: true })
-    } catch (error) {
-      if (isRequirementsServiceError(error)) {
-        const { body, status } = toHttpErrorPayload(error)
-        return NextResponse.json(body, { status })
-      }
-      logSanitizedError('Failed to update improvement suggestion', error)
-      return NextResponse.json(
-        reportSqlFailure(error, {
-          source: 'rest',
-          operation: 'improvement-suggestions/[id]',
-        }) ?? { error: 'Failed to update improvement suggestion' },
-        { status: 500 },
-      )
-    }
+    const { service } = await createRequirementsRestRuntime(request, {
+      context,
+    })
+    await service.manageSuggestion(context, {
+      operation: 'edit',
+      suggestionId: params.id,
+      content: body.content,
+      responseFormat: 'json',
+    })
+    return NextResponse.json({ ok: true })
   },
 })
 
 export const DELETE = secureMutationRoute({
+  errorMessage: 'Failed to delete improvement suggestion',
   paramsSchema: idParamSchema,
   policy: requirementsMutationPolicy<unknown, { id: number }>(({ params }) => ({
     kind: 'manage_suggestion',
@@ -122,29 +108,14 @@ export const DELETE = secureMutationRoute({
     suggestionId: params.id,
   })),
   handler: async ({ context, params, request }) => {
-    try {
-      const { service } = await createRequirementsRestRuntime(request, {
-        context,
-      })
-      await service.manageSuggestion(context, {
-        operation: 'delete',
-        suggestionId: params.id,
-        responseFormat: 'json',
-      })
-      return NextResponse.json({ ok: true })
-    } catch (error) {
-      if (isRequirementsServiceError(error)) {
-        const { body, status } = toHttpErrorPayload(error)
-        return NextResponse.json(body, { status })
-      }
-      logSanitizedError('Failed to delete improvement suggestion', error)
-      return NextResponse.json(
-        reportSqlFailure(error, {
-          source: 'rest',
-          operation: 'improvement-suggestions/[id]',
-        }) ?? { error: 'Failed to delete improvement suggestion' },
-        { status: 500 },
-      )
-    }
+    const { service } = await createRequirementsRestRuntime(request, {
+      context,
+    })
+    await service.manageSuggestion(context, {
+      operation: 'delete',
+      suggestionId: params.id,
+      responseFormat: 'json',
+    })
+    return NextResponse.json({ ok: true })
   },
 })

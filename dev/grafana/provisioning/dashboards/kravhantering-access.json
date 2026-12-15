@@ -1,0 +1,533 @@
+{
+  "uid": "kravhantering-access",
+  "title": "Kravhantering access",
+  "description": "Access decisions by operation. One request may count on separate rows.",
+  "tags": ["kravhantering", "opentelemetry"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "timezone": "utc",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "links": [
+    {
+      "title": "Interactive sign-in and MFA",
+      "type": "link",
+      "url": "/d/kravhantering-interactive-login",
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_access_observation_seconds, environment)",
+        "refresh": 1
+      },
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "query": "label_values(kravhantering_access_observation_seconds{environment=\"${environment}\"}, job)",
+        "refresh": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Interactive sign-in attempts by outcome",
+      "description": "From valid login request to the first authoritative access decision. The separate interactive dashboard shows provider, application, MFA and callback timing.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (outcome) (((last_over_time(kravhantering_login_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"interactive_login\"}[$__range])) - (last_over_time(kravhantering_login_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"interactive_login\"}[3m] offset $__range)))) and on () (time() - max(kravhantering_login_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Interactive sign-in technical failure rate",
+      "description": "% of completed observed attempts on this access path. Every row has its own denominator. Missing, stale or empty denominator is unknown.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "100 * (sum(((last_over_time(kravhantering_login_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"interactive_login\",outcome=\"technical_error\"}[$__range])) - (last_over_time(kravhantering_login_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"interactive_login\",outcome=\"technical_error\"}[3m] offset $__range)))) / sum(((last_over_time(kravhantering_login_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"interactive_login\"}[$__range])) - (last_over_time(kravhantering_login_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"interactive_login\"}[3m] offset $__range))))) and on () (sum(((last_over_time(kravhantering_login_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"interactive_login\"}[$__range])) - (last_over_time(kravhantering_login_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"interactive_login\"}[3m] offset $__range)))) > 0) and on () (time() - max(kravhantering_login_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Logout attempts by outcome",
+      "description": "Local logout and provider handoff are measured separately from the eventual provider logout. The application can see redirect issuance. Provider completion requires independent provider confirmation.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (outcome) (((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_access_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Logout technical failure rate",
+      "description": "% of completed observed attempts on this access path. Every row has its own denominator. Missing, stale or empty denominator is unknown.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "100 * (sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\",outcome=\"technical_error\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\",outcome=\"technical_error\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\",outcome=\"technical_error\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) / sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s))))) and on () (sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) > 0) and on () (time() - max(kravhantering_access_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Session check attempts by outcome",
+      "description": "Recognized expiry, an invalid session and an absent session are expected outcomes. Session validation can also happen during a REST request.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (outcome) (((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_access_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Session check technical failure rate",
+      "description": "% of completed observed attempts on this access path. Every row has its own denominator. Missing, stale or empty denominator is unknown.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "100 * (sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\",outcome=\"technical_error\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\",outcome=\"technical_error\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\",outcome=\"technical_error\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) / sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s))))) and on () (sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) > 0) and on () (time() - max(kravhantering_access_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "REST access attempts by outcome",
+      "description": "Includes ingress denials and decisions made by protected REST routes. Business failures after the access decision do not become technical access failures.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (outcome) (((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_access_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "REST access technical failure rate",
+      "description": "% of completed observed attempts on this access path. Every row has its own denominator. Missing, stale or empty denominator is unknown.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "100 * (sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\",outcome=\"technical_error\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\",outcome=\"technical_error\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\",outcome=\"technical_error\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) / sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s))))) and on () (sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"rest\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) > 0) and on () (time() - max(kravhantering_access_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "MCP service token attempts by outcome",
+      "description": "A rejected token and a technical failure reading provider discovery or signing keys are separate outcomes.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (outcome) (((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_access_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "title": "MCP service token technical failure rate",
+      "description": "% of completed observed attempts on this access path. Every row has its own denominator. Missing, stale or empty denominator is unknown.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "100 * (sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\",outcome=\"technical_error\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\",outcome=\"technical_error\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\",outcome=\"technical_error\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) / sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s))))) and on () (sum(((last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\"}[$__range]) - last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_attempts_total{environment=\"${environment}\",job=\"${service}\",operation=\"mcp_token\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) > 0) and on () (time() - max(kravhantering_access_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "title": "Logout and provider handoff",
+      "description": "A successful local logout clears the local session. A provider redirect records a handoff. Provider confirmation comes from the provider.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (local_session, provider_logout, reason) (((last_over_time(kravhantering_access_outcomes_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[$__range]) - last_over_time(kravhantering_access_outcomes_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_outcomes_total{environment=\"${environment}\",job=\"${service}\",operation=\"logout\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_access_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": "Local {{local_session}} / provider {{provider_logout}} ({{reason}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "title": "Session outcomes",
+      "description": "The session result is measured where the session is checked, independent of HTTP status.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 30,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (reason) (((last_over_time(kravhantering_access_outcomes_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[$__range]) - last_over_time(kravhantering_access_outcomes_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_outcomes_total{environment=\"${environment}\",job=\"${service}\",operation=\"session\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_access_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": "{{reason}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "title": "Blocking technical failures by access path and stage",
+      "description": "The alert uses this population. Expected rejections and optional provider logout handoff failures are outside it.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (operation, stage) (((last_over_time(kravhantering_access_blocking_failures_total{environment=\"${environment}\",job=\"${service}\"}[$__range]) - last_over_time(kravhantering_access_blocking_failures_total{environment=\"${environment}\",job=\"${service}\"}[3m] offset $__range)) or (last_over_time(kravhantering_access_blocking_failures_total{environment=\"${environment}\",job=\"${service}\"}[$__range]) and on (job, instance, environment) (max_over_time(kravhantering_access_started_seconds{environment=\"${environment}\",job=\"${service}\"}[$__range]) >= time() - $__range_s)))) and on () (time() - max(kravhantering_access_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": "{{operation}} / {{stage}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

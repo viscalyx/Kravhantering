@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   confirmModalMock,
   failedJsonResponse,
@@ -29,7 +29,6 @@ vi.mock('@/components/StatusBadge', () => statusBadgeMock())
 vi.mock('@/i18n/routing', () => routingLinkMock())
 
 const fetchMock = vi.fn()
-vi.stubGlobal('fetch', fetchMock)
 
 import PriorityLevelsClient from '@/app/[locale]/priority-levels/priority-levels-client'
 
@@ -53,6 +52,7 @@ const priorities = [
 describe('PriorityLevelsClient observable branch behavior', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubGlobal('fetch', fetchMock)
     localeState.locale = 'en'
     fetchMock.mockImplementation((url: string) => {
       if (url === '/api/priority-levels') {
@@ -61,6 +61,8 @@ describe('PriorityLevelsClient observable branch behavior', () => {
       return Promise.resolve(okJsonResponse({ linkedRequirements: [] }))
     })
   })
+
+  afterEach(() => vi.unstubAllGlobals())
 
   it('renders localized linked requirements with empty, short, and truncated descriptions', async () => {
     localeState.locale = 'sv'
@@ -121,6 +123,47 @@ describe('PriorityLevelsClient observable branch behavior', () => {
     )
     expect(screen.getByText('Utkast')).toBeInTheDocument()
     expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+  })
+
+  it('starts timing when a linked version is selected from a priority level', async () => {
+    fetchMock.mockResolvedValueOnce(
+      okJsonResponse({ priorityLevels: priorities }),
+    )
+    fetchMock.mockResolvedValueOnce(
+      okJsonResponse({
+        linkedRequirements: [
+          {
+            description: 'Linked requirement',
+            id: 10,
+            uniqueId: 'REQ-10',
+            versionNumber: 2,
+          },
+        ],
+      }),
+    )
+    const schedule = vi.fn()
+    vi.stubGlobal('fetchLater', schedule)
+    render(<PriorityLevelsClient />)
+    await screen.findByText('P1 – Critical')
+    fireEvent.click(screen.getByRole('button', { name: 'common.edit' }))
+    const link = await screen.findByRole('link', { name: 'REQ-10' })
+
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(100)
+    window.history.replaceState(null, '', '/en/priority-levels')
+    try {
+      fireEvent.click(link)
+      clock.mockReturnValue(350)
+      window.dispatchEvent(new Event('pagehide'))
+      expect(schedule).toHaveBeenCalledOnce()
+      expect(JSON.parse(schedule.mock.calls[0][1].body)).toEqual({
+        view: 'requirement_history',
+        outcome: 'aborted',
+        durationMs: 250,
+      })
+    } finally {
+      window.history.replaceState(null, '', '/')
+      clock.mockRestore()
+    }
   })
 
   it('edits every field, toggles help, and sends the visible form values', async () => {

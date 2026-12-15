@@ -5,6 +5,7 @@ const getMcpAuthConfigMock = vi.fn()
 const getOidcConfigurationMock = vi.fn()
 const jwtVerifyMock = vi.fn()
 const createRemoteJWKSetMock = vi.fn()
+const resolveRemoteKeyMock = vi.fn()
 
 const NOW_SECONDS = 2_000_000_000
 const DISCOVERED_JWKS_URI =
@@ -23,7 +24,7 @@ vi.mock('jose', () => ({
   jwtVerify: (...args: unknown[]) => jwtVerifyMock(...args),
   createRemoteJWKSet: (...args: unknown[]) => {
     createRemoteJWKSetMock(...args)
-    return { kind: 'jwks' }
+    return resolveRemoteKeyMock
   },
 }))
 
@@ -148,7 +149,7 @@ describe('verifyMcpBearerToken', () => {
     )
     expect(jwtVerifyMock).toHaveBeenCalledWith(
       'abc.def.ghi',
-      { kind: 'jwks' },
+      expect.any(Function),
       {
         audience: 'kravhantering-app',
         clockTolerance: 30,
@@ -394,10 +395,10 @@ describe('verifyMcpBearerToken', () => {
       401,
     ],
     [
-      'JWKS network failure',
-      new TypeError('private network'),
-      'jwks_unavailable',
-      503,
+      'verification failure outside key retrieval',
+      new TypeError('private verification failure'),
+      'token_verification_failed',
+      401,
     ],
   ] as const)('normalizes %s details', async (_, error, reason, status) => {
     jwtVerifyMock.mockRejectedValue(error)
@@ -408,6 +409,32 @@ describe('verifyMcpBearerToken', () => {
     ).rejects.toMatchObject({
       reason,
       status,
+    })
+  })
+
+  it('treats a failed key endpoint as a technical error and a missing key as an invalid credential', async () => {
+    const { verifyMcpBearerToken } = await import('@/lib/auth/mcp-token')
+    jwtVerifyMock.mockImplementation(async (_token, resolveKey) =>
+      resolveKey({ alg: 'RS256' }, {}),
+    )
+    resolveRemoteKeyMock.mockRejectedValueOnce(
+      Object.assign(new Error('Expected 200 OK from key endpoint'), {
+        code: 'ERR_JOSE_GENERIC',
+      }),
+    )
+    await expect(verifyMcpBearerToken(mcpRequest())).rejects.toMatchObject({
+      reason: 'jwks_unavailable',
+      status: 503,
+    })
+
+    resolveRemoteKeyMock.mockRejectedValueOnce(
+      Object.assign(new Error('No matching Key'), {
+        code: 'ERR_JWKS_NO_MATCHING_KEY',
+      }),
+    )
+    await expect(verifyMcpBearerToken(mcpRequest())).rejects.toMatchObject({
+      reason: 'token_verification_failed',
+      status: 401,
     })
   })
 

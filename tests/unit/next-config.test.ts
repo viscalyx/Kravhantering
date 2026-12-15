@@ -186,6 +186,11 @@ describe('next.config Admin workspace routing', () => {
         source: '/:locale/admin',
       },
       {
+        destination: '/:locale/admin/workspaces/logging',
+        has: [{ type: 'query', key: 'tab', value: 'logging' }],
+        source: '/:locale/admin',
+      },
+      {
         destination: '/:locale/admin/workspaces/taxonomy',
         has: [{ key: 'tab', type: 'query', value: 'taxonomy' }],
         source: '/:locale/admin',

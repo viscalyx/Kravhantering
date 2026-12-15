@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { useConfirmModal } from '@/components/ConfirmModal'
 import { apiFetch } from '@/lib/http/api-fetch'
+import { readSqlFailureMessage } from '@/lib/http/response-message'
 import type { DeviationData, DeviationStep } from './types'
 
 type DeviationDialogMode = 'create' | 'decision' | 'edit' | 'none'
@@ -130,7 +131,9 @@ export function useDeviationWorkflow({
         if (!isLatestRequest()) return
         setDeviations(data.deviations)
       } else {
-        setDeviationError(deviationFetchFailed)
+        const details = await readSqlFailureMessage(res)
+        if (!isLatestRequest()) return
+        setDeviationError(details ?? deviationFetchFailed)
       }
     } catch {
       if (!isLatestRequest()) return
@@ -148,59 +151,81 @@ export function useDeviationWorkflow({
     dispatchDialog({ type: 'close' })
   }, [])
 
-  const handleCreateDeviation = useCallback(
-    async (motivation: string) => {
-      if (!specificationItemId || !motivation) return
+  const closeDialogAndRefresh = useCallback(async () => {
+    closeDialog()
+    await fetchDeviations()
+  }, [closeDialog, fetchDeviations])
+
+  const performDeviationMutation = useCallback(
+    async (
+      request: () => Promise<Response>,
+      failureMessage: string,
+      onSuccess = fetchDeviations,
+    ) => {
+      setDeviationError(null)
       setDeviationSaving(true)
       try {
-        const res = await apiFetch(
-          `/api/specification-item-deviations/${specificationItemId}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              motivation,
-            }),
-          },
-        )
+        const res = await request()
         if (res.ok) {
-          closeDialog()
-          await fetchDeviations()
+          await onSuccess()
         } else {
-          setDeviationError(deviationSaveFailed)
+          const details = await readSqlFailureMessage(res)
+          setDeviationError(details ?? failureMessage)
         }
       } catch {
-        setDeviationError(deviationSaveFailed)
+        setDeviationError(failureMessage)
       } finally {
         setDeviationSaving(false)
       }
     },
-    [specificationItemId, fetchDeviations, deviationSaveFailed, closeDialog],
+    [fetchDeviations],
+  )
+
+  const handleCreateDeviation = useCallback(
+    async (motivation: string) => {
+      if (!specificationItemId || !motivation) return
+      await performDeviationMutation(
+        () =>
+          apiFetch(
+            `/api/specification-item-deviations/${specificationItemId}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ motivation }),
+            },
+          ),
+        deviationSaveFailed,
+        closeDialogAndRefresh,
+      )
+    },
+    [
+      specificationItemId,
+      performDeviationMutation,
+      deviationSaveFailed,
+      closeDialogAndRefresh,
+    ],
   )
 
   const handleEditDeviation = useCallback(
     async (motivation: string) => {
       if (!latestDeviation || !motivation) return
-      setDeviationSaving(true)
-      try {
-        const res = await apiFetch(`/api/deviations/${latestDeviation.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ motivation }),
-        })
-        if (res.ok) {
-          closeDialog()
-          await fetchDeviations()
-        } else {
-          setDeviationError(deviationSaveFailed)
-        }
-      } catch {
-        setDeviationError(deviationSaveFailed)
-      } finally {
-        setDeviationSaving(false)
-      }
+      await performDeviationMutation(
+        () =>
+          apiFetch(`/api/deviations/${latestDeviation.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ motivation }),
+          }),
+        deviationSaveFailed,
+        closeDialogAndRefresh,
+      )
     },
-    [latestDeviation, fetchDeviations, deviationSaveFailed, closeDialog],
+    [
+      latestDeviation,
+      performDeviationMutation,
+      deviationSaveFailed,
+      closeDialogAndRefresh,
+    ],
   )
 
   const handleDeleteDeviation = useCallback(
@@ -215,44 +240,33 @@ export function useDeviationWorkflow({
         anchorEl,
       })
       if (!confirmed) return
-      setDeviationSaving(true)
-      try {
-        const res = await apiFetch(`/api/deviations/${latestDeviation.id}`, {
-          method: 'DELETE',
-        })
-        if (res.ok) {
-          await fetchDeviations()
-        } else {
-          setDeviationError(deviationDeleteFailed)
-        }
-      } catch {
-        setDeviationError(deviationDeleteFailed)
-      } finally {
-        setDeviationSaving(false)
-      }
+      await performDeviationMutation(
+        () =>
+          apiFetch(`/api/deviations/${latestDeviation.id}`, {
+            method: 'DELETE',
+          }),
+        deviationDeleteFailed,
+      )
     },
-    [latestDeviation, fetchDeviations, confirm, td, deviationDeleteFailed],
+    [
+      latestDeviation,
+      confirm,
+      td,
+      performDeviationMutation,
+      deviationDeleteFailed,
+    ],
   )
 
   const handleRequestReview = useCallback(async () => {
     if (!latestDeviation) return
-    setDeviationSaving(true)
-    try {
-      const res = await apiFetch(
-        `/api/deviations/${latestDeviation.id}/request-review`,
-        { method: 'POST' },
-      )
-      if (res.ok) {
-        await fetchDeviations()
-      } else {
-        setDeviationError(deviationReviewFailed)
-      }
-    } catch {
-      setDeviationError(deviationReviewFailed)
-    } finally {
-      setDeviationSaving(false)
-    }
-  }, [latestDeviation, fetchDeviations, deviationReviewFailed])
+    await performDeviationMutation(
+      () =>
+        apiFetch(`/api/deviations/${latestDeviation.id}/request-review`, {
+          method: 'POST',
+        }),
+      deviationReviewFailed,
+    )
+  }, [latestDeviation, performDeviationMutation, deviationReviewFailed])
 
   const handleRevertToDraft = useCallback(
     async (event?: MouseEvent<HTMLButtonElement>) => {
@@ -266,24 +280,21 @@ export function useDeviationWorkflow({
         anchorEl,
       })
       if (!confirmed) return
-      setDeviationSaving(true)
-      try {
-        const res = await apiFetch(
-          `/api/deviations/${latestDeviation.id}/revert-to-draft`,
-          { method: 'POST' },
-        )
-        if (res.ok) {
-          await fetchDeviations()
-        } else {
-          setDeviationError(deviationRevertFailed)
-        }
-      } catch {
-        setDeviationError(deviationRevertFailed)
-      } finally {
-        setDeviationSaving(false)
-      }
+      await performDeviationMutation(
+        () =>
+          apiFetch(`/api/deviations/${latestDeviation.id}/revert-to-draft`, {
+            method: 'POST',
+          }),
+        deviationRevertFailed,
+      )
     },
-    [latestDeviation, fetchDeviations, confirm, td, deviationRevertFailed],
+    [
+      latestDeviation,
+      confirm,
+      td,
+      performDeviationMutation,
+      deviationRevertFailed,
+    ],
   )
 
   const handleRecordDecision = useCallback(
@@ -293,11 +304,9 @@ export function useDeviationWorkflow({
       terms?: { conditions: string | null; validThrough: string | null },
     ) => {
       if (!latestDeviation) return
-      setDeviationSaving(true)
-      try {
-        const res = await apiFetch(
-          `/api/deviations/${latestDeviation.id}/decision`,
-          {
+      await performDeviationMutation(
+        () =>
+          apiFetch(`/api/deviations/${latestDeviation.id}/decision`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -305,26 +314,19 @@ export function useDeviationWorkflow({
               decisionMotivation: motivation,
               ...terms,
             }),
-          },
-        )
-        if (res.ok) {
-          closeDialog()
-          await Promise.all([fetchDeviations(), onChange?.()])
-        } else {
-          setDeviationError(deviationDecisionFailed)
-        }
-      } catch {
-        setDeviationError(deviationDecisionFailed)
-      } finally {
-        setDeviationSaving(false)
-      }
+          }),
+        deviationDecisionFailed,
+        async () => {
+          await Promise.all([closeDialogAndRefresh(), onChange?.()])
+        },
+      )
     },
     [
       latestDeviation,
-      fetchDeviations,
+      performDeviationMutation,
       onChange,
       deviationDecisionFailed,
-      closeDialog,
+      closeDialogAndRefresh,
     ],
   )
 

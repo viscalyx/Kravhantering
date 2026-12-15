@@ -22,7 +22,8 @@ vi.mock('@/lib/auth/config', () => ({
   }),
 }))
 
-vi.mock('@/lib/auth/login-state', () => ({
+vi.mock('@/lib/auth/login-state', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/auth/login-state')>()),
   getLoginState: authState.getLoginState,
 }))
 

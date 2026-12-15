@@ -13,6 +13,16 @@ function Get-AzureDevQuadletUnitNames {
     'krav-hsa-mtls-mock.volume',
     'krav-db.container',
     'krav-idp.container',
+    'krav-otel.network',
+    'krav-otel-grafana.volume',
+    'krav-otel-grafana.container',
+    'krav-otel-loki.volume',
+    'krav-otel-loki.container',
+    'krav-otel-tempo.volume',
+    'krav-otel-tempo.container',
+    'krav-otel-prometheus.volume',
+    'krav-otel-prometheus.container',
+    'krav-otel-collector.container',
     'krav-hsa-mtls-provisioner.container',
     'krav-hsa-directory-mock.container',
     'krav-hsa-person-lookup-adapter.container',
@@ -27,6 +37,9 @@ function Get-AzureDevSupportPorts {
   return [ordered]@{
     sqlServer = '127.0.0.1:1433'
     keycloak = '127.0.0.1:8080'
+    grafana = '127.0.0.1:3300'
+    otlpGrpc = '127.0.0.1:14317'
+    otlpHttp = '127.0.0.1:14318'
     kongProxy = '127.0.0.1:18443'
   }
 }

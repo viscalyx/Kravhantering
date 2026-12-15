@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 
 export const SQL_SERVER_RUNTIME_ROLE = 'kravhantering_runtime'
-export const RUNTIME_PERMISSION_MANIFEST_VERSION = '2026.09.13.1'
+export const RUNTIME_PERMISSION_MANIFEST_VERSION = '2026.12.10.1'
 
 const CRUD = Object.freeze(['SELECT', 'INSERT', 'UPDATE', 'DELETE'])
 const READ_CREATE = Object.freeze(['SELECT', 'INSERT'])
@@ -340,6 +340,10 @@ export const RUNTIME_PERMISSION_MANIFEST = Object.freeze(
         currentEntry,
         Object.freeze({
           object: 'dbo.hsa_verification_quota_buckets',
+          permissions: CRUD,
+        }),
+        Object.freeze({
+          object: 'dbo.interactive_login_observations',
           permissions: CRUD,
         }),
       ]

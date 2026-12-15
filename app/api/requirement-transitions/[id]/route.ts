@@ -8,8 +8,13 @@ import {
   positiveIntegerSchema,
   refOrPositiveIntegerSegmentSchema,
 } from '@/lib/http/validation'
+import {
+  getRequirementTransitionOperation,
+  unclassifiedTransitionOperation,
+} from '@/lib/observability/requirement-write-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
-import { toHttpErrorPayload } from '@/lib/requirements/service'
 import { parseRequirementRef } from '../../requirements/parse-requirement-ref'
 
 export const dynamic = 'force-dynamic'
@@ -28,36 +33,36 @@ const transitionBodySchema = z
 
 export const POST = secureMutationRoute({
   bodySchema: transitionBodySchema,
+  errorMessage: 'An internal error occurred',
+  observe: observeRestWrite(unclassifiedTransitionOperation),
   paramsSchema: requirementRefParamsSchema,
   policy: requirementsMutationPolicy<
     z.infer<typeof transitionBodySchema>,
     z.infer<typeof requirementRefParamsSchema>
-  >(({ body, params }) => ({
-    ...parseRequirementRef(params.id),
-    kind: 'transition_requirement',
-    toStatusId: body.statusId,
-  })),
-  handler: async ({ body, context, params, request }) => {
-    try {
-      const { service } = await createRequirementsRestRuntime(request, {
-        context,
-      })
-      const { id } = params
-      const { statusId } = body
-      const ref = parseRequirementRef(id)
-      const result = await service.transitionRequirement(context, {
-        ...ref,
-        responseFormat: 'json',
-        toStatusId: statusId,
-      })
-      return NextResponse.json({
-        id: result.detail.id,
-        uniqueId: result.detail.uniqueId,
-        version: result.version,
-      })
-    } catch (error) {
-      const { body: errorBody, status } = toHttpErrorPayload(error)
-      return NextResponse.json(errorBody, { status })
+  >(({ body, params }) => {
+    getWriteAttempt()?.setOperation(
+      getRequirementTransitionOperation(body.statusId),
+    )
+    return {
+      ...parseRequirementRef(params.id),
+      kind: 'transition_requirement',
+      toStatusId: body.statusId,
     }
+  }),
+  handler: async ({ body, context, params, request }) => {
+    const { service } = await createRequirementsRestRuntime(request, {
+      context,
+    })
+    const result = await service.transitionRequirement(context, {
+      ...parseRequirementRef(params.id),
+      responseFormat: 'json',
+      toStatusId: body.statusId,
+    })
+    getWriteAttempt()?.setStage('response')
+    return NextResponse.json({
+      id: result.detail.id,
+      uniqueId: result.detail.uniqueId,
+      version: result.version,
+    })
   },
 })

@@ -7,6 +7,7 @@ import {
   listRequirementSelectionQuestions,
 } from '@/lib/dal/requirement-selection-questions'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import { secureMutationRoute } from '@/lib/http/secure-mutation-route'
 import {
   positiveIntegerStringSchema,
@@ -23,7 +24,7 @@ const querySchema = z
   })
   .passthrough()
 
-export async function GET(request: Request) {
+async function getHandler(request: Request) {
   const db = await getRequestSqlServerDataSource()
   const context = await createRequestContext(request, 'rest')
   const query = querySchema.parse(
@@ -46,6 +47,8 @@ export async function GET(request: Request) {
     })),
   })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const POST = secureMutationRoute({
   bodySchema: questionCreateSchema,

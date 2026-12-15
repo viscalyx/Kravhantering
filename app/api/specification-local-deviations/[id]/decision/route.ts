@@ -6,7 +6,6 @@ import {
   recordSpecificationLocalDecision,
 } from '@/lib/dal/deviations'
 import { getRequestSqlServerDataSource } from '@/lib/db'
-import { logSanitizedError, reportSqlFailure } from '@/lib/http/safe-errors'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
@@ -17,8 +16,6 @@ import {
   positiveIntegerSchema,
 } from '@/lib/http/validation'
 import { requireHumanActorSnapshot } from '@/lib/requirements/auth'
-import { isRequirementsServiceError } from '@/lib/requirements/errors'
-import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,36 +45,17 @@ export const POST = secureMutationRoute({
     }),
   }),
   handler: async ({ body, context, db: authorizedDb, params }) => {
-    try {
-      const actor = requireHumanActorSnapshot(context)
-      const db = authorizedDb ?? (await getRequestSqlServerDataSource())
-      await recordSpecificationLocalDecision(db, params.id, {
-        agreementId: body.agreementId,
-        conditions: body.conditions,
-        validThrough: body.validThrough,
-        decision: body.decision,
-        decisionMotivation: body.decisionMotivation,
-        decidedBy: actor.displayName,
-        decidedByHsaId: actor.hsaId,
-      })
-      return NextResponse.json({ ok: true })
-    } catch (error) {
-      if (isRequirementsServiceError(error)) {
-        const { body, status } = toHttpErrorPayload(error)
-        return NextResponse.json(body, { status })
-      }
-
-      logSanitizedError(
-        'Failed to record specification-local deviation decision',
-        error,
-      )
-      return NextResponse.json(
-        reportSqlFailure(error, {
-          source: 'rest',
-          operation: 'specification-local-deviations/[id]/decision',
-        }) ?? { error: 'Failed to record decision' },
-        { status: 500 },
-      )
-    }
+    const actor = requireHumanActorSnapshot(context)
+    const db = authorizedDb ?? (await getRequestSqlServerDataSource())
+    await recordSpecificationLocalDecision(db, params.id, {
+      agreementId: body.agreementId,
+      conditions: body.conditions,
+      validThrough: body.validThrough,
+      decision: body.decision,
+      decisionMotivation: body.decisionMotivation,
+      decidedBy: actor.displayName,
+      decidedByHsaId: actor.hsaId,
+    })
+    return NextResponse.json({ ok: true })
   },
 })

@@ -1,0 +1,9 @@
+{
+  "name": "grafana",
+  "role": "development-observability",
+  "image": "docker.io/grafana/grafana",
+  "tag": "13.4.0-distroless",
+  "manifestDigest": "sha256:6adc6755112249d661f174a9f584cde6043e61b0d74243bbeeb0aa1d09ae9f7d",
+  "imageId": "sha256:06cda26898f9a02517f00e9eaf7947c82f80039aaa9fcf0e5c478b39c409dbd9",
+  "source": "https://github.com/grafana/grafana/releases"
+}

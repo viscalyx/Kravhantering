@@ -9,6 +9,10 @@ import {
   type SpecificationItemStatusEntity,
   specificationItemStatusEntity,
 } from '@/lib/typeorm/entities'
+import {
+  markAdministrationWrite,
+  observeAdministrationReadback,
+} from './observed-administration-write'
 
 export interface SpecificationItemStatusRow {
   color: string
@@ -172,8 +176,10 @@ export async function updateSpecificationItemStatus(
 
   const repository = db.getRepository(specificationItemStatusEntity)
   if (Object.keys(patch).length > 0) {
+    markAdministrationWrite()
     await repository.update(id, patch)
   }
+  observeAdministrationReadback()
   const row = await repository.findOne({ where: { id } })
   return row ? map(row) : undefined
 }

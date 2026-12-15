@@ -465,7 +465,7 @@ export function ModelForm({
           typeof body === 'object' &&
           body !== null &&
           'code' in body &&
-          body.code === 'sql_failure'
+          (body.code === 'sql_failure' || body.code === 'write_failure')
         ) {
           setError(getResponseMessage(body) ?? t('pending.saveUncertain'))
           return

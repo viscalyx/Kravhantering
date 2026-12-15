@@ -143,14 +143,19 @@ describe('ImprovementSuggestionsSection', () => {
     expect(workflow.openCreateDialog).toHaveBeenCalledOnce()
   })
 
-  it('announces an error instead of the empty state', () => {
+  it('shows the referenced error with an icon instead of the empty state', () => {
+    const error = 'Unable to load. Reference: suggestion-test-reference'
     render(
       <ImprovementSuggestionsSection
-        workflow={makeWorkflow({ suggestionError: 'Unable to load' })}
+        workflow={makeWorkflow({ suggestionError: error })}
       />,
     )
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Unable to load')
+    const alert = within(
+      screen.getByRole('region', { name: 'title' }),
+    ).getByRole('alert')
+    expect(alert).toHaveTextContent(error)
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.queryByText('noSuggestions')).not.toBeInTheDocument()
   })
 
@@ -236,6 +241,7 @@ describe('ImprovementSuggestionsSection', () => {
       resolutionTarget: draftSuggestion,
       showEditSuggestionForm: false,
       showResolutionForm: false,
+      suggestionError: 'Unable to save. Reference: suggestion-test-reference',
       suggestionSaving: true,
       versionSuggestionItems: [draftSuggestion],
     })
@@ -254,6 +260,9 @@ describe('ImprovementSuggestionsSection', () => {
       />,
     )
     const editDialog = screen.getByRole('dialog', { name: 'editSuggestion' })
+    expect(screen.getByRole('alert')).toBe(
+      within(editDialog).getByRole('alert'),
+    )
     expect(
       within(editDialog).getByLabelText(/content/, { selector: 'textarea' }),
     ).toHaveValue(draftSuggestion.content)
@@ -265,8 +274,11 @@ describe('ImprovementSuggestionsSection', () => {
         workflow={{ ...workflow, showResolutionForm: true }}
       />,
     )
-    expect(
-      screen.getByRole('dialog', { name: 'recordResolution' }),
-    ).toBeInTheDocument()
+    const resolutionDialog = screen.getByRole('dialog', {
+      name: 'recordResolution',
+    })
+    expect(screen.getByRole('alert')).toBe(
+      within(resolutionDialog).getByRole('alert'),
+    )
   })
 })

@@ -57,6 +57,7 @@ interface SafeCommandEvent {
   operation: 'transient_state_cleanup'
   outcome: 'failure' | 'success' | 'not_applicable'
   remaining_expired_row_count: number | null
+  remaining_oldest_expired_age_ms: number | null
   reporting_outcome?: 'failure' | 'success'
   timestamp: string
 }
@@ -129,6 +130,7 @@ function safeEvent(event: TransientCleanupLogEvent): SafeCommandEvent {
     operation: event.operation,
     outcome: event.outcome,
     remaining_expired_row_count: event.remainingExpiredRowCount,
+    remaining_oldest_expired_age_ms: event.remainingOldestExpiredAgeMs,
     ...(event.reportingOutcome
       ? { reporting_outcome: event.reportingOutcome }
       : {}),
@@ -154,6 +156,7 @@ function runnerFailureEvent(
     operation: 'transient_state_cleanup',
     outcome: 'failure',
     remaining_expired_row_count: null,
+    remaining_oldest_expired_age_ms: null,
     timestamp: new Date().toISOString(),
   }
 }

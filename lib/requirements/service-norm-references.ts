@@ -8,6 +8,7 @@ import {
   type NormReferenceRow,
 } from '@/lib/dal/norm-references'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getStewardshipAttempt } from '@/lib/observability/write-attempt'
 import type {
   AuthorizationService,
   RequestContext,
@@ -232,6 +233,7 @@ export function createNormReferenceWorkflow({
           selector_kind: getSelectorKind(input),
         },
         async (): Promise<ManageNormReferenceOutput> => {
+          getStewardshipAttempt()?.setStage('read')
           if (input.operation === 'create') {
             return {
               normReference: toMcpNormReferenceRow(

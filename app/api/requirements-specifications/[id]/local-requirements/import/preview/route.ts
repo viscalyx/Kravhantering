@@ -2,12 +2,14 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getApplicationSettings } from '@/lib/dal/application-settings'
 import { getRequestSqlServerDataSource } from '@/lib/db'
-import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
 import { idParamSchema } from '@/lib/http/validation'
+import { importOperations } from '@/lib/observability/import-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { requirementImportBudgetFromSettings } from '@/lib/requirements/import-budget'
 import {
   readRequirementImportRequest,
@@ -49,7 +51,10 @@ export const POST = secureMutationRoute<Body, Params>({
       specificationId: params.id,
     }),
   }),
+  observe: observeRestWrite(importOperations.specification.preview),
   handler: async ({ body, context, params, request }) => {
+    const attempt = getWriteAttempt()
+    attempt?.setStage('validation')
     try {
       const { service } = await createRequirementsRestRuntime(request, {
         context,
@@ -59,13 +64,10 @@ export const POST = secureMutationRoute<Body, Params>({
         payload: body.payload,
         specificationId: params.id,
       })
+      attempt?.setStage('response')
       return NextResponse.json(preview)
     } catch (error) {
-      logSanitizedError(
-        '[API] Failed to preview specification-local requirements import',
-        error,
-      )
-      return requirementImportHttpErrorResponse(error)
+      return requirementImportHttpErrorResponse(error, context)
     }
   },
 })

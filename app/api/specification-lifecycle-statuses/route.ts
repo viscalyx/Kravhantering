@@ -6,6 +6,7 @@ import {
   listSpecificationLifecycleStatuses,
 } from '@/lib/dal/specification-lifecycle-statuses'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import {
   adminMutationPolicy,
   secureMutationRoute,
@@ -19,11 +20,13 @@ const lifecycleStatusSchema = z
   })
   .strict()
 
-export async function GET() {
+async function getHandler() {
   const db = await getRequestSqlServerDataSource()
   const statuses = await listSpecificationLifecycleStatuses(db)
   return NextResponse.json({ statuses })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const POST = secureMutationRoute({
   bodySchema: lifecycleStatusSchema,

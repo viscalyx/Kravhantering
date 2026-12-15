@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { headers } from 'next/headers'
 import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -23,6 +24,8 @@ vi.mock('@/lib/auth/session', () => ({
   getSession: vi.fn(async () => ({ name: 'Signed-in actor' })),
   isSignedIn: vi.fn(() => true),
 }))
+
+vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }))
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -89,6 +92,51 @@ describe('requirements core pages', () => {
       }),
     ).resolves.toEqual({ title: 'recordTitles.requirement ANV0001' })
   })
+
+  it.each(['requested', 'prefetch'] as const)(
+    'records detail and history title reads with ingress source %s',
+    async source => {
+      const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+      const requestHeaders = new Headers({
+        'x-kravhantering-library-navigation-source': source,
+      })
+      const params = { locale: 'en', id: '7' }
+      for (const generate of [
+        () => generateDetailMetadata({ params: Promise.resolve(params) }),
+        () =>
+          generateVersionMetadata({
+            params: Promise.resolve({ ...params, version: '1' }),
+            searchParams: Promise.resolve({}),
+          }),
+      ]) {
+        vi.mocked(headers).mockResolvedValueOnce(requestHeaders)
+        pageMocks.getRequirement.mockResolvedValueOnce({
+          requirement: {
+            uniqueId: 'ANV0001',
+            versions: [{ versionNumber: 1, id: 21 }],
+          },
+        })
+        await generate()
+      }
+
+      const events = log.mock.calls.map(([event]) => JSON.parse(event))
+      log.mockRestore()
+      expect(events).toEqual([
+        expect.objectContaining({
+          operation: 'detail_title',
+          outcome: 'success',
+          source,
+          view: 'requirement_detail',
+        }),
+        expect.objectContaining({
+          operation: 'history',
+          outcome: 'success',
+          source,
+          view: 'requirement_history',
+        }),
+      ])
+    },
+  )
 
   it.each([forbiddenError(), notFoundError('Missing')])(
     'uses the generic title when the service rejects the requirement',

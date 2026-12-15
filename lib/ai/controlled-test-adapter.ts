@@ -255,6 +255,7 @@ const controlledTestAdapter: AIConnectionAdapter = {
       return
     }
 
+    request.onLocalProviderCallStarted?.()
     if (
       request.modelRevision.externalModelId ===
         'controlled/default-no-analysis' &&

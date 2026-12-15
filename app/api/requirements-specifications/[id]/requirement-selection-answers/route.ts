@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { listSpecificationRequirementSelectionQuestions } from '@/lib/dal/requirement-selection-questions'
 import { getSpecificationById } from '@/lib/dal/requirements-specifications'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import { idParamSchema, parseRouteParams } from '@/lib/http/validation'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
@@ -12,7 +13,7 @@ type Params = Promise<{ id: string }>
 
 const paramsSchema = idParamSchema
 
-export async function GET(request: Request, { params }: { params: Params }) {
+async function getHandler(request: Request, { params }: { params: Params }) {
   const parsedParams = await parseRouteParams(params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
   try {
@@ -47,3 +48,5 @@ export async function GET(request: Request, { params }: { params: Params }) {
     return NextResponse.json(body, { status })
   }
 }
+
+export const GET = withRestResponsePolicy(getHandler)

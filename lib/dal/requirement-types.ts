@@ -3,6 +3,7 @@ import {
   type RequirementTypeEntity,
   requirementTypeEntity,
 } from '@/lib/typeorm/entities'
+import { markAdministrationWrite } from './observed-administration-write'
 
 export interface QualityCharacteristicRow {
   chapterId: string
@@ -137,6 +138,7 @@ export async function createQualityCharacteristic(
     parentId?: number | null
   },
 ): Promise<QualityCharacteristicRow> {
+  markAdministrationWrite()
   const rows = await db.query(
     `
       INSERT INTO quality_characteristics (
@@ -176,7 +178,7 @@ export async function updateQualityCharacteristic(
     requirementTypeId?: number
     parentId?: number | null
   },
-) {
+): Promise<QualityCharacteristicRow | null> {
   const sets: string[] = []
   const params: Array<string | number | null> = []
 
@@ -202,7 +204,7 @@ export async function updateQualityCharacteristic(
   }
 
   if (sets.length === 0) {
-    const rows = await db.query(
+    const rows = await db.query<QualityCharacteristicRow[]>(
       `
         SELECT
           id,
@@ -220,7 +222,8 @@ export async function updateQualityCharacteristic(
   }
 
   params.push(id)
-  const rows = await db.query(
+  markAdministrationWrite()
+  const rows = await db.query<QualityCharacteristicRow[]>(
     `
       UPDATE quality_characteristics
       SET ${sets.join(', ')}
@@ -241,7 +244,8 @@ export async function updateQualityCharacteristic(
 export async function deleteQualityCharacteristic(
   db: SqlServerExecutor,
   id: number,
-) {
+): Promise<boolean> {
+  markAdministrationWrite()
   const rows = await db.query(
     `
       DELETE FROM quality_characteristics

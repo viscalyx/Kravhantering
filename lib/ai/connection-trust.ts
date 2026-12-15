@@ -353,6 +353,7 @@ export function createAiEgressTransport(
     async fetch(
       input: string,
       init: import('./run-contracts').AiEgressRequestInit,
+      onCallStarted?: () => void,
     ): Promise<Response> {
       let requested: URL
       try {
@@ -375,6 +376,7 @@ export function createAiEgressTransport(
         target.isPrivateSidecar,
         egressPolicy,
       )
+      if (!init.signal?.aborted) onCallStarted?.()
       return tlsPolicy.fetchPinned(
         Object.freeze({
           init: Object.freeze({

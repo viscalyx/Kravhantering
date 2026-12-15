@@ -1,0 +1,372 @@
+{
+  "uid": "kravhantering-reports",
+  "title": "Kravhantering reports and exports",
+  "description": "Completed server attempts for operational report families. Client receipt requires independent evidence.",
+  "tags": ["kravhantering", "opentelemetry"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "timezone": "utc",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Completed report attempts",
+      "description": "One terminal per admitted, declined, failed, or interrupted attempt. A zero count requires current metric delivery for the report family and format.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (report_family, output_format, outcome) (\n  (((last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) - last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[3m] offset $__range))\n  or (last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) and last_over_time(kravhantering_report_first_observation_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) >= time() - $__range_s)) > 0)\n  and on (environment, job, report_family, output_format) (max by (environment, job, report_family, output_format) (kravhantering_report_telemetry_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}) > time() - 180)\n)\nor on (report_family, output_format) (sum by (report_family, output_format) ((max by (environment, job, report_family, output_format) (kravhantering_report_telemetry_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}) > time() - 180)) * 0)",
+          "legendFormat": "{{report_family}} {{output_format}} {{outcome}}",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Technical failure rate",
+      "description": "Technical failures divided by all observed terminal attempts for the selection. The rate is unknown when there are no attempts or delivery evidence.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum by (report_family, output_format) (\n  (((last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\",outcome=\"technical_error\"}[$__range]) - last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\",outcome=\"technical_error\"}[3m] offset $__range))\n  or (last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\",outcome=\"technical_error\"}[$__range]) and last_over_time(kravhantering_report_first_observation_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\",outcome=\"technical_error\"}[$__range]) >= time() - $__range_s)) > 0)\n  and on (environment, job, report_family, output_format) (max by (environment, job, report_family, output_format) (kravhantering_report_telemetry_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}) > time() - 180)\n) or (sum by (report_family, output_format) (\n  (((last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) - last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[3m] offset $__range))\n  or (last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) and last_over_time(kravhantering_report_first_observation_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) >= time() - $__range_s)) > 0)\n  and on (environment, job, report_family, output_format) (max by (environment, job, report_family, output_format) (kravhantering_report_telemetry_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}) > time() - 180)\n) * 0))\n/ sum by (report_family, output_format) (\n  (((last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) - last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[3m] offset $__range))\n  or (last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) and last_over_time(kravhantering_report_first_observation_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) >= time() - $__range_s)) > 0)\n  and on (environment, job, report_family, output_format) (max by (environment, job, report_family, output_format) (kravhantering_report_telemetry_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}) > time() - 180)\n)",
+          "legendFormat": "{{report_family}} {{output_format}}",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Failure and rejection categories",
+      "description": "Operational reasons by report family, format, and the stage that ended.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (report_family, output_format, stage, reason) (\n  (((last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\",reason!=\"none\"}[$__range]) - last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\",reason!=\"none\"}[3m] offset $__range))\n  or (last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\",reason!=\"none\"}[$__range]) and last_over_time(kravhantering_report_first_observation_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\",reason!=\"none\"}[$__range]) >= time() - $__range_s)) > 0)\n  and on (environment, job, report_family, output_format) (max by (environment, job, report_family, output_format) (kravhantering_report_telemetry_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}) > time() - 180)\n)",
+          "legendFormat": "{{report_family}} {{output_format}} {{stage}} {{reason}}",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Server transfer outcome",
+      "description": "A generated file, a completed server transfer and confirmed client receipt are different observations.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (report_family, output_format, generated_file, server_transfer) (\n  (((last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) - last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[3m] offset $__range))\n  or (last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) and last_over_time(kravhantering_report_first_observation_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) >= time() - $__range_s)) > 0)\n  and on (environment, job, report_family, output_format) (max by (environment, job, report_family, output_format) (kravhantering_report_telemetry_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}) > time() - 180)\n)",
+          "legendFormat": "{{report_family}} {{output_format}} {{generated_file}} / {{server_transfer}}",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Server duration",
+      "description": "Measured from quota admission until the server has finished, failed, or aborted the response.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.50, sum by (le, report_family, output_format) (\n  (last_over_time(kravhantering_report_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) - last_over_time(kravhantering_report_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[3m] offset $__range))\n  or (last_over_time(kravhantering_report_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) and on (environment, job, instance, operation, report_family, output_format) (min by (environment, job, instance, operation, report_family, output_format) (last_over_time(kravhantering_report_first_observation_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range])) >= time() - $__range_s))\n))\nand on (report_family, output_format) sum by (report_family, output_format) (\n  (((last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) - last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[3m] offset $__range))\n  or (last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) and last_over_time(kravhantering_report_first_observation_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) >= time() - $__range_s)) > 0)\n  and on (environment, job, report_family, output_format) (max by (environment, job, report_family, output_format) (kravhantering_report_telemetry_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}) > time() - 180)\n)",
+          "legendFormat": "{{report_family}} {{output_format}} p50",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le, report_family, output_format) (\n  (last_over_time(kravhantering_report_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) - last_over_time(kravhantering_report_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[3m] offset $__range))\n  or (last_over_time(kravhantering_report_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) and on (environment, job, instance, operation, report_family, output_format) (min by (environment, job, instance, operation, report_family, output_format) (last_over_time(kravhantering_report_first_observation_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range])) >= time() - $__range_s))\n))\nand on (report_family, output_format) sum by (report_family, output_format) (\n  (((last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) - last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[3m] offset $__range))\n  or (last_over_time(kravhantering_report_attempts_total{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) and last_over_time(kravhantering_report_first_observation_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}[$__range]) >= time() - $__range_s)) > 0)\n  and on (environment, job, report_family, output_format) (max by (environment, job, report_family, output_format) (kravhantering_report_telemetry_seconds{environment=\"${environment}\",job=\"${service}\",report_family=~\"${family:regex}\",output_format=~\"${format:regex}\"}) > time() - 180)\n)",
+          "legendFormat": "{{report_family}} {{output_format}} p95",
+          "instant": true,
+          "range": false,
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Actor quota coordination",
+      "description": "UTC time of the last observed coordination failure in the selection.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max(kravhantering_report_quota_failure_observation_seconds{environment=\"${environment}\",job=\"${service}\"} and (time() - kravhantering_report_quota_failure_observation_seconds{environment=\"${environment}\",job=\"${service}\"} < 180) and (time() - kravhantering_report_quota_failure_observation_seconds{environment=\"${environment}\",job=\"${service}\"} < $__range_s)) * 1000",
+          "legendFormat": "Latest failure",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsIso",
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Terminal records and traces",
+      "description": "Authorized operations readers can open the trace for this terminal record. The PDF worker appears as a child of file generation.",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "Loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "range",
+          "expr": "{service_name=\"${service}\"} | report_family=~\"${family:regex}\" | output_format=~\"${format:regex}\""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 8,
+      "title": "Client receipt",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Client receipt is unknown to the server. Compare the file bytes received after HTTP decoding with `X-Generated-Output-Bytes`. Authorized readers can follow the terminal record to admission, data, generation and transfer spans."
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "definition": "label_values(kravhantering_report_telemetry_seconds,job)",
+        "query": {
+          "query": "label_values(kravhantering_report_telemetry_seconds,job)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1
+      },
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "definition": "label_values(kravhantering_report_telemetry_seconds{job=\"${service}\"},environment)",
+        "query": {
+          "query": "label_values(kravhantering_report_telemetry_seconds{job=\"${service}\"},environment)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1
+      },
+      {
+        "name": "family",
+        "label": "Report family",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "definition": "label_values(kravhantering_report_telemetry_seconds{job=\"${service}\",environment=\"${environment}\"},report_family)",
+        "query": {
+          "query": "label_values(kravhantering_report_telemetry_seconds{job=\"${service}\",environment=\"${environment}\"},report_family)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "format",
+        "label": "Format",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus"
+        },
+        "definition": "label_values(kravhantering_report_telemetry_seconds{job=\"${service}\",environment=\"${environment}\"},output_format)",
+        "query": {
+          "query": "label_values(kravhantering_report_telemetry_seconds{job=\"${service}\",environment=\"${environment}\"},output_format)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  }
+}

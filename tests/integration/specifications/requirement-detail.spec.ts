@@ -2360,6 +2360,13 @@ test.describe('Requirements specification deterministic manual cases', () => {
       let baseline = 81
       let assignmentCalls = 0
       const deviationCalls: string[] = []
+      const deviationTraceParents = new Set<string | null>()
+      if (scenario.mode === 'mixed' || scenario.mode === 'saved') {
+        await page.addInitScript(() => {
+          // Expose the telemetry response to the browser runner via keepalive.
+          Reflect.deleteProperty(globalThis, 'fetchLater')
+        })
+      }
       const items = [1, 2, 3].map(number => ({
         id: 910000 + number,
         requirementId: 910000 + number,
@@ -2464,6 +2471,9 @@ test.describe('Requirements specification deterministic manual cases', () => {
             new URL(route.request().url()).pathname.split('/').at(-1) ?? '',
           )
           deviationCalls.push(ref)
+          deviationTraceParents.add(
+            await route.request().headerValue('traceparent'),
+          )
           refreshFails = true
           if (scenario.mode === 'mixed' && ref === 'lib:910002')
             return route.fulfill({ status: 409, json: { error: 'Rejected' } })
@@ -2548,49 +2558,80 @@ test.describe('Requirements specification deterministic manual cases', () => {
             panel.getByRole('checkbox', { name: `Markera ${item.uniqueId}` }),
           ).toBeChecked()
       } else {
-        await panel
-          .getByRole('button', { name: 'Begär avsteg för valda (3)' })
-          .click()
         const dialog = page.getByRole('dialog', {
           name: 'Begär ett avsteg',
           exact: true,
         })
-        await dialog
-          .getByRole('textbox', { name: /^Motivering/u })
-          .fill('A reviewed common reason')
-        await dialog
-          .getByRole('button', { name: 'Registrera avsteg', exact: true })
-          .click()
+        await test.step('Enter the common reason for the selected requirements', async () => {
+          await panel
+            .getByRole('button', { name: 'Begär avsteg för valda (3)' })
+            .click()
+          await dialog
+            .getByRole('textbox', { name: /^Motivering/u })
+            .fill('A reviewed common reason')
+        })
+
+        const observation = page.waitForResponse(
+          response =>
+            new URL(response.url()).pathname ===
+            '/api/telemetry/specification-deviations',
+        )
         const results = page
           .getByRole('status')
           .filter({ hasText: 'Resultat av sparandet' })
-        await expect(results).toContainText('vyn kunde inte uppdateras')
 
-        await expect(results).toContainText(
-          scenario.mode === 'mixed'
-            ? 'Sparade: PWT-BULK-1.'
-            : 'Sparade: PWT-BULK-1, PWT-BULK-2, PWT-BULK-3.',
-        )
-        if (scenario.mode === 'mixed') {
-          await expect(results).toContainText('Inte sparade: PWT-BULK-2.')
-          await expect(results).toContainText('Okänt resultat: PWT-BULK-3.')
-          await expect(results).toContainText('PWT-BULK-3:')
-          await expect(results).toContainText('bulk-save-reference')
-          await expect(results).toContainText('sql_failure')
-          await expect(results).toContainText('2026-11-17T12:00:00.000Z')
+        await test.step('Save the deviations and inspect the results after the failed refresh', async () => {
+          await dialog
+            .getByRole('button', { name: 'Registrera avsteg', exact: true })
+            .click()
+          await expect(results).toContainText('vyn kunde inte uppdateras')
+          await expect(results).toContainText(
+            scenario.mode === 'mixed'
+              ? 'Sparade: PWT-BULK-1.'
+              : 'Sparade: PWT-BULK-1, PWT-BULK-2, PWT-BULK-3.',
+          )
+          if (scenario.mode === 'mixed') {
+            await expect(results).toContainText('Inte sparade: PWT-BULK-2.')
+            await expect(results).toContainText('Okänt resultat: PWT-BULK-3.')
+            await expect(results).toContainText('PWT-BULK-3:')
+            await expect(results).toContainText('bulk-save-reference')
+            await expect(results).toContainText('sql_failure')
+            await expect(results).toContainText('2026-11-17T12:00:00.000Z')
+            await expect(
+              panel.getByRole('checkbox', { name: 'Markera PWT-BULK-2' }),
+            ).toBeChecked()
+          }
+        })
+
+        await test.step('Verify the reported outcomes and trace across all deviation requests', async () => {
+          expect(deviationCalls.sort()).toEqual(items.map(item => item.itemRef))
+          const observed = await observation
+          expect(observed.status()).toBe(204)
+          expect(observed.request().postDataJSON()).toMatchObject({
+            coverage: 'complete',
+            sent: 3,
+            confirmed: scenario.mode === 'mixed' ? 1 : 3,
+            rejected: scenario.mode === 'mixed' ? 1 : 0,
+            uncertain: scenario.mode === 'mixed' ? 1 : 0,
+            refresh: 'failed',
+          })
+          const traceParent = await observed
+            .request()
+            .headerValue('traceparent')
+          expect(traceParent).toMatch(/^00-[a-f0-9]{32}-[a-f0-9]{16}-01$/)
+          expect([...deviationTraceParents]).toEqual([traceParent])
+        })
+
+        await test.step('Reload the saved state without making more deviation requests', async () => {
+          refreshFails = false
+          await results
+            .getByRole('button', { name: 'Läs in sparat tillstånd' })
+            .click()
           await expect(
-            panel.getByRole('checkbox', { name: 'Markera PWT-BULK-2' }),
-          ).toBeChecked()
-        }
-        expect(deviationCalls.sort()).toEqual(items.map(item => item.itemRef))
-        refreshFails = false
-        await results
-          .getByRole('button', { name: 'Läs in sparat tillstånd' })
-          .click()
-        await expect(
-          panel.getByRole('checkbox', { name: 'Markera PWT-BULK-1' }),
-        ).not.toBeChecked()
-        expect(deviationCalls).toHaveLength(3)
+            panel.getByRole('checkbox', { name: 'Markera PWT-BULK-1' }),
+          ).not.toBeChecked()
+          expect(deviationCalls).toHaveLength(3)
+        })
       }
     })
   }
@@ -4348,6 +4389,90 @@ test.describe('Requirements specification deterministic manual cases', () => {
       ).toBeVisible()
       await expect(page.locator('main')).toContainText(editedDescription)
       await expect(page.locator('main')).toContainText('Utkast')
+    })
+  })
+
+  test('SPEC-07B: reads graduation errors and recovers the available target areas', async ({
+    page,
+  }) => {
+    const localRequirementPath = `**/api/requirements-specifications/${editSpecificationId}/local-requirements/920001`
+    const catalogPath = `${localRequirementPath}/graduation-target-areas`
+    const internalError = 'Private graduation database fixture detail'
+    const timestamp = '2026-12-10T12:00:00.000Z'
+    const sqlFailure = {
+      code: 'sql_failure',
+      error: internalError,
+      timestamp,
+    }
+    await page.route(catalogPath, route =>
+      route.fulfill({
+        status: 500,
+        json: { ...sqlFailure, correlationId: 'graduation-catalog-reference' },
+      }),
+    )
+
+    await gotoSpecificationDetail(page, editSpecificationId)
+    const localRow = page.getByRole('button', { name: /^KRAV0001\b/u })
+    const actions = page.getByRole('group', { name: 'Åtgärder för kravet' })
+    const graduate = actions.getByRole('button', {
+      name: 'Lyft till kravbiblioteket',
+    })
+
+    await test.step('read the error when the target areas cannot load', async () => {
+      await localRow.click()
+      const alert = actions.getByRole('alert')
+      await expect(alert).toContainText('Databasåtgärden kunde inte bekräftas')
+      await expect(alert).toContainText('graduation-catalog-reference')
+      await expect(alert).toContainText('sql_failure')
+      await expect(alert).toContainText(timestamp)
+      await expect(alert).not.toContainText(internalError)
+      const icon = alert.locator('svg')
+      await expect(icon).toBeVisible()
+      await expect(icon).toHaveAttribute('aria-hidden', 'true')
+      await expect(graduate).toHaveCount(0)
+      await expect(
+        actions.getByRole('button', { name: 'Redigera' }),
+      ).toBeEnabled()
+    })
+
+    const dialog = page.getByRole('dialog', { name: 'Lyft unikt krav' })
+    await test.step('reopen the detail after the catalog recovers', async () => {
+      await page.unroute(catalogPath)
+      await localRow.click()
+      await expect(actions).toHaveCount(0)
+      await localRow.click()
+      await expect(graduate).toBeEnabled()
+      await expect(actions.getByRole('alert')).toHaveCount(0)
+      await graduate.click()
+      await dialog
+        .getByRole('combobox', { name: 'Kravområde' })
+        .selectOption(String(rfiAreaId))
+    })
+
+    await test.step('read the write error in the open graduation dialog', async () => {
+      await page.route(`${localRequirementPath}/graduate`, route =>
+        route.fulfill({
+          status: 500,
+          json: { ...sqlFailure, correlationId: 'graduation-write-reference' },
+        }),
+      )
+      await dialog.getByRole('button', { name: 'Lyft', exact: true }).click()
+      const alert = dialog.getByRole('alert')
+      await expect(alert).toContainText('Databasåtgärden kunde inte bekräftas')
+      await expect(alert).toContainText('graduation-write-reference')
+      await expect(alert).toContainText('sql_failure')
+      await expect(alert).toContainText(timestamp)
+      await expect(alert).not.toContainText(internalError)
+      const icon = alert.locator('svg')
+      await expect(icon).toBeVisible()
+      await expect(icon).toHaveAttribute('aria-hidden', 'true')
+      await expect(
+        dialog.getByRole('combobox', { name: 'Kravområde' }),
+      ).toHaveValue(String(rfiAreaId))
+      await dialog.getByRole('button', { name: 'Avbryt' }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(actions.getByRole('alert')).toHaveCount(0)
+      await expect(graduate).toBeEnabled()
     })
   })
 

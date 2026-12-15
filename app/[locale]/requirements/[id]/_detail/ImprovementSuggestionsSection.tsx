@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 import SuggestionFormModal from '@/components/SuggestionFormModal'
 import SuggestionPill from '@/components/SuggestionPill'
 import SuggestionResolutionModal from '@/components/SuggestionResolutionModal'
@@ -22,6 +23,10 @@ export default function ImprovementSuggestionsSection({
 }: ImprovementSuggestionsSectionProps) {
   const tf = useTranslations('improvementSuggestion')
   const headingId = useId()
+  const dialogOpen =
+    workflow.showSuggestionForm ||
+    workflow.showEditSuggestionForm ||
+    workflow.showResolutionForm
   const isEmpty =
     !workflow.suggestionError && workflow.versionSuggestionItems.length === 0
 
@@ -60,13 +65,10 @@ export default function ImprovementSuggestionsSection({
           </button>
         </div>
 
-        {workflow.suggestionError && (
-          <p
-            className="mt-2 text-sm text-red-600 dark:text-red-400"
-            role="alert"
-          >
+        {workflow.suggestionError && !dialogOpen && (
+          <InlineErrorNotice className="mt-2 text-red-600 dark:text-red-400">
             {workflow.suggestionError}
-          </p>
+          </InlineErrorNotice>
         )}
 
         {!isEmpty ? (
@@ -169,6 +171,7 @@ export default function ImprovementSuggestionsSection({
 
       <SuggestionFormModal
         currentActorName={currentActorName}
+        error={workflow.suggestionError}
         loading={workflow.suggestionSaving}
         onClose={workflow.closeDialog}
         onSubmit={workflow.handleCreateSuggestion}
@@ -176,6 +179,7 @@ export default function ImprovementSuggestionsSection({
       />
       <SuggestionFormModal
         currentActorName={currentActorName}
+        error={workflow.suggestionError}
         initialContent={workflow.editSuggestionTarget?.content ?? ''}
         initialCreatedBy={workflow.editSuggestionTarget?.createdBy ?? null}
         loading={workflow.suggestionSaving}
@@ -186,6 +190,7 @@ export default function ImprovementSuggestionsSection({
       />
       <SuggestionResolutionModal
         currentActorName={currentActorName}
+        error={workflow.suggestionError}
         implementationOnly={workflow.implementationOnly}
         loading={workflow.suggestionSaving}
         onClose={workflow.closeDialog}

@@ -8,6 +8,7 @@ import {
   replaceRequirementAreaCoAuthors,
 } from '@/lib/dal/requirement-areas'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   contextMutationPolicy,
   secureMutationRoute,
@@ -66,7 +67,7 @@ function assignmentActor(context: RequestContext) {
   }
 }
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -159,3 +160,5 @@ export const PUT = secureMutationRoute({
     return NextResponse.json(result)
   },
 })
+
+export const GET = withRestResponsePolicy(getHandler)

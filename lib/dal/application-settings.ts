@@ -8,6 +8,10 @@ import {
 import type { SqlServerDatabase } from '@/lib/db'
 import { validationError } from '@/lib/requirements/errors'
 import { toIsoString } from '@/lib/typeorm/value-mappers'
+import {
+  markAdministrationWrite,
+  observedAdministrationTransaction,
+} from './observed-administration-write'
 
 interface ApplicationSettingsRow {
   createdAt: Date | string
@@ -205,9 +209,10 @@ export async function updateApplicationSetting(
   const column = COLUMN_BY_FIELD[field]
   const now = new Date().toISOString()
 
-  await db.transaction(async manager => {
+  await observedAdministrationTransaction(db, async manager => {
     const current = rowToSettings(await readSingleton(manager, true))
     const change = { field, newValue: value, oldValue: current[field] }
+    markAdministrationWrite()
     await manager.query(
       `UPDATE [application_settings]
        SET [${column}] = @0, [updated_at] = @1

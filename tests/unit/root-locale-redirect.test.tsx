@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RootLocaleRedirect from '@/components/RootLocaleRedirect'
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-preference'
@@ -29,5 +30,23 @@ describe('RootLocaleRedirect', () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, 'fr')
     render(<RootLocaleRedirect defaultLocale="sv" />)
     expect(mockReplace).toHaveBeenCalledWith('/sv/requirements')
+  })
+
+  it('requests one library navigation for each home entry with Strict Mode', () => {
+    const home = (
+      <StrictMode>
+        <RootLocaleRedirect defaultLocale="sv" />
+      </StrictMode>
+    )
+
+    const first = render(home)
+    expect(mockReplace.mock.calls).toEqual([['/sv/requirements']])
+    first.unmount()
+
+    render(home)
+    expect(mockReplace.mock.calls).toEqual([
+      ['/sv/requirements'],
+      ['/sv/requirements'],
+    ])
   })
 })

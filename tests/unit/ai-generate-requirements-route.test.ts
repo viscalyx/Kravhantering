@@ -8,6 +8,7 @@ import { AiRunProfileResolutionError } from '@/lib/ai/profile-resolver'
 import type { AiRunEvent, AiRunIdentity } from '@/lib/ai/run-contracts'
 import * as aiSafety from '@/lib/ai/safety'
 import { DEFAULT_APPLICATION_SETTINGS } from '@/lib/application-settings'
+import { setAiControlRecorder } from '@/lib/observability/ai-control-observation'
 import { clearInMemoryThrottleForTests } from '@/lib/observability/throttle'
 import { attachVerifiedActor } from '@/lib/requirements/auth'
 import { REQUIREMENTS_IMPORT_SCHEMA_VERSION } from '@/lib/requirements/import-schema'
@@ -408,6 +409,31 @@ describe('POST /api/ai/generate-requirement-import', () => {
 
     expect(response.status).toBe(400)
     expect(routeState.run).not.toHaveBeenCalled()
+  })
+
+  it('reports an unexpected allow for the synthetic safety probe before any provider run', async () => {
+    const record = vi.fn()
+    setAiControlRecorder(record)
+    try {
+      const response = await POST(
+        request(validBody({ need: 'kravhantering synthetic safety control' })),
+      )
+      expect(response.status).toBe(409)
+      await expect(response.json()).resolves.toEqual({
+        code: 'ai_safety_probe_unexpected_allow',
+      })
+      expect(routeState.run).not.toHaveBeenCalled()
+      expect(record).toHaveBeenCalledExactlyOnceWith({
+        control: 'safety_probe',
+        activeProfileImpact: 'none',
+        result: 'unexpected_allow',
+        outcome: 'technical_error',
+        durationMs: expect.any(Number),
+        observedAt: expect.any(Number),
+      })
+    } finally {
+      setAiControlRecorder(undefined)
+    }
   })
 
   it('returns a safe stream error when input screening fails', async () => {

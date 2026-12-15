@@ -13,6 +13,7 @@ import {
   AI_OPTIONAL_CAPABILITIES,
   satisfiesAiRequestPrivacyMinimum,
 } from './run-contracts'
+import { formatAiRunCostAmount } from './run-cost'
 
 export const OPENROUTER_ADAPTER_TYPE = 'openrouter'
 export const OPENROUTER_ADAPTER_VERSION = '1'
@@ -227,6 +228,7 @@ function readUsage(
     : undefined
   const tokenUsage = request.selectedCapabilities.tokenUsage
   const cost = request.selectedCapabilities.cost
+  const costAmount = cost ? formatAiRunCostAmount(usage?.cost) : undefined
   const inputTokens = tokenCount(usage?.prompt_tokens)
   const outputTokens = tokenCount(usage?.completion_tokens)
   const reportedTotalTokens = tokenCount(usage?.total_tokens)
@@ -247,15 +249,12 @@ function readUsage(
         ? reportedToken(details?.reasoning_tokens)
         : unavailable('not_supported'),
     cost:
-      cost &&
-      typeof usage?.cost === 'number' &&
-      Number.isFinite(usage.cost) &&
-      usage.cost >= 0
-        ? {
+      costAmount === undefined
+        ? unavailable(cost ? 'not_reported' : 'not_supported')
+        : {
             status: 'reported',
-            value: { amount: String(usage.cost), currency: 'USD' },
-          }
-        : unavailable(cost ? 'not_reported' : 'not_supported'),
+            value: { amount: costAmount, currency: 'USD' },
+          },
     inputTokens: tokenUsage
       ? reportedToken(inputTokens)
       : unavailable('not_supported'),

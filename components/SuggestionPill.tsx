@@ -3,8 +3,7 @@
 import { CheckCircle2, Eye, PenLine, XCircle } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { SuggestionData } from '@/app/[locale]/requirements/[id]/_detail/types'
-import { Link } from '@/i18n/routing'
-
+import LibraryDetailLink from '@/components/LibraryDetailLink'
 import { formatActorDisplayName } from '@/lib/privacy/display-name'
 
 interface SuggestionPillProps {
@@ -146,14 +145,14 @@ export default function SuggestionPill({
               {t('implementingVersion')}:{' '}
               {suggestion.implementation.version ? (
                 <>
-                  <Link
+                  <LibraryDetailLink
                     className="underline"
                     href={`/requirements/${suggestion.implementation.version.requirementId}/${suggestion.implementation.version.versionNumber}?versionId=${suggestion.implementation.version.id}`}
                   >
                     {t('implementationVersionLabel', {
                       version: suggestion.implementation.version.versionNumber,
                     })}
-                  </Link>
+                  </LibraryDetailLink>
                   {' · '}
                   {locale === 'sv'
                     ? suggestion.implementation.version.statusNameSv

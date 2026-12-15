@@ -342,6 +342,7 @@ describe('Export and report actor quota in SQL Server', () => {
           db: db(),
           context,
           output: 'json',
+          operation: 'admin.archive_json_export',
           collect: ({ query }) =>
             query(
               'SELECT sample.value FROM (VALUES (1), (2), (3)) AS sample(value)',
@@ -355,6 +356,7 @@ describe('Export and report actor quota in SQL Server', () => {
         db: db(),
         context,
         output: 'json',
+        operation: 'admin.archive_json_export',
         collect: ({ query }) =>
           query(
             'SELECT TOP (1) sample.value FROM (VALUES (1), (2), (3)) AS sample(value) ORDER BY sample.value',

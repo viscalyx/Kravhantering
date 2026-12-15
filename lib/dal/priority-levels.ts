@@ -4,6 +4,10 @@ import {
   type PriorityLevelEntity,
   priorityLevelEntity,
 } from '@/lib/typeorm/entities'
+import {
+  markAdministrationWrite,
+  observeAdministrationReadback,
+} from './observed-administration-write'
 
 const SYSTEM_PRIORITY_LEVEL_IDS = [1, 2, 3, 4, 5] as const
 type SystemPriorityLevelId = (typeof SYSTEM_PRIORITY_LEVEL_IDS)[number]
@@ -214,8 +218,10 @@ export async function updatePriorityLevel(
   if (data.nameSv !== undefined) patch.nameSv = data.nameSv
   if (data.sortOrder !== undefined) patch.sortOrder = data.sortOrder
   if (Object.keys(patch).length > 0) {
+    markAdministrationWrite()
     await repository.update(id, patch)
   }
+  observeAdministrationReadback()
   const row = await repository.findOne({ where: { id } })
   if (!row) throw notFoundError('Priority level not found')
   return row ? map(row) : undefined

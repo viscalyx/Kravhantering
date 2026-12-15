@@ -11,6 +11,8 @@ import {
 
 interface OpenApiResponse {
   $ref?: string
+  content?: Record<string, { schema?: OpenApiSchema }>
+  description?: string
   headers?: Record<string, { $ref?: string }>
 }
 
@@ -18,6 +20,7 @@ interface OpenApiOperation {
   parameters?: Array<{ $ref?: string; name?: string }>
   responses?: Record<string, OpenApiResponse>
   security?: Array<Record<string, unknown>>
+  tags?: string[]
   'x-auth'?: RestAuthPolicy
   'x-cache'?: RestCachePolicy
   'x-csrf'?: RestCsrfPolicy
@@ -78,12 +81,11 @@ describe('REST registry and OpenAPI contract', () => {
         document.paths['/api/requirements-specifications/{id}/agreement'][
           method
         ].responses
-      const statuses = ['200', '400', '401', '403', '409']
+      const statuses = ['200', '400', '401', '403', '404', '409', '500']
       if (method === 'post') statuses.push('413')
-      expect(Object.keys(responses ?? {}).sort()).toEqual(
-        [...statuses, '404'].sort(),
-      )
+      expect(Object.keys(responses ?? {}).sort()).toEqual([...statuses].sort())
       for (const status of statuses) {
+        if (method === 'post' && status === '404') continue
         const response = responses?.[status]
         const resolved = response?.$ref
           ? document.components?.responses?.[
@@ -96,6 +98,45 @@ describe('REST registry and OpenAPI contract', () => {
       }
     },
   )
+
+  it('documents support references for covered observed write failures', async () => {
+    const document = await openApiDocument()
+    const failures = document.components?.responses
+    const schema = document.components?.schemas?.ObservedWriteError
+    const writeOperations = [
+      ['post', '/api/requirements'],
+      ['put', '/api/requirements/{id}'],
+      ['delete', '/api/requirements/{id}'],
+      ['post', '/api/requirements/{id}/delete-draft'],
+      ['post', '/api/requirements/{id}/restore'],
+      ['post', '/api/requirements/{id}/reactivate'],
+      ['post', '/api/requirement-transitions/{id}'],
+      ['post', '/api/requirements-specifications/{id}/agreement'],
+      ['post', '/api/improvement-suggestions/{id}/implementation'],
+      ['post', '/api/norm-reference-actions/{id}/archive'],
+      ['post', '/api/norm-references/{id}/reactivate'],
+    ] as const
+    expect(schema).toEqual({
+      type: 'object',
+      additionalProperties: false,
+      required: ['code', 'correlationId', 'error', 'timestamp'],
+      properties: {
+        code: { type: 'string', enum: ['sql_failure', 'write_failure'] },
+        correlationId: { type: 'string' },
+        error: { type: 'string' },
+        timestamp: { type: 'string', format: 'date-time' },
+      },
+    })
+    for (const [method, route] of writeOperations) {
+      const response = document.paths[route]?.[method]?.responses?.['500']
+      const component = response?.$ref?.split('/').at(-1) ?? ''
+      expect(failures?.[component]?.content, `${method} ${route}`).toEqual({
+        'application/json': {
+          schema: { $ref: '#/components/schemas/ObservedWriteError' },
+        },
+      })
+    }
+  })
 
   it('keeps the 33-operation OpenAPI scope exactly synchronized', async () => {
     const document = await openApiDocument()
@@ -110,6 +151,40 @@ describe('REST registry and OpenAPI contract', () => {
         .map(operation => `${operation.method} ${operation.template}`)
         .sort(),
     )
+  })
+
+  it('documents SQL JSON and framework 500 responses for catalog reads', async () => {
+    const document = await openApiDocument()
+    const catalogReads = openApiOperations(document).filter(
+      ({ method, operation }) =>
+        method === 'get' && operation.tags?.includes('catalogs'),
+    )
+
+    expect(catalogReads).toHaveLength(10)
+    for (const { key, operation } of catalogReads) {
+      const response = operation.responses?.['500']
+      const resolved = response?.$ref
+        ? document.components?.responses?.[
+            response.$ref.split('/').at(-1) ?? ''
+          ]
+        : response
+      expect(resolved?.description, key).toContain('empty response')
+      expect(resolved?.content, key).toEqual({
+        'application/json': {
+          schema: {
+            type: 'object',
+            required: ['code', 'correlationId', 'error', 'timestamp'],
+            properties: {
+              code: { type: 'string', enum: ['sql_failure'] },
+              correlationId: { type: 'string' },
+              error: { type: 'string' },
+              timestamp: { type: 'string', format: 'date-time' },
+            },
+          },
+        },
+        '*/*': {},
+      })
+    }
   })
 
   it('agrees on explicit auth, CSRF, and cache declarations', async () => {

@@ -20,6 +20,8 @@ import {
   positiveIntegerStringSchema,
   readJsonWithSchema,
 } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import type { RequirementsAction } from '@/lib/requirements/auth'
 import { isRequirementsServiceError } from '@/lib/requirements/errors'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
@@ -108,6 +110,7 @@ export const PUT = secureMutationRoute<
   SpecificationLocalRequirementBody,
   SpecificationLocalRequirementParams
 >({
+  observe: observeRestWrite(specificationOperations.editLocal),
   bodySchema: localUpdateSchema,
   paramsSchema: specificationLocalRequirementParamSchema,
   policy: requirementsMutationPolicy({
@@ -169,6 +172,7 @@ export const DELETE = secureMutationRoute<
   z.infer<typeof localDeleteSchema>,
   SpecificationLocalRequirementParams
 >({
+  observe: observeRestWrite(specificationOperations.deleteLocal),
   bodyReader: ({ request }) =>
     request.body === null
       ? Promise.resolve({ ok: true as const, data: {} })

@@ -371,10 +371,15 @@ describe('requirements specification RFI list routes', () => {
     await expect(response.json()).resolves.toEqual({
       list: { ...list, isLocked: true },
     })
-    expect(mocks.lockSpecificationRfiList).toHaveBeenCalledWith(mocks.db, 41, {
-      displayName: 'RFI Steward',
-      hsaId: 'SE5560000001-rfi-steward',
-    })
+    expect(mocks.lockSpecificationRfiList).toHaveBeenCalledWith(
+      mocks.db,
+      41,
+      {
+        displayName: 'RFI Steward',
+        hsaId: 'SE5560000001-rfi-steward',
+      },
+      expect.any(Function),
+    )
   })
 
   it('unlocks the list and records the stewardship action', async () => {
@@ -388,7 +393,11 @@ describe('requirements specification RFI list routes', () => {
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ list })
-    expect(mocks.unlockSpecificationRfiList).toHaveBeenCalledWith(mocks.db, 41)
+    expect(mocks.unlockSpecificationRfiList).toHaveBeenCalledWith(
+      mocks.db,
+      41,
+      expect.any(Function),
+    )
   })
 
   it.each([

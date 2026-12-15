@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
+  recordAttempt: vi.fn(),
   settings: vi.fn(),
   db: vi.fn(async () => ({})),
 }))
@@ -13,6 +14,10 @@ vi.mock('@/lib/auth/config', () => ({
   }),
 }))
 vi.mock('@/lib/db', () => ({ getRequestSqlServerDataSource: state.db }))
+vi.mock('@/lib/observability/csp-collector', () => ({
+  recordCspCollectorConfiguration: vi.fn(),
+  recordCspCollectorAttempt: state.recordAttempt,
+}))
 
 const sensitive = 'private-person-secret'
 function report() {
@@ -173,6 +178,21 @@ describe('CSP report privacy and admission boundaries', () => {
     expect(log).not.toHaveBeenCalled()
     expect(warning).toHaveBeenCalledTimes(1)
     expect(JSON.stringify(warning.mock.calls)).not.toContain(sensitive)
+  })
+
+  it('counts each closed collector request once without differentiating accepted and discarded reports', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { POST } = await import('@/app/api/security/csp-reports/route')
+    const batch = () =>
+      request([modernReport(), modernReport()], 'application/reports+json')
+    await POST(batch())
+    state.settings.mockResolvedValue({ cspViolationLoggingEnabled: false })
+    await POST(batch())
+    await POST(request(null))
+    state.settings.mockRejectedValue(new Error(sensitive))
+    await POST(batch())
+    expect(state.recordAttempt.mock.calls).toEqual([[204], [204], [400], [503]])
   })
 
   it.each([

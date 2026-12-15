@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import { logSanitizedError, reportSqlFailure } from '@/lib/http/safe-errors'
 import {
   idParamSchema,
@@ -21,7 +22,7 @@ const graduationTargetAreasParamSchema = z
   })
   .strict()
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: Params },
 ) {
@@ -67,3 +68,5 @@ export async function GET(
     )
   }
 }
+
+export const GET = withRestResponsePolicy(getHandler)

@@ -2,10 +2,13 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { toSpecificationMutationErrorResponse } from '@/app/api/requirements-specifications/error-response'
 import { createSpecificationSchema } from '@/app/api/requirements-specifications/schema'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   contextMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeSpecificationRead } from '@/lib/observability/write-ingress'
 import { requireHumanActorSnapshot } from '@/lib/requirements/auth'
 import { forbiddenError, validationError } from '@/lib/requirements/errors'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
@@ -14,7 +17,7 @@ import { createRequirementsRestRuntime } from '@/lib/requirements/server'
 import { createSpecificationWithAudit } from '@/lib/requirements/specification-mutations'
 import { canCreateSpecification } from '@/lib/specifications/permissions'
 
-export async function GET(request: NextRequest) {
+async function read(request: NextRequest) {
   try {
     const { context, service } = await createRequirementsRestRuntime(request)
     const payload = await service.listSpecifications(context, {
@@ -74,3 +77,7 @@ export const POST = secureMutationRoute({
     }
   },
 })
+
+export const GET = withRestResponsePolicy(
+  observeSpecificationRead(specificationOperations.list, read),
+)

@@ -47,10 +47,12 @@ describe('DeviationDecisionModal', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('records a trimmed rejection motivation', async () => {
+  it('records a trimmed rejection motivation and shows a retryable error', async () => {
+    const error = 'Unable to save. Reference: decision-test-reference'
+    const onClose = vi.fn()
     const onSubmit = vi.fn()
-    render(
-      <DeviationDecisionModal onClose={vi.fn()} onSubmit={onSubmit} open />,
+    const { rerender } = render(
+      <DeviationDecisionModal onClose={onClose} onSubmit={onSubmit} open />,
     )
 
     const dialog = screen.getByRole('dialog', { name: 'Record decision' })
@@ -73,6 +75,21 @@ describe('DeviationDecisionModal', () => {
     await userEvent.click(submit)
 
     expect(onSubmit).toHaveBeenCalledWith(2, 'Does not meet the requirement')
+
+    rerender(
+      <DeviationDecisionModal
+        error={error}
+        onClose={onClose}
+        onSubmit={onSubmit}
+        open
+      />,
+    )
+    const alert = within(dialog).getByRole('alert')
+    expect(alert).toHaveTextContent(error)
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(reject).toBeChecked()
+    expect(submit).toHaveFocus()
+    expect(submit).toBeEnabled()
   })
 
   it('closes an unchanged decision with Escape without a discard prompt', async () => {

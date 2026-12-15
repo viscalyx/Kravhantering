@@ -1,4 +1,5 @@
 import { recordAllowedActionAuditEvent } from '@/lib/audit/action-audit'
+import { stewardshipTransaction } from '@/lib/dal/observed-stewardship-write'
 import {
   type ActorSnapshot,
   createRfiQuestionSuggestion,
@@ -12,6 +13,7 @@ import {
   resolveRfiQuestionSuggestion,
 } from '@/lib/dal/rfi-questions'
 import type { SqlServerDatabase } from '@/lib/db'
+import { getStewardshipAttempt } from '@/lib/observability/write-attempt'
 import type { RequestContext } from '@/lib/requirements/auth'
 
 function targetDetails(target: RfiQuestionSuggestionMutationTarget) {
@@ -28,8 +30,10 @@ export async function createRfiQuestionSuggestionWithAudit(
   actor: ActorSnapshot,
   context: RequestContext,
 ): Promise<RfiQuestionSuggestionRow> {
-  return db.transaction(async manager => {
+  return stewardshipTransaction(db, async (manager, markWriteStarted) => {
+    markWriteStarted()
     const suggestion = await createRfiQuestionSuggestion(manager, data, actor)
+    getStewardshipAttempt()?.setStage('audit')
     await recordAllowedActionAuditEvent(manager, context, {
       action: 'rfi_question_suggestion.create',
       details: {
@@ -50,8 +54,10 @@ export async function deleteRfiQuestionSuggestionWithAudit(
   suggestionId: number,
   context: RequestContext,
 ): Promise<void> {
-  await db.transaction(async manager => {
+  await stewardshipTransaction(db, async (manager, markWriteStarted) => {
+    markWriteStarted()
     const deleted = await deleteRfiQuestionSuggestion(manager, suggestionId)
+    getStewardshipAttempt()?.setStage('audit')
     await recordAllowedActionAuditEvent(manager, context, {
       action: 'rfi_question_suggestion.delete',
       details: {
@@ -70,11 +76,13 @@ export async function requestRfiQuestionSuggestionReviewWithAudit(
   suggestionId: number,
   context: RequestContext,
 ): Promise<RfiQuestionSuggestionRow> {
-  return db.transaction(async manager => {
+  return stewardshipTransaction(db, async (manager, markWriteStarted) => {
+    markWriteStarted()
     const suggestion = await requestRfiQuestionSuggestionReview(
       manager,
       suggestionId,
     )
+    getStewardshipAttempt()?.setStage('audit')
     await recordAllowedActionAuditEvent(manager, context, {
       action: 'rfi_question_suggestion.request_review',
       details: {
@@ -98,7 +106,8 @@ export async function resolveRfiQuestionSuggestionWithAudit(
   actor: ActorSnapshot,
   context: RequestContext,
 ): Promise<RfiQuestionSuggestionRow> {
-  return db.transaction(async manager => {
+  return stewardshipTransaction(db, async (manager, markWriteStarted) => {
+    markWriteStarted()
     const suggestion = await resolveRfiQuestionSuggestion(
       manager,
       suggestionId,
@@ -107,6 +116,7 @@ export async function resolveRfiQuestionSuggestionWithAudit(
     )
     const resolution =
       data.resolution === RFI_SUGGESTION_RESOLVED ? 'resolved' : 'dismissed'
+    getStewardshipAttempt()?.setStage('audit')
     await recordAllowedActionAuditEvent(manager, context, {
       action: 'rfi_question_suggestion.resolve',
       details: {

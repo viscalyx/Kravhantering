@@ -4,9 +4,10 @@ import {
   listSpecificationItemStatuses,
 } from '@/lib/dal/specification-item-statuses'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import { DEVIATED_SPECIFICATION_ITEM_STATUS_ID } from '@/lib/specification-item-status-constants'
 
-export async function GET() {
+async function getHandler() {
   const db = await getRequestSqlServerDataSource()
   const [statuses, counts] = await Promise.all([
     listSpecificationItemStatuses(db),
@@ -20,3 +21,5 @@ export async function GET() {
     })),
   })
 }
+
+export const GET = withSqlFailureResponse(getHandler)

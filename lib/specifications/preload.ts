@@ -8,6 +8,7 @@ import {
 import { listAreas } from '@/lib/dal/requirement-areas'
 import { listRequirementPackages } from '@/lib/dal/requirement-packages'
 import {
+  findSpecificationIdentity,
   getSpecificationByCode,
   getSpecificationById,
   getSpecificationCodeById,
@@ -24,6 +25,8 @@ import type { SqlServerDatabase } from '@/lib/db'
 import { getRequestSqlServerDataSource } from '@/lib/db'
 import { logSanitizedError } from '@/lib/http/safe-errors'
 import { positiveIntegerStringSchema } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeSpecificationPageRead } from '@/lib/observability/write-ingress'
 import { isRequirementsServiceError } from '@/lib/requirements/errors'
 import {
   type AreaOption,
@@ -202,7 +205,7 @@ function emptyDetailInitialData(
   }
 }
 
-export async function loadRequirementsSpecificationDetailInitialData({
+async function readRequirementsSpecificationDetailInitialData({
   locale,
   specificationId,
 }: {
@@ -469,20 +472,29 @@ export async function loadAuthorizedSpecificationCode(
 
 export async function resolveRequirementsSpecificationRouteParam(
   value: string,
-): Promise<{ fromCode: boolean; id: number } | null> {
+  expectedCode?: string,
+): Promise<{
+  fromCode: boolean
+  id: number
+  matchesExpectedCode?: boolean
+} | null> {
   const db = await getRequestSqlServerDataSource()
   if (/^\d+$/.test(value)) {
     const parsedId = positiveIntegerStringSchema.safeParse(value)
     if (!parsedId.success) return null
-    const specification = await getSpecificationById(db, parsedId.data)
-    return specification ? { fromCode: false, id: specification.id } : null
+    const specification = await findSpecificationIdentity(
+      db,
+      parsedId.data,
+      expectedCode,
+    )
+    return specification ? { fromCode: false, ...specification } : null
   }
 
   const specification = await getSpecificationByCode(db, value)
   return specification ? { fromCode: true, id: specification.id } : null
 }
 
-export async function loadRequirementsSpecificationsInitialData(
+async function readRequirementsSpecificationsInitialData(
   locale: 'en' | 'sv',
 ): Promise<RequirementsSpecificationsInitialData> {
   const capture = createCapture(await specificationPreloadErrorMessage(locale))
@@ -543,4 +555,31 @@ export async function loadRequirementsSpecificationsInitialData(
     governanceObjectTypes: governanceObjectTypes.value,
     specifications: specifications.value,
   }
+}
+
+export function loadRequirementsSpecificationsInitialData(
+  locale: 'en' | 'sv',
+): Promise<RequirementsSpecificationsInitialData> {
+  return observeSpecificationPageRead(
+    specificationOperations.list,
+    () => readRequirementsSpecificationsInitialData(locale),
+    data => (data.errors.length > 0 ? 500 : 200),
+  )
+}
+
+export function loadRequirementsSpecificationDetailInitialData(
+  options: Parameters<typeof readRequirementsSpecificationDetailInitialData>[0],
+): Promise<RequirementsSpecificationDetailInitialData> {
+  return observeSpecificationPageRead(
+    specificationOperations.detail,
+    () => readRequirementsSpecificationDetailInitialData(options),
+    data =>
+      data.errors.length > 0
+        ? 500
+        : data.notFound
+          ? 404
+          : !data.spec
+            ? 403
+            : 200,
+  )
 }

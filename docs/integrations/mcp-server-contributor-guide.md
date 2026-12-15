@@ -70,8 +70,9 @@ For admin-managed default column settings, see
 2. `lib/mcp/http.ts` verifies the Bearer token, acquires the database, loads
    transport settings, and enforces the POST payload limit. It then creates
    the service, MCP server, and fresh transport.
-3. `lib/mcp/server.ts` validates tool input with Zod and delegates to the
-   shared service.
+3. The MCP SDK validates tool input before the callback in `lib/mcp/server.ts`
+   delegates to the shared service. The lifecycle observation records the
+   final tool result across input and output validation.
 4. `lib/requirements/service.ts` enforces authorization hooks, logs the
    operation, calls the DAL, and formats the response.
 5. The MCP layer returns:
@@ -331,6 +332,9 @@ operation is intentionally not exposed as an MCP tool operation in v1.
 ### `requirements_transition_requirement`
 
 Transitions a requirement through the lifecycle using `toStatusId`.
+Technical failures in this tool and `requirements_manage_requirement`
+use `isError: true` with `sql_failure` or `write_failure`, a reference and the
+UTC timestamp in text. Check saved state before retrying.
 
 ### `requirements_list_specifications`
 
@@ -620,7 +624,8 @@ Rules:
   `lib/mcp/server.ts`. Cursor errors explain how to restart pagination;
   `import_capacity_busy` includes the five-second retry delay.
 - Unexpected errors, `internal`, and `service_unavailable` domain errors return
-  only `Error: An internal error occurred`, except for SQL failures.
+  `Error: An internal error occurred`. SQL failures and technical failures
+  when transitioning to Published have their own safe occurrence references.
 - Authorization denial evidence is required and fail-closed. If its action-log
   write fails, keep the protected work blocked, emit the redacted
   `auth.authorization.denied.audit_failed` security event, and throw an

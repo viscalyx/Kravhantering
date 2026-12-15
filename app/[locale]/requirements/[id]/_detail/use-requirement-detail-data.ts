@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AUTH_REAUTH_REQUIRED_EVENT } from '@/lib/auth/client-events'
 import { apiFetch } from '@/lib/http/api-fetch'
+import { libraryReadHeaders } from '@/lib/observability/library-contract'
 import {
   DetailFetchError,
+  detailFetchError,
   type LibraryRequirementDetailCache,
   type RequirementDetailPrefetchContext,
 } from '@/lib/requirements/detail-prefetch'
@@ -13,6 +15,7 @@ interface UseRequirementDetailDataOptions {
   accessContext?: string
   detailCache?: LibraryRequirementDetailCache
   detailContext?: RequirementDetailPrefetchContext
+  observeLibrary?: boolean
   requirementId: number | string
 }
 
@@ -27,6 +30,7 @@ type ReadState =
 interface DetailRead {
   context: object
   pending: boolean
+  sqlFailure?: string | null
   state: ReadState
   value: RequirementDetailResponse | null
 }
@@ -45,6 +49,7 @@ export function useRequirementDetailData({
   detailCache,
   detailContext,
   requirementId,
+  observeLibrary,
 }: UseRequirementDetailDataOptions) {
   const detailResource = detailContext?.resource
   const detailSurface = detailContext?.surface
@@ -104,9 +109,12 @@ export function useRequirementDetailData({
             )
           } else {
             const res = await apiFetch(`/api/requirements/${requirementId}`, {
+              headers: observeLibrary
+                ? libraryReadHeaders(authoritative ? 'refresh' : 'initial')
+                : undefined,
               signal: controller.signal,
             })
-            if (!res.ok) throw new DetailFetchError(res.status, res.statusText)
+            if (!res.ok) throw await detailFetchError(res)
             value = (await res.json()) as RequirementDetailResponse
           }
           if (controller.signal.aborted) return
@@ -118,6 +126,8 @@ export function useRequirementDetailData({
           setDetail(previous => ({
             context,
             pending: false,
+            sqlFailure:
+              error instanceof DetailFetchError ? error.sqlFailure : null,
             state,
             value:
               state === 'error' && previous.context === context
@@ -132,7 +142,14 @@ export function useRequirementDetailData({
       requestRef.current = { context, controller, promise }
       return promise
     },
-    [context, detailCache, detailResource, detailSurface, requirementId],
+    [
+      context,
+      detailCache,
+      detailResource,
+      detailSurface,
+      observeLibrary,
+      requirementId,
+    ],
   )
 
   const refreshRequirement = useCallback(
@@ -170,6 +187,7 @@ export function useRequirementDetailData({
     pending: boolean
     statuses: StatusInfo[]
     transitions: TransitionTarget[]
+    sqlFailure?: string | null
   }>({
     requirement: null,
     state: 'loading',
@@ -205,9 +223,10 @@ export function useRequirementDetailData({
     const promise = (async () => {
       try {
         const res = await apiFetch('/api/requirement-statuses', {
+          headers: observeLibrary ? libraryReadHeaders('initial') : undefined,
           signal: controller.signal,
         })
-        if (!res.ok) throw new DetailFetchError(res.status, res.statusText)
+        if (!res.ok) throw await detailFetchError(res)
         const data = (await res.json()) as {
           statuses?: StatusInfo[]
           transitions?: { fromStatus: StatusInfo; toStatus: StatusInfo }[]
@@ -232,6 +251,8 @@ export function useRequirementDetailData({
         setWorkflow({
           requirement: workflowRequirement,
           state: failureState(error),
+          sqlFailure:
+            error instanceof DetailFetchError ? error.sqlFailure : null,
           pending: false,
           statuses: [],
           transitions: [],
@@ -243,7 +264,7 @@ export function useRequirementDetailData({
     })()
     workflowRequestRef.current = { controller, promise }
     return promise
-  }, [workflowRequirement])
+  }, [observeLibrary, workflowRequirement])
 
   useEffect(() => {
     activeWorkflowRef.current = workflowRequirement
@@ -260,11 +281,13 @@ export function useRequirementDetailData({
   const statusesState = workflowCurrent ? workflow.state : 'loading'
   return {
     detailState,
+    detailSqlFailure: current?.sqlFailure,
     loading: current?.pending ?? true,
     refreshRequirement,
     refreshStatuses,
     requirement,
     statusesState,
+    statusesSqlFailure: workflowCurrent ? workflow.sqlFailure : null,
     statusesLoading: workflowCurrent ? workflow.pending : true,
     statuses: workflowCurrent && !workflow.pending ? workflow.statuses : [],
     transitions:

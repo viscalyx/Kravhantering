@@ -4,6 +4,7 @@ import { CsrfError } from '@/lib/auth/csrf'
 import {
   conflictError,
   forbiddenError,
+  notFoundError,
   validationError,
 } from '@/lib/requirements/errors'
 
@@ -124,6 +125,22 @@ describe('specification agreement REST contract', () => {
     expect((await POST(mutation(body), params())).status).toBe(400)
     expect(boundary.mutate).not.toHaveBeenCalled()
   })
+  it('returns a support reference without caching when a mutation fails', async () => {
+    boundary.mutate.mockRejectedValueOnce(new Error('SQL driver diagnostics'))
+    const response = await POST(
+      mutation({ operation: 'confirm', agreementId: 17 }),
+      params(),
+    )
+    expect(response.status).toBe(500)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(await response.json()).toEqual({
+      code: 'write_failure',
+      correlationId: expect.any(String),
+      error:
+        'The operation could not be confirmed. Check saved state before repeating the operation.',
+      timestamp: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.+Z$/u),
+    })
+  })
   it.each([
     [conflictError, 'agreement_identity_conflict', 409],
     [validationError, 'agreement_date_order', 400],
@@ -234,6 +251,21 @@ describe('specification agreement REST contract', () => {
         .status,
     ).toBe(400)
   })
+  it('returns no-store when the requested agreement is missing', async () => {
+    boundary.read.mockRejectedValueOnce(
+      notFoundError('Agreement not found in this specification'),
+    )
+    const response = await GET(
+      new NextRequest(`${url}?agreementId=17`),
+      params(),
+    )
+    expect(response.status).toBe(404)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    await expect(response.json()).resolves.toEqual({
+      code: 'not_found',
+      error: 'Agreement not found in this specification',
+    })
+  })
   it('reads agreement context and compares only a valid library binding', async () => {
     expect((await GET(new NextRequest(url), params())).status).toBe(200)
     boundary.compare.mockResolvedValue({
@@ -274,12 +306,14 @@ describe('specification agreement REST contract', () => {
             ? [{ hsaId: context.actor.hsaId }]
             : [],
       )
-      const transaction = vi.fn(
-        async (work: (manager: { query: typeof query }) => Promise<unknown>) =>
-          work({ query }),
-      )
       const workflow = createSpecificationAgreementWorkflow({
-        transaction,
+        createQueryRunner: () => ({
+          manager: { query },
+          isTransactionActive: true,
+          startTransaction: vi.fn(),
+          rollbackTransaction: vi.fn(async () => undefined),
+          release: vi.fn(async () => undefined),
+        }),
       } as unknown as Parameters<
         typeof createSpecificationAgreementWorkflow
       >[0])

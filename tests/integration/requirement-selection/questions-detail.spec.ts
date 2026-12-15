@@ -3,12 +3,48 @@ import { test, withVariantPage } from '@/tests/support/variant-page'
 import { DESKTOP_VIEWPORT } from '../../helpers/desktop-viewport'
 import { expectActiveQuestionBadge } from '../../helpers/question-status'
 
+function questionTextFitsRow(element: Element): boolean {
+  const row = element.closest(
+    '[data-question-id], [data-question-drag-preview]',
+  )
+  if (!row) return false
+
+  const range = document.createRange()
+  range.selectNodeContents(element)
+  const text = range.getBoundingClientRect()
+  for (let box: Element | null = element; box; box = box.parentElement) {
+    // A font can extend beyond its line box while remaining fully visible.
+    if (box === row || getComputedStyle(box).overflowY !== 'visible') {
+      const bounds = box.getBoundingClientRect()
+      if (text.top < bounds.top || text.bottom > bounds.bottom) return false
+    }
+    if (box === row) return true
+  }
+  return false
+}
+
 test.describe('Requirement selection question detail preview', () => {
   test.use({ viewport: DESKTOP_VIEWPORT })
 
   test('REQ-14c: opens a read-only requirement detail from the answer modal', async ({
     page,
   }) => {
+    let failPreview = true
+    await page.route(
+      '**/api/requirement-selection-questions/matched-requirements?*',
+      route =>
+        failPreview
+          ? route.fulfill({
+              status: 500,
+              json: {
+                code: 'sql_failure',
+                correlationId: 'matched-requirements-reference',
+                timestamp: '2026-12-10T12:00:00.000Z',
+              },
+            })
+          : route.continue(),
+    )
+
     await test.step('open a seeded requirement-selection answer for editing', async () => {
       await page.goto('/sv/requirements/stewardship?tab=questions')
 
@@ -23,9 +59,20 @@ test.describe('Requirement selection question detail preview', () => {
       await expect(answerRow).toContainText('Grundskydd för intern information')
       await answerRow.getByRole('button', { name: 'Redigera' }).click()
 
-      await expect(
-        page.getByRole('dialog', { name: 'Redigera kravurvalsvar' }),
-      ).toBeVisible()
+      const editor = page.getByRole('dialog', {
+        name: 'Redigera kravurvalsvar',
+      })
+      const alert = editor.getByRole('alert').filter({
+        hasText: 'matched-requirements-reference',
+      })
+      await expect(alert).toContainText('2026-12-10T12:00:00.000Z')
+      const icon = alert.locator('svg')
+      await expect(icon).toBeVisible()
+      await expect(icon).toHaveAttribute('aria-hidden', 'true')
+      failPreview = false
+      await editor.getByRole('button', { name: 'Avbryt', exact: true }).click()
+      await answerRow.getByRole('button', { name: 'Redigera' }).click()
+      await expect(editor).toBeVisible()
     })
 
     const dialog = page.getByRole('dialog', {
@@ -353,11 +400,7 @@ test.describe('Compact requirement selection question summaries', () => {
               )
               .toBe(true)
             await expect
-              .poll(() =>
-                text.evaluate(
-                  element => element.scrollHeight <= element.clientHeight,
-                ),
-              )
+              .poll(() => text.evaluate(questionTextFitsRow))
               .toBe(true)
             if (width <= 768) {
               await expect
@@ -418,11 +461,7 @@ test.describe('Compact requirement selection question summaries', () => {
                 )
                 const previewText = preview.getByText(longText, { exact: true })
                 await expect
-                  .poll(() =>
-                    previewText.evaluate(
-                      element => element.scrollHeight <= element.clientHeight,
-                    ),
-                  )
+                  .poll(() => previewText.evaluate(questionTextFitsRow))
                   .toBe(true)
                 await expect
                   .poll(async () => {

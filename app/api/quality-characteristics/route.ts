@@ -6,6 +6,7 @@ import {
   listQualityCharacteristics,
 } from '@/lib/dal/requirement-types'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withSqlFailureResponse } from '@/lib/http/response-policy'
 import {
   adminMutationPolicy,
   secureMutationRoute,
@@ -40,7 +41,7 @@ const qualityCharacteristicCreateSchema = z
   })
   .strict()
 
-export async function GET(request: NextRequest) {
+async function getHandler(request: NextRequest) {
   const url = new URL(request.url)
   const parsedQuery = parseSearchParams(
     url.searchParams,
@@ -59,6 +60,8 @@ export async function GET(request: NextRequest) {
   const qualityCharacteristics = await listQualityCharacteristics(db)
   return NextResponse.json({ qualityCharacteristics })
 }
+
+export const GET = withSqlFailureResponse(getHandler)
 
 export const POST = secureMutationRoute({
   bodySchema: qualityCharacteristicCreateSchema,

@@ -93,8 +93,12 @@ function makeParams(id: string) {
   return { params: Promise.resolve({ id }) }
 }
 
-function jsonRequest(method: string, body: unknown) {
-  return new NextRequest('http://localhost/api/improvement-suggestions/9', {
+function jsonRequest(
+  method: string,
+  body: unknown,
+  path = '/api/improvement-suggestions/9',
+) {
+  return new NextRequest(`http://localhost${path}`, {
     body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json' },
     method,
@@ -103,7 +107,6 @@ function jsonRequest(method: string, body: unknown) {
 
 const suggestionMutationFailureCases = [
   {
-    expectedError: 'Failed to update improvement suggestion',
     invoke: () =>
       putSuggestion(
         jsonRequest('PUT', { content: 'Updated suggestion' }),
@@ -112,7 +115,6 @@ const suggestionMutationFailureCases = [
     label: 'editing',
   },
   {
-    expectedError: 'Failed to delete improvement suggestion',
     invoke: () =>
       deleteSuggestion(
         new NextRequest('http://localhost/api/improvement-suggestions/9', {
@@ -123,7 +125,6 @@ const suggestionMutationFailureCases = [
     label: 'deleting',
   },
   {
-    expectedError: 'Failed to request review',
     invoke: () =>
       requestSuggestionReview(
         new NextRequest(
@@ -135,7 +136,6 @@ const suggestionMutationFailureCases = [
     label: 'requesting review for',
   },
   {
-    expectedError: 'Failed to revert to draft',
     invoke: () =>
       revertSuggestionToDraft(
         new NextRequest(
@@ -147,16 +147,31 @@ const suggestionMutationFailureCases = [
     label: 'returning to draft',
   },
   {
-    expectedError: 'Failed to record resolution',
     invoke: () =>
       recordSuggestionResolution(
-        jsonRequest('POST', {
-          resolution: 1,
-          resolutionMotivation: 'Applied',
-        }),
+        jsonRequest(
+          'POST',
+          {
+            resolution: 1,
+            resolutionMotivation: 'Applied',
+          },
+          '/api/improvement-suggestions/9/resolution',
+        ),
         makeParams('9'),
       ),
     label: 'resolving',
+  },
+  {
+    invoke: () =>
+      attachImplementation(
+        jsonRequest(
+          'POST',
+          { implementingRequirementVersionId: 31 },
+          '/api/improvement-suggestions/9/implementation',
+        ),
+        makeParams('9'),
+      ),
+    label: 'attaching implementation evidence to',
   },
 ]
 
@@ -308,7 +323,13 @@ describe('improvement suggestion REST service boundary', () => {
     },
     {
       error: new Error('db offline'),
-      expectedBody: { error: 'Failed to create improvement suggestion' },
+      expectedBody: {
+        code: 'write_failure',
+        correlationId: expect.any(String),
+        timestamp: expect.any(String),
+        error:
+          'The operation could not be confirmed. Check saved state before repeating the operation.',
+      },
       expectedStatus: 500,
       label: 'unexpected',
     },
@@ -322,7 +343,11 @@ describe('improvement suggestion REST service boundary', () => {
 
       try {
         const response = await postRequirementSuggestion(
-          jsonRequest('POST', { content: 'Clarify this' }),
+          jsonRequest(
+            'POST',
+            { content: 'Clarify this' },
+            '/api/requirement-suggestions/7',
+          ),
           makeParams('7'),
         )
 
@@ -592,7 +617,7 @@ describe('improvement suggestion REST service boundary', () => {
 
   it.each(suggestionMutationFailureCases)(
     'sanitizes unexpected errors while $label a suggestion',
-    async ({ expectedError, invoke }) => {
+    async ({ invoke }) => {
       const consoleErrorSpy = vi
         .spyOn(console, 'error')
         .mockImplementation(() => undefined)
@@ -604,7 +629,13 @@ describe('improvement suggestion REST service boundary', () => {
         const response = await invoke()
 
         expect(response.status).toBe(500)
-        await expect(response.json()).resolves.toEqual({ error: expectedError })
+        await expect(response.json()).resolves.toEqual({
+          code: 'write_failure',
+          correlationId: expect.any(String),
+          timestamp: expect.any(String),
+          error:
+            'The operation could not be confirmed. Check saved state before repeating the operation.',
+        })
         expect(consoleErrorSpy).toHaveBeenCalled()
       } finally {
         consoleErrorSpy.mockRestore()

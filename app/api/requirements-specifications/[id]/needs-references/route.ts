@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
@@ -11,6 +12,8 @@ import {
   parseRouteParams,
   positiveIntegerSchema,
 } from '@/lib/http/validation'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { toHttpErrorPayload } from '@/lib/requirements/http-errors'
 import { createRequirementsRestRuntime } from '@/lib/requirements/server'
 
@@ -41,7 +44,7 @@ const deleteNeedsReferenceSchema = z
   })
   .strict()
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: Params },
 ) {
@@ -71,6 +74,7 @@ export const POST = secureMutationRoute<
   z.infer<typeof createNeedsReferenceSchema>,
   z.infer<typeof specificationParamSchema>
 >({
+  observe: observeRestWrite(specificationOperations.createNeedsReference),
   bodySchema: createNeedsReferenceSchema,
   paramsSchema: specificationParamSchema,
   policy: requirementsMutationPolicy<
@@ -106,6 +110,7 @@ export const PATCH = secureMutationRoute<
   z.infer<typeof updateNeedsReferenceSchema>,
   z.infer<typeof specificationParamSchema>
 >({
+  observe: observeRestWrite(specificationOperations.editNeedsReference),
   bodySchema: updateNeedsReferenceSchema,
   paramsSchema: specificationParamSchema,
   policy: requirementsMutationPolicy<
@@ -141,6 +146,7 @@ export const DELETE = secureMutationRoute<
   z.infer<typeof deleteNeedsReferenceSchema>,
   z.infer<typeof specificationParamSchema>
 >({
+  observe: observeRestWrite(specificationOperations.deleteNeedsReference),
   bodySchema: deleteNeedsReferenceSchema,
   paramsSchema: specificationParamSchema,
   policy: requirementsMutationPolicy<
@@ -165,3 +171,5 @@ export const DELETE = secureMutationRoute<
     return NextResponse.json({ ok: true })
   },
 })
+
+export const GET = withRestResponsePolicy(getHandler)

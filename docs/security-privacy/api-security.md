@@ -59,6 +59,15 @@ exercise their main risks:
 - HSA person verification: upstream lookup, shared quotas and evidence bound to
   caller, target, purpose, scope and expiry. The capability read is covered;
   verification and final assignment need focused tests.
+- Platform logging retention, protected journal reads and synthetic delivery
+  probes use focused tests for platform credentials, cutoff confirmation,
+  bounded probe types and recipient access. The optional
+  logging platform has its own retained records and receives no generated scan traffic.
+- Library browser observations use a bounded, same-origin authenticated report.
+  Focused tests cover the allowed views, outcomes and durations, as well as
+  verification of the release served to the browser.
+- Bulk deviation observations use a bounded, same-origin authenticated report.
+  Focused tests check that each count and refresh result agree with coverage.
 - Native CSP reports: anonymous browser telemetry uses a distinct transport
   policy, described below.
 - `/api/mcp`: Bearer-token JSON-RPC authentication, payload bounds and MCP
@@ -95,11 +104,12 @@ MCP is outside the REST registry. See
 [REST Route Authoring](../development/rest-route-authoring.md) for the required
 wrappers and registry/OpenAPI synchronization checklist.
 
-Authorization denials requiring action-log evidence block handler work. If
-that evidence cannot be persisted, the route returns a generic `500` rather
-than proceeding without it. Investigate database/audit failures when this
-appears during a scan; do not add successful mutation behavior to the contract
-for that condition.
+Authorization denials requiring Action log evidence block handler work. If
+saving that evidence fails, the route returns `500`. An observed write failure
+returns `sql_failure` or `write_failure` with `error`, `correlationId` and
+`timestamp`. Use the reference and UTC time to check saved state before retrying.
+Privacy operations can also return a generic `500` during processing. These
+responses use `Cache-Control: no-store` for privacy and agreement operations.
 
 ## Workflow
 

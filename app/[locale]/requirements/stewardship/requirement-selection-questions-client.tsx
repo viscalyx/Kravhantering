@@ -29,6 +29,7 @@ import FloatingActionRail from '@/components/FloatingActionRail'
 import FormActionRow from '@/components/FormActionRow'
 import FormModal from '@/components/FormModal'
 import { type HelpContent, useHelpContent } from '@/components/HelpPanel'
+import InlineErrorNotice from '@/components/InlineErrorNotice'
 import ListWorkspace from '@/components/ListWorkspace'
 import { modalResizableTextareaResizeClassName } from '@/components/modal-textarea-class'
 import RequirementAreaInfo from '@/components/RequirementAreaInfo'
@@ -40,7 +41,11 @@ import { useDiscardChangesConfirmation } from '@/hooks/useDiscardChangesConfirma
 
 import { createDirtySnapshot } from '@/lib/forms/dirty-state'
 import { apiFetch } from '@/lib/http/api-fetch'
-import { readResponseMessage } from '@/lib/http/response-message'
+import {
+  readFailedResponseSqlMessages,
+  readResponseMessage,
+  readSqlFailureMessage,
+} from '@/lib/http/response-message'
 import { formatActorDisplayNameForLocale } from '@/lib/privacy/display-name'
 import {
   buildRequirementSelectionHierarchyLayout,
@@ -680,12 +685,13 @@ function CompactRequirementDetail({
   const tc = useTranslations('common')
   const [detail, setDetail] = useState<RequirementDetailResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const loadFallback = tc('error')
 
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
-    setFailed(false)
+    setLoadError(null)
     setDetail(null)
 
     apiFetch(`/api/requirements/${requirementId}`, {
@@ -693,7 +699,9 @@ function CompactRequirementDetail({
     })
       .then(async response => {
         if (!response.ok) {
-          throw new Error(response.statusText || String(response.status))
+          const details = await readSqlFailureMessage(response)
+          if (!controller.signal.aborted) setLoadError(details ?? loadFallback)
+          return
         }
         setDetail((await response.json()) as RequirementDetailResponse)
       })
@@ -701,15 +709,17 @@ function CompactRequirementDetail({
         if (error instanceof DOMException && error.name === 'AbortError') {
           return
         }
-        setFailed(true)
-        setDetail(null)
+        if (!controller.signal.aborted) {
+          setLoadError(loadFallback)
+          setDetail(null)
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)
       })
 
     return () => controller.abort()
-  }, [requirementId])
+  }, [loadFallback, requirementId])
 
   if (loading) {
     return (
@@ -722,11 +732,11 @@ function CompactRequirementDetail({
     )
   }
 
-  if (failed || !detail) {
+  if (loadError || !detail) {
     return (
-      <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300">
-        {tc('error')}
-      </p>
+      <InlineErrorNotice className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-4 text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300">
+        {loadError ?? loadFallback}
+      </InlineErrorNotice>
     )
   }
 
@@ -1036,8 +1046,12 @@ export default function RequirementSelectionQuestionsClient() {
   const [requirementSearchStatus, setRequirementSearchStatus] = useState<
     'error' | 'idle' | 'loading' | 'ready'
   >('idle')
+  const [requirementSearchSqlFailure, setRequirementSearchSqlFailure] =
+    useState<string | null>(null)
   const [matchedRequirementPreviewStatus, setMatchedRequirementPreviewStatus] =
     useState<'error' | 'idle' | 'loading' | 'ready'>('idle')
+  const [matchedRequirementSqlFailure, setMatchedRequirementSqlFailure] =
+    useState<string | null>(null)
   const [matchedRequirementPreview, setMatchedRequirementPreview] = useState<
     MatchedRequirement[]
   >([])
@@ -1350,6 +1364,7 @@ export default function RequirementSelectionQuestionsClient() {
       return `/api/requirements?${params.toString()}`
     }
 
+    setRequirementSearchSqlFailure(null)
     setRequirementSearchStatus('loading')
     Promise.all([
       apiFetch(buildSearchUrl('uniqueIdSearch'), {
@@ -1360,8 +1375,14 @@ export default function RequirementSelectionQuestionsClient() {
       }),
     ])
       .then(async responses => {
-        if (responses.some(response => !response.ok)) {
-          throw new Error('Failed to search requirements')
+        const failure = await readFailedResponseSqlMessages(responses)
+        if (failure) {
+          if (!controller.signal.aborted) {
+            setRequirementSearchSqlFailure(failure.sqlMessage)
+            setRequirementSearchResults([])
+            setRequirementSearchStatus('error')
+          }
+          return
         }
         const payloads = (await Promise.all(
           responses.map(response => response.json()),
@@ -1431,6 +1452,7 @@ export default function RequirementSelectionQuestionsClient() {
       params.append('requirementIds', String(requirementId))
     }
 
+    setMatchedRequirementSqlFailure(null)
     setMatchedRequirementPreviewStatus('loading')
     apiFetch(
       `/api/requirement-selection-questions/matched-requirements?${params.toString()}`,
@@ -1438,11 +1460,19 @@ export default function RequirementSelectionQuestionsClient() {
     )
       .then(async response => {
         if (!response.ok) {
-          throw new Error(response.statusText || String(response.status))
+          const message = await readSqlFailureMessage(response)
+          if (!controller.signal.aborted) {
+            setMatchedRequirementPreview([])
+            setMatchedRequirementSqlFailure(message)
+            setMatchedRequirementPreviewStatus('error')
+            setSelectedPreviewRequirementId(null)
+          }
+          return
         }
         const data = (await response.json()) as {
           requirements?: MatchedRequirement[]
         }
+        if (controller.signal.aborted) return
         const requirements = data.requirements ?? []
         setMatchedRequirementPreview(requirements)
         setMatchedRequirementPreviewStatus('ready')
@@ -1740,8 +1770,13 @@ export default function RequirementSelectionQuestionsClient() {
           apiFetch('/api/requirement-packages'),
           apiFetch('/api/requirement-selection-questions?includeArchived=true'),
         ])
-      if (!areasResponse.ok || !packagesResponse.ok || !questionsResponse.ok) {
-        setError(copy.error)
+      const failure = await readFailedResponseSqlMessages([
+        areasResponse,
+        packagesResponse,
+        questionsResponse,
+      ])
+      if (failure) {
+        setError(failure.sqlMessage ?? copy.error)
         return
       }
       const areasData = (await areasResponse.json()) as {
@@ -3082,12 +3117,10 @@ export default function RequirementSelectionQuestionsClient() {
                           {copy.loading}
                         </p>
                       ) : requirementSearchStatus === 'error' ? (
-                        <p
-                          className="px-3 py-3 text-sm text-red-700 dark:text-red-300"
-                          role="alert"
-                        >
-                          {copy.requirementsInSelectionError}
-                        </p>
+                        <InlineErrorNotice className="px-3 py-3 text-red-700 dark:text-red-300">
+                          {requirementSearchSqlFailure ??
+                            copy.requirementsInSelectionError}
+                        </InlineErrorNotice>
                       ) : selectableRequirementSearchResults.length === 0 ? (
                         <p className="px-3 py-3 text-sm text-secondary-500 dark:text-secondary-400">
                           {copy.noRequirementSearchResults}
@@ -3207,12 +3240,10 @@ export default function RequirementSelectionQuestionsClient() {
                     {copy.loading}
                   </p>
                 ) : matchedRequirementPreviewStatus === 'error' ? (
-                  <p
-                    className="px-3 py-4 text-sm text-red-700 dark:text-red-300"
-                    role="alert"
-                  >
-                    {copy.requirementsInSelectionError}
-                  </p>
+                  <InlineErrorNotice className="px-3 py-4 text-red-700 dark:text-red-300">
+                    {matchedRequirementSqlFailure ??
+                      copy.requirementsInSelectionError}
+                  </InlineErrorNotice>
                 ) : !hasPreviewInputs ? (
                   <p className="px-3 py-4 text-sm text-secondary-500 dark:text-secondary-400">
                     {copy.requirementsInSelectionPrompt}

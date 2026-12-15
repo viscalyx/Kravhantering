@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import { getVisibleHsaIdPrefixes } from '@/lib/dal/ui-settings'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import { logSanitizedError, reportSqlFailure } from '@/lib/http/safe-errors'
 
-export async function GET() {
+async function getHandler() {
   try {
     const db = await getRequestSqlServerDataSource()
     return NextResponse.json({
@@ -20,3 +21,5 @@ export async function GET() {
     )
   }
 }
+
+export const GET = withRestResponsePolicy(getHandler)

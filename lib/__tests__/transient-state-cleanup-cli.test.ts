@@ -386,6 +386,7 @@ describe('transient cleanup command', () => {
           oldest_expired_age_ms: 30_000,
           outcome: 'success',
           remaining_expired_row_count: 0,
+          remaining_oldest_expired_age_ms: null,
         }),
       ]),
     )

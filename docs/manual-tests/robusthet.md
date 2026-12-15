@@ -829,3 +829,142 @@ stable countdown and retries only on request”.
 
 - En nedräkning visar när ett nytt försök är möjligt. Exporten startar först
   på din begäran, nedladdningen fungerar och fokus återgår till Exportera.
+
+<a id="obs-01"></a>
+
+### OBS-01: Följ en kravunderlagsrapport i Grafana
+
+**Syfte:** Kontrollera överlämning till insamlaren och lokal JSON-loggning
+före, under och efter ett exportavbrott.
+
+**Användare:** Ada.
+
+**Förutsättningar:** Använd ett kravunderlag i Upphandling med minst ett krav.
+
+**Separat förberedelse:** Starta den isolerade miljön för Grafana enligt
+[utvecklarguiden](../development/devcontainer-developer-workflow.md#local-capacity-dashboard)
+och starta applikationen med `OTEL_SDK_ENABLED=true npm run dev`. Behåll
+applikationens terminal öppen. Stoppa och starta endast insamlaren när
+teststegen anger det.
+
+**Kräver mänsklig observation:** Jämför Grafana med den lokala journalen när
+insamlaren fungerar, under exportavbrottet och efter återhämtning.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "external-client",
+    "observation": "Jämför Grafana med den lokala journalen när insamlaren fungerar, under exportavbrottet och efter återhämtning."
+  },
+  "reference": "Använd ett kravunderlag i Upphandling med minst ett krav samt en isolerad insamlare som kan stoppas och startas oberoende av applikationen.",
+  "outcomes": [
+    "Den lokala journalen visar alltid rapportens kapacitetshändelse. Exportören visar startutfall, fel, påminnelse och återhämtning per signal. Efter återhämtning går det att hitta telemetri för den nya rapporten i Grafana.",
+    "Rapporten och tjänstens ordinarie besked om beredskap och åtkomst fungerar under avbrottet och vid avstängd export."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+**Steg:**
+
+1. Kontrollera att terminalen visar en tidsatt överlämning för mått, spår
+   och loggar. Logga in som Ada, öppna kravunderlaget och välj **Kravbilaga för
+   upphandling** i rapportmenyn. Anteckna klockslaget.
+2. Öppna `http://localhost:3300`, logga in med läsbehörighet i Grafana
+   och välj **Kravhantering Capacity
+   Observability**. Välj ett tidsintervall som omfattar rapporten och leta
+   upp operationens varaktighet, loggpost och spår. Jämför med JSON-raden
+   för samma händelse i terminalen.
+3. Stoppa insamlaren med
+   `docker compose -f docker-compose.otel.yml stop otel-collector`.
+   Hämta rapporten igen medan insamlaren är avstängd. Öppna
+   `http://localhost:3000/api/ready`. Öppna även kravunderlagets
+   adress i ett privat webbläsarfönster för att få inloggningsbeskedet.
+   Kontrollera terminalen efter första misslyckade överlämningen och igen
+   efter fem minuter.
+4. Starta insamlaren igen med
+   `docker compose -f docker-compose.otel.yml start otel-collector`.
+   Vänta på återhämtningsposten och hämta en ny rapport. Följ samma rapport
+   i Grafana och terminalen med det nya klockslaget.
+5. Starta om appen med `OTEL_SDK_ENABLED=false npm run dev`. Hämta en ny
+   rapport, kontrollera journalen och upprepa proven för beredskap och
+   inloggning från steg 3. Återställ sedan applikationens konfiguration.
+
+**Förväntat resultat:**
+
+- Terminalen visar lokal JSON för varje rapport. Under avbrottet visar
+  journalen en första varning och sedan en påminnelse per signal och
+  mottagare. Nästa lyckade överlämning har en egen tid och en
+  återhämtningspost.
+- Grafana visar den första och den nya rapportens telemetri före respektive
+  efter avbrottet. Den avstängda exporten ger enbart en lokal rapportpost.
+- Rapporten, dess åtkomstkontroll och tjänstens besked om beredskap fungerar
+  under avbrottet och när exporten är avstängd.
+
+<a id="obs-02"></a>
+
+### OBS-02: Följ öppning av kravbiblioteket och ta emot jourlarm
+
+**Syfte:** Jämför webbläsarens besked med serverns svar och bekräfta
+att jourlarmet går fram för ett faktiskt öppningsförsök.
+
+**Användare:** Ada samt en driftoperatör med åtkomst till Grafana,
+den skyddade källan för SQL-diagnostik och utvecklingsmiljöns jourmottagare.
+
+**Förutsättningar:** Använd den isolerade utvecklingsstacken. Förbered ett
+publicerat krav som har minst två läsbara versioner. Kontrollera miljö och
+release i Grafana och konfigurera utvecklingsmiljöns mottagare enligt
+[driftvägledningen](../operations/library-observability.md).
+
+**Kräver mänsklig observation:** Kontrollera att jourmottagaren faktiskt tar
+emot ett larm med miljö, release, antal och första felsökningsåtgärd.
+
+<!-- markdownlint-disable MD013 -->
+<!--
+```manual-mapping
+{
+  "humanObservation": {
+    "kind": "external-client",
+    "observation": "Kontrollera att jourmottagaren faktiskt tar emot ett larm med miljö, release, antal och första felsökningsåtgärd."
+  },
+  "reference": "Isolerad Grafana-miljö och publicerat krav med två läsbara versioner. Styr väntetid vid läsning och navigering, framkalla kontrollerade renderingsfel och prova ett kontrollerat läsfel för ett länkat krav.",
+  "outcomes": [
+    "Ett öppningsfel efter ett lyckat serversvar visas som renderingsfel i samma miljö och release. Saknad klientobservation är okänd.",
+    "Ett fel när en vald detalj visas för första gången registreras en gång för kravdetaljen, med tid från radvalet. Listans lyckade öppning finns kvar som egen observation.",
+    "Ett länkat krav med tekniskt läsfel utanför listresultatet ger ett avslutat läsfel. Ett lyckat omförsök registreras separat.",
+    "En tom sökning lyckas. Förhämtning som återanvänds räknas som en serverläsning. Ett avbrutet val redovisas separat och lokalt versionsval ger ingen ny serverläsning.",
+    "Versioner som öppnas på en egen sida mäts från valet. Ett byte till kravbiblioteket medan den länkade genomförandeversionen väntar registreras en gång som avbrutet.",
+    "Vid upprepade verkliga öppningsfel får utvecklingsmiljöns jourmottagare en avisering med berörd release och första åtgärd."
+  ]
+}
+```
+-->
+<!-- markdownlint-enable MD013 -->
+
+1. Öppna **Kravbibliotek**. Sök efter ett krav-ID som saknas och låt
+   söksvaret vänta innan det släpps fram. Bekräfta att listan blir tom.
+2. Fokusera en rad så att förhämtning startar. Öppna och stäng detaljen
+   innan svaret kommer fram. Öppna den igen och välj en äldre version bland
+   de redan hämtade versionerna.
+3. Öppna biblioteket på nytt. Låt servern leverera ett lyckat listsvar
+   och gör det kontrollerat oläsbart för renderingen i webbläsaren.
+4. Öppna biblioteket igen, fokusera kravraden och låt förhämtningen bli klar.
+   Aktivera det kontrollerade felet för detaljens första rendering. Välj raden.
+   Kontrollera att felvyn visas. Använd det kontrollerade fallet i
+   [releasetestet](../../tests/release-smoke/library-observability.spec.ts).
+5. Prova det kontrollerade läsfelet och försök sedan igen enligt
+   [REQ-111](kravbibliotek.md#req-111). I Grafana ska läsfelet och det nya
+   lyckade försöket visas som var sitt avslutat försök för kravdetaljen.
+6. Prova versionsnavigeringen i [releasetestet](../../tests/release-smoke/library-observability.spec.ts).
+   Fördröj öppningen av en äldre version från kravets egen sida. Kontrollera
+   att den äldre versionens kravtext visas när svaret kommer fram. Följ länken
+   till förslagets genomförandeversion medan nästa svar hålls tillbaka. Gå till
+   **Kravbibliotek** innan versionen öppnas. Jämför båda utfallen i Grafana
+   och kontrollera att tiderna omfattar väntan från valet.
+7. Jämför vy, utfall, svarstider och antal i Grafana över provets tidsfönster.
+   Kontrollera att listöppningen i steg 4 lyckades och att kravdetaljen fick
+   ett renderingsfel med uppmätt tid från radvalet. Upprepa listfelet från
+   steg 3 tills jourregeln löser ut och kontrollera mottagningen.

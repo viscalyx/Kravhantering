@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
-import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
+import { importOperations } from '@/lib/observability/import-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import { validationError } from '@/lib/requirements/errors'
 import {
   createRequirementImportBodyReader,
@@ -25,7 +27,10 @@ export const POST = secureMutationRoute<ImportPreviewBody>({
     kind: 'manage_requirement',
     operation: 'create',
   })),
+  observe: observeRestWrite(importOperations.library.preview),
   handler: async ({ body, context, request }) => {
+    const attempt = getWriteAttempt()
+    attempt?.setStage('validation')
     try {
       if (!body.areaId) {
         throw validationError('areaId is required for library import preview')
@@ -38,10 +43,10 @@ export const POST = secureMutationRoute<ImportPreviewBody>({
         locale: body.locale,
         payload: body.payload,
       })
+      attempt?.setStage('response')
       return NextResponse.json(preview)
     } catch (error) {
-      logSanitizedError('[API] Failed to preview requirements import', error)
-      return requirementImportHttpErrorResponse(error)
+      return requirementImportHttpErrorResponse(error, context)
     }
   },
 })

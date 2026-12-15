@@ -2,6 +2,10 @@ import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { recordSecurityEvent } from '@/lib/auth/audit'
 import { isHsaId } from '@/lib/auth/hsa-id'
 import { CANONICAL_ROLES, type CanonicalRole } from '@/lib/auth/roles'
+import type {
+  AccessAttempt,
+  AccessResult,
+} from '@/lib/observability/access-observation'
 import type { ActorContext } from '@/lib/requirements/auth'
 import { ALLOW_INSECURE_OIDC_ISSUER } from '@/lib/runtime/build-target'
 
@@ -146,6 +150,62 @@ export class McpAuthError extends Error {
   }
 }
 
+export function describeMcpAccessFailure(error: McpAuthError): AccessResult {
+  if (error.status < 500) {
+    return {
+      outcome: 'rejected',
+      reason: 'token_rejected',
+      stage: 'token_validation',
+    }
+  }
+  const blockers = {
+    auth_boundary_failed: {
+      stage: 'token_validation',
+      reason: 'token_validation_failed',
+    },
+    auth_configuration_invalid: {
+      stage: 'configuration',
+      reason: 'configuration_failed',
+    },
+    jwks_configuration_invalid: {
+      stage: 'configuration',
+      reason: 'configuration_failed',
+    },
+    oidc_discovery_failed: {
+      stage: 'provider_discovery',
+      reason: 'discovery_failed',
+    },
+    jwks_unavailable: {
+      stage: 'signing_keys',
+      reason: 'signing_keys_unavailable',
+    },
+  } satisfies Partial<
+    Record<McpAuthFailureReason, Pick<AccessResult, 'stage' | 'reason'>>
+  >
+  const classification =
+    blockers[error.reason as keyof typeof blockers] ??
+    blockers.auth_boundary_failed
+  return { ...classification, outcome: 'technical_error', blocking: true }
+}
+
+async function resolveMcpSigningKey(
+  jwks: RemoteJwks,
+  args: Parameters<RemoteJwks>,
+) {
+  try {
+    return await jwks(...args)
+  } catch (error) {
+    const code = errorProperty(error, 'code')
+    if (
+      code === 'ERR_JWKS_NO_MATCHING_KEY' ||
+      code === 'ERR_JWKS_MULTIPLE_MATCHING_KEYS' ||
+      code === 'ERR_JOSE_NOT_SUPPORTED'
+    )
+      throw error
+    throw new McpAuthDependencyError('jwks_unavailable')
+  }
+}
+
 function rejectMcpAuthentication(
   request: Request,
   reason: McpAuthFailureReason,
@@ -210,6 +270,7 @@ function parseMcpRolesClaim(claim: unknown): CanonicalRole[] {
  */
 export async function verifyMcpBearerToken(
   request: Request,
+  attempt?: AccessAttempt,
 ): Promise<VerifiedMcpToken> {
   const header = request.headers.get('authorization') ?? ''
   const match = /^Bearer\s+(\S+)$/i.exec(header)
@@ -236,20 +297,22 @@ export async function verifyMcpBearerToken(
     }
     const issuer = cfg.issuerUrl
     const audience = cfg.apiAudience
-    const jwks = await getOrCreateJwks(issuer)
-    let verificationResult: Awaited<ReturnType<typeof jwtVerify>>
-    try {
-      verificationResult = await jwtVerify(token, jwks, {
-        issuer,
-        audience,
-        clockTolerance: MCP_CLOCK_TOLERANCE_SECONDS,
-      })
-    } catch (error) {
-      if (error instanceof TypeError) {
-        throw new McpAuthDependencyError('jwks_unavailable')
-      }
-      throw error
-    }
+    const discover = () => getOrCreateJwks(issuer)
+    const jwks = await (attempt
+      ? attempt.during('provider_discovery', discover)
+      : discover())
+    const verify = () =>
+      jwtVerify(
+        token,
+        (...args) => {
+          const resolve = () => resolveMcpSigningKey(jwks, args)
+          return attempt ? attempt.during('signing_keys', resolve) : resolve()
+        },
+        { issuer, audience, clockTolerance: MCP_CLOCK_TOLERANCE_SECONDS },
+      )
+    const verificationResult = await (attempt
+      ? attempt.during('token_validation', verify)
+      : verify())
     const { payload, protectedHeader } = verificationResult
     if (protectedHeader.typ !== 'at+jwt') {
       rejectMcpAuthentication(request, 'token_class_invalid')

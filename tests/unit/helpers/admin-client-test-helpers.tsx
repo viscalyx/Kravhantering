@@ -27,8 +27,24 @@ export function iconPickerMock() {
 
 export function routingLinkMock() {
   return {
-    Link: ({ children, href, ...props }: ComponentProps<'a'>) => (
-      <a href={href} {...props}>
+    Link: ({
+      children,
+      href,
+      onClick,
+      onNavigate,
+      ...props
+    }: ComponentProps<'a'> & { onNavigate?: () => void }) => (
+      <a
+        href={href}
+        onClick={event => {
+          onClick?.(event)
+          if (!event.defaultPrevented && onNavigate) {
+            event.preventDefault()
+            onNavigate()
+          }
+        }}
+        {...props}
+      >
         {children}
       </a>
     ),

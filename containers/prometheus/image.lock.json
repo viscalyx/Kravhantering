@@ -1,0 +1,9 @@
+{
+  "name": "prometheus",
+  "role": "development-observability",
+  "image": "docker.io/prom/prometheus",
+  "tag": "v3.16.0-distroless",
+  "manifestDigest": "sha256:b3e1df0b7003c8222c9f79e679b2ec9c8f993803d36839d7f139eef5cc64119b",
+  "imageId": "sha256:7b9479a19f4f1d9bec0259b0ad3db3b1b9eee21b1c03dee867f2a7cc75323be6",
+  "source": "https://github.com/prometheus/prometheus/releases"
+}

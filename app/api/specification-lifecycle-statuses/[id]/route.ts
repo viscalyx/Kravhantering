@@ -10,7 +10,6 @@ import {
   INTERNAL_SERVER_ERROR_MESSAGE,
   isForeignKeyViolation,
   logSanitizedError,
-  reportSqlFailure,
 } from '@/lib/http/safe-errors'
 import {
   adminMutationPolicy,
@@ -18,6 +17,7 @@ import {
 } from '@/lib/http/secure-mutation-route'
 import { requestErrorLocale } from '@/lib/http/service-limit-message'
 import { boundedDbStringSchema, idParamSchema } from '@/lib/http/validation'
+import { reportAdministrationSqlFailure } from '@/lib/observability/write-attempt'
 import { ProtectedSpecificationLifecycleStatusError } from '@/lib/specifications/lifecycle-status-policy'
 import en from '@/messages/en.json'
 import sv from '@/messages/sv.json'
@@ -65,7 +65,7 @@ export const PUT = secureMutationRoute({
     } catch (err) {
       logSanitizedError('Failed to update specification lifecycle status', err)
       return NextResponse.json(
-        reportSqlFailure(err, {
+        reportAdministrationSqlFailure(err, {
           source: 'rest',
           operation: 'specification-lifecycle-statuses/[id]',
         }) ?? { error: INTERNAL_SERVER_ERROR_MESSAGE },
@@ -119,7 +119,7 @@ export const DELETE = secureMutationRoute({
       }
       logSanitizedError('Failed to delete specification lifecycle status', err)
       return NextResponse.json(
-        reportSqlFailure(err, {
+        reportAdministrationSqlFailure(err, {
           source: 'rest',
           operation: 'specification-lifecycle-statuses/[id]',
         }) ?? { error: INTERNAL_SERVER_ERROR_MESSAGE },

@@ -5,6 +5,7 @@ import {
   QueryFailedError,
   type QueryRunner,
 } from 'typeorm'
+import { hasGovernanceDiagnostics } from '@/lib/observability/governance-diagnostics'
 import {
   containsProtectedSqlContent,
   toSafeErrorLogValue,
@@ -20,6 +21,7 @@ export class AiVerificationSqlLogger extends AdvancedConsoleLogger {
   ): void {
     if (
       !this.isLogEnabledFor('query-error') ||
+      hasGovernanceDiagnostics() ||
       queryRunner?.data.aiModelVerification === true ||
       containsProtectedSqlContent(query)
     )
@@ -46,6 +48,7 @@ export class AiVerificationSqlLogger extends AdvancedConsoleLogger {
   ): void {
     const messages = Array.isArray(message) ? message : [message]
     if (
+      hasGovernanceDiagnostics() ||
       queryRunner?.data.aiModelVerification === true ||
       messages.some(entry => containsProtectedSqlContent(entry.message))
     )

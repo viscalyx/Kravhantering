@@ -45,6 +45,7 @@ import {
   aiRunFailureError,
   aiRunProfileError,
   aiUsageMetricValue,
+  capacityUsageMetrics,
   checkAiRequirementImportThrottle,
   createAiRequirementImportThrottleResponse,
   guardAiInput,
@@ -142,11 +143,10 @@ export const POST = secureMutationRoute<RepairRequirementImportJsonBody>({
           outcome === 'success'
             ? 'capacity.operation.completed'
             : 'capacity.operation.failed',
-        metrics: {
-          token_count: usage ? aiUsageMetricValue(usage.totalTokens) : null,
-        },
+        metrics: capacityUsageMetrics(usage),
         operation: AI_REPAIR_REQUIREMENT_IMPORT_OPERATION,
         outcome,
+        request,
         requestId: context.requestId,
         source: 'rest',
         statusCode,

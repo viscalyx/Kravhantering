@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
-import { logSanitizedError } from '@/lib/http/safe-errors'
 import {
   requirementsMutationPolicy,
   secureMutationRoute,
 } from '@/lib/http/secure-mutation-route'
+import { importOperations } from '@/lib/observability/import-operations'
+import { getWriteAttempt } from '@/lib/observability/write-attempt'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import {
   createRequirementImportBodyReader,
   requirementImportHttpErrorResponse,
@@ -24,7 +26,10 @@ export const POST = secureMutationRoute<ImportExecuteBody>({
     kind: 'manage_requirement',
     operation: 'create',
   })),
+  observe: observeRestWrite(importOperations.library.execute),
   handler: async ({ body, context, request }) => {
+    const attempt = getWriteAttempt()
+    attempt?.setStage('validation')
     try {
       const { service } = await createRequirementsRestRuntime(request, {
         context,
@@ -33,12 +38,12 @@ export const POST = secureMutationRoute<ImportExecuteBody>({
         ...body,
         areaId: body.areaId,
       })
+      attempt?.setStage('response')
       return NextResponse.json(result, {
         status: 201,
       })
     } catch (error) {
-      logSanitizedError('[API] Failed to execute requirements import', error)
-      return requirementImportHttpErrorResponse(error)
+      return requirementImportHttpErrorResponse(error, context)
     }
   },
 })

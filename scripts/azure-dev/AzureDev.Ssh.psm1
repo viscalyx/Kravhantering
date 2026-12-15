@@ -2,7 +2,7 @@ Set-StrictMode -Version Latest
 
 $script:AzureDevWhatIfPublicKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINHTPpE1LHuzHN/oirKpSYd7H/LfaLu0H1gp8VOcBt1y azure-dev-whatif-placeholder'
 $script:AzureDevSshMarkerName = 'kravhantering-azure-dev'
-$script:AzureDevForwardedPorts = @(3000, 3001, 4443, 1433, 8080, 18000, 9323, 51204)
+$script:AzureDevForwardedPorts = @(3000, 3001, 3300, 4443, 1433, 8080, 18000, 9323, 51204)
 
 function Get-AzureDevCurrentIpv4 {
   [CmdletBinding()]

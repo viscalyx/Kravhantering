@@ -1,0 +1,280 @@
+{
+  "uid": "kravhantering-library",
+  "title": "Kravhantering Requirements Library",
+  "tags": ["kravhantering", "requirements-library"],
+  "schemaVersion": 39,
+  "timezone": "utc",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": "Prometheus",
+        "query": "label_values(kravhantering_library_observation_seconds, job)",
+        "current": {
+          "text": "kravhantering",
+          "value": "kravhantering"
+        }
+      },
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": "Prometheus",
+        "query": "label_values(kravhantering_library_observation_seconds{job=\"${service}\"}, environment)",
+        "current": {
+          "text": "development",
+          "value": "development"
+        }
+      },
+      {
+        "name": "release",
+        "label": "Release",
+        "type": "query",
+        "datasource": "Prometheus",
+        "includeAll": true,
+        "allValue": ".*",
+        "query": "label_values({__name__=~\"kravhantering_library_(observation_seconds|attempts_total)\",job=\"${service}\",environment=\"${environment}\"}, release)",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Observed browser attempts",
+      "description": "Each outcome is a completed browser observation. Main-library read and render errors during opening contribute to the opening alert. Where the browser never reported, its outcome is unknown.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "expr": "(sum by (environment, release, view, operation, outcome) (((last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) - last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[3m] offset $__range)) or (last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) and (max_over_time(kravhantering_library_series_started_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) >= time() - $__range_s))))) and on (environment) (time() - max by (environment) (kravhantering_library_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "refId": "A",
+          "legendFormat": "{{view}} {{operation}} {{outcome}}",
+          "instant": true,
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Completed server requests",
+      "description": "Server page responses and reads, including rejections and cancellations. Requested main-library navigation failures contribute to the opening alert. A failed streamed render can return HTTP 200.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "expr": "(sum by (environment, release, operation, source, view, outcome) (((last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) - last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[3m] offset $__range)) or (last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) and (max_over_time(kravhantering_library_series_started_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) >= time() - $__range_s))))) and on (environment, release) (time() - max by (environment, release) (kravhantering_library_observation_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\"}) < 180)",
+          "refId": "A",
+          "legendFormat": "{{operation}} {{source}} {{outcome}}",
+          "instant": true,
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Server technical failure rate",
+      "description": "Technical failures divided by all completed server attempts with the same operation, release, source and interval.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "expr": "100 * ((((sum by (environment, release, operation, source, view) (((last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\",outcome=\"technical_error\"}[$__range]) - last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\",outcome=\"technical_error\"}[3m] offset $__range)) or (last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\",outcome=\"technical_error\"}[$__range]) and (max_over_time(kravhantering_library_series_started_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\",outcome=\"technical_error\"}[$__range]) >= time() - $__range_s)))) or (sum by (environment, release, operation, source, view) (((last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) - last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[3m] offset $__range)) or (last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) and (max_over_time(kravhantering_library_series_started_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) >= time() - $__range_s)))) * 0)) / (sum by (environment, release, operation, source, view) (((last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) - last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[3m] offset $__range)) or (last_over_time(kravhantering_library_attempts_total{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) and (max_over_time(kravhantering_library_series_started_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) >= time() - $__range_s)))) > 0))) and on (environment, release) (time() - max by (environment, release) (kravhantering_library_observation_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\"}) < 180))",
+          "refId": "A",
+          "legendFormat": "{{operation}} {{source}}",
+          "instant": true,
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Server response time (p95 ms)",
+      "description": "Time from application ingress to the response, including authorization. Title reads carry their own population.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "expr": "(histogram_quantile(0.95, sum by (le, environment, release, operation, source, view) (((last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) - last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[3m] offset $__range)) or (last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) and ignoring (le) (max_over_time(kravhantering_library_series_started_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"server\"}[$__range]) >= time() - $__range_s)))))) and on (environment, release) (time() - max by (environment, release) (kravhantering_library_observation_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\"}) < 180)",
+          "refId": "A",
+          "legendFormat": "{{operation}} {{source}}",
+          "instant": true,
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Browser time to use or end (p95 ms)",
+      "description": "Time from entry or selection until content can be used, the attempt is interrupted, or the visible failure is resolved.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "expr": "(histogram_quantile(0.95, sum by (le, environment, release, view, operation, outcome) (((last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) - last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[3m] offset $__range)) or (last_over_time(kravhantering_library_duration_milliseconds_bucket{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) and ignoring (le) (max_over_time(kravhantering_library_series_started_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\",population=\"browser\"}[$__range]) >= time() - $__range_s)))))) and on (environment) (time() - max by (environment) (kravhantering_library_observation_seconds{environment=\"${environment}\",job=\"${service}\"}) < 180)",
+          "refId": "A",
+          "legendFormat": "{{view}} {{operation}} {{outcome}}",
+          "instant": true,
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Last observation delivery (seconds)",
+      "description": "Older than 180 seconds conceals stale values. Missing observations or delivery produce an unknown outcome.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "expr": "time() - max by (environment, release) (kravhantering_library_observation_seconds{environment=\"${environment}\",job=\"${service}\",release=~\"${release:regex}\"})",
+          "refId": "A",
+          "legendFormat": "{{release}}",
+          "instant": true,
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Approved library observations",
+      "type": "logs",
+      "description": "Open a selected trace through its approved log record.",
+      "datasource": {
+        "type": "loki",
+        "uid": "Loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service_name=\"${service}\"} |= \"library.attempt.completed\" | environment=\"${environment}\" | release=~\"${release:regex}\""
+        }
+      ]
+    }
+  ]
+}

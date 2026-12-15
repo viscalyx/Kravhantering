@@ -56,6 +56,59 @@ feature does not create an application viewer, SQL store or a new retention
 schedule. Existing [access-log privacy and client-IP trust rules](access-log-and-client-ip-trust.md)
 continue to apply, including overwriting the trusted client-IP header at the edge.
 
+## Monitor the collector and the protected receiver
+
+Use **CSP collector and edge** in the Operations Grafana. The collector
+configuration uses the saved settings read from SQL Server. The app records
+one terminal outcome per request reaching the collector. nginx records one
+terminal outcome per closed native report POST. Compare the two populations to
+distinguish an edge rejection from an application rejection or settings read
+failure. The edge tracks exact counts in a 15-minute window. The application
+request panel estimates its 15-minute counts by comparing the latest cumulative
+counter samples within three minutes before each window boundary. Both boundaries
+require all three counters and a recent configuration observation from the same
+application instance. The observation records when the application last checked
+the saved setting, including a failed read. The configuration panel shows the
+setting or its read failure separately.
+
+An observed idle window shows zero for all three application outcomes. If any
+instance observed during the selected window lacks the required evidence, the
+application panels leave a gap for that environment. The application technical
+failure share divides technical errors by all observed terminal outcomes and
+requires at least one closed request.
+
+HTTP 204 includes accepted and discarded requests. The existing synthetic
+Security log probe can confirm the delivery path, while the delivered state for
+an individual browser report stays unknown in the Operations view.
+
+Add the nginx journal unit selector to
+[platform logging](platform-logging.md) and approve its `csp-edge` channel.
+Approve `security-audit` on the application source. Use the private platform
+logging origin in each Prometheus scrape configuration.
+
+<!-- markdownlint-disable MD013 -->
+
+| Scrape endpoint | Credential | Grafana data source UID |
+| --- | --- | --- |
+| `/metrics/csp-edge` | `PLATFORM_LOG_OPERATIONS_TOKEN` | `CspEdgePrometheus` |
+| `/metrics/csp-security` | `PLATFORM_LOG_SECURITY_TOKEN` | `CspSecurityPrometheus` |
+
+<!-- markdownlint-enable MD013 -->
+
+Use bearer authorization from a secret file for each scrape. Only the Operations
+Prometheus scrapes the edge metrics. Provision the `Prometheus` datasource in the
+Operations dashboard with the application's ordinary OpenTelemetry metrics.
+Run a separate Security Prometheus and provision its datasource and **Received CSP
+reports** dashboard only in a Grafana with access restricted to approved Security
+log readers. Retain the private platform log connection for individual events.
+The shared Operations Grafana receives no Security datasource or report counts.
+
+The Security dashboard counts each record received in the last 15 minutes by
+registered event, directive, blocked resource, surface, environment and
+application version. Query the approved Security log for individual events.
+No visible sample means unknown, including when the latest observations have
+expired from the selected window.
+
 ## Admin control and upgrade
 
 Migration `0066_csp_violation_logging.mjs` enables CSP violation logging by
@@ -116,13 +169,32 @@ The collector does not promise retry or report delivery.
 
 ## Synthetic verification and browser compatibility
 
-Use the production-like Playwright AUTH-13 scenario in a test environment:
-`npm run test:integration:prodlike -- --chunk prodlike-runtime-contract`.
+Run the local release-build Chromium AUTH-13 scenario in the development
+environment.
+
+```sh
+npm run test:integration:prodlike -- authentication/csp-reporting.spec.ts \
+  --grep 'AUTH-13:'
+```
+
 It requires captured server stdout; for an already running server, set
 `CSP_REPORT_SERVER_LOG` to that stdout file. The scenario temporarily changes the
 logging switch and restores its original value. It verifies that a nonce-free
 inline script stays blocked on application and documentation pages, and that
 sanitized server events appear only while logging is enabled.
+
+Use a development edge configured to reject a controlled test request. First
+verify that an enabled collector sends a batch with two reports to the
+protected receiver over one request. Repeat with collection disabled and
+verify HTTP 204 with zero new Security log events, then verify the edge
+rejection in the Operations dashboard. Confirm the actual Security log reader
+can find the two individual events and the Operations reader has no access.
+Record separate request and report counts with the UTC window and environment.
+
+Select a quiet 15-minute window with fresh application metrics at both
+boundaries. Verify three zero application outcome counts and a gap in the
+application failure share. Record the selected service, environment and UTC
+window.
 
 AUTH-13 verifies native delivery with Chromium through an HTTPS test edge.
 Its edge uses a different port from the configured public origin, so those events

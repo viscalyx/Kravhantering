@@ -17,6 +17,7 @@ export const POST = secureMutationRoute({
   bodySchema: createAiConnectionSchema,
   errorMessage: 'Failed to create AI connection.',
   policy: adminMutationPolicy(),
+  protectedSqlErrors: true,
   handler: async ({ body, context }) => {
     const db = await getRequestSqlServerDataSource()
     const service = createAiConnectionAdministrationRuntime(db, context)

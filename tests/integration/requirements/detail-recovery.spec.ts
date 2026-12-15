@@ -18,7 +18,15 @@ test('REQ-22: detail retry preserves selection and keyboard focus', async ({
           await page.route(/\/api\/requirements\/[^/?]+$/, async route => {
             if (failure === 'network') await route.abort('failed')
             else if (failure === 'server')
-              await route.fulfill({ status: 500, json: {} })
+              await route.fulfill({
+                status: 500,
+                json: {
+                  code: 'sql_failure',
+                  correlationId: 'detail-test-reference',
+                  timestamp: '2026-12-10T12:00:00.000Z',
+                  error: 'Private database fixture detail',
+                },
+              })
             else await route.continue()
           })
           const path =
@@ -44,9 +52,13 @@ test('REQ-22: detail retry preserves selection and keyboard focus', async ({
             await retry.press('Enter')
             await expect(retry).toHaveAttribute('aria-disabled', 'false')
             await expect(retry).toBeFocused()
-            await expect(
-              page.getByRole('alert').filter({ hasText: message }),
-            ).toHaveCount(1)
+            const sqlAlert = page
+              .getByRole('alert')
+              .filter({ hasText: 'detail-test-reference' })
+            await expect(sqlAlert).toContainText('2026-12-10T12:00:00.000Z')
+            await expect(sqlAlert).not.toContainText(
+              'Private database fixture detail',
+            )
             failure = null
             await retry.press('Enter')
             await expect(

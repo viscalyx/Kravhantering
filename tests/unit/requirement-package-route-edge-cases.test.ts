@@ -34,6 +34,12 @@ const state = vi.hoisted(() => ({
 
 const db = { query: vi.fn() }
 Object.assign(db, {
+  createQueryRunner: () => ({
+    commitTransaction: vi.fn(async () => {}),
+    manager: db,
+    release: vi.fn(async () => {}),
+    startTransaction: vi.fn(async () => {}),
+  }),
   transaction: vi.fn(async (callback: (manager: typeof db) => unknown) =>
     callback(db),
   ),

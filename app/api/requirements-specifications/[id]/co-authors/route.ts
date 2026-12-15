@@ -8,6 +8,7 @@ import {
   replaceSpecificationCoAuthors,
 } from '@/lib/dal/requirements-specifications'
 import { getRequestSqlServerDataSource } from '@/lib/db'
+import { withRestResponsePolicy } from '@/lib/http/response-policy'
 import {
   contextMutationPolicy,
   secureMutationRoute,
@@ -18,6 +19,8 @@ import {
   parseRouteParams,
 } from '@/lib/http/validation'
 import { CO_AUTHOR_JSON_MAX_BYTES } from '@/lib/http/validation-constants'
+import { specificationOperations } from '@/lib/observability/specification-operations'
+import { observeRestWrite } from '@/lib/observability/write-ingress'
 import {
   createRequestContext,
   type RequestContext,
@@ -68,7 +71,7 @@ function assignmentActor(context: RequestContext) {
   }
 }
 
-export async function GET(
+async function getHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -106,6 +109,7 @@ export async function GET(
 }
 
 export const PUT = secureMutationRoute({
+  observe: observeRestWrite(specificationOperations.coAuthors),
   maxBodyBytes: CO_AUTHOR_JSON_MAX_BYTES,
   bodySchema: updateSpecificationCoAuthorsSchema,
   paramsSchema: specificationParamSchema,
@@ -161,3 +165,5 @@ export const PUT = secureMutationRoute({
     return NextResponse.json(result)
   },
 })
+
+export const GET = withRestResponsePolicy(getHandler)

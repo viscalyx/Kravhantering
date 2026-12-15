@@ -23,6 +23,7 @@ const paramsSchema = z
 export const POST = secureMutationRoute({
   paramsSchema,
   policy: adminMutationPolicy(),
+  protectedSqlErrors: true,
   handler: async ({ context, params }) => {
     const db = await getRequestSqlServerDataSource()
     const restoredCount = await withPrivilegedMutationAudit(context, audit =>

@@ -6,6 +6,13 @@ import {
 } from '@/app/api/rfi-questions/_schemas'
 import { getSpecificationById } from '@/lib/dal/requirements-specifications'
 import { getSpecificationRfiList } from '@/lib/dal/rfi-questions'
+import { rfiListOutputOperation } from '@/lib/generated-output/ingress'
+import {
+  observeGeneratedOutputError,
+  observeGeneratedOutputRequest,
+  observeGeneratedOutputStage,
+  setGeneratedOutputRequestCorrelation,
+} from '@/lib/generated-output/observe'
 import { runBoundedStructuredOutput } from '@/lib/generated-output/structured-runner'
 import { csvContentDisposition } from '@/lib/http/content-disposition'
 import { withRestResponsePolicy } from '@/lib/http/response-policy'
@@ -51,12 +58,12 @@ async function getHandler(
   )
   if (!parsedQuery.ok) return parsedQuery.response
 
+  const { id } = parsedParams.data
+  const query = parsedQuery.data
   const runtime = await createRequirementsRestRuntime(request)
+  setGeneratedOutputRequestCorrelation(runtime.context)
   try {
-    const specification = await getSpecificationById(
-      runtime.db,
-      parsedParams.data.id,
-    )
+    const specification = await getSpecificationById(runtime.db, id)
     if (!specification) {
       return applyResponseCorrelationHeaders(
         NextResponse.json(
@@ -77,28 +84,26 @@ async function getHandler(
       name: specification.name,
       specificationCode: specification.specificationCode,
     }
-    const label =
-      parsedQuery.data.locale === 'sv' ? 'RFI-frågelista' : 'RFI question list'
+    const label = query.locale === 'sv' ? 'RFI-frågelista' : 'RFI question list'
     const baseFilename = `${label} ${specification.name} ${specification.specificationCode}`
 
-    if (parsedQuery.data.format === 'pdf') {
+    if (query.format === 'pdf') {
       const response = await runSynchronousPdfGeneration(
         runtime.db,
         runtime.context,
+        'requirements.rfi_list_pdf_export',
         request.signal,
         async ({ capacity, itemLimit }) => {
-          const list = await getSpecificationRfiList(
-            runtime.db,
-            specification.id,
-            {
+          const list = await observeGeneratedOutputStage('data', async () => {
+            return getSpecificationRfiList(runtime.db, specification.id, {
               createItemLimitError: createPdfItemLimitError,
               maxItems: itemLimit,
-            },
-          )
+            })
+          })
           return renderPdfResponse(
             createElement(SpecificationRfiListPdfRenderer, {
               list,
-              locale: parsedQuery.data.locale,
+              locale: query.locale,
               specification: exportMeta,
             }),
             `${baseFilename}.pdf`,
@@ -112,6 +117,7 @@ async function getHandler(
     const response = await runBoundedStructuredOutput({
       db: runtime.db,
       context: runtime.context,
+      operation: 'requirements.rfi_list_csv_export',
       output: 'csv',
       requestSignal: request.signal,
       headers: {
@@ -124,20 +130,26 @@ async function getHandler(
           { maxItems, createItemLimitError: itemLimitError },
         )
         signal.throwIfAborted()
-        return buildSpecificationRfiListCsv(
-          exportMeta,
-          list,
-          parsedQuery.data.locale,
-        )
+        return buildSpecificationRfiListCsv(exportMeta, list, query.locale)
       },
     })
     return applyResponseCorrelationHeaders(response, runtime.context)
   } catch (error) {
-    return applyResponseCorrelationHeaders(
-      synchronousPdfErrorResponse(error, request) ?? errorResponse(error),
-      runtime.context,
+    return observeGeneratedOutputError(
+      error,
+      applyResponseCorrelationHeaders(
+        synchronousPdfErrorResponse(error, request) ?? errorResponse(error),
+        runtime.context,
+      ),
     )
   }
 }
 
-export const GET = withRestResponsePolicy(getHandler)
+export const GET = withRestResponsePolicy(
+  (request: NextRequest, args: { params: Params }) => {
+    const operation = rfiListOutputOperation(request.nextUrl.searchParams)
+    return operation
+      ? observeGeneratedOutputRequest(operation, getHandler)(request, args)
+      : getHandler(request, args)
+  },
+)
