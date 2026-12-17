@@ -94,6 +94,10 @@ services:
       # when the parent proc has masked entries, which breaks bwrap
       # --unshare-pid.  Unmasking system paths fixes this narrowly.
       - systempaths=unconfined
+      # Allow Bubblewrap to perform mount operations required by the Codex
+      # sandbox, which Docker's default AppArmor profile blocks.
+      - apparmor=unconfined
+
     devices:
       # Required by rootless Podman when it uses fuse-overlayfs for nested
       # local container storage (e.g. for the release-smoke container stack).
