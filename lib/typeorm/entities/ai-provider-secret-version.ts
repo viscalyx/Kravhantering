@@ -2,9 +2,7 @@ import { EntitySchema } from 'typeorm'
 import type { AiConnectionEntity } from './ai-connection'
 
 export type AiProviderSecretVersionStatus =
-  | 'active'
-  | 'candidate'
-  | 'superseded'
+  'active' | 'candidate' | 'superseded'
 
 export interface AiProviderSecretVersionEntity {
   activatedAt: Date | null

@@ -15,11 +15,7 @@ interface SpecificationPanelDividerProps {
 const minimumWidth = 400
 const collapseOvershoot = 80
 type CollapsePreview =
-  | 'left-warning'
-  | 'right-warning'
-  | 'left-ready'
-  | 'right-ready'
-  | null
+  'left-warning' | 'right-warning' | 'left-ready' | 'right-ready' | null
 const widthStorageKey = 'specification-panel-width-v1'
 
 function readRatio(specificationId: number): number {

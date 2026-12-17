@@ -195,21 +195,15 @@ describe('RequirementsTable', () => {
     vi.unstubAllGlobals()
   })
 
-  // jsdom's PointerEvent defaults `isPrimary` to false and `pointerType` to ''.
-  // Real browser pointerdown events on a mouse have `isPrimary: true`,
-  // `pointerType: 'mouse'`, `button: 0`. Production code now ignores
-  // non-primary / non-left pointers, so test events must opt in to the same
-  // shape that real input devices send.
-  function firePrimaryPointerDown(
-    target: Element,
-    init: Record<string, unknown> = {},
-  ) {
-    fireEvent.pointerDown(target, {
+  // jsdom recognizes pointer ID 1 as the active mouse for pointer capture.
+  function primaryMouseAt(clientX: number): PointerEventInit {
+    return {
       button: 0,
+      clientX,
       isPrimary: true,
+      pointerId: 1,
       pointerType: 'mouse',
-      ...init,
-    })
+    }
   }
 
   function makeRow(overrides: Record<string, unknown> = {}) {
@@ -2998,9 +2992,9 @@ describe('RequirementsTable', () => {
     ])
     expect(tableContent?.style.width).toBe('1480px')
 
-    firePrimaryPointerDown(handle as Element, { clientX: 100 })
-    fireEvent.pointerMove(window, { clientX: 132 })
-    fireEvent.pointerUp(window, { clientX: 132 })
+    fireEvent.pointerDown(handle as Element, primaryMouseAt(100))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
+    fireEvent.pointerUp(window, primaryMouseAt(132))
 
     expect(screen.getByTestId('column-width-state').textContent).toBe(
       '{"description":841}',
@@ -3026,8 +3020,8 @@ describe('RequirementsTable', () => {
 
     expect(handle).toBeTruthy()
 
-    firePrimaryPointerDown(handle as Element, { clientX: 100 })
-    fireEvent.pointerMove(window, { clientX: 132 })
+    fireEvent.pointerDown(handle as Element, primaryMouseAt(100))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
     await act(async () => {
       await new Promise<void>(resolve => {
         window.requestAnimationFrame(() => resolve())
@@ -3045,7 +3039,7 @@ describe('RequirementsTable', () => {
     ])
     expect(tableContent?.style.width).toBe('1512px')
 
-    fireEvent.pointerUp(window, { clientX: 132 })
+    fireEvent.pointerUp(window, primaryMouseAt(132))
 
     expect(screen.getByTestId('column-width-state').textContent).toBe(
       '{"description":841}',
@@ -3063,8 +3057,8 @@ describe('RequirementsTable', () => {
 
     expect(handle).toBeTruthy()
 
-    firePrimaryPointerDown(handle as Element, { clientX: 100 })
-    fireEvent.pointerMove(window, { clientX: 132 })
+    fireEvent.pointerDown(handle as Element, primaryMouseAt(100))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
     await act(async () => {
       await new Promise<void>(resolve => {
         window.requestAnimationFrame(() => resolve())
@@ -3101,7 +3095,7 @@ describe('RequirementsTable', () => {
     expect(handle).toBeTruthy()
     expect(getResizeHandleLeft(container, 'description')).toBe('927px')
 
-    firePrimaryPointerDown(handle as Element, { clientX: 100, pointerId: 1 })
+    fireEvent.pointerDown(handle as Element, primaryMouseAt(100))
     fireEvent.pointerMove(window, { clientX: 132, pointerId: 2 })
     fireEvent.pointerUp(window, { clientX: 132, pointerId: 2 })
     fireEvent.pointerCancel(window, { clientX: 132, pointerId: 2 })
@@ -3115,7 +3109,7 @@ describe('RequirementsTable', () => {
     expect(getResizeHandleLeft(container, 'description')).toBe('927px')
     expect(screen.getByTestId('column-width-state').textContent).toBe('{}')
 
-    fireEvent.pointerMove(window, { clientX: 132, pointerId: 1 })
+    fireEvent.pointerMove(window, primaryMouseAt(132))
     await act(async () => {
       await new Promise<void>(resolve => {
         window.requestAnimationFrame(() => resolve())
@@ -3124,7 +3118,7 @@ describe('RequirementsTable', () => {
 
     expect(getResizeHandleLeft(container, 'description')).toBe('959px')
 
-    fireEvent.pointerUp(window, { clientX: 132, pointerId: 1 })
+    fireEvent.pointerUp(window, primaryMouseAt(132))
 
     expect(screen.getByTestId('column-width-state').textContent).toBe(
       '{"description":841}',
@@ -3142,8 +3136,8 @@ describe('RequirementsTable', () => {
     expect(getResizeHandleLeft(container, 'description')).toBe('927px')
     expect(getResizeHandleLeft(container, 'area')).toBe('1075px')
 
-    firePrimaryPointerDown(descriptionHandle as Element, { clientX: 100 })
-    fireEvent.pointerMove(window, { clientX: 132 })
+    fireEvent.pointerDown(descriptionHandle as Element, primaryMouseAt(100))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
     await act(async () => {
       await new Promise<void>(resolve => {
         window.requestAnimationFrame(() => resolve())
@@ -3162,7 +3156,7 @@ describe('RequirementsTable', () => {
       '144px',
     ])
 
-    fireEvent.pointerUp(window, { clientX: 132 })
+    fireEvent.pointerUp(window, primaryMouseAt(132))
 
     expect(screen.getByTestId('column-width-state').textContent).toBe(
       '{"description":841}',
@@ -3204,9 +3198,9 @@ describe('RequirementsTable', () => {
       Number.parseInt(bottomSegment?.style.height ?? '0', 10),
     ).toBeLessThanOrEqual(48)
 
-    firePrimaryPointerDown(bottomSegment as Element, { clientX: 100 })
-    fireEvent.pointerMove(window, { clientX: 132 })
-    fireEvent.pointerUp(window, { clientX: 132 })
+    fireEvent.pointerDown(bottomSegment as Element, primaryMouseAt(100))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
+    fireEvent.pointerUp(window, primaryMouseAt(132))
 
     expect(screen.getByTestId('column-width-state').textContent).toBe(
       '{"description":841}',
@@ -3255,12 +3249,9 @@ describe('RequirementsTable', () => {
     expect(bottomSegment?.className).not.toContain('min-h-11')
     expect(bottomSegment).not.toHaveAttribute('data-column-resize-handle')
 
-    firePrimaryPointerDown(bottomSegment as Element, {
-      clientX: 100,
-      pointerId: 1,
-    })
-    fireEvent.pointerMove(window, { clientX: 132, pointerId: 1 })
-    fireEvent.pointerUp(window, { clientX: 132, pointerId: 1 })
+    fireEvent.pointerDown(bottomSegment as Element, primaryMouseAt(100))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
+    fireEvent.pointerUp(window, primaryMouseAt(132))
 
     expect(screen.getByTestId('column-width-state').textContent).toBe(
       '{"description":841}',
@@ -3304,8 +3295,8 @@ describe('RequirementsTable', () => {
     expect(getResizeHandleLeft(container, 'description')).toBe('927px')
     expect(getResizeHandleLeft(container, 'area')).toBe('1075px')
 
-    firePrimaryPointerDown(descriptionHandle as Element, { clientX: 100 })
-    fireEvent.pointerMove(window, { clientX: 132 })
+    fireEvent.pointerDown(descriptionHandle as Element, primaryMouseAt(100))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
     await act(async () => {
       await new Promise<void>(resolve => {
         window.requestAnimationFrame(() => resolve())
@@ -3315,7 +3306,7 @@ describe('RequirementsTable', () => {
     expect(getResizeHandleLeft(container, 'description')).toBe('959px')
     expect(getResizeHandleLeft(container, 'area')).toBe('1107px')
 
-    fireEvent.pointerCancel(window, { clientX: 132 })
+    fireEvent.pointerCancel(window, primaryMouseAt(132))
 
     expect(screen.getByTestId('column-width-state').textContent).toBe('{}')
     expect(getColumnWidths(container)).toEqual([
@@ -3340,10 +3331,10 @@ describe('RequirementsTable', () => {
 
     expect(handle).toBeTruthy()
 
-    firePrimaryPointerDown(handle as Element, { clientX: 100 })
-    fireEvent.pointerMove(window, { clientX: 132 })
-    fireEvent.pointerMove(window, { clientX: 164 })
-    fireEvent.pointerUp(window, { clientX: 164 })
+    fireEvent.pointerDown(handle as Element, primaryMouseAt(100))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
+    fireEvent.pointerMove(window, primaryMouseAt(164))
+    fireEvent.pointerUp(window, primaryMouseAt(164))
 
     expect(screen.getByTestId('column-width-state').textContent).toBe(
       '{"description":873}',
@@ -3419,11 +3410,11 @@ describe('RequirementsTable', () => {
 
     expect(handle).toBeTruthy()
 
-    firePrimaryPointerDown(handle as Element, { clientX: 100 })
-    fireEvent.pointerMove(window, { clientX: 132 })
-    fireEvent.pointerMove(window, { clientX: 132 })
-    fireEvent.pointerMove(window, { clientX: 132 })
-    fireEvent.pointerUp(window, { clientX: 132 })
+    fireEvent.pointerDown(handle as Element, primaryMouseAt(100))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
+    fireEvent.pointerUp(window, primaryMouseAt(132))
 
     expect(onColumnWidthsChange).toHaveBeenCalledTimes(1)
     expect(onColumnWidthsChange).toHaveBeenCalledWith({ description: 841 })
@@ -3467,12 +3458,12 @@ describe('RequirementsTable', () => {
 
     expect(handle).toBeTruthy()
 
-    firePrimaryPointerDown(handle as Element, { clientX: 100 })
-    fireEvent.pointerMove(window, { clientX: 132 })
-    fireEvent.pointerMove(window, { clientX: 76 })
-    fireEvent.pointerMove(window, { clientX: 164 })
-    fireEvent.pointerMove(window, { clientX: 120 })
-    fireEvent.pointerUp(window, { clientX: 120 })
+    fireEvent.pointerDown(handle as Element, primaryMouseAt(100))
+    fireEvent.pointerMove(window, primaryMouseAt(132))
+    fireEvent.pointerMove(window, primaryMouseAt(76))
+    fireEvent.pointerMove(window, primaryMouseAt(164))
+    fireEvent.pointerMove(window, primaryMouseAt(120))
+    fireEvent.pointerUp(window, primaryMouseAt(120))
 
     expect(onColumnWidthsChange).toHaveBeenCalledTimes(1)
     expect(onColumnWidthsChange).toHaveBeenCalledWith({ description: 829 })
@@ -3488,9 +3479,9 @@ describe('RequirementsTable', () => {
 
     expect(handle).toBeTruthy()
 
-    firePrimaryPointerDown(handle as Element, { clientX: 100 })
-    fireEvent.pointerMove(window, { clientX: 68 })
-    fireEvent.pointerUp(window, { clientX: 68 })
+    fireEvent.pointerDown(handle as Element, primaryMouseAt(100))
+    fireEvent.pointerMove(window, primaryMouseAt(68))
+    fireEvent.pointerUp(window, primaryMouseAt(68))
 
     expect(screen.getByTestId('column-width-state').textContent).toBe(
       '{"description":777}',

@@ -17,12 +17,7 @@ interface UseRequirementDetailDataOptions {
 }
 
 type ReadState =
-  | 'loading'
-  | 'success'
-  | 'missing'
-  | 'denied'
-  | 'expired'
-  | 'error'
+  'loading' | 'success' | 'missing' | 'denied' | 'expired' | 'error'
 
 interface DetailRead {
   context: object

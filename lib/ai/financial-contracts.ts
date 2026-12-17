@@ -71,9 +71,7 @@ export type AiFinancialMeasurement = z.infer<
 >
 
 export type AiFinancialError =
-  | 'invalid_credential'
-  | 'temporary_error'
-  | 'unsupported'
+  'invalid_credential' | 'temporary_error' | 'unsupported'
 export class AiFinancialRequestError extends Error {
   constructor(readonly code: AiFinancialError) {
     super('The provider financial request could not be completed.')

@@ -193,8 +193,7 @@ function renderPromptRuleList(
 }
 
 export type RequirementImportDestinationKind =
-  | 'requirements_library'
-  | 'requirements_specification'
+  'requirements_library' | 'requirements_specification'
 
 /** Shared part: the channel-neutral role intro. */
 export function buildRequirementImportRoleIntro(

@@ -309,10 +309,7 @@ function issueText(issue: SchemaIssue): string {
 }
 
 type PreviewClassificationField =
-  | 'categoryId'
-  | 'priorityLevelId'
-  | 'qualityCharacteristicId'
-  | 'typeId'
+  'categoryId' | 'priorityLevelId' | 'qualityCharacteristicId' | 'typeId'
 
 function previewMessageSummary(row: PreviewRow): string {
   const errors = row.errors.length

@@ -31,8 +31,7 @@ export type SpecificationTraceabilitySpecification = NonNullable<
 >
 
 type SpecificationTraceabilitySource =
-  | SpecificationTraceabilitySpecification
-  | number
+  SpecificationTraceabilitySpecification | number
 
 async function resolveSpecification(
   db: SqlServerDatabase,

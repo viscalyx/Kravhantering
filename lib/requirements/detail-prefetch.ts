@@ -6,13 +6,10 @@ import type {
 } from '@/lib/specifications/local-requirement-detail'
 
 export type RequirementDetailResource =
-  | 'library-requirement'
-  | 'specification-local-requirement'
+  'library-requirement' | 'specification-local-requirement'
 
 export type RequirementDetailSurface =
-  | 'requirements-library'
-  | 'specification-left'
-  | 'specification-right'
+  'requirements-library' | 'specification-left' | 'specification-right'
 
 export interface RequirementDetailPrefetchContext {
   resource: RequirementDetailResource

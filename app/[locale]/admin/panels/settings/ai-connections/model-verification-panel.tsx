@@ -22,11 +22,7 @@ import { AI_CAPABILITY_KEYS } from '@/lib/ai/capability-keys'
 import { AI_RUN_PROFILE_KEYS } from '@/lib/ai/profile-resolver'
 
 export type VerificationPhase =
-  | 'idle'
-  | 'running'
-  | 'completed'
-  | 'cancelled'
-  | 'failed'
+  'idle' | 'running' | 'completed' | 'cancelled' | 'failed'
 
 interface ModelVerificationPanelProps {
   onCancel(): void

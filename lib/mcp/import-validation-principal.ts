@@ -6,8 +6,7 @@ import {
 } from '@/lib/mcp/import-validation-fingerprint.mjs'
 
 type McpImportDestinationKind =
-  | 'requirements_library'
-  | 'requirements_specification'
+  'requirements_library' | 'requirements_specification'
 
 interface FingerprintOptions {
   secret?: string

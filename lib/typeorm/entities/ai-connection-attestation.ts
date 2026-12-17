@@ -2,11 +2,7 @@ import { EntitySchema } from 'typeorm'
 import type { AiConnectionEntity } from './ai-connection'
 
 export type AiConnectionAttestationStatus =
-  | 'draft'
-  | 'expired'
-  | 'revoked'
-  | 'superseded'
-  | 'valid'
+  'draft' | 'expired' | 'revoked' | 'superseded' | 'valid'
 
 export interface AiConnectionAttestationEntity {
   connection: AiConnectionEntity

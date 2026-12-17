@@ -7,17 +7,10 @@ export type AccessReviewExportSchemaVersion =
 export type AccessReviewDelivery = 'json' | 'pdf'
 
 export type AccessReviewRunStatus =
-  | 'cancelled'
-  | 'completed'
-  | 'draft'
-  | 'in_review'
+  'cancelled' | 'completed' | 'draft' | 'in_review'
 
 export type AccessReviewDecision =
-  | 'approved'
-  | 'changed'
-  | 'not_applicable'
-  | 'pending'
-  | 'revoke_required'
+  'approved' | 'changed' | 'not_applicable' | 'pending' | 'revoke_required'
 
 export interface AccessReviewActor {
   displayName: string
