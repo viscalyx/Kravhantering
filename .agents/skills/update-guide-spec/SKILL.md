@@ -3,6 +3,7 @@ name: update-guide-spec
 description: >-
   Update the Playwright user-guide generator script. Use when a user asks to add
   or modify generated guide steps, screenshots, selectors, or scenarios.
+disable-model-invocation: true
 ---
 
 ## Updating the Guide Generator

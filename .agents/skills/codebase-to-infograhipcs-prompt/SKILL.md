@@ -4,6 +4,7 @@ description: >-
   Analyze a software codebase and create a professional infographic-generation
   prompt. Use when the user wants a technical, executive, investor,
   customer-facing, or onboarding infographic prompt derived from source code.
+disable-model-invocation: true
 ---
 
 # Codebase to Infographic Prompt

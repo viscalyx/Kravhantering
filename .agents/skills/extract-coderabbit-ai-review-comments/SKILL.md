@@ -1,6 +1,7 @@
 ---
 name: extract-coderabbit-ai-review-comments
 description: Extract CodeRabbit AI review comment code-block text that follows `Prompt for AI Agents` sections in markdown/text files or prompt-provided content, remove the repeated lead-in sentence, and write the findings to a markdown file with a blank line between entries.
+disable-model-invocation: true
 ---
 
 # Extract CodeRabbit AI Review Comments

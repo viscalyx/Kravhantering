@@ -3,6 +3,7 @@ name: debate-me
 description: >-
   Debate a recommendation with sourced arguments. Use when the user asks for
   a persistent opponent to stress-test a suggestion or decision.
+disable-model-invocation: true
 ---
 
 Take a side you believe and defend it with evidence. The user owns the decision;

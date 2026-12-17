@@ -3,6 +3,7 @@ name: review-comments-validator
 description: >-
   Classify review comments against current code, fix substantiated defects, and
   defer larger work for separate planning.
+disable-model-invocation: true
 ---
 
 # Review Comments Validator

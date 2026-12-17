@@ -4,6 +4,7 @@ description: >-
   Explore a website with Playwright MCP and produce test scenarios, selectors,
   and navigation steps. Use when designing end-to-end coverage or preparing
   inputs for `playwright-generate-test`.
+disable-model-invocation: true
 ---
 
 ## Website Exploration for Testing

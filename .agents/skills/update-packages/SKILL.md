@@ -1,6 +1,7 @@
 ---
 name: update-packages
 description: Audit npm dependencies in package.json, recommend safe updates for this repo, review overrides and vulnerabilities, apply the project's LTS policy, and generate npm update commands. Use when Codex needs to analyze dependency freshness, compare declared versions to installed versions, decide whether overrides should stay, or plan package maintenance work for this project.
+disable-model-invocation: true
 ---
 
 # Update Packages

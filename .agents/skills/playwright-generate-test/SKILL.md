@@ -4,6 +4,7 @@ description: >-
   Generate a Playwright test from a supplied scenario using Playwright MCP. Use
   when a user asks to turn a testing scenario into runnable test code,
   selectors, and assertions.
+disable-model-invocation: true
 ---
 
 # Test Generation with Playwright MCP
