@@ -27,22 +27,29 @@ test('A11Y-02: keeps keyboard focus in the top dialog and restores it when closi
   await page.keyboard.press('Enter')
 
   const confirmation = page.getByRole('alertdialog')
-  await expect(
-    confirmation.getByRole('button', { name: 'Avbryt', exact: true }),
-  ).toBeFocused()
+  const cancelDiscard = confirmation.getByRole('button', {
+    name: 'Avbryt',
+    exact: true,
+  })
+  await expect(cancelDiscard).toBeFocused()
   await expect(form).toHaveCount(0)
   await expectModalKeyboardIsolation(page, confirmation)
   await page.keyboard.press('Escape')
   await expect(cancel).toBeFocused()
   await expect(name).toHaveValue('Osparat kravpaket')
 
-  await page.keyboard.press('Enter')
-  const confirmDiscard = confirmation.getByRole('button', {
-    name: 'Bekräfta',
-    exact: true,
+  await test.step('reopen the confirmation during its exit animation', async () => {
+    await page.keyboard.press('Enter')
+    await expect(cancelDiscard).toBeFocused()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Enter')
+    await expect(cancelDiscard).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(
+      confirmation.getByRole('button', { name: 'Bekräfta', exact: true }),
+    ).toBeFocused()
+    await page.keyboard.press('Enter')
   })
-  await tabTo(page, confirmDiscard)
-  await page.keyboard.press('Enter')
   await expect(create).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
