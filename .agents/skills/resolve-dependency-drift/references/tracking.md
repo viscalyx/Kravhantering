@@ -5,9 +5,12 @@ advisories. Create or update it when publishing the package change. For a
 scoped override, create or reuse one ticket per advisory and approved scope
 after the user approves both actions. Reuse it on retries and record pending
 or failed verification there.
-Use the template's required tracking label and repository conventions. Track
-every vulnerability-driven change to the selected base's packages, including
-build-time package updates, source patches, and removals.
+
+Apply the [tracking label and GitHub priority](template.md) to package and
+override tickets. Follow repository conventions.
+
+Track every vulnerability-driven change to the selected base's packages,
+including build-time package updates, source patches, and removals.
 Link a related package ticket when one exists. A pin update to a fixed upstream
 image without a local workaround belongs to image maintenance.
 
