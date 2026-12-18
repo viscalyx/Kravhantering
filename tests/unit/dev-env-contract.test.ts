@@ -1,6 +1,7 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: Contract tests assert literal shell interpolation syntax.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { parse as parseYaml } from 'yaml'
 import { parseJsonc } from './test-helpers'
 
 function readWorkspaceFile(path: string) {
@@ -53,6 +54,22 @@ function expectDocsMentionEnvVars(content: string, names: readonly string[]) {
 }
 
 describe('development environment contract', () => {
+  it.each([
+    '.devcontainer/docker-compose.yml',
+    '.devcontainer/elevated/docker-compose.yml',
+  ])('publishes SQL Server and Keycloak only on loopback in %s', path => {
+    const { services } = parseYaml(readWorkspaceFile(path)) as {
+      services: Record<string, { ports: string[] }>
+    }
+
+    expect(services.db.ports).toEqual([
+      '127.0.0.1:${SQLSERVER_HOST_PORT:-1433}:1433',
+    ])
+    expect(services.idp.ports).toEqual([
+      '127.0.0.1:${KEYCLOAK_HOST_PORT:-8080}:8080',
+    ])
+  })
+
   it('anchors Azure VM configuration to the repository root', () => {
     const entryScript = readWorkspaceFile('scripts/azure-dev.ps1')
     const configModule = readWorkspaceFile(

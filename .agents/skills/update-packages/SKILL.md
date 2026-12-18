@@ -1,6 +1,7 @@
 ---
 name: update-packages
 description: Audit npm dependencies in package.json, recommend safe updates for this repo, review overrides and vulnerabilities, apply the project's LTS policy, and generate npm update commands. Use when Codex needs to analyze dependency freshness, compare declared versions to installed versions, decide whether overrides should stay, or plan package maintenance work for this project.
+disable-model-invocation: true
 ---
 
 # Update Packages
@@ -22,7 +23,9 @@ description: Audit npm dependencies in package.json, recommend safe updates for 
 4. Run `npm run purge:install` to hydrate `node_modules` using the two-phase
    maintenance flow. Verify it succeeds before continuing. This command
    regenerates the installation; update direct versions through the generated
-   `npm install package@version` commands.
+   `npm install package@version` commands. If `ESTRICTALLOWSCRIPTS` blocks
+   hydration, use the staging procedure in
+   [Check Install-Script Approvals](#check-install-script-approvals).
 5. Run `npm approve-scripts --allow-scripts-pending` to capture packages with
    install scripts not yet covered by `allowScripts`.
    - This command is read-only. If it reports pending packages, keep the output
@@ -50,9 +53,14 @@ description: Audit npm dependencies in package.json, recommend safe updates for 
       dry-run failure.
 12. For each transitive vulnerability reported by `npm audit`:
    a. Run `npm ls <vulnerable-package> --json` to identify the dependency path(s).
-   b. Check if any parent dependency in the path has a patch/minor update that would pull in the fixed version — cross-reference with the main update tables. If yes, skip the override.
-   c. If no parent update resolves it, determine the minimum patched version from the advisory data.
-   d. Run `npm install --dry-run` with the override applied to confirm compatibility.
+   b. Find the minimum patched version. Check whether the current parent
+      ranges or a planned parent patch/minor update permit the fix. If so,
+      use the standard `purge:install` and verify with `npm ls` and `npm audit`.
+   c. Recommend a targeted update or override only if the regenerated tree
+      still resolves an affected version. If regeneration is unverified,
+      make further remediation conditional on the result.
+   d. Run `npm install --dry-run` with any proposed override applied to
+      confirm compatibility.
    e. Group multiple advisories for the same package into one override recommendation.
    f. Skip vulnerabilities that are disputed, withdrawn, or have no fix version available.
 13. Evaluate each direct dependency, dev dependency, override, and install-script approval.
@@ -99,8 +107,9 @@ description: Audit npm dependencies in package.json, recommend safe updates for 
 - Review every entry in `allowScripts`.
 - Use `npm approve-scripts --allow-scripts-pending` output to detect packages
   with install scripts that are not yet explicitly approved or denied.
-- Prefer pinned approvals, for example `@swc/core@1.15.32`, so the approval
-  tracks the exact version reviewed.
+- When a proposed update may change a dependency with install scripts, stage
+  the candidate in a temporary copy with `--ignore-scripts` and run
+  `npm install-scripts ls` to identify the exact versions to review.
 - Do not recommend `npm approve-scripts --all` unless the user explicitly asks.
 - For each pending package, briefly state why the install script is expected or
   why it needs manual review.
@@ -110,10 +119,9 @@ description: Audit npm dependencies in package.json, recommend safe updates for 
 ### Propose New Overrides for Transitive Vulnerabilities
 
 - From the `npm audit --json` output, filter for vulnerabilities where the vulnerable package is not a direct dependency (it is transitive).
-- For each transitive vulnerability, use the dependency path from workflow step 10 to determine whether it can be resolved:
-  - If a parent dependency patch/minor update resolves it, do not propose an override — the main update tables already cover it.
-  - If no parent update resolves it and a fixed version exists, propose an `Add override` with the exact patched version.
-  - If no fixed version exists, flag it under `Vulnerable` in the main tables for manual review — do not propose an override.
+- Use workflow step 12 to determine whether an override is needed. Propose an
+  `Add override` with the exact patched version when a pin is required. If no
+  fix exists, flag the affected path as `Vulnerable` for manual review.
 - Add rows to the Overrides table with the `Add override` label. Include in the Recommendation cell: the vulnerable package, the recommended pinned version, the advisory reference (GHSA or CVE), and the parent dependency that pulls it in.
 - After the Overrides table, include a Proposed overrides section listing each recommendation with:
   - Package name and recommended pinned version.
@@ -162,11 +170,18 @@ description: Audit npm dependencies in package.json, recommend safe updates for 
 
 - Include an Install-script approvals section after Peer dependency conflicts.
 - List currently pinned approvals from `allowScripts`.
-- List any pending packages from `npm approve-scripts --allow-scripts-pending`.
-- For pending packages that should be approved, provide one pinned
-  `npm approve-scripts <pkg...>` command using package names, not `--all`.
+- List any pending packages from the installed and candidate trees. State when
+  candidate approvals could not be verified.
+- Provide `npm install-scripts approve <package>@<version>` for each reviewed
+  version. The command matches installed packages. When the required version
+  is absent or `ESTRICTALLOWSCRIPTS` blocks the batch, stage the same install
+  with `--ignore-scripts` and run `npm install-scripts ls` before approving.
+  For a blocked `purge:install`, stage with
+  `npm_config_ignore_scripts=true npm run purge:install`.
 - If packages should be denied instead, provide the matching
   `npm deny-scripts <pkg...>` command and explain why.
+- After recording approvals for a staged install, run the normal
+  `npm run purge:install` so approved scripts run.
 
 ## Provide Commands And Order
 
@@ -174,26 +189,22 @@ description: Audit npm dependencies in package.json, recommend safe updates for 
 - Provide one separate `npm install` command per major update that has no unresolved peer conflict.
 - For each major update, summarize the breaking-change risk and any stack compatibility concern.
 - If new overrides were proposed, provide a New override commands subsection listing each override to apply via the `add-override` skill (package name, pinned version, and reason).
-- If new install-script approvals are needed, provide an Install-script
-  approval commands subsection with the pinned `npm approve-scripts` command.
+- Place any needed staging and approval commands before the strict install
+  that requires those approvals.
 - Provide an `Excluded` list for non-LTS skips.
 - Recommend this order:
-  1. Apply patch/minor updates in one batch.
+  1. Apply patch/minor updates in one batch, staging and reviewing any required
+     install scripts as described above.
   2. Run `npm run purge:install`.
   3. Run `npm approve-scripts --allow-scripts-pending`.
-  4. Apply recommended install-script approvals or denials.
+  4. Resolve any remaining install-script decisions using the staging procedure
+     above.
   5. Run `npm run check`.
   6. Run `npm audit`.
-  7. Apply recommended new overrides (using `add-override` for each).
-  8. Run `npm run purge:install`.
-  9. Run `npm approve-scripts --allow-scripts-pending`.
-  10. Run `npm run check`.
-  11. Run `npm audit`.
-  12. Review and apply major updates one at a time.
-  13. Run `npm run purge:install`.
-  14. Run `npm approve-scripts --allow-scripts-pending`.
-  15. Run `npm run check`.
-  16. Run `npm audit`.
+  7. If transitive vulnerabilities remain, follow workflow step 12. Apply
+     any required override using `add-override` and repeat steps 2–6.
+  8. Review and apply major updates one at a time. Repeat steps 2–6 after
+     each update.
 
 ## Handle Missing Data
 

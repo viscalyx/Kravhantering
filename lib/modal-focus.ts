@@ -161,7 +161,9 @@ function updateIsolation(): void {
   for (const element of required) {
     if (!isolated.has(element))
       isolated.set(element, {
-        inert: element.getAttribute('inert'),
+        // Motion marks a closing layer inert before we isolate it. Reopening
+        // during the animation must not restore that temporary attribute.
+        inert: exiting.has(element) ? null : element.getAttribute('inert'),
         hidden: element.getAttribute('aria-hidden'),
       })
     if (!element.hasAttribute('inert')) element.setAttribute('inert', '')

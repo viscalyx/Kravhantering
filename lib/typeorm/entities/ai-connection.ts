@@ -1,17 +1,10 @@
 import { EntitySchema } from 'typeorm'
 
 export type AiConnectionLifecycleStatus =
-  | 'active'
-  | 'draft'
-  | 'retired'
-  | 'suspended'
-  | 'verification_required'
+  'active' | 'draft' | 'retired' | 'suspended' | 'verification_required'
 
 export type AiConnectionAuthenticationType =
-  | 'mtls'
-  | 'none'
-  | 'oauth2_client_credentials'
-  | 'static_secret'
+  'mtls' | 'none' | 'oauth2_client_credentials' | 'static_secret'
 
 export interface AiConnectionEntity {
   adapterKey: string

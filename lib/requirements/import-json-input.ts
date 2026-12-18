@@ -9,13 +9,7 @@ import { REQUIREMENTS_IMPORT_SCHEMA_VERSION } from '@/lib/requirements/import-sc
  */
 
 export type ImportJsonValueType =
-  | 'array'
-  | 'boolean'
-  | 'null'
-  | 'number'
-  | 'object'
-  | 'string'
-  | 'unknown'
+  'array' | 'boolean' | 'null' | 'number' | 'object' | 'string' | 'unknown'
 
 export interface ImportJsonTextLocation {
   /** 1-based column in the text the user entered. */
@@ -25,9 +19,7 @@ export interface ImportJsonTextLocation {
 }
 
 export type ImportJsonSyntaxErrorReason =
-  | 'invalid-string'
-  | 'unexpected-character'
-  | 'unexpected-end'
+  'invalid-string' | 'unexpected-character' | 'unexpected-end'
 
 export interface ImportJsonSchemaIssue {
   code: string

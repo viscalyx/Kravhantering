@@ -29,8 +29,7 @@ export type ValidationResult<T> =
   | { ok: false; response: NextResponse<InvalidRequestBody> }
 
 export type BoundedValidationResult<T> =
-  | { data: T; ok: true }
-  | { ok: false; response: NextResponse }
+  { data: T; ok: true } | { ok: false; response: NextResponse }
 
 export interface ReadBoundedJsonWithSchemaOptions {
   allowEmptyObject?: boolean

@@ -11,8 +11,7 @@ import HsaPersonVerifyField, {
 import { isHsaId } from '@/lib/auth/hsa-id'
 
 export type HsaPersonChangeSubmitResult =
-  | { error?: string; ok: false }
-  | { ok: true }
+  { error?: string; ok: false } | { ok: true }
 
 interface HsaPersonChangeModalProps {
   blockedError: string

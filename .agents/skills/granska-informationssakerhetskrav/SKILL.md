@@ -7,6 +7,7 @@ description: >-
   uppfyllt, ej uppfyllt eller inte går att bedöma utifrån kod, tester,
   dokumentation och konfiguration, samt skriva en markdownrapport med krav-id,
   kravtext, bedömning, hur kravet uppfylls, evidens, brister och åtgärder.
+disable-model-invocation: true
 ---
 
 # Granska Informationssakerhetskrav

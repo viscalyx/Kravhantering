@@ -410,6 +410,43 @@ describe('Azure Codex installation orchestration', () => {
     expect(result.stderr).toContain('previousState=missing action=repair')
   })
 
+  it('revalidates a release with upstream selection and update metadata', () => {
+    const fixture = userFixture({ previousVersion: '1.2.3' })
+    const release = path.basename(fixture.targetRelease)
+    const history = path.join(fixture.standaloneRoot, 'selection-history')
+    const selection = `${release}\n\n1 2 3.000000000\n`
+    writeFileSync(history, selection)
+    writeFileSync(
+      path.join(fixture.standaloneRoot, 'auto-update-version'),
+      release,
+    )
+
+    const result = runFixture(fixture)
+
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stderr).toContain('previousState=1.2.3 action=revalidate')
+    expect(readlinkSync(fixture.currentLink)).toBe(fixture.targetRelease)
+    expect(readFileSync(history, 'utf8')).toBe(selection)
+  })
+
+  it.each(['selection-history', 'auto-update-version'])(
+    'rejects a symlink at %s before invoking the installer',
+    name => {
+      const fixture = userFixture()
+      const metadata = path.join(fixture.standaloneRoot, name)
+      const target = path.join(fixture.root, 'outside')
+      writeFileSync(target, 'preserve\n')
+      symlinkSync(target, metadata)
+
+      const result = runFixture(fixture)
+
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain(`${metadata}: expected a regular file`)
+      expect(existsSync(fixture.environmentCapture)).toBe(false)
+      expect(readFileSync(target, 'utf8')).toBe('preserve\n')
+    },
+  )
+
   it('reinstalls an incomplete target release', () => {
     const fixture = userFixture({ incompleteTarget: true })
 

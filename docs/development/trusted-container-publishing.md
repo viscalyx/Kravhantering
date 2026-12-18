@@ -395,6 +395,12 @@ together through `container-vulnerability-policy.mjs` and the same committed
 exception file used by pull-request and release gates. The scheduled monitor
 records both excepted and unexcepted fixable High or Critical findings.
 
+New Grype database providers need no configuration change. Before updating
+public issues, the monitor checks that every report lists the same providers
+with matching capture timestamps and input identifiers. The Debian, GitHub,
+and Red Hat feeds (`debian`, `github`, and `rhel`) must be present so a missing
+feed cannot cause the monitor to close an issue as fixed.
+
 Classification happens independently for every observation before
 aggregation. Public observations are limited to version-guarded Debian DSA or
 CVE evidence for `deb` packages, GitHub GHSA evidence for `npm` packages, and

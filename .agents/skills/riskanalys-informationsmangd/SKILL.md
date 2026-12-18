@@ -8,6 +8,7 @@ description: >-
   informationshantering i offentlig sektor, identifiera informationsmängder i
   en kodbas, ISO 27001:2022, MSB:s metodstöd, sannolikhet,
   konsekvensnivåer, riskbehandling eller säkerhetsåtgärder.
+disable-model-invocation: true
 ---
 
 # Riskanalys Informationsmängd

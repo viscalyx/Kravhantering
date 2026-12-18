@@ -5,12 +5,9 @@ import type {
 
 export type TransientCleanupOutcome = 'failure' | 'success'
 export type TransientCleanupDeletionCountStatus =
-  | 'complete'
-  | 'incomplete'
-  | 'uncertain'
+  'complete' | 'incomplete' | 'uncertain'
 export type TransientCleanupTargetOutcome =
-  | TransientCleanupOutcome
-  | 'not_applicable'
+  TransientCleanupOutcome | 'not_applicable'
 
 export interface TransientCleanupTarget {
   inspect(): Promise<ExpiredTransientStateBacklog>

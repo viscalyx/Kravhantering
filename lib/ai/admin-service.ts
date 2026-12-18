@@ -167,10 +167,7 @@ export interface AiAdminHealthProbeResult {
 }
 
 export type AiAdminVerificationOutcome =
-  | 'inconclusive'
-  | 'not_checked'
-  | 'not_verified'
-  | 'verified'
+  'inconclusive' | 'not_checked' | 'not_verified' | 'verified'
 
 export interface AiAdminCapabilityVerification {
   diagnosticCode: string | null
@@ -286,8 +283,7 @@ export interface AiAdminCatalogPrice {
 }
 
 export type AiAdminAdapterAvailability =
-  | { available: true }
-  | { available: false; reason: 'adapter_not_registered' }
+  { available: true } | { available: false; reason: 'adapter_not_registered' }
 
 export interface AiAdminExternalOperations {
   adapterAvailability(

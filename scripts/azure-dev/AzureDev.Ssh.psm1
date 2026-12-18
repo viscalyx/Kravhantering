@@ -152,9 +152,7 @@ function Get-AzureDevSshConfigBlock {
   $identityFile = ConvertTo-AzureDevSshPath -Path $Context.Config.SshPrivateKeyPath
   $knownHostsFile = ConvertTo-AzureDevSshPath `
     -Path $Context.Config.SshKnownHostsPath
-  $lines = @(
-    "# >>> $script:AzureDevSshMarkerName managed",
-    "Host $($Context.Config.SshHostAlias)",
+  $connectionSettings = @(
     "    HostName $HostName",
     '    User vscode',
     "    IdentityFile $identityFile",
@@ -169,10 +167,19 @@ function Get-AzureDevSshConfigBlock {
     '    SendEnv GH_TOKEN',
     '    SendEnv COPILOT_GITHUB_TOKEN'
   )
-  foreach ($port in $script:AzureDevForwardedPorts) {
-    $lines += "    LocalForward 127.0.0.1:$port 127.0.0.1:$port"
-  }
-  $lines += "# <<< $script:AzureDevSshMarkerName managed"
+  $lines = @(
+    "# >>> $script:AzureDevSshMarkerName managed"
+    "Host $($Context.Config.SshHostAlias)"
+    $connectionSettings
+    foreach ($port in $script:AzureDevForwardedPorts) {
+      "    LocalForward 127.0.0.1:$port 127.0.0.1:$port"
+    }
+
+    # VS Code forwards container ports directly to the workstation.
+    "Host $($Context.Config.SshHostAlias)-container"
+    $connectionSettings
+    "# <<< $script:AzureDevSshMarkerName managed"
+  )
   return ($lines -join [Environment]::NewLine)
 }
 

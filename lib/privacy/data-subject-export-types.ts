@@ -7,11 +7,7 @@ export type DataSubjectExportSchemaVersion =
 export type DataSubjectExportDelivery = 'json' | 'pdf'
 
 export type DataSubjectExportValue =
-  | boolean
-  | null
-  | number
-  | readonly string[]
-  | string
+  boolean | null | number | readonly string[] | string
 
 export interface DataSubjectExportActor {
   displayName: string

@@ -2,9 +2,7 @@ import { EntitySchema } from 'typeorm'
 import type { AiConnectionModelEntity } from './ai-connection-model'
 
 export type AiConnectionModelRevisionStatus =
-  | 'ended'
-  | 'new_revision_required'
-  | 'verified'
+  'ended' | 'new_revision_required' | 'verified'
 
 export interface AiConnectionModelRevisionEntity {
   agentRuntimeVersion: string | null

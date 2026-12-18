@@ -18,11 +18,7 @@ export const AI_FORENSIC_OPERATIONS = [
 
 export type AiForensicOperation = (typeof AI_FORENSIC_OPERATIONS)[number]
 export type AiForensicCaptureStatus =
-  | 'active'
-  | 'expired'
-  | 'pending_approval'
-  | 'purged'
-  | 'stopped'
+  'active' | 'expired' | 'pending_approval' | 'purged' | 'stopped'
 
 export interface AiForensicCaptureSummary {
   direction: AiSafetyDirection

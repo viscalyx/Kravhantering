@@ -1,9 +1,7 @@
 export const AUTH_REAUTH_REQUIRED_EVENT = 'kravhantering:auth-reauth-required'
 
 export type AuthReauthRequiredReason =
-  | 'api_unauthorized'
-  | 'session_expired'
-  | 'session_missing'
+  'api_unauthorized' | 'session_expired' | 'session_missing'
 
 export interface AuthReauthRequiredEventDetail {
   reason: AuthReauthRequiredReason

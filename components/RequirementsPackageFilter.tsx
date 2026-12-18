@@ -293,7 +293,9 @@ export default function RequirementsPackageFilter({
       }
     }
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || chooserRef.current?.closest('[inert]'))
+      // The animated chooser can still be inert while reopening. Its trigger
+      // tells us whether a modal is blocking the filter.
+      if (event.key !== 'Escape' || triggerRef.current?.closest('[inert]'))
         return
       event.preventDefault()
       closeChooser(true)

@@ -4,6 +4,7 @@ description: >-
   Add a documented package override in `package.json`. Use when a direct or
   transitive npm dependency needs a forced version, override rationale, or
   override update.
+disable-model-invocation: true
 ---
 
 # Add Override

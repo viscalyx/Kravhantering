@@ -8,6 +8,7 @@ description: >-
   nyttorealisering utan att processerna behöver vara kända i förväg. Skillen
   ska arbeta inkrementellt med en persistent analysfil när kodbasen är större
   än vad som ryms bekvämt i aktuell kontext.
+disable-model-invocation: true
 ---
 
 # Kartlägg IT-stödets förmågor

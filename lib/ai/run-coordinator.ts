@@ -14,9 +14,7 @@ const DEFAULT_POLL_MS = 100
 const ADMINISTRATIVE_CANCELLATION_POLL_MS = 1_000
 
 export type AiAdministrativeCancellationReason =
-  | 'connection_retired'
-  | 'connection_suspended'
-  | 'profile_suspended'
+  'connection_retired' | 'connection_suspended' | 'profile_suspended'
 
 export interface AiAdministrativeCancellationRequest {
   reason: AiAdministrativeCancellationReason

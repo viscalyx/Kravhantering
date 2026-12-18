@@ -1,6 +1,7 @@
 ---
 name: sync-ai-instructions
 description: Convert repository AI instruction files from `.github/instructions/*` into Claude Code rules in `.claude/rules/` by running the bundled sync script. Use when asked to sync GitHub Copilot instruction files for Claude Code, refresh `.claude/rules`, or keep Claude Code rules aligned with `.github/instructions`; do not hand-create destination files.
+disable-model-invocation: true
 ---
 
 # Sync AI Instructions

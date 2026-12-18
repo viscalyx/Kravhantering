@@ -1,10 +1,7 @@
 import { EntitySchema } from 'typeorm'
 
 export type AccessReviewRunStatus =
-  | 'cancelled'
-  | 'completed'
-  | 'draft'
-  | 'in_review'
+  'cancelled' | 'completed' | 'draft' | 'in_review'
 
 export interface AccessReviewRunEntity {
   completedAt: Date | null

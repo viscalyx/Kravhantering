@@ -73,11 +73,7 @@ export interface SecurityEventRequest {
 }
 
 export type SecurityEventDetailValue =
-  | string
-  | number
-  | boolean
-  | readonly string[]
-  | readonly number[]
+  string | number | boolean | readonly string[] | readonly number[]
 
 export interface SecurityEventInput {
   actor: SecurityEventActor

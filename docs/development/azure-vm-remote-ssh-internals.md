@@ -536,12 +536,13 @@ remain blocked. Duplicate CIDRs are allowed because multiple workstations can
 share one NAT address.
 
 The managed OpenSSH block is bounded by markers and is the only part of
-`~/.ssh/config` the tool may change. The block uses the configured host alias,
-the `vscode` user, `IdentitiesOnly yes`, `ForwardAgent yes`, the configured
-private key, and the local forwards documented in the development guide. It
-also contains `SendEnv` entries for `GH_TOKEN` and
-`COPILOT_GITHUB_TOKEN`; both token values remain in the workstation
-environment and are never written to the managed block.
+`~/.ssh/config` the tool may change. The configured alias owns the local
+forwards documented in the development guide. A second alias adds the
+`-container` suffix and leaves those ports available for VS Code Dev Containers.
+Both entries share the VM address, `vscode` user, private key, host key checks,
+`IdentitiesOnly yes` and `ForwardAgent yes`. The `SendEnv` entries name
+`GH_TOKEN` and `COPILOT_GITHUB_TOKEN`. Both token values remain in the
+workstation environment and are never written to the managed block.
 
 The readiness command checks token presence only in its current PowerShell
 process. It does not inspect Zsh, Bash, or other shell startup files. Missing
@@ -794,10 +795,13 @@ Bootstrap prepends the managed storage environment to the installed profile
 before Powerlevel10k's instant-prompt preamble. VS Code injects shell integration
 when it starts the terminal, so the profile does not source that integration.
 
-Bootstrap installs Bubblewrap and Ubuntu's
-`bwrap-userns-restrict` AppArmor profile, then proves that the `vscode` user
-can create the user, PID, and network namespaces Codex requires. It does not
-disable `kernel.apparmor_restrict_unprivileged_userns` globally.
+Bootstrap installs Bubblewrap and loads Ubuntu's AppArmor profile from
+`/etc/apparmor.d/bwrap-userns-restrict`. If the file is absent, bootstrap
+first copies it from `/usr/share/apparmor/extra-profiles/`. Setup fails if
+neither location contains the profile. Bootstrap verifies that the `vscode`
+user can create the user, PID, and network namespaces Codex requires. It
+keeps the system setting `kernel.apparmor_restrict_unprivileged_userns`
+unchanged.
 
 Bootstrap explicitly selects the `user-managed` mode in
 `install-azure-codex.sh`. The `vscode` account, private Codex root, and private
@@ -817,10 +821,14 @@ Before invoking upstream, the Azure boundary validates ownership and object
 types without recursively taking ownership of the Codex state tree. It rejects
 legacy global launchers with replacement-only guidance, symlinked or
 unrecognized managed roots, unsafe parents, and unrecognized package entries.
-It records only recognized `current` and launcher targets, bounds the complete
-upstream invocation and lock wait to 15 minutes, and holds upstream's own
-`install.lock` across recovery, link capture, installation, validation, and
-commit. The verified installer passes that held lock through the upstream
+On reruns it accepts the upstream installer's `selection-history` and
+`auto-update-version` in `packages/standalone` only as regular files owned by
+`vscode:vscode`. The upstream installer manages their contents.
+
+The Azure boundary records only recognized `current` and launcher targets.
+It limits the lock wait and upstream invocation to a combined 15 minutes.
+It holds `install.lock` during recovery, link capture, installation, validation,
+and commit. The verified installer passes that held lock through the upstream
 installer's normal `flock` boundary, so a concurrent `codex update` completes
 before Azure snapshots state or waits until Azure finishes. The boundary
 verifies the exact target through the absolute launcher and restores the
@@ -948,6 +956,10 @@ Tailscale repositories use the validated guest codename. NodeSource retains
 its Node 26 `nodistro` feed, and npm remains pinned by the repository.
 The repository's Playwright release supports Ubuntu 26.04 and installs its
 browser dependencies through the existing `install --with-deps` command.
+
+Bootstrap installs `passt` explicitly because APT skips recommended packages.
+It provides `pasta`, the default networking helper for rootless Podman builds
+on Ubuntu 26.04. Bootstrap also installs `slirp4netns` for existing hosts.
 
 When validating a new host family, run isolated fresh-host bootstrap and the
 complete Azure smoke checks. Verify rootless Podman/Quadlet, Docker tooling,

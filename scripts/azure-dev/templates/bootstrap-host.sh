@@ -271,6 +271,7 @@ install_host_packages() {
     mkcert \
     netavark \
     nodejs \
+    passt \
     podman \
     podman-compose \
     python-is-python3 \
@@ -478,12 +479,15 @@ configure_codex_sandbox() {
     log "bubblewrap is not installed at /usr/bin/bwrap"
     return 1
   fi
-  if [ ! -f "${profile_source}" ]; then
-    log "Bubblewrap AppArmor profile is missing: ${profile_source}"
-    return 1
+  # Ubuntu 26.04 ships the profile in /etc/apparmor.d.
+  if [ ! -f "${profile_target}" ]; then
+    if [ ! -f "${profile_source}" ]; then
+      log "Bubblewrap AppArmor profile is missing: checked ${profile_target} and ${profile_source}"
+      return 1
+    fi
+    install -m 0644 "${profile_source}" "${profile_target}"
   fi
 
-  install -m 0644 "${profile_source}" "${profile_target}"
   apparmor_parser -r "${profile_target}"
 
   if ! runuser -u "${VSCODE_USER}" -- \

@@ -217,6 +217,7 @@ läge med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
   },
   "reference": "Öppna kravbiblioteket med de förberedda kraven. Anteckna dina filter och kolumnval så att du kan återställa vyn.",
   "outcomes": [
+    "När väljaren öppnas igen direkt stänger Escape den och fokus ligger kvar på filterknappen.",
     "Krav-ID-filtret begränsar listan och rensning återställer den. Kravpaketsbandet ligger kvar efter lyckad kataloginläsning, visar valda paket i lokaliserad alfabetisk ordning och behåller OR-logiken i frågan. Mus, beröring och tangentbord ger likvärdig åtkomst; fokus och annonseringar är förutsägbara. Tomma lägen, svenska och engelska texter, verktygstips och tillgänglighetsattribut är korrekta. Filterknappens verktygstips täcker inte paket i den öppna väljaren, även när fokus flyttas tillbaka till filterknappen med Skift+Tabb före ett musklick. Det arkiverade kravet kan hittas via sin historiska kravpaketskoppling när arkiverad status väljs uttryckligen."
   ],
   "evidence": [
@@ -327,9 +328,11 @@ läge med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
    filterknappen med pekare, Enter och blanksteg.
 1. Lägg till flera alfabetiskt sorterade kravpaket i följd, även medan
    resultatlistan uppdateras.
-1. Ta bort ett valt paket och rensa alla.
-1. Kontrollera fokus efter varje åtgärd, stäng med Escape, klick utanför och
-   flytta fokus utanför filtret.
+1. Ta bort ett valt paket och rensa alla. Kontrollera fokus efter varje åtgärd.
+1. Kontrollera att filterknappen har fokus. Stäng väljaren med Enter, öppna
+   den direkt igen med blanksteg och tryck Escape.
+1. Öppna väljaren igen och prova att stänga den genom att klicka utanför
+   och genom att flytta fokus utanför filtret.
 1. Upprepa i engelskt språk och med kravpaketskolumnen dold.
 1. Kontrollera även lägena tom katalog och alla paket valda samt hjälptexter,
    verktygstips, tillgänglighetsattribut, annonseringar och Developer
@@ -343,6 +346,8 @@ läge med skärmläsaren. Testet av gränssnittet kan inte höra uppläsningen.
 
 **Förväntat resultat:**
 
+- När väljaren öppnas igen direkt stänger Escape den och fokus ligger kvar
+  på filterknappen.
 - Krav-ID-filtret begränsar listan och rensning
   återställer den. Kravpaketsbandet ligger kvar efter lyckad kataloginläsning,
   visar valda paket i lokaliserad alfabetisk ordning och behåller OR-logiken i

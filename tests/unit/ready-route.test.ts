@@ -76,6 +76,7 @@ function setReadyDefaults() {
   )
   routeState.getRequestSqlServerDataSource.mockResolvedValue({ query })
   routeState.probeGeneratedOutputTempDirectory.mockResolvedValue(undefined)
+  vi.stubEnv('DB_RUNTIME_USER', undefined)
   vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://app.example.com')
   vi.stubGlobal(
     'fetch',

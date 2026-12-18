@@ -186,8 +186,7 @@ type FloatingActionMenuActionItem =
     })
 
 export type FloatingActionMenuItem =
-  | FloatingActionMenuActionItem
-  | FloatingActionMenuSeparatorItem
+  FloatingActionMenuActionItem | FloatingActionMenuSeparatorItem
 
 function isFloatingActionMenuSeparator(
   item: FloatingActionMenuItem,
