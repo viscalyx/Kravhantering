@@ -287,6 +287,26 @@ describe('RequirementsPackageFilter', () => {
     expect(trigger).toHaveFocus()
   })
 
+  it('handles Escape from the active trigger while the chooser is still inert', async () => {
+    render(<Harness />)
+    const trigger = screen.getByRole('button', { name: 'Filter packages' })
+    await userEvent.click(trigger)
+    const chooser = screen.getByRole('group', { name: 'Package chooser' })
+    chooser.setAttribute('inert', '')
+    fireEvent.keyDown(trigger, { key: 'Escape' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveFocus()
+  })
+
+  it('leaves Escape to the modal when the filter is in the background', async () => {
+    render(<Harness />)
+    const trigger = screen.getByRole('button', { name: 'Filter packages' })
+    await userEvent.click(trigger)
+    screen.getByRole('group', { name: 'Packages' }).setAttribute('inert', '')
+    expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(true)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('opens transiently for mouse hover and ignores touch hover', () => {
     vi.useFakeTimers()
     render(<Harness />)
