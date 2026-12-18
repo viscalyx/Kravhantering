@@ -11,9 +11,11 @@
    [remediation tickets](tracking.md) in the upstream repository. For each
    package workaround, update its matching open ticket with `gh issue edit`
    or create one with `gh issue create`. Use the
-   [tracking label and body](template.md). Reuse any ticket
-   already created for an approved override. Record the ticket numbers before
-   opening the PR so the first published description includes them.
+   [tracking label and body](template.md). Reuse any ticket already created
+   for an approved override. For each ticket,
+   [set and verify GitHub priority](template.md#github-priority).
+   Record the ticket numbers before opening the PR so the first published
+   description includes them.
 3. Push the feature branch with `git push -u my HEAD`. Look up the open PR
    for that fork, branch, and upstream base. Update it if it exists, otherwise
    use `gh pr create` against the upstream default branch with the fork head.
@@ -31,6 +33,6 @@
    line for the resolved input issue and each verified cleanup, and that
    GitHub lists exactly those issues by repository and number. Correct the
    description and repeat the readback if they differ. Read back the affected
-   tickets' labels, state, and PR links and correct any discrepancies.
+   tickets' labels, priority, state, and PR links and correct any discrepancies.
    If publication fails partway, resume from the existing branch, PR, and
    tickets and report any write or verification that remains blocked.

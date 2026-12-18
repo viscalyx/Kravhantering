@@ -33,8 +33,10 @@ Apply only record edits selected by the user.
   approval, search for a matching ticket labeled
   `remediation:container-vulnerability`. Reuse it on retries or create one
   with that label for the advisory and approved scope. Record the decision
-  before applying the exact override using the repository schema. Keep the
-  ticket open with the next check if application or verification fails.
+  before applying the exact override using the repository schema.
+  [Set and verify GitHub priority](template.md#github-priority) on the
+  resulting ticket even if application or verification fails. Keep failed
+  cases open with the next check.
   Publish only facts and links approved for that tracker. Keep full scan
   reports with the scan evidence.
 - **Review or update:** Use fresh evidence. Apply the add criteria to an
