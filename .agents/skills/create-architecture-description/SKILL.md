@@ -8,6 +8,7 @@ description: >-
   migration concerns and synthesize only the relevant architecture perspectives
   with overview-level text, concrete component references, forward-looking
   notes, mermaid diagrams, and ArchiMate-style sketches.
+disable-model-invocation: true
 ---
 
 # Create Architecture Description

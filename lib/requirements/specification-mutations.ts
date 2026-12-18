@@ -37,8 +37,7 @@ export type UpdateSpecificationWithAuditResult =
   | { status: 'not_found' }
 
 export type DeleteSpecificationWithAuditResult =
-  | { status: 'deleted' }
-  | { status: 'not_found' }
+  { status: 'deleted' } | { status: 'not_found' }
 
 interface SpecificationAuditSnapshot {
   id: number

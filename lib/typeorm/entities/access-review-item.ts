@@ -2,11 +2,7 @@ import { EntitySchema } from 'typeorm'
 import type { AccessReviewRunEntity } from '@/lib/typeorm/entities/access-review-run'
 
 export type AccessReviewDecision =
-  | 'approved'
-  | 'changed'
-  | 'not_applicable'
-  | 'pending'
-  | 'revoke_required'
+  'approved' | 'changed' | 'not_applicable' | 'pending' | 'revoke_required'
 
 export interface AccessReviewItemEntity {
   comment: string | null

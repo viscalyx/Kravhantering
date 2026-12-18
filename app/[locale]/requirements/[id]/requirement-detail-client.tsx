@@ -108,8 +108,7 @@ interface RequirementDetailClientSpecificationItem
 }
 
 type RequirementDetailClientProps =
-  | RequirementDetailClientStandalone
-  | RequirementDetailClientSpecificationItem
+  RequirementDetailClientStandalone | RequirementDetailClientSpecificationItem
 
 export default function RequirementDetailClient({
   currentActorName,

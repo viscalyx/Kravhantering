@@ -1154,15 +1154,80 @@ access. A `/32` is the default. Explicit `/24` through `/31` ranges require
 commands use the normalized local hostname as the workstation name by default;
 pass `-WorkstationName "<name>"` to override it.
 
-Print or explicitly apply the managed SSH block:
+### Refresh the SSH aliases
+
+From the repository root on your workstation, preview the managed block in
+`~/.ssh/config` and apply it without running setup again.
 
 ```powershell
 ./scripts/azure-dev.ps1 ssh-config
 ./scripts/azure-dev.ps1 ssh-config -Apply
 ```
 
-Forwarded ports are `3000`, `3001`, `4443`, `1433`, `8080`, `18000`, `9323`,
-and `51204`.
+Setup and `ssh-config -Apply` manage both aliases. If you customize
+`AZURE_DEV_VM_SSH_HOST_ALIAS`, append `-container` to that value for the
+second alias.
+
+- For development directly on the VM, use `kravhantering-azure-dev`. SSH
+  forwards `3000`, `3001`, `4443`, `1433`, `8080`, `18000`, `9323` and `51204`.
+- For a dev container on the VM, use `kravhantering-azure-dev-container`.
+  This alias leaves port forwarding to VS Code.
+
+#### Switch to the dev container
+
+The default dev container stores SQL Server data in
+`sqlserver-devcontainer-data`. Direct VM development uses `krav-sqlserver`.
+When you switch, the app shows records from the selected database. Switch
+back to direct VM development to see your VM records again. Switching keeps
+both volumes intact.
+
+Stop the app if it is running directly on the VM. Close SSH sessions using
+`kravhantering-azure-dev` to release the workstation ports.
+
+Connect to `kravhantering-azure-dev-container` in VS Code Remote SSH and open
+`/workspace`. In the VM terminal, stop the Podman services as `vscode` to
+free VM ports `1433` and `8080` for SQL Server and Keycloak in Compose.
+
+```sh
+systemctl --user stop \
+  krav-kong.service \
+  krav-hsa-person-lookup-adapter.service \
+  krav-hsa-directory-mock.service \
+  krav-db.service \
+  krav-idp.service
+```
+
+Podman services start again when the VM restarts and reclaim ports `1433`
+and `8080`. After each VM restart, repeat the stop command above before
+you reopen the dev container.
+
+Once the command succeeds, run **Dev Containers: Reopen in Container**.
+In the container window, verify that the **Ports** panel maps Next.js to
+`localhost:3000` and Keycloak to `localhost:8080`. If a previous mapping
+persists, use **Change Local Address Port** on that row. Start the app with
+`npm run dev:fresh` and open `http://localhost:3000` on the workstation.
+
+#### Return to direct VM development
+
+Stop the app and close all VS Code windows attached to the dev container.
+Reconnect to `kravhantering-azure-dev` in VS Code Remote SSH and open
+`/workspace`.
+
+VS Code normally stops Compose on close. In the VM terminal, run these commands
+as `vscode` to ensure Compose stops before the Podman services start.
+
+```sh
+cd /workspace &&
+docker compose -f .devcontainer/docker-compose.yml stop &&
+systemctl --user start \
+  krav-db.service \
+  krav-idp.service \
+  krav-hsa-directory-mock.service \
+  krav-hsa-person-lookup-adapter.service \
+  krav-kong.service
+```
+
+Run `npm run dev` on the VM and open `http://localhost:3000` on the workstation.
 
 ## Step 9: Add Another Workstation
 

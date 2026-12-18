@@ -129,14 +129,10 @@ export type SpecificationEditorBulkActionState =
     }
 
 export type SpecificationEditorBulkOperation =
-  | 'assign-needs-reference'
-  | 'create-deviations'
-  | 'remove-items'
+  'assign-needs-reference' | 'create-deviations' | 'remove-items'
 
 export type SpecificationEditorExternalMutation =
-  | 'items-added'
-  | 'local-requirements-changed'
-  | 'needs-references-changed'
+  'items-added' | 'local-requirements-changed' | 'needs-references-changed'
 
 export interface SpecificationEditorBulkOutcome {
   failedUniqueIds: string[]

@@ -36,10 +36,7 @@ const REQUIREMENT_TYPES_HELP: HelpContent = {
 }
 
 type CatalogFailureReason =
-  | 'invalidResponse'
-  | 'network'
-  | 'reauthentication'
-  | 'server'
+  'invalidResponse' | 'network' | 'reauthentication' | 'server'
 
 type RetryableCatalogFailureReason = Exclude<
   CatalogFailureReason,

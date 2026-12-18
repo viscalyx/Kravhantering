@@ -132,7 +132,7 @@ describe('requirements-specifications/[id]/local-requirements/[localRequirementI
         .mockRejectedValueOnce(forbiddenError('Assignment revoked'))
       const base =
         'http://localhost/api/requirements-specifications/5/local-requirements'
-      const request = new NextRequest(method === 'POST' ? base : base + '/41', {
+      const request = new NextRequest(method === 'POST' ? base : `${base}/41`, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(

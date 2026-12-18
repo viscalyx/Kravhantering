@@ -2,9 +2,7 @@ import { EntitySchema } from 'typeorm'
 import type { AiConnectionModelRevisionEntity } from './ai-connection-model-revision'
 
 export type AiRunProfileKey =
-  | 'generation_with_images'
-  | 'generation_without_images'
-  | 'invalid_json_repair'
+  'generation_with_images' | 'generation_without_images' | 'invalid_json_repair'
 
 export type AiRunProfileOperationalStatus = 'enabled' | 'suspended'
 

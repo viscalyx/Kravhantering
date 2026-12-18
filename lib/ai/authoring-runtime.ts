@@ -18,9 +18,7 @@ import type {
 } from './run-contracts'
 
 export type AiAuthoringProfileUnavailableReason =
-  | 'blocked'
-  | 'missing'
-  | 'suspended'
+  'blocked' | 'missing' | 'suspended'
 
 export type AiAuthoringProfileDescription =
   | {

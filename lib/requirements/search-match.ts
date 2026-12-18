@@ -1,8 +1,5 @@
 export type SearchMatchQuality =
-  | 'contains'
-  | 'exact'
-  | 'normalizedExact'
-  | 'startsWith'
+  'contains' | 'exact' | 'normalizedExact' | 'startsWith'
 
 export interface SearchMatch {
   matchedFields: string[]

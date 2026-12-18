@@ -293,7 +293,7 @@ validate_standalone_objects() {
           return 1
         fi
         ;;
-      .krav-azure-transaction.json)
+      selection-history | auto-update-version | .krav-azure-transaction.json)
         validate_managed_file "${entry}" || return 1
         ;;
       *)

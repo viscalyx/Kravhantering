@@ -787,9 +787,7 @@ export type AiProviderSecretBeforeCommit =
   >
 
 export type AiProviderSecretVersionStatus =
-  | 'active'
-  | 'candidate'
-  | 'superseded'
+  'active' | 'candidate' | 'superseded'
 
 interface AiProviderSecretRow {
   activatedAt: Date | string | null

@@ -1,6 +1,7 @@
 ---
 name: sync-ai-skills
 description: Copy repository skills from `.agents/skills` into `.claude/skills` by running the bundled sync script. Use when asked to install, refresh, or sync repository skills for Claude Code discovery; do not hand-create copied skill files.
+disable-model-invocation: true
 ---
 
 # Sync AI Skills

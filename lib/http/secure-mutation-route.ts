@@ -46,8 +46,7 @@ export type MutationRouteHandler = (
 ) => Promise<Response>
 
 type BodyIndependentAction<TParams> =
-  | RequirementsAction
-  | { fromParams: (params: TParams) => RequirementsAction }
+  RequirementsAction | { fromParams: (params: TParams) => RequirementsAction }
 
 type MutationAction<TBody, TParams> =
   | BodyIndependentAction<TParams>
@@ -104,8 +103,7 @@ export interface SecureMutationPreParseArgs<TParams = unknown> {
 }
 
 export type SecureMutationBodyReadResult<TBody> =
-  | { data: TBody; ok: true }
-  | { ok: false; response: NextResponse }
+  { data: TBody; ok: true } | { ok: false; response: NextResponse }
 
 export interface SecureMutationBodyReaderArgs<TParams> {
   context: RequestContext

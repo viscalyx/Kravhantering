@@ -59,9 +59,7 @@ export interface AiSafetyRuleAdminItem {
 }
 
 export type AiSafetyRulePatternKind =
-  | 'bidirectional_pair'
-  | 'direct_markers'
-  | 'paired_terms'
+  'bidirectional_pair' | 'direct_markers' | 'paired_terms'
 
 export interface ActiveAiSafetyRuleTerm {
   direction: AiSafetyTermDirection

@@ -25,8 +25,7 @@ export {
 } from '@/lib/requirements/responsibility-person-verification-contract'
 
 export type RequirementResponsibilityPersonVerificationMode =
-  | 'refresh'
-  | 'reuse_local'
+  'refresh' | 'reuse_local'
 
 export interface RequirementResponsibilityPersonVerificationPayload
   extends RequirementResponsibilityPersonRecord {

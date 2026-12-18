@@ -38,8 +38,7 @@ export class ReportDataError extends Error {
 }
 
 export type RequirementReportCollection =
-  | 'versions'
-  | 'versions-and-suggestions'
+  'versions' | 'versions-and-suggestions'
 
 export interface RequirementReportItemLimitOptions {
   collection: RequirementReportCollection

@@ -30,8 +30,7 @@ import { dispatchGlobalNavigationLayoutEvent } from '@/lib/navigation-layout-eve
 
 type StewardshipTab = 'packages' | 'questions' | 'norms' | 'rfi'
 export type StewardshipTabParam =
-  | Exclude<StewardshipTab, 'rfi'>
-  | 'information-requests'
+  Exclude<StewardshipTab, 'rfi'> | 'information-requests'
 
 const NAV_RAIL_STORAGE_KEY = 'requirements.navigationRail.expanded.v1'
 const STEWARDSHIP_STORAGE_KEY = 'requirements.stewardship.tab'

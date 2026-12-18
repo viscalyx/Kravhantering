@@ -23,15 +23,9 @@ export const AI_RUN_PROFILE_KEYS = [
 export type AiRunProfileKey = (typeof AI_RUN_PROFILE_KEYS)[number]
 export type AiRunProfileOperationalStatus = 'enabled' | 'suspended'
 export type AiPersistedConnectionLifecycleStatus =
-  | 'active'
-  | 'draft'
-  | 'retired'
-  | 'suspended'
-  | 'verification_required'
+  'active' | 'draft' | 'retired' | 'suspended' | 'verification_required'
 export type AiPersistedModelRevisionStatus =
-  | 'ended'
-  | 'new_revision_required'
-  | 'verified'
+  'ended' | 'new_revision_required' | 'verified'
 
 export interface AiPersistedRunProfile {
   adapterType: string

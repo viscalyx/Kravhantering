@@ -2,10 +2,7 @@ import { EntitySchema } from 'typeorm'
 import type { AiConnectionModelRevisionEntity } from './ai-connection-model-revision'
 
 export type AiConnectionModelHealthStatus =
-  | 'degraded'
-  | 'healthy'
-  | 'unavailable'
-  | 'unknown'
+  'degraded' | 'healthy' | 'unavailable' | 'unknown'
 
 export type AiCircuitBreakerStatus = 'closed' | 'half_open' | 'open'
 

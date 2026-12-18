@@ -215,7 +215,7 @@ kravpaketsdialogen och återgår till öppningskontrollen när den stängs.
   "reference": "Öppna ett nytt krav i kravbiblioteket som Ada. Använd tangentbordet i hela provet.",
   "outcomes": [
     "Fokus stannar i den översta dialogen vid Tab och Skift+Tab. Escape från bekräftelsen återgår till formulärets Avbryt och behåller det inskrivna namnet.",
-    "Bekräftad kassering återför fokus till Nytt kravpaket. Escape i väljaren återför fokus till Välj kravpaket."
+    "Även när bekräftelsen öppnas igen direkt går det att nå Bekräfta med Tab. Bekräftad kassering återför fokus till Nytt kravpaket. Escape i väljaren återför fokus till Välj kravpaket."
   ]
 }
 ```
@@ -229,17 +229,19 @@ kravpaketsdialogen och återgår till öppningskontrollen när den stängs.
 2. Använd Tab och Skift+Tab runt formuläret. Fyll i **Namn**, gå till
    **Avbryt** och tryck Enter.
 3. Kontrollera att bekräftelsens **Avbryt** har fokus. Prova Tab och
-   Skift+Tab igen. Tryck Escape och läs namnet i formuläret.
-4. Öppna bekräftelsen igen och välj **Bekräfta**. Kontrollera vilken knapp
-   som har fokus i väljaren. Tryck Escape igen och kontrollera fokus i
-   kravformuläret.
+   Skift+Tab igen. Tryck Escape och kontrollera att namnet står kvar.
+4. Öppna bekräftelsen med Enter. Tryck Escape och direkt därefter Enter
+   för att öppna den igen. Gå till **Bekräfta** med Tab och tryck Enter.
+5. Kontrollera vilken knapp som har fokus i väljaren. Tryck Escape igen
+   och kontrollera fokus i kravformuläret.
 
 **Förväntat resultat:**
 
 - Fokus stannar i den översta dialogen vid Tab och Skift+Tab. Escape från
   bekräftelsen återgår till formulärets Avbryt och behåller det inskrivna
   namnet.
-- Bekräftad kassering återför fokus till Nytt kravpaket. Escape i väljaren
+- Även när bekräftelsen öppnas igen direkt går det att nå Bekräfta med Tab.
+  Bekräftad kassering återför fokus till Nytt kravpaket. Escape i väljaren
   återför fokus till Välj kravpaket.
 
 För fokus under sparande, följ [LIFE-01B](./livscykel.md#life-01b).

@@ -7,6 +7,7 @@ description: Audit a codebase for removable dead code, stale tests or
   seams, past-tense docs, cleanup opportunities, or intentional future-use
   placeholders, then update a structured Markdown report with concrete
   evidence and line-savings estimates.
+disable-model-invocation: true
 ---
 
 # Report Dead Code

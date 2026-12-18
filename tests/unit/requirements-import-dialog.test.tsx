@@ -1286,6 +1286,9 @@ describe('RequirementsImportDialog', () => {
     it.each(['schema', 'instruction'] as const)(
       'recovers the %s after request, body and HTTP failures',
       async kind => {
+        const unreadable = new Response('partial file')
+        await unreadable.blob()
+
         importLocaleState.locale = locale
         render(
           <RequirementsImportDialog
@@ -1319,8 +1322,6 @@ describe('RequirementsImportDialog', () => {
               ? 'kravimport-instruktion.md'
               : 'requirement-import-instruction.md'
         const fetchFile = vi.mocked(global.fetch)
-        const unreadable = new Response('partial file')
-        await unreadable.blob()
 
         for (const [respond, expected] of [
           [
@@ -3027,7 +3028,7 @@ describe('RequirementsImportDialog', () => {
     fireEvent.change(rawJson, { target: { value: draft } })
     fireEvent.change(rawJson, {
       target: {
-        value: 'å'.repeat(REQUIREMENT_IMPORT_CONTENT_MAX_BYTES / 2) + 'a',
+        value: `${'å'.repeat(REQUIREMENT_IMPORT_CONTENT_MAX_BYTES / 2)}a`,
       },
     })
 

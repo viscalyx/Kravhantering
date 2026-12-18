@@ -13,17 +13,10 @@ export type CapacityEventName =
 
 export type CapacityEventLevel = 'error' | 'info' | 'warn'
 export type CapacityEventOutcome =
-  | 'cancelled'
-  | 'failure'
-  | 'success'
-  | 'throttled'
+  'cancelled' | 'failure' | 'success' | 'throttled'
 export type CapacityEventSource = 'mcp' | 'rest' | 'server'
 export type CapacityPageSurface =
-  | 'editor-preload'
-  | 'export'
-  | 'mcp'
-  | 'report'
-  | 'rest'
+  'editor-preload' | 'export' | 'mcp' | 'report' | 'rest'
 export type CapacityCursorFailureCategory = 'invalid_cursor'
 export type CapacityReason =
   | 'actor_rate_limit'

@@ -45,8 +45,7 @@ export interface AiCompletedOutputForApproval {
 }
 
 export type AiCompletedOutputApproval =
-  | { valid: true }
-  | { issues: readonly AiRunValidationIssue[]; valid: false }
+  { valid: true } | { issues: readonly AiRunValidationIssue[]; valid: false }
 
 export interface AiRunForPreparation {
   runType: AiRunType

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Address Review Comments"
+  short_description: "Assess comments, fix valid issues, and draft replies"
+  default_prompt: "Use $address-review-comments to assess these comments, show the plan, fix valid issues in scope, report each outcome, and draft a reply to every comment."
+policy:
+  allow_implicit_invocation: false

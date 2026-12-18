@@ -2770,14 +2770,14 @@ describe('RequirementSelectionQuestionsClient', () => {
       clientX: 10,
       clientY: 10,
       isPrimary: true,
-      pointerId: 3,
+      pointerId: 1,
       pointerType: 'mouse',
     })
     fireEvent.pointerMove(questionHandle, {
       clientX: 11,
       clientY: 11,
       isPrimary: true,
-      pointerId: 3,
+      pointerId: 1,
       pointerType: 'mouse',
     })
     fireEvent.pointerMove(questionHandle, {
@@ -2789,7 +2789,7 @@ describe('RequirementSelectionQuestionsClient', () => {
     })
     fireEvent.pointerUp(questionHandle, {
       isPrimary: true,
-      pointerId: 3,
+      pointerId: 1,
       pointerType: 'mouse',
     })
     fireEvent.pointerCancel(questionHandle, {
