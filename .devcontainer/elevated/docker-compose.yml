@@ -128,7 +128,7 @@ services:
       start_period: 10s
       timeout: 5s
     ports:
-      - "${SQLSERVER_HOST_PORT:-1433}:1433"
+      - "127.0.0.1:${SQLSERVER_HOST_PORT:-1433}:1433"
     volumes:
       - sqlserver-elevated-devcontainer-data:/var/opt/mssql
 
@@ -152,7 +152,7 @@ services:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     ports:
-      - "${KEYCLOAK_HOST_PORT:-8080}:8080"
+      - "127.0.0.1:${KEYCLOAK_HOST_PORT:-8080}:8080"
     volumes:
       - ../../dev/keycloak:/opt/keycloak/data/import:ro
     healthcheck:

@@ -1175,6 +1175,12 @@ second alias.
 
 #### Switch to the dev container
 
+The default dev container stores SQL Server data in
+`sqlserver-devcontainer-data`. Direct VM development uses `krav-sqlserver`.
+When you switch, the app shows records from the selected database. Switch
+back to direct VM development to see your VM records again. Switching keeps
+both volumes intact.
+
 Stop the app if it is running directly on the VM. Close SSH sessions using
 `kravhantering-azure-dev` to release the workstation ports.
 
@@ -1190,6 +1196,10 @@ systemctl --user stop \
   krav-db.service \
   krav-idp.service
 ```
+
+Podman services start again when the VM restarts and reclaim ports `1433`
+and `8080`. After each VM restart, repeat the stop command above before
+you reopen the dev container.
 
 Once the command succeeds, run **Dev Containers: Reopen in Container**.
 In the container window, verify that the **Ports** panel maps Next.js to
