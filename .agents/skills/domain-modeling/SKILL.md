@@ -49,6 +49,10 @@ When the user uses a term that conflicts with the existing language in `GLOSSARY
 
 When the user uses vague or overloaded terms, propose a precise canonical term. "You're saying 'account': do you mean the Customer or the User? Those are different things."
 
+### Qualify generic nouns
+
+When a generic noun (action, event, status, type) would mean two things in one context, **qualify** it with the concept that owns it: **Message Action**, not **Action**. Across contexts, leave it bare: the context already **qualifies** it.
+
 ### Multilingual terms
 
 When a term is resolved, determine if the codebase is multilingual. For available locales, propose precise translated canonical terms. "For the term 'Customer' shall we use these translations:
