@@ -372,6 +372,9 @@ locked_vendor_image_ref() {
     | select(.manifestDigest | test("^sha256:[0-9a-f]{64}$"))
     | "\(.image):\(.tag)@\(.manifestDigest)"
   ' "$lock_file")" || fail "could not resolve the locked $name manifest in $lock_file"
+  if [[ "$reference" == localhost/kravhantering/* ]]; then
+    reference="${reference%@*}"
+  fi
   printf '%s\n' "$reference"
 }
 
@@ -379,6 +382,17 @@ pull_locked_vendor_image() {
   local reference="$1"
   as_service podman pull --platform linux/amd64 "$reference" || \
     fail "could not pull locked linux/amd64 image $reference"
+}
+
+prepare_vendor_image() {
+  local name="$1" lock="$2" reference="$3"
+  if [[ "$reference" == localhost/kravhantering/* ]]; then
+    as_service "$INSTALL_ROOT/current/bin/kravhantering-prepare-vendor.sh" "$name" --load "$reference"
+    verify_project_image_id "$reference" "$(jq -er --arg name "$name" \
+      '.services[] | select(.name == $name) | .imageId' "$lock")"
+  else
+    pull_locked_vendor_image "$reference"
+  fi
 }
 
 prepare_images() {
@@ -390,7 +404,7 @@ prepare_images() {
   KEYCLOAK_IMAGE_REF="$(locked_vendor_image_ref keycloak "$stack_lock")"
   load_project_image "$APP_RUNTIME_IMAGE_REF" "${APP_RUNTIME_OCI_ARCHIVE-}"
   load_project_image "$DB_JOB_IMAGE_REF" "${DB_JOB_OCI_ARCHIVE-}"
-  pull_locked_vendor_image "$NGINX_IMAGE_REF"
+  prepare_vendor_image nginx "$stack_lock" "$NGINX_IMAGE_REF"
   pull_locked_vendor_image "$SQLSERVER_IMAGE_REF"
   pull_locked_vendor_image "$KEYCLOAK_IMAGE_REF"
   verify_project_image_id "$APP_RUNTIME_IMAGE_REF" "$APP_RUNTIME_IMAGE_ID"
@@ -404,7 +418,7 @@ prepare_images() {
       "${HSA_MTLS_PROVISIONER_OCI_ARCHIVE-}"
     load_project_image "$HSA_PERSON_LOOKUP_ADAPTER_IMAGE_REF" \
       "${HSA_PERSON_LOOKUP_ADAPTER_OCI_ARCHIVE-}"
-    pull_locked_vendor_image "$KONG_IMAGE_REF"
+    prepare_vendor_image kong "$hsa_integration_lock" "$KONG_IMAGE_REF"
     verify_project_image_id "$DEMO_SEED_IMAGE_REF" "$DEMO_SEED_IMAGE_ID"
     verify_project_image_id \
       "$HSA_DIRECTORY_MOCK_IMAGE_REF" "$HSA_DIRECTORY_MOCK_IMAGE_ID"

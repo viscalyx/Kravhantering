@@ -13,9 +13,12 @@ release topology. It is not part of the production runtime topology.
 - Documentation for the devcontainer-only lifecycle scripts.
 - The synchronized devcontainer Compose and Azure VM Quadlet image references.
 
-Kong runs the upstream `kong/kong-gateway` image directly. Do not add a
-project-owned wrapper image unless a later design decision requires custom
-runtime code.
+The devcontainer and Azure development VM use the upstream image directly.
+The authenticated HSA topology and release demo use the Dockerfile in this
+directory. It updates passwd and login.defs together and restores the Kong
+user. Build with `npm run container:build:kong`. Remove the upgrade when
+the unmodified base passes the gate for both packages. See
+[package layer delivery](../../docs/development/trusted-container-publishing.md#vendor-package-layers).
 
 ## Runtime Contract
 
@@ -91,7 +94,7 @@ major-version lane. Resolve that issue with the named maintenance skill, update
 `tag`, `manifestDigest` and `imageId` together when the version changes, and
 update digest evidence when content drifts under the same tag. Keep supported
 devcontainer and Azure development references aligned to `image:tag` without a
-manifest digest. Release locks retain the reviewed digest and image ID. Let the
+manifest digest. Synchronize the Dockerfile with the locked digest. Let the
 normal pull request workflows, including Container PR Smoke, validate the
 change before merging.
 

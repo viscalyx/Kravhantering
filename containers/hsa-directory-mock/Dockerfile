@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-ARG UBI_NODE_IMAGE=registry.access.redhat.com/ubi10/nodejs-26-minimal:latest@sha256:33bf1e4f0841328f86a9424433b0408101abe8e2a62ef1f7ca2dbdf462e3fdb7
+ARG UBI_NODE_IMAGE=registry.access.redhat.com/ubi10/nodejs-26-minimal:latest@sha256:0092857f439994a00e55c72279b5a6732f62fa3fbdb5d41dfd27a021911d9677
 
 FROM ${UBI_NODE_IMAGE} AS dependencies
 

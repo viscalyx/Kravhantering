@@ -2,7 +2,7 @@
 
 ARG HSA_TOOLCHAIN_BASE_IMAGE=registry.access.redhat.com/ubi10/nodejs-26-minimal
 ARG HSA_TOOLCHAIN_BASE_TAG=latest
-ARG HSA_TOOLCHAIN_BASE_DIGEST=sha256:33bf1e4f0841328f86a9424433b0408101abe8e2a62ef1f7ca2dbdf462e3fdb7
+ARG HSA_TOOLCHAIN_BASE_DIGEST=sha256:0092857f439994a00e55c72279b5a6732f62fa3fbdb5d41dfd27a021911d9677
 
 FROM ${HSA_TOOLCHAIN_BASE_IMAGE}:${HSA_TOOLCHAIN_BASE_TAG}@${HSA_TOOLCHAIN_BASE_DIGEST}
 
@@ -41,7 +41,7 @@ RUN --mount=type=bind,source=containers/node,target=/tmp/ubi-compat \
     "openssl-${OPENSSL_VERSION}" \
     "openssl-libs-${OPENSSL_VERSION}" \
   && microdnf clean all \
-  && UBI_COMPAT_OPENSSL_LOCKED=1 sh /tmp/ubi-compat/ubi-compat.sh
+  && sh /tmp/ubi-compat/ubi-compat.sh
 
 COPY containers/hsa-mtls-provisioner/toolchain.lock.json /tmp/toolchain.lock.json
 COPY containers/hsa-mtls-provisioner/toolchain /tmp/toolchain-verifier

@@ -217,8 +217,10 @@ from the deployment archive for nginx, SQL Server, and Keycloak. Release smoke
 also uses `container-hsa-integration-support.lock.json` from the archive for
 Kong. CI generates these locks from the reviewed
 `containers/<service>/image.lock.json` inputs and candidate build metadata.
-The smoke installer pulls the locked Linux AMD64 manifests and verifies their
-image IDs before starting services.
+Keep the nginx and Kong Dockerfile bases synchronized with their upstream
+locks. The installer pulls SQL Server and Keycloak by digest, reconstructs
+the [patched images](./trusted-container-publishing.md#vendor-package-layers)
+and verifies the locked image IDs before starting services.
 
 For a deliberate update, verify the new platform manifest digest and image ID,
 review the vulnerability gate result, and update the vendor lock and any

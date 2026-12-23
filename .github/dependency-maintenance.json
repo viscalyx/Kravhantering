@@ -103,7 +103,7 @@
       "detector": "ubi-node-runtime",
       "skill": "resolve-dependency-drift",
       "image": "registry.access.redhat.com/ubi10/nodejs-26-minimal",
-      "selectedReference": "registry.access.redhat.com/ubi10/nodejs-26-minimal:latest@sha256:33bf1e4f0841328f86a9424433b0408101abe8e2a62ef1f7ca2dbdf462e3fdb7",
+      "selectedReference": "registry.access.redhat.com/ubi10/nodejs-26-minimal:latest@sha256:0092857f439994a00e55c72279b5a6732f62fa3fbdb5d41dfd27a021911d9677",
       "paths": [
         "containers/app/Dockerfile",
         "containers/hsa-directory-mock/Dockerfile",
@@ -119,7 +119,8 @@
       "detector": "nginx",
       "skill": "resolve-dependency-drift",
       "image": "docker.io/library/nginx",
-      "lockPath": "containers/nginx/image.lock.json"
+      "lockPath": "containers/nginx/image.lock.json",
+      "paths": ["containers/nginx/Dockerfile"]
     },
     {
       "id": "sqlserver",
@@ -146,7 +147,8 @@
       "detector": "kong",
       "skill": "resolve-dependency-drift",
       "image": "docker.io/kong/kong-gateway",
-      "lockPath": "containers/kong/image.lock.json"
+      "lockPath": "containers/kong/image.lock.json",
+      "paths": ["containers/kong/Dockerfile"]
     }
   ]
 }

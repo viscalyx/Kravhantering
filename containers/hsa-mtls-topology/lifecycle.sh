@@ -155,7 +155,7 @@ require_domain() {
 
 ensure() {
   local action ensured previous
-  compose build provisioner mock adapter test
+  compose build provisioner mock adapter kong test
   stop_endpoints
   if ! ensured="$(provision_result ensure --lifetime "$LIFETIME")"; then
     start_endpoints

@@ -276,6 +276,13 @@ prefix the helper commands with `sudo`; they must use the same Podman image
 store as the pull commands. The `bash` invocation also works when `/tmp` is
 mounted `noexec`:
 
+Install Skopeo on the connected host for release-local tags. The vendor
+helper retrieves the pinned base layers and adds the package layer from
+the verified bundle. For mirror tags, first populate the mirror with that
+prepared image as described in the
+[upgrade notes](./operator-upgrade-notes.md). The helper pulls mirror tags
+directly. Verify the image IDs before use.
+
 ```bash
 set -a
 . "$OFFLINE_ROOT/release.env"
@@ -283,13 +290,13 @@ set +a
 
 podman pull "$APP_RUNTIME_IMAGE_REF"
 podman pull "$DB_JOB_IMAGE_REF"
-podman pull "$NGINX_IMAGE_REF"
+bash "$OFFLINE_WORK/bin/kravhantering-prepare-vendor.sh" nginx --load "$NGINX_IMAGE_REF"
 podman pull "$SQLSERVER_IMAGE_REF"
 podman pull "$KEYCLOAK_IMAGE_REF"
 
 SUPPORT_LOCK_ARGS=()
 if [ "$TOPOLOGY" = "single-node-demo" ]; then
-  podman pull "$KONG_IMAGE_REF"
+  bash "$OFFLINE_WORK/bin/kravhantering-prepare-vendor.sh" kong --load "$KONG_IMAGE_REF"
   podman pull "$HSA_PERSON_LOOKUP_ADAPTER_IMAGE_REF"
   podman pull "$HSA_MTLS_PROVISIONER_IMAGE_REF"
   podman pull "$HSA_DIRECTORY_MOCK_IMAGE_REF"

@@ -776,9 +776,17 @@ function validateImageCoverage(root, registry) {
       )
     }
     if (
-      unit?.kind === 'image-lock' &&
-      input.path.startsWith('.devcontainer/')
+      unit.kind === 'image-lock' &&
+      !input.path.startsWith('.devcontainer/')
     ) {
+      const lock = readJson(root, unit.lockPath)
+      const expected = `${unit.image}:${lock.tag}@${lock.manifestDigest}`
+      if (input.reference !== expected) {
+        errors.push(
+          `Docker input "${input.path}" must use locked base "${expected}".`,
+        )
+      }
+    } else if (unit.kind === 'image-lock') {
       developmentLockPaths.add(unit.lockPath)
       const lock = readJson(root, unit.lockPath)
       const expectedReference = `${unit.image}:${lock.tag}`

@@ -195,10 +195,9 @@ verify_toolchain() {
 
 bootstrap_toolchain() {
   local profile="$1"
-  local -a packages=(conmon crun jq libnss3-tools podman)
+  local -a packages=(conmon crun jq libnss3-tools podman skopeo)
   [[ "$profile" == pr || "$profile" == release ]] ||
     fail 'bootstrap expects the pr or release profile'
-  [[ "$profile" == release ]] && packages+=(skopeo)
 
   # Keep runtime selection local to this process. Publishing an entire system
   # prefix through GITHUB_PATH can shadow the Node and npm selected by
@@ -211,8 +210,7 @@ bootstrap_toolchain() {
     # but their bundled conmon omits journald support. Keep the current runtime
     # and replace only conmon with Ubuntu's journald-capable package. This also
     # avoids migrating rootless state from Podman 5.x back to Podman 4.x.
-    packages=(conmon jq libnss3-tools)
-    [[ "$profile" == release ]] && packages+=(skopeo)
+    packages=(conmon jq libnss3-tools skopeo)
     "$SUDO_BIN" "$APT_GET_BIN" update
     "$SUDO_BIN" "$APT_GET_BIN" install -y --no-install-recommends \
       --reinstall "${packages[@]}"
