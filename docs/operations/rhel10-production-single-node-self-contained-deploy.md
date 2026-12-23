@@ -668,6 +668,13 @@ required ref must resolve to the locked `imageId`.
 After completing exactly one image-reference method above, verify the images as
 the service user. Connected deployments pull before verification:
 
+Install Skopeo on the connected host for release-local tags. The vendor
+helper retrieves the pinned base layers and adds the package layer from
+the verified bundle. For mirror tags, first populate the mirror with that
+prepared image as described in the
+[upgrade notes](./operator-upgrade-notes.md). The helper pulls mirror tags
+directly. Verify the image IDs before use.
+
 ```bash
 sudo -iu kravhantering
 cd /opt/kravhantering/current
@@ -677,7 +684,7 @@ set +a
 
 podman pull "$APP_RUNTIME_IMAGE_REF"
 podman pull "$DB_JOB_IMAGE_REF"
-podman pull "$NGINX_IMAGE_REF"
+bin/kravhantering-prepare-vendor.sh nginx --load "$NGINX_IMAGE_REF"
 podman pull "$SQLSERVER_IMAGE_REF"
 if [ "$IDENTITY_PROVIDER_MODE" != external ]; then
   podman pull "$KEYCLOAK_IMAGE_REF"

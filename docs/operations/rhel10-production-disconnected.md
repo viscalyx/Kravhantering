@@ -14,7 +14,7 @@ the downtime window for a disconnected planned upgrade with
 The connected export host prepares one app-node disconnected bundle per
 release. Use the same bundle on every disconnected app node for that release.
 
-Export the complete published `app-runtime`, `db-job` and nginx images from
+Export the complete `app-runtime`, `db-job` and prepared nginx images from
 the same release lock. Disconnected hosts import and verify those images
 without downloading base images or installing packages inside containers.
 Host runtime packages must already be available through an approved internal
@@ -187,6 +187,13 @@ helper commands with `sudo`; they must use the same Podman image store as the
 pull commands. The `bash` invocation also works when `/tmp` is mounted
 `noexec`:
 
+Install Skopeo on the connected host for release-local tags. The vendor
+helper retrieves the pinned base layers and adds the package layer from
+the verified bundle. For mirror tags, first populate the mirror with that
+prepared image as described in the
+[upgrade notes](./operator-upgrade-notes.md). The helper pulls mirror tags
+directly. Verify the image IDs before use.
+
 ```bash
 set -a
 . "$OFFLINE_ROOT/release.env"
@@ -194,7 +201,7 @@ set +a
 
 podman pull "$APP_RUNTIME_IMAGE_REF"
 podman pull "$DB_JOB_IMAGE_REF"
-podman pull "$NGINX_IMAGE_REF"
+bash "$OFFLINE_WORK/bin/kravhantering-prepare-vendor.sh" nginx --load "$NGINX_IMAGE_REF"
 
 bash "$OFFLINE_WORK/bin/kravhantering-images.sh" --topology app-node \
   --lock-file "$OFFLINE_WORK/container-stack.lock.json" \

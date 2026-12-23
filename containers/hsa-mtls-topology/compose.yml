@@ -85,7 +85,10 @@ services:
       retries: 30
 
   kong:
-    image: docker.io/kong/kong-gateway:3.16.0.4-20261130-ubuntu
+    image: localhost/kravhantering/kong:topology
+    build:
+      context: ../..
+      dockerfile: containers/kong/Dockerfile
     depends_on:
       adapter:
         condition: service_healthy

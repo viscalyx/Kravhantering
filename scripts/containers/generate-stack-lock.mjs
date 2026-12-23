@@ -39,6 +39,9 @@ const USAGE = `Usage:
   node scripts/containers/generate-stack-lock.mjs generate --app-manifest-digest <digest> --app-image-id <id> --db-job-manifest-digest <digest> --db-job-image-id <id> [options]
   node scripts/containers/generate-stack-lock.mjs check [--lock-file container-stack.lock.json]
 
+Generate and check options:
+  --vendor-patches <directory>  Use the staged nginx security patch
+
 Generate options:
   --output <path>              Output lock file path
   --release-version <version>  Release or PR version metadata
@@ -157,15 +160,36 @@ export function normalizeServiceRecord(record, context) {
   return normalized
 }
 
-export function readVendorLocks(options = {}) {
-  const cwd = options.cwd ?? process.cwd()
-  const fsImpl = options.fsImpl ?? fs
-  const lockFiles = options.lockFiles ?? VENDOR_LOCKS
+export function readVendorService(lockFile, options, patchedName) {
+  const { cwd = process.cwd(), fsImpl = fs, vendorPatches } = options
+  const original = normalizeServiceRecord(
+    readJsonFile(path.resolve(cwd, lockFile.path), fsImpl),
+    lockFile.path,
+  )
+  if (!vendorPatches || lockFile.name !== patchedName) return original
 
-  return lockFiles.map(lockFile => {
-    const filePath = path.resolve(cwd, lockFile.path)
-    return normalizeServiceRecord(readJsonFile(filePath, fsImpl), lockFile.path)
-  })
+  const patch = path.resolve(cwd, vendorPatches, patchedName, 'image.lock.json')
+  const service = normalizeServiceRecord(readJsonFile(patch, fsImpl), patch)
+  if (
+    service.name !== original.name ||
+    service.role !== original.role ||
+    service.image !== `localhost/kravhantering/${patchedName}` ||
+    service.source !==
+      `docker://${original.image}@${original.manifestDigest}` ||
+    !/^sha256:[a-f0-9]{64}$/u.test(service.manifestDigest) ||
+    !/^sha256:[a-f0-9]{64}$/u.test(service.imageId) ||
+    service.tag !== service.manifestDigest.slice(7, 23)
+  ) {
+    throw new Error(`Invalid ${patchedName} patch for ${lockFile.path}.`)
+  }
+  return service
+}
+
+export function readVendorLocks(options = {}) {
+  const lockFiles = options.lockFiles ?? VENDOR_LOCKS
+  return lockFiles.map(lockFile =>
+    readVendorService(lockFile, options, 'nginx'),
+  )
 }
 
 function createProjectService(name, role, options) {
@@ -381,7 +405,11 @@ export function createStackLockFromCliOptions(options = {}) {
     releaseVersion,
     commitSha,
     generatedAt: cliOptions['generated-at'],
-    vendorLocks: readVendorLocks({ cwd, fsImpl }),
+    vendorLocks: readVendorLocks({
+      cwd,
+      fsImpl,
+      vendorPatches: cliOptions['vendor-patches'],
+    }),
     appRuntime: projectServiceOptions('app', cliOptions, env, {
       image: 'localhost/kravhantering/app-runtime',
       tag: 'local',
@@ -424,7 +452,14 @@ export async function main(args, dependencies = {}) {
 
     if (command === 'check') {
       const stackLock = readJsonFile(lockFile, fsImpl)
-      checkVendorLocks(stackLock, readVendorLocks({ cwd, fsImpl }))
+      checkVendorLocks(
+        stackLock,
+        readVendorLocks({
+          cwd,
+          fsImpl,
+          vendorPatches: options['vendor-patches'],
+        }),
+      )
       consoleObj.log(`Checked ${path.relative(cwd, lockFile)}`)
       return 0
     }

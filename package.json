@@ -53,6 +53,8 @@
     "prebuild": "node ./scripts/prebuild.js",
     "build": "cross-env NODE_ENV=production BUILD_TARGET=prod next build",
     "postbuild": "npm run bundle:check && npm run standalone:check",
+    "container:build:nginx": "docker buildx build --file containers/nginx/Dockerfile --tag localhost/kravhantering/nginx:local --load .",
+    "container:build:kong": "docker buildx build --file containers/kong/Dockerfile --tag localhost/kravhantering/kong:local --load .",
     "container:build:app-runtime": "docker buildx build --file containers/app/Dockerfile --target app-runtime --tag localhost/kravhantering/app-runtime:local --load .",
     "container:build:app-runtime:no-cache": "docker buildx build --no-cache --file containers/app/Dockerfile --target app-runtime --tag localhost/kravhantering/app-runtime:local --load .",
     "container:build:db-job": "docker buildx build --file containers/app/Dockerfile --target db-job --tag localhost/kravhantering/db-job:local --load .",

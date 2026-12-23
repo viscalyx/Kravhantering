@@ -23,6 +23,10 @@ jobs:
             label: db-job
             dockerfile: containers/app/Dockerfile
             target: db-job
+          - candidate: nginx
+            label: nginx
+            dockerfile: containers/nginx/Dockerfile
+            target: ""
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
@@ -75,6 +79,10 @@ jobs:
             label: demo-seed
             dockerfile: containers/app/Dockerfile
             target: demo-seed
+          - candidate: kong
+            label: kong
+            dockerfile: containers/kong/Dockerfile
+            target: ""
           - candidate: hsa-directory-mock
             label: HSA directory mock
             dockerfile: containers/hsa-directory-mock/Dockerfile
@@ -173,6 +181,12 @@ jobs:
           github-token: ${{ github.token }}
           name: container-candidate-db-job
           path: tmp/candidates/db-job
+      - name: Download nginx candidate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          name: container-candidate-nginx
+          path: tmp/candidates/nginx
       - name: Restore exact candidate build metadata
         run: |
           cat tmp/candidates/app-runtime/build.env >> "$GITHUB_ENV"
@@ -207,7 +221,11 @@ jobs:
           app_manifest_digest="$(jq -er '."containerimage.digest"' tmp/candidates/app-runtime/app-runtime-buildx.json)"
           db_job_image_id="$(jq -er '."containerimage.config.digest"' tmp/candidates/db-job/db-job-buildx.json)"
           db_job_manifest_digest="$(jq -er '."containerimage.digest"' tmp/candidates/db-job/db-job-buildx.json)"
+          scripts/containers/stage-vendor-patch.sh nginx \
+            tmp/candidates/nginx/nginx.oci.tar tmp/candidates/nginx/nginx-buildx.json \
+            tmp/vendor-patches
           node scripts/containers/generate-stack-lock.mjs generate \
+            --vendor-patches tmp/vendor-patches \
             --app-image "${APP_RUNTIME_IMAGE}" \
             --app-tag "${APP_RUNTIME_TAG}" \
             --app-manifest-digest "${app_manifest_digest}" \
@@ -218,7 +236,7 @@ jobs:
             --db-job-manifest-digest "${db_job_manifest_digest}" \
             --db-job-image-id "${db_job_image_id}" \
             --db-job-source pr-build
-          node scripts/containers/generate-stack-lock.mjs check
+          node scripts/containers/generate-stack-lock.mjs check --vendor-patches tmp/vendor-patches
 
           {
             echo "APP_RUNTIME_MANIFEST_DIGEST=${app_manifest_digest}"
@@ -238,6 +256,7 @@ jobs:
             --db-job-ref "${DB_JOB_IMAGE_REF}" \
             --db-job-image-id "${DB_JOB_IMAGE_ID}" \
             --db-job-manifest-digest "${DB_JOB_MANIFEST_DIGEST}" \
+            --vendor-patches tmp/vendor-patches \
             --stack-lock container-stack.lock.json \
             --output-dir tmp/container-pr-artifacts/deployment
       - name: Install production archive with rootless Quadlet
@@ -378,12 +397,18 @@ jobs:
           github-token: ${{ github.token }}
           name: container-candidate-hsa-person-lookup-adapter
           path: /tmp/hsa-oci/candidates/hsa-person-lookup-adapter
+      - name: Download kong candidate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          name: container-candidate-kong
+          path: /tmp/hsa-oci/candidates/kong
       - name: Convert shared OCI candidates for Docker
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install --yes skopeo
-          for candidate in hsa-directory-mock hsa-person-lookup-adapter; do
+          for candidate in hsa-directory-mock hsa-person-lookup-adapter kong; do
             skopeo copy \
               "oci-archive:/tmp/hsa-oci/candidates/${candidate}/${candidate}.oci.tar" \
               "docker-archive:/tmp/hsa-oci/${candidate}.tar:localhost/kravhantering/${candidate}:topology"
@@ -392,7 +417,7 @@ jobs:
         run: |
           set -euo pipefail
           for archive in /tmp/hsa-oci/*.tar; do docker load --input "$archive"; done
-          for candidate in hsa-directory-mock hsa-person-lookup-adapter; do
+          for candidate in hsa-directory-mock hsa-person-lookup-adapter kong; do
             expected="$(jq -er '."containerimage.config.digest"' "/tmp/hsa-oci/candidates/${candidate}/${candidate}-buildx.json")"
             actual="$(docker image inspect --format '{{.Id}}' "localhost/kravhantering/${candidate}:topology")"
             test "$actual" = "$expected"
@@ -471,12 +496,18 @@ jobs:
           github-token: ${{ github.token }}
           name: container-candidate-hsa-person-lookup-adapter
           path: /tmp/hsa-oci/candidates/hsa-person-lookup-adapter
+      - name: Download kong candidate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          name: container-candidate-kong
+          path: /tmp/hsa-oci/candidates/kong
       - name: Convert shared OCI candidates for Docker
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install --yes skopeo
-          for candidate in hsa-directory-mock hsa-person-lookup-adapter; do
+          for candidate in hsa-directory-mock hsa-person-lookup-adapter kong; do
             skopeo copy \
               "oci-archive:/tmp/hsa-oci/candidates/${candidate}/${candidate}.oci.tar" \
               "docker-archive:/tmp/hsa-oci/${candidate}.tar:localhost/kravhantering/${candidate}:topology"
@@ -485,7 +516,7 @@ jobs:
         run: |
           set -euo pipefail
           for archive in /tmp/hsa-oci/*.tar; do docker load --input "$archive"; done
-          for candidate in hsa-directory-mock hsa-person-lookup-adapter; do
+          for candidate in hsa-directory-mock hsa-person-lookup-adapter kong; do
             expected="$(jq -er '."containerimage.config.digest"' "/tmp/hsa-oci/candidates/${candidate}/${candidate}-buildx.json")"
             actual="$(docker image inspect --format '{{.Id}}' "localhost/kravhantering/${candidate}:topology")"
             test "$actual" = "$expected"
@@ -550,6 +581,10 @@ jobs:
             label: db-job
             dockerfile: containers/app/Dockerfile
             target: db-job
+          - candidate: nginx
+            label: nginx
+            dockerfile: containers/nginx/Dockerfile
+            target: ""
   support-candidate-result:
     name: Candidate Build and Vulnerability Policy (${{ matrix.label }})
     if: ${{ always() }}
@@ -581,6 +616,10 @@ jobs:
             label: demo-seed
             dockerfile: containers/app/Dockerfile
             target: demo-seed
+          - candidate: kong
+            label: kong
+            dockerfile: containers/kong/Dockerfile
+            target: ""
           - candidate: hsa-directory-mock
             label: HSA directory mock
             dockerfile: containers/hsa-directory-mock/Dockerfile

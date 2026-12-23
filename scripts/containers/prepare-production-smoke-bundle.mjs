@@ -9,7 +9,7 @@ const USAGE = `Usage:
     --version <version> --commit-sha <sha> --run-id <id> \\
     --app-ref <ref> --app-image-id <sha256:id> \\
     --db-job-ref <ref> --db-job-image-id <sha256:id> \\
-    --stack-lock <path> --output-dir <path>`
+    --stack-lock <path> --output-dir <path> [--vendor-patches <directory>]`
 
 export function parseArgs(args) {
   const values = {}
@@ -113,6 +113,7 @@ export function prepareProductionSmokeBundle(values, options = {}) {
     plan,
     stackLock,
     stackLockPath,
+    vendorPatches: values['vendor-patches'],
   })
   const archivePath = path.join(outputDir, '..', result.archiveName)
   execFileSync(

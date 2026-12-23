@@ -295,64 +295,61 @@ describe('CI container runtime', () => {
     )
   })
 
-  it.each([
-    ['pr', false],
-    ['release', true],
-  ])('bootstraps the coherent %s package profile', (profile, usesSkopeo) => {
-    const fixture = createToolchainFixture()
-    const preinstalledPath = path.join(
-      fixture.localPrefix,
-      'lib',
-      'podman',
-      'conmon',
-    )
-    fs.mkdirSync(path.dirname(preinstalledPath), { recursive: true })
-    fs.writeFileSync(preinstalledPath, 'foreign toolchain')
-    fs.mkdirSync(path.dirname(fixture.containersConfigPath), {
-      recursive: true,
-    })
-    fs.writeFileSync(
-      fixture.containersConfigPath,
-      [
-        '# static runner Podman configuration',
-        '[engine]',
-        'cgroup_manager = "cgroupfs"',
-        'events_logger="file"',
-        '',
-      ].join('\n'),
-    )
-    fs.mkdirSync(path.dirname(fixture.runtimeDropInPath), { recursive: true })
-    fs.writeFileSync(
-      fixture.runtimeDropInPath,
-      '[engine.runtimes]\ncrun = ["/usr/local/bin/crun"]\n',
-    )
+  it.each(['pr', 'release'])(
+    'bootstraps the coherent %s package profile',
+    profile => {
+      const fixture = createToolchainFixture()
+      const preinstalledPath = path.join(
+        fixture.localPrefix,
+        'lib',
+        'podman',
+        'conmon',
+      )
+      fs.mkdirSync(path.dirname(preinstalledPath), { recursive: true })
+      fs.writeFileSync(preinstalledPath, 'foreign toolchain')
+      fs.mkdirSync(path.dirname(fixture.containersConfigPath), {
+        recursive: true,
+      })
+      fs.writeFileSync(
+        fixture.containersConfigPath,
+        [
+          '# static runner Podman configuration',
+          '[engine]',
+          'cgroup_manager = "cgroupfs"',
+          'events_logger="file"',
+          '',
+        ].join('\n'),
+      )
+      fs.mkdirSync(path.dirname(fixture.runtimeDropInPath), { recursive: true })
+      fs.writeFileSync(
+        fixture.runtimeDropInPath,
+        '[engine.runtimes]\ncrun = ["/usr/local/bin/crun"]\n',
+      )
 
-    const result = runRuntimeScript(['bootstrap', profile], fixture)
+      const result = runRuntimeScript(['bootstrap', profile], fixture)
 
-    expect(result.status).toBe(0)
-    expect(fs.existsSync(preinstalledPath)).toBe(false)
-    expect(fs.existsSync(fixture.containersConfigPath)).toBe(false)
-    expect(fs.existsSync(fixture.runtimeDropInPath)).toBe(false)
-    expect(fs.readFileSync(fixture.commandLog, 'utf8')).toContain(
-      'system reset --force',
-    )
-    expect(result.stdout).toContain(
-      'existing rootless Podman runtime state: reset',
-    )
-    const commands = fs.readFileSync(fixture.sudoLog, 'utf8')
-    expect(commands).toContain(
-      'apt-get install -y --no-install-recommends --reinstall conmon crun jq libnss3-tools podman',
-    )
-    expect(commands.includes('skopeo')).toBe(usesSkopeo)
-    expect(fs.existsSync(fixture.githubPathFile)).toBe(false)
-  })
+      expect(result.status).toBe(0)
+      expect(fs.existsSync(preinstalledPath)).toBe(false)
+      expect(fs.existsSync(fixture.containersConfigPath)).toBe(false)
+      expect(fs.existsSync(fixture.runtimeDropInPath)).toBe(false)
+      expect(fs.readFileSync(fixture.commandLog, 'utf8')).toContain(
+        'system reset --force',
+      )
+      expect(result.stdout).toContain(
+        'existing rootless Podman runtime state: reset',
+      )
+      const commands = fs.readFileSync(fixture.sudoLog, 'utf8')
+      expect(commands).toContain(
+        'apt-get install -y --no-install-recommends --reinstall conmon crun jq libnss3-tools podman',
+      )
+      expect(commands).toContain('skopeo')
+      expect(fs.existsSync(fixture.githubPathFile)).toBe(false)
+    },
+  )
 
-  it.each([
-    ['pr', false],
-    ['release', true],
-  ])(
+  it.each(['pr', 'release'])(
     'adapts a coherent static runner toolchain for the %s profile',
-    (profile, usesSkopeo) => {
+    profile => {
       const fixture = createToolchainFixture({ toolchain: 'static' })
       fs.mkdirSync(path.dirname(fixture.containersConfigPath), {
         recursive: true,
@@ -380,7 +377,7 @@ describe('CI container runtime', () => {
       expect(sudoCommands).toContain(
         'apt-get install -y --no-install-recommends --reinstall conmon jq libnss3-tools',
       )
-      expect(sudoCommands.includes('skopeo')).toBe(usesSkopeo)
+      expect(sudoCommands).toContain('skopeo')
       expect(
         fs.existsSync(path.join(fixture.localPrefix, 'bin', 'podman')),
       ).toBe(true)

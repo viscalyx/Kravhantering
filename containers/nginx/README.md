@@ -1,9 +1,10 @@
 # Nginx Container Contract
 
-This directory owns the runtime contract for the nginx vendor container.
-It defines the image lock and the static configuration mounted into the
-upstream nginx image. It does not define a Compose service, certificates, or a
-wrapper image.
+The Dockerfile adds one Alpine security layer to the locked nginx image.
+Build it with `npm run container:build:nginx`. Keep BusyBox, busybox-binsh
+and ssl_client on the same release. Check zlib independently. Remove each
+update when the upstream packages pass the vulnerability gate. Keep the
+configuration in mounted files.
 
 The local container edge mounts `readiness-probes.conf` as its explicit
 non-production readiness boundary. It admits loopback and private container
@@ -70,9 +71,9 @@ weekly from `main` and can also be started manually with `workflow_dispatch`.
 The detector opens or refreshes one dependency-drift issue per image lane.
 Resolve the issue with the
 [resolve-dependency-drift skill](../../.agents/skills/resolve-dependency-drift/SKILL.md).
-Update `tag`, `manifestDigest` and `imageId` together, and keep
-the public direct-pull example in
-`containers/production/env/release.env.template` aligned with the lock.
+Update `tag`, `manifestDigest` and `imageId` together and synchronize the
+Dockerfile base. Release assembly uses the patched image identity. See
+[package layer delivery](../../docs/development/trusted-container-publishing.md#vendor-package-layers).
 Let the normal pull request workflows, including Container PR Smoke, validate
 the change before merging.
 
