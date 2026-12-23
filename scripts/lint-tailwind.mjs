@@ -6,7 +6,10 @@ import { pathToFileURL } from 'node:url'
 // Tailwind exposes this loader as unstable in @tailwindcss/node (^4.3.1).
 // Recheck this script and its tests when upgrading Tailwind packages.
 import { __unstable__loadDesignSystem } from '@tailwindcss/node'
-import ts from 'typescript'
+import { ScriptKind, SyntaxKind } from 'typescript/ast'
+import * as ts from 'typescript/ast/is'
+import { API } from 'typescript/sync'
+import { getLintLiteralText, withLintSourceFile } from './lint-source-file.mjs'
 
 const DEFAULT_ROOTS = ['app', 'components', 'lib']
 const DEFAULT_CLASS_FUNCTIONS = ['cn', 'clsx', 'classNames', 'tw']
@@ -87,13 +90,14 @@ function isClassFunctionExpression(node, classFunctions) {
 
 function getLiteralSegment(node, sourceFile) {
   const rawText = node.getText(sourceFile)
-  const literalTextIndex = rawText.indexOf(node.text)
+  const text = getLintLiteralText(node, rawText)
+  const literalTextIndex = rawText.indexOf(text)
   const textStart =
     node.getStart(sourceFile) + (literalTextIndex >= 0 ? literalTextIndex : 1)
 
   return {
     start: textStart,
-    text: node.text,
+    text,
   }
 }
 
@@ -112,7 +116,7 @@ function collectReturnExpressionSegments(node, sourceFile, options) {
       return
     }
 
-    ts.forEachChild(child, visit)
+    child.forEachChild(visit)
   }
 
   if (node.body) {
@@ -147,7 +151,7 @@ function collectStaticExpressionSegments(node, sourceFile, options) {
     ts.isParenthesizedExpression(node) ||
     ts.isAsExpression(node) ||
     ts.isSatisfiesExpression(node) ||
-    ts.isTypeAssertionExpression(node) ||
+    ts.isTypeAssertion(node) ||
     ts.isNonNullExpression(node)
   ) {
     return collectStaticExpressionSegments(node.expression, sourceFile, options)
@@ -163,7 +167,7 @@ function collectStaticExpressionSegments(node, sourceFile, options) {
 
   if (
     ts.isBinaryExpression(node) &&
-    node.operatorToken.kind === ts.SyntaxKind.PlusToken
+    node.operatorToken.kind === SyntaxKind.PlusToken
   ) {
     segments.push(
       ...collectStaticExpressionSegments(node.left, sourceFile, options),
@@ -310,10 +314,10 @@ function collectClassSurfaceSegments(node, sourceFile, options) {
 }
 
 function getScriptKind(filePath) {
-  if (filePath.endsWith('.tsx')) return ts.ScriptKind.TSX
-  if (filePath.endsWith('.jsx')) return ts.ScriptKind.JSX
-  if (filePath.endsWith('.js')) return ts.ScriptKind.JS
-  return ts.ScriptKind.TS
+  if (filePath.endsWith('.tsx')) return ScriptKind.TSX
+  if (filePath.endsWith('.jsx')) return ScriptKind.JSX
+  if (filePath.endsWith('.js')) return ScriptKind.JS
+  return ScriptKind.TS
 }
 
 function dedupeClassLists(classLists) {
@@ -335,13 +339,16 @@ export function extractClassListsFromScript(
   filePath,
   options = {},
 ) {
-  const sourceFile = ts.createSourceFile(
+  return withLintSourceFile(
+    options.api,
     filePath,
     sourceText,
-    ts.ScriptTarget.Latest,
-    true,
     getScriptKind(filePath),
+    sourceFile => collectClassLists(sourceFile, filePath, options),
   )
+}
+
+function collectClassLists(sourceFile, filePath, options) {
   const classFunctions = new Set(
     options.classFunctions ?? DEFAULT_CLASS_FUNCTIONS,
   )
@@ -401,7 +408,7 @@ export function extractClassListsFromScript(
       collectClassSurfaceSegments(node, sourceFile, extractionOptions),
     )
 
-    ts.forEachChild(node, visit)
+    node.forEachChild(visit)
   }
 
   visit(sourceFile)
@@ -553,10 +560,12 @@ export async function runTailwindLint(options = {}) {
   const canonicalize = className =>
     designSystem.canonicalizeCandidates([className], { rem: 16 })[0]
 
+  using api = new API()
   for (const filePath of files) {
     const absolutePath = path.resolve(cwd, filePath)
     const sourceText = await fsImpl.readFile(absolutePath, 'utf8')
     const classLists = extractClassLists(sourceText, filePath, {
+      api,
       classFunctions,
     })
     diagnostics.push(
