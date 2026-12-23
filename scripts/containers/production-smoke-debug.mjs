@@ -5,7 +5,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DEFAULT_TLS_DIR } from './generate-tls.mjs'
-import { prepareProductionSmokeBundle } from './prepare-production-smoke-bundle.mjs'
+import {
+  patchedNginxService,
+  prepareProductionSmokeBundle,
+} from './prepare-production-smoke-bundle.mjs'
 import {
   buildSmokeEnvironment,
   DEBUG_CONTAINER_LABEL,
@@ -133,10 +136,12 @@ function downloadRunArtifacts({ repository, runId }) {
       `repos/${repository}/actions/runs/${runId}/artifacts?per_page=100`,
     ]),
   )
-  const artifacts = selectRunArtifacts(response.artifacts ?? [], runId)
+  const available = response.artifacts ?? []
+  const artifacts = selectRunArtifacts(available, runId)
   const root = runRoot(runId)
   const ociDirectory = path.join(root, 'artifacts', 'oci')
   const runtimeDirectory = path.join(root, 'artifacts', 'runtime')
+  const stackLockPath = path.join(runtimeDirectory, 'container-stack.lock.json')
   for (const candidate of Object.keys(OCI_ARCHIVES)) {
     downloadArtifact(
       repository,
@@ -152,14 +157,29 @@ function downloadRunArtifacts({ repository, runId }) {
       path.join(ociDirectory, name, file),
     ),
     path.join(ociDirectory, 'app-runtime', 'build.json'),
-    path.join(runtimeDirectory, 'container-stack.lock.json'),
+    stackLockPath,
   ]
   validateDownloadedArtifactCache({
     artifactRoot: path.join(root, 'artifacts'),
     fsImpl: fs,
     requiredPaths,
   })
-  return { ociDirectory, root, runtimeDirectory }
+  const stackLock = JSON.parse(fs.readFileSync(stackLockPath, 'utf8'))
+  let nginxDirectory
+  if (patchedNginxService(stackLock)) {
+    const { nginx } = selectRunArtifacts(available, runId, ['nginx'])
+    nginxDirectory = path.join(ociDirectory, 'nginx')
+    downloadArtifact(repository, runId, nginx, nginxDirectory)
+    validateDownloadedArtifactCache({
+      artifactRoot: path.join(root, 'artifacts'),
+      fsImpl: fs,
+      requiredPaths: [
+        path.join(nginxDirectory, 'nginx.oci.tar'),
+        path.join(nginxDirectory, 'nginx-buildx.json'),
+      ],
+    })
+  }
+  return { nginxDirectory, ociDirectory, root, stackLockPath }
 }
 
 function readArchiveJson(archivePath, archiveEntry) {
@@ -182,10 +202,6 @@ function prepareInputs(downloads, runId) {
     'app-runtime',
     'build.json',
   )
-  const stackLockPath = path.join(
-    downloads.runtimeDirectory,
-    'container-stack.lock.json',
-  )
   const build = JSON.parse(fs.readFileSync(buildPath, 'utf8'))
   const imageArchives = {}
   const imageMetadata = {}
@@ -199,6 +215,16 @@ function prepareInputs(downloads, runId) {
   const database = imageMetadata['db-job']
   const outputDirectory = path.join(downloads.root, 'deployment')
   fs.rmSync(outputDirectory, { force: true, recursive: true })
+  let vendorPatches
+  if (downloads.nginxDirectory) {
+    vendorPatches = path.join(outputDirectory, 'vendor-patches')
+    run('scripts/containers/stage-vendor-patch.sh', [
+      'nginx',
+      path.join(downloads.nginxDirectory, 'nginx.oci.tar'),
+      path.join(downloads.nginxDirectory, 'nginx-buildx.json'),
+      vendorPatches,
+    ])
+  }
   const bundle = prepareProductionSmokeBundle(
     {
       version: build.version,
@@ -210,7 +236,8 @@ function prepareInputs(downloads, runId) {
       'db-job-ref': database.reference,
       'db-job-image-id': database.imageId,
       'db-job-manifest-digest': database.descriptor.digest,
-      'stack-lock': stackLockPath,
+      'stack-lock': downloads.stackLockPath,
+      'vendor-patches': vendorPatches,
       'output-dir': outputDirectory,
     },
     { buildJsonPath: buildPath },
