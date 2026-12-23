@@ -18,6 +18,7 @@ RUN apt-get update && \
       libnss3-tools \
       netavark \
       podman \
+      skopeo \
       slirp4netns \
       sudo \
       systemd \

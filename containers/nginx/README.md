@@ -85,8 +85,13 @@ automation run, or changing registry or pinning policy:
 2. Resolve the current manifest digest and image ID from Docker Hub.
 3. Update `tag`, `manifestDigest` and `imageId` together in
    `image.lock.json`.
-4. Run `npm run container:stack-lock:check` after generating a stack lock to
-   verify that the stack lock copies this vendor entry exactly.
+4. Check the nginx entry in the generated stack lock.
+   - For an upstream-only lock, run `npm run container:stack-lock:check` to
+     verify that the nginx entry matches `image.lock.json` exactly.
+   - For a patched lock, use the same `--vendor-patches` directory as
+     `container:stack-lock:generate`. For example, run
+     `npm run container:stack-lock:check -- --vendor-patches tmp/vendor-patches`
+     to verify the staged `localhost/kravhantering/nginx` entry.
 5. Run `npm run check` and the relevant image tests. Container PR Smoke
    validates production assembly; use the
    [local smoke diagnostic workflow](../../docs/development/production-smoke-debug.md)

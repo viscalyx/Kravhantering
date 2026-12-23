@@ -113,6 +113,75 @@ describe('production smoke bundle preparation', () => {
     ).toThrow('Invalid image ID: latest')
   })
 
+  describe('patched nginx stack locks', () => {
+    const imageId = `sha256:${'e'.repeat(64)}`
+    const manifestDigest = `sha256:${'f'.repeat(64)}`
+
+    function fixture(overrides = {}) {
+      const stack = stackLock()
+      const nginx = stack.services.find(service => service.name === 'nginx')
+      Object.assign(nginx, {
+        image: 'localhost/kravhantering/nginx',
+        imageId,
+        manifestDigest,
+      })
+      const files = {
+        '/repo/container-stack.lock.json': stack,
+        '/repo/public/build.json': {
+          expectedDatabaseSchemaVersion: 'Schema123',
+        },
+        '/repo/patches/nginx/image.lock.json': { ...nginx, ...overrides.patch },
+        '/repo/patches/nginx/index.json': {
+          manifests: [{ digest: overrides.index ?? manifestDigest }],
+        },
+        [`/repo/patches/nginx/blobs/sha256/${manifestDigest.slice(7)}`]: {
+          config: { digest: overrides.config ?? imageId },
+        },
+      }
+      const stageBundle = vi.fn(() => ({
+        archiveName: 'bundle.tar.gz',
+        bundleName: 'bundle',
+      }))
+      const prepare = directory =>
+        prepareProductionSmokeBundle(values({ 'vendor-patches': directory }), {
+          cwd: '/repo',
+          execFileSync: vi.fn(),
+          fsImpl: { readFileSync: file => JSON.stringify(files[file]) },
+          stageBundle,
+        })
+      return { prepare, stageBundle }
+    }
+
+    it('requires the patch directory before staging', () => {
+      const { prepare, stageBundle } = fixture()
+      expect(() => prepare()).toThrow('requires --vendor-patches')
+      expect(stageBundle).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      [
+        'patch manifest',
+        { patch: { manifestDigest: APP_MANIFEST } },
+        'manifest digest',
+      ],
+      ['OCI index', { index: APP_MANIFEST }, 'manifest digest'],
+      ['patch image ID', { patch: { imageId: IMAGE_ID } }, 'image ID'],
+      ['OCI config', { config: IMAGE_ID }, 'image ID'],
+    ])('rejects a mismatched %s before staging', (_name, overrides, error) => {
+      const { prepare, stageBundle } = fixture(overrides)
+      expect(() => prepare('patches')).toThrow(error)
+      expect(stageBundle).not.toHaveBeenCalled()
+    })
+
+    it('forwards the matching patch to the deployment bundle', () => {
+      const { prepare, stageBundle } = fixture()
+      prepare('patches')
+      expect(stageBundle).toHaveBeenCalledWith(
+        expect.objectContaining({ vendorPatches: '/repo/patches' }),
+      )
+    })
+  })
+
   it('stages and archives the release-shaped bundle', () => {
     const execFileSync = vi.fn()
     const stageBundle = vi.fn(() => ({

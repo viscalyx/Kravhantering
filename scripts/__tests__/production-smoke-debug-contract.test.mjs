@@ -84,6 +84,17 @@ describe('production smoke debug contract', () => {
     ).toThrow('has expired')
   })
 
+  it('requires one available nginx candidate when the run pins a patch', () => {
+    const name = 'container-candidate-nginx'
+    const select = artifacts => selectRunArtifacts(artifacts, '123', ['nginx'])
+    expect(select([{ name }])).toEqual({ nginx: name })
+    expect(() => select([])).toThrow(
+      'container-candidate-nginx artifact (found 0)',
+    )
+    expect(() => select([{ name }, { name }])).toThrow('found 2')
+    expect(() => select([{ name, expired: true }])).toThrow('has expired')
+  })
+
   it('clears an incomplete downloaded artifact cache', () => {
     const artifactRoot = '/cache/run/artifacts'
     const requiredPaths = [

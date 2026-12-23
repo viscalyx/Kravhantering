@@ -42,14 +42,20 @@ export function parseDebugArgs(args) {
   return values
 }
 
-export function selectRunArtifacts(artifacts, runId) {
+export function selectRunArtifacts(
+  artifacts,
+  runId,
+  kinds = ['app-runtime', 'db-job', 'runtime'],
+) {
   const expectedNames = {
     'app-runtime': 'container-candidate-app-runtime',
     'db-job': 'container-candidate-db-job',
+    nginx: 'container-candidate-nginx',
     runtime: 'production-assembly-evidence',
   }
   const selected = {}
-  for (const [kind, name] of Object.entries(expectedNames)) {
+  for (const kind of kinds) {
+    const name = expectedNames[kind]
     const matches = artifacts.filter(artifact => artifact.name === name)
     if (matches.length !== 1) {
       throw new Error(

@@ -17,7 +17,7 @@ Prerequisites:
 - a Linux x86_64 host with x86-64-v3 CPU support, Docker, cgroup v2, and at
   least 10 GiB free;
 - Node.js, npm, `tar`, OpenSSL, and the repository dependencies already
-  installed;
+  installed, plus `jq` and GNU coreutils for patched nginx images;
 - GitHub CLI authenticated with access to the workflow run; and
 - an internet connection for the pinned vendor image pulls.
 
@@ -59,6 +59,12 @@ deployment scripts and Quadlet templates. This makes it useful for proving a
 fix without rebuilding the candidate application images.
 The selected run's production stack lock supplies the Linux AMD64 manifest
 digests and image IDs for nginx, SQL Server, and Keycloak.
+
+When the lock pins a patched nginx image, the debugger downloads
+`container-candidate-nginx` from the same run. It checks the staged manifest
+digest and image ID against the lock before it packages the patch. The debug
+host uses Skopeo to retrieve the pinned upstream layers. Runs that pin an
+upstream nginx image do not need an nginx candidate.
 
 1. The debugger builds a privileged Ubuntu 24.04 host from the digest in the
    [shared devcontainer base lock](../../containers/devcontainer-base/image.lock.json)

@@ -87,6 +87,41 @@ export function buildSmokeBundleInputs(values, options = {}) {
   }
 }
 
+export function patchedNginxService(stackLock) {
+  return stackLock.services?.find(
+    service =>
+      service.name === 'nginx' &&
+      service.image.startsWith('localhost/kravhantering/'),
+  )
+}
+
+function checkNginxPatch(service, directory, fsImpl) {
+  if (!directory) {
+    throw new Error('The patched nginx stack lock requires --vendor-patches.')
+  }
+  const read = file =>
+    JSON.parse(fsImpl.readFileSync(path.join(directory, 'nginx', file), 'utf8'))
+  const patch = read('image.lock.json')
+  const { manifests } = read('index.json')
+  const digest = digestFromImageId(service.manifestDigest)
+  if (
+    patch.manifestDigest !== digest ||
+    manifests.length !== 1 ||
+    manifests[0].digest !== digest
+  ) {
+    throw new Error(
+      'The nginx patch manifest digest differs from the stack lock.',
+    )
+  }
+  const manifest = read(`blobs/sha256/${digest.slice(7)}`)
+  if (
+    patch.imageId !== digestFromImageId(service.imageId) ||
+    manifest.config.digest !== service.imageId
+  ) {
+    throw new Error('The nginx patch image ID differs from the stack lock.')
+  }
+}
+
 export function prepareProductionSmokeBundle(values, options = {}) {
   const cwd = options.cwd ?? process.cwd()
   const fsImpl = options.fsImpl ?? fs
@@ -99,6 +134,10 @@ export function prepareProductionSmokeBundle(values, options = {}) {
   )
   const stackLockPath = path.resolve(cwd, values['stack-lock'])
   const stackLock = JSON.parse(fsImpl.readFileSync(stackLockPath, 'utf8'))
+  const nginx = patchedNginxService(stackLock)
+  const vendorPatches =
+    values['vendor-patches'] && path.resolve(cwd, values['vendor-patches'])
+  if (nginx) checkNginxPatch(nginx, vendorPatches, fsImpl)
   const { metadata, plan } = buildSmokeBundleInputs(values, {
     buildJsonPath,
     fsImpl,
@@ -113,7 +152,7 @@ export function prepareProductionSmokeBundle(values, options = {}) {
     plan,
     stackLock,
     stackLockPath,
-    vendorPatches: values['vendor-patches'],
+    vendorPatches,
   })
   const archivePath = path.join(outputDir, '..', result.archiveName)
   execFileSync(
