@@ -142,14 +142,21 @@ describe('development environment contract', () => {
       readWorkspaceFile('containers/kong/image.lock.json'),
     ) as { image: string; tag: string; manifestDigest: string }
     const expectedReference = `${lock.image}:${lock.tag}`
-    expect(readWorkspaceFile('containers/kong/Dockerfile')).toContain(
-      `FROM ${expectedReference}@${lock.manifestDigest}`,
+    const dockerfile = readWorkspaceFile('containers/kong/Dockerfile')
+    const stages = [...dockerfile.matchAll(/^[ \t]*FROM[ \t]+(\S+)/gimu)]
+    expect(stages.at(-1)?.[1]).toBe(
+      `${expectedReference}@${lock.manifestDigest}`,
     )
-    const topology = readWorkspaceFile(
-      'containers/hsa-mtls-topology/compose.yml',
-    )
-    expect(topology).toContain('image: localhost/kravhantering/kong:topology')
-    expect(topology).toContain('dockerfile: containers/kong/Dockerfile')
+
+    const { services } = parseYaml(
+      readWorkspaceFile('containers/hsa-mtls-topology/compose.yml'),
+    ) as { services: { kong: { image: string; build: unknown } } }
+    expect(services.kong.image).toBe('localhost/kravhantering/kong:topology')
+    expect(services.kong.build).toMatchObject({
+      context: '../..',
+      dockerfile: 'containers/kong/Dockerfile',
+    })
+
     const synchronizedPaths = [
       '.devcontainer/docker-compose.yml',
       '.devcontainer/elevated/docker-compose.yml',
