@@ -1878,7 +1878,12 @@ describe('trusted container release helpers', () => {
     expect(releaseEnv).toContain(
       'ghcr.io/viscalyx/kravhantering-app-runtime:replace-with-release-tag',
     )
-    for (const name of ['nginx', 'sqlserver', 'keycloak', 'kong']) {
+    for (const name of ['nginx', 'kong']) {
+      expect(releaseEnv).toContain(
+        `${name.toUpperCase()}_IMAGE_REF=localhost/kravhantering/${name}:replace-with-release-${name}-tag`,
+      )
+    }
+    for (const name of ['sqlserver', 'keycloak']) {
       const lock = JSON.parse(
         readWorkspaceFile(`containers/${name}/image.lock.json`),
       )

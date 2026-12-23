@@ -49,18 +49,11 @@ the helper upgrades only the listed packages from the public BaseOS and
 AppStream repositories and removes package-manager metadata. The hook is
 permanent; an empty list skips the upgrade.
 
-<!-- markdownlint-disable MD013 -->
-| Packages | Vulnerabilities | Fixed version | Advisory |
-| --- | --- | --- | --- |
-| `glibc`, `glibc-common`, `glibc-minimal-langpack` | CVE-2026-136270 | `2.39-147.el10_3.2` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:110775) |
-| `json-glib` | CVE-2026-120194 | `1.8.0-6.el10_3` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:104770) |
-| `libzstd` | CVE-2026-124851 | `1.5.5-9.el10_3.1` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:109203) |
-| `openssl-libs` | CVE-2026-107494, CVE-2026-124709 | `3.5.10-1.el10_3` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:111468) |
-| `sqlite-libs` | CVE-2026-119373, CVE-2026-119374, CVE-2026-119379, CVE-2026-119586 | `3.46.1-7.el10_3` | [Red Hat erratum](https://access.redhat.com/errata/RHSA-2026:104829) |
-<!-- markdownlint-enable MD013 -->
+The selected base already contains the fixed glibc, json-glib, libzstd,
+OpenSSL and SQLite packages. The update list is empty. Record the affected
+advisories and fixed RPM versions here when adding a package to the list.
 
-This table is the record for every list entry. Add a package to the list and
-this table when a fixable container finding affects an inherited base RPM and
+Add an entry when a fixable container finding affects an inherited base RPM and
 the fixed version is already in UBI 10 BaseOS or AppStream. A vendor advisory
 can precede public UBI package availability. Verify the installed RPM in the
 rebuilt images and require the completed-image vulnerability gate to pass
@@ -77,16 +70,8 @@ packages installed when they were built. Rebuild without cache when checking
 for newly published RPM fixes. Workload packages and the provisioner's locked
 toolchain remain the responsibility of their consuming Dockerfiles.
 
-The selected minimal base includes `openssl-libs-3.5.9-1.el10_3`, which also
-fixes [CVE-2026-84782](https://access.redhat.com/security/cve/CVE-2026-84782).
-It includes fixed curl, Brotli, PCRE2, certificate, and RPM cryptography
-packages, so these packages need no additional helper update. The base also
-includes the fixed `krb5-libs-1.21.3-11.el10_3.2` package from
-[the Red Hat Kerberos advisory](https://access.redhat.com/errata/RHSA-2026:99624).
-The shared helper upgrades the inherited OpenSSL library. The provisioner
-installs its locked OpenSSL 3.5.10 CLI and library packages from the public UBI
-10 BaseOS repository and skips the helper's OpenSSL upgrade. The container
-vulnerability policy evaluates the completed images.
+The provisioner pins its OpenSSL CLI and library together at 3.5.10 in its
+toolchain lock. The shared helper requires no special handling for this image.
 
 The helper removes the inherited development-only Nodemon RPM. Runtime images
 start Node.js directly and do not use this runner. Removing it also removes its

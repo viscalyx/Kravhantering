@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   normalizeServiceRecord,
+  readVendorService,
   SERVICE_FIELDS,
 } from './generate-stack-lock.mjs'
 
@@ -23,6 +24,9 @@ export const HSA_INTEGRATION_VENDOR_LOCKS = [
 const USAGE = `Usage:
   node scripts/containers/generate-hsa-integration-support-lock.mjs generate --hsa-person-lookup-adapter-manifest-digest <digest> --hsa-person-lookup-adapter-image-id <id> --hsa-mtls-provisioner-manifest-digest <digest> --hsa-mtls-provisioner-image-id <id> [options]
   node scripts/containers/generate-hsa-integration-support-lock.mjs check [--lock-file container-hsa-integration-support.lock.json]
+
+Generate and check options:
+  --vendor-patches <directory>  Use the staged kong security patch
 
 Generate options:
   --output <path>                                  Output lock file path
@@ -72,14 +76,8 @@ export function assertHsaIntegrationSupportLockSchema(
 }
 
 export function readHsaIntegrationVendorLocks(options = {}) {
-  const cwd = options.cwd ?? process.cwd()
-  const fsImpl = options.fsImpl ?? fs
   const lockFiles = options.lockFiles ?? HSA_INTEGRATION_VENDOR_LOCKS
-
-  return lockFiles.map(lockFile => {
-    const filePath = path.resolve(cwd, lockFile.path)
-    return normalizeServiceRecord(readJsonFile(filePath, fsImpl), lockFile.path)
-  })
+  return lockFiles.map(lockFile => readVendorService(lockFile, options, 'kong'))
 }
 
 function sameFieldSet(actual) {
@@ -278,7 +276,11 @@ export function createHsaIntegrationSupportLockFromCliOptions(options = {}) {
     releaseVersion,
     commitSha,
     generatedAt: cliOptions['generated-at'],
-    vendorLocks: readHsaIntegrationVendorLocks({ cwd, fsImpl }),
+    vendorLocks: readHsaIntegrationVendorLocks({
+      cwd,
+      fsImpl,
+      vendorPatches: cliOptions['vendor-patches'],
+    }),
     hsaPersonLookupAdapter: projectServiceOptions(
       'hsa-person-lookup-adapter',
       cliOptions,
@@ -335,7 +337,11 @@ export async function main(args, dependencies = {}) {
       const lock = readJsonFile(lockFile, fsImpl)
       checkHsaIntegrationSupportVendorLocks(
         lock,
-        readHsaIntegrationVendorLocks({ cwd, fsImpl }),
+        readHsaIntegrationVendorLocks({
+          cwd,
+          fsImpl,
+          vendorPatches: options['vendor-patches'],
+        }),
       )
       consoleObj.log(`Checked ${path.relative(cwd, lockFile)}`)
       return 0

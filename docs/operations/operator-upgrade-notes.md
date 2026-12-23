@@ -27,14 +27,23 @@ visibility rules, import, AI and MCP have separate limits. Check the largest sup
 flow after rollout. See the
 [request body limits](./capacity-management.md#json-request-body-limits).
 
+### Prepare the patched nginx image
+
+Install Skopeo on the connected preparation host. From the verified target
+deployment bundle, run `bin/kravhantering-prepare-vendor.sh nginx nginx.tar`
+and `podman load -i nginx.tar` before mirroring or exporting the image.
+The helper fetches the pinned vendor layers and adds the security layer
+from the bundle. Use the resulting tag from `container-stack.lock.json`
+or its mirror and verify the image ID before switching traffic. Keep the
+previous image and bundle for rollback. The disconnected target needs
+only the prepared image. Repeat for Kong only for the test demo.
+
 ### Bundled Keycloak image update
 
-If you use the bundled identity provider, make the target release's Keycloak
-26.8.2-4 image available to the deployment host before rollout. Check whether
-any site-specific provider uses Guava to deserialize untrusted Java data.
-The security assessment assumes the standard providers and the system Java
-trust store. Review changes to either before rollout. After replacement,
-verify sign-in, token refresh, sign-out, and administrative access.
+If you use the bundled identity provider, prepare Keycloak 26.8.4-2 from
+the target release lock. Review any custom Java trust store against the
+updated system trust anchors. After replacement, verify sign-in, token
+refresh, sign-out and administrative access.
 
 ### Action log time filters
 

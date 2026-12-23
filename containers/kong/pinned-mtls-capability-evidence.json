@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-12-03",
+  "verifiedAt": "2026-12-23",
   "probe": "containers/kong/verify-pinned-mtls-capabilities.mjs",
   "image": "docker.io/kong/kong-gateway",
-  "version": "3.16.0.4",
-  "manifestDigest": "sha256:b6b583a30a82a87a5e63c07e84d5771d4510fea8c715492f392df3367117bfe5",
-  "imageId": "sha256:dadf6eb245d693fd64256021680892914fdc208fe372c5c8a6e7111044598c58",
+  "version": "3.17.0.0",
+  "manifestDigest": "sha256:456263ee328d31508e81abf62fa4af5a42e65ad87f8ca93ea7557d00992a99a1",
+  "imageId": "sha256:835be8c258d5b8ca0c43f7511950e077d96f0e1964d5c1042e152176fc79b0d8",
   "results": {
     "listenerDirectiveInjection": true,
     "downstreamClientChainRequired": true,

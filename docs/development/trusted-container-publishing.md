@@ -164,6 +164,26 @@ tag aliases for commit traceability. Preview releases use GitVersion's
 names strip SemVer build metadata from the first `+` onward. For example,
 `1.2.0-preview.4+Branch.main.Sha.abcdef` becomes `1.2.0-preview.4`.
 
+## Vendor package layers
+
+The upstream nginx and Kong locks select the Linux AMD64 base images. PR
+and trusted builds gate each complete patched OCI archive separately. Kong
+remains limited to the HSA test topology and demo. Release builds include
+the SBOM and policy decision alongside each patch in `vendor-patches/`.
+The signed deployment archive carries the config, manifest and one new
+package layer for each image. The upstream layers stay in the vendor registry.
+
+Generate and check the release locks with the same `--vendor-patches`
+directory. The service source records the immutable upstream reference.
+The service image ID, manifest digest and local tag identify the patched
+build. The connected preparation helper uses Skopeo to retrieve the base
+layers, checks the locked manifest and reconstructs the OCI archive without
+running a package manager. Smoke tests exercise this path before promotion.
+
+When the vendor includes a fix, remove the redundant package pins and repeat
+the gate and runtime checks. When the last patch for a service goes away,
+restore direct pulls for that service throughout assembly and smoke tests.
+
 ## Vulnerability Promotion Policy
 
 Fixable High and Critical Grype findings block promotion unless an exact,

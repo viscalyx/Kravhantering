@@ -279,9 +279,29 @@ jobs:
             --output tmp/container-release-artifacts/metadata/release-metadata.json \
             --github-env "${GITHUB_ENV}"
 
+      - name: Build and gate vendor package layers
+        run: |
+          set -euo pipefail
+          root=tmp/container-release-artifacts
+          for name in nginx kong; do
+            archive="$root/candidates/$name.oci.tar"
+            metadata="$root/metadata/$name-buildx.json"
+            evidence="$root/vendor-evidence/$name"
+            docker buildx build --file "containers/$name/Dockerfile" \
+              --platform linux/amd64 --provenance=false --metadata-file "$metadata" \
+              --output "type=oci,dest=$archive" .
+            npm run container:vulnerability:check -- --scope release \
+              --candidate "$name" --archive "$archive" \
+              --manifest-digest "$(jq -er '."containerimage.digest"' "$metadata")" \
+              --output "$evidence"
+            scripts/containers/stage-vendor-patch.sh "$name" "$archive" "$metadata" "$root/vendor-patches"
+            cp "$evidence/sbom/$name.spdx.json" "$evidence/metadata/vulnerability-policy-decision.json" \
+              "$root/vendor-patches/$name/"
+          done
+
       - name: Generate release stack lock
         run: |
-          node scripts/containers/generate-stack-lock.mjs generate \
+          node scripts/containers/generate-stack-lock.mjs generate --vendor-patches tmp/container-release-artifacts/vendor-patches \
             --release-version "${RELEASE_VERSION}" \
             --commit-sha "${GITHUB_SHA}" \
             --app-image "${APP_RUNTIME_IMAGE}" \
@@ -294,11 +314,11 @@ jobs:
             --db-job-manifest-digest "${DB_JOB_MANIFEST_DIGEST}" \
             --db-job-image-id "${DB_JOB_IMAGE_ID}" \
             --db-job-source ghcr-release
-          node scripts/containers/generate-stack-lock.mjs check
+          node scripts/containers/generate-stack-lock.mjs check --vendor-patches tmp/container-release-artifacts/vendor-patches
 
       - name: Generate release HSA integration support lock
         run: |
-          node scripts/containers/generate-hsa-integration-support-lock.mjs generate \
+          node scripts/containers/generate-hsa-integration-support-lock.mjs generate --vendor-patches tmp/container-release-artifacts/vendor-patches \
             --release-version "${RELEASE_VERSION}" \
             --commit-sha "${GITHUB_SHA}" \
             --hsa-person-lookup-adapter-image "${HSA_PERSON_LOOKUP_ADAPTER_IMAGE}" \
@@ -311,7 +331,7 @@ jobs:
             --hsa-mtls-provisioner-manifest-digest "${HSA_MTLS_PROVISIONER_MANIFEST_DIGEST}" \
             --hsa-mtls-provisioner-image-id "${HSA_MTLS_PROVISIONER_IMAGE_ID}" \
             --hsa-mtls-provisioner-source ghcr-release
-          node scripts/containers/generate-hsa-integration-support-lock.mjs check
+          node scripts/containers/generate-hsa-integration-support-lock.mjs check --vendor-patches tmp/container-release-artifacts/vendor-patches
 
       - name: Generate release test support lock
         run: |
@@ -346,6 +366,7 @@ jobs:
             --hsa-integration-support-lock container-hsa-integration-support.lock.json \
             --test-support-lock container-test-support.lock.json \
             --build-json public/build.json \
+            --vendor-patches tmp/container-release-artifacts/vendor-patches \
             --sbom-dir tmp/container-release-artifacts/sbom \
             --output-dir tmp/container-release-artifacts/deployment
 
@@ -570,6 +591,7 @@ jobs:
             --test-support-lock container-test-support.lock.json \
             --build-json public/build.json \
             --hashes hashes.sha256 \
+            --vendor-patches tmp/container-release-artifacts/vendor-patches \
             --sbom-dir tmp/container-release-artifacts/sbom \
             --output-dir tmp/container-release-artifacts/deployment
 
@@ -882,6 +904,7 @@ jobs:
           path: |
             tmp/container-release-artifacts/metadata/
             tmp/container-release-artifacts/reports/
+            tmp/container-release-artifacts/vendor-evidence/
             tmp/container-release-artifacts/sbom/
             tmp/container-release-artifacts/release-notes.md
           if-no-files-found: warn

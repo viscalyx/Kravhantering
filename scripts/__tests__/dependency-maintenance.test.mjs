@@ -574,10 +574,25 @@ describe('dependency maintenance policy', () => {
     expect(validateDependencyMaintenance(root)).toEqual([])
   })
 
+  it.each(['nginx', 'kong'])('rejects a stale %s patch base', name => {
+    const root = fixture()
+    const dockerfile = `containers/${name}/Dockerfile`
+    const original = fs.readFileSync(path.join(root, dockerfile), 'utf8')
+    write(root, dockerfile, original.replace(/@sha256:[a-f0-9]{64}/u, ''))
+    expect(validateDependencyMaintenance(root)).toEqual([
+      expect.stringContaining(
+        `Docker input "${dockerfile}" must use locked base`,
+      ),
+    ])
+  })
+
   it('does not apply the development lock policy to production-only locks', () => {
     const root = fixture()
     const lockPath = 'containers/nginx/image.lock.json'
     const lock = JSON.parse(fs.readFileSync(path.join(root, lockPath)))
+    const dockerfile = 'containers/nginx/Dockerfile'
+    const original = fs.readFileSync(path.join(root, dockerfile), 'utf8')
+    write(root, dockerfile, original.replace(lock.tag, 'latest'))
     lock.tag = 'latest'
     write(root, lockPath, `${JSON.stringify(lock, null, 2)}\n`)
 

@@ -137,16 +137,22 @@ describe('development environment contract', () => {
     }
   })
 
-  it('keeps every Kong test-support tag aligned with its canonical lock', () => {
+  it('aligns Kong development tags and the patched topology base with the lock', () => {
     const lock = JSON.parse(
       readWorkspaceFile('containers/kong/image.lock.json'),
-    ) as { image: string; tag: string }
+    ) as { image: string; tag: string; manifestDigest: string }
     const expectedReference = `${lock.image}:${lock.tag}`
+    expect(readWorkspaceFile('containers/kong/Dockerfile')).toContain(
+      `FROM ${expectedReference}@${lock.manifestDigest}`,
+    )
+    const topology = readWorkspaceFile(
+      'containers/hsa-mtls-topology/compose.yml',
+    )
+    expect(topology).toContain('image: localhost/kravhantering/kong:topology')
+    expect(topology).toContain('dockerfile: containers/kong/Dockerfile')
     const synchronizedPaths = [
       '.devcontainer/docker-compose.yml',
       '.devcontainer/elevated/docker-compose.yml',
-      'containers/hsa-mtls-topology/compose.yml',
-      'containers/production/env/release.env.template',
       'scripts/azure-dev/templates/quadlet/krav-kong.container',
     ] as const
 

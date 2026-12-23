@@ -2,8 +2,8 @@
   "name": "keycloak",
   "role": "identity-provider",
   "image": "quay.io/keycloak/keycloak",
-  "tag": "26.8.2-4",
-  "manifestDigest": "sha256:410dba713cf9941eb26caf66ab3e382d7a5600b478906f476345503432cfaa51",
-  "imageId": "sha256:606f606a94c0183c056f491c1c29c14295d5d852fc83160d5f86df39c8594971",
+  "tag": "26.8.4-2",
+  "manifestDigest": "sha256:0e7db0ed311b10b5e379c6a6315a6c107b05e58e4b2eeb3ee551a9d2c8400f4f",
+  "imageId": "sha256:a9a9f9809a5131a7c115ef7edbdbe94adda9ecf268c3585d605d7eeab03b47c0",
   "source": "https://quay.io/repository/keycloak/keycloak"
 }
