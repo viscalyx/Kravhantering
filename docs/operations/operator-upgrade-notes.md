@@ -13,6 +13,10 @@ changes.
 
 ## Unreleased
 
+
+
+## v0.10.1 - 2026-12-24
+
 ### Runtime diagnostic tools
 
 After you deploy the new release images, you can use curl and RPM again in
