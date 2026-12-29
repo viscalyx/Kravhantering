@@ -11,12 +11,20 @@ If the user passes a ticket reference, fetch it (and its spec, if any) from the 
 Call the Skill tool with "tdd" where possible, at pre-agreed seams.
 
 Run typechecking regularly, single unit test files regularly.
-Run integration tests at the end. Call the Skill tool with
-"select-integration-tests" before integration runs and after changes to
-determine required tests and verification status. After the selected runs
-complete, call the Skill tool with "select-integration-tests" again with
-their results to update verification evidence before reporting completion,
-even when no code changes were made.
+
+Follow the project's integration test workflow.
+
+- For local runs, use `select-integration-tests` when available to identify
+  required tests and reassess prior results after changes and before each run.
+  Otherwise, select tests using the project's guidance and the affected behavior.
+  Run the selected tests at the end. If you used the skill, pass it the results
+  to update verification evidence, even if no code changed.
+- If integration tests can run only in CI, check the project's CI configuration
+  for supported triggers. Name the workflow and target branch or commit.
+  Explain how you would start the run, such as by pushing a branch, opening
+  or updating a pull request, or triggering the workflow manually. Include
+  any required push. Ask whether the user wants you to take those steps or
+  prefers to run CI themselves. Act only with their approval.
 
 Once done, commit your work to the current branch.
 
