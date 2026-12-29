@@ -254,11 +254,27 @@ describe('container image contract', () => {
     }
   })
 
+  it.each(['', 'elevated/'])(
+    'lets Codex replace credentials in a persistent home in .devcontainer/%s',
+    profile => {
+      const { services, volumes } = parseYaml(
+        readWorkspaceFile(`.devcontainer/${profile}docker-compose.yml`),
+      ) as {
+        services: { app: { volumes: (string | { target: string })[] } }
+        volumes: Record<string, unknown>
+      }
+      const home = '/home/vscode/.codex'
+      const targets = services.app.volumes.map(mount =>
+        typeof mount === 'string' ? mount.split(':')[1] : mount.target,
+      )
+
+      expect(volumes).toHaveProperty('codex-home')
+      expect(services.app.volumes).toContain(`codex-home:${home}`)
+      expect(targets).not.toContain(`${home}/auth.json`)
+    },
+  )
+
   it('starts the shared Codex app-server before devcontainer terminals are used', () => {
-    const dockerfile = readWorkspaceFile('.devcontainer/Dockerfile')
-
-    expect(dockerfile).toContain('CODEX_HOME=/home/vscode/.codex')
-
     for (const relativePath of [
       '.devcontainer/devcontainer.json',
       '.devcontainer/elevated/devcontainer.json',

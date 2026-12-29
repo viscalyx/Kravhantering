@@ -58,16 +58,26 @@ values.
 ## Codex CLI
 
 Both devcontainer profiles install the Codex CLI for the `vscode` user.
-After changes to the container tooling, rebuild the devcontainer and verify
-the installation inside it:
+If sign-in completes but Codex cannot save credentials locally, check whether
+`mountpoint ~/.codex/auth.json` reports a mount point. A file mount prevents
+Codex from replacing its credentials. Save any development database changes
+you need before running **Dev Containers: Rebuild Container** in VS Code.
+The startup hook resets the development database.
+
+Sign in once per profile from a terminal inside the container, then verify
+the login:
 
 ```bash
 codex --version
 codex app-server daemon version
+codex login
+codex login status
 ```
 
-Codex keeps configuration, authentication, sessions, skills, and plugins under
-`/home/vscode/.codex`. On every creation or rebuild, both profiles merge
+Each profile keeps its own `/home/vscode/.codex` in a Docker volume named
+`codex-home`. The login survives rebuilds and stays separate from the host
+login. Sessions, skills, plugins, and rules still use host directories.
+On every creation or rebuild, both profiles merge
 `.devcontainer/codex-config.toml` into `config.toml` with the trust and
 permission settings required inside the devcontainer. The merge preserves
 unrelated personal settings. Shared project defaults, including the model,
