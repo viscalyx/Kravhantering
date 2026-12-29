@@ -21,7 +21,8 @@ services:
       # Persistent npm cache for faster installs across rebuilds (commented out - not needed for infrequent rebuilds)
       # - npm-cache:/home/vscode/.npm
 
-      # Persist SQLite state/logs within the default Codex HOME
+      # Codex must be able to rename a new auth.json over the previous one.
+      - codex-home:/home/vscode/.codex
       - type: volume
         source: codex-state
         target: /home/vscode/.codex/sqlite
@@ -39,11 +40,6 @@ services:
       - type: bind
         source: ${HOME}/.codex/rules
         target: /home/vscode/.codex/rules
-
-      # Re-use auth file from host
-      - type: bind
-        source: ${HOME}/.codex/auth.json
-        target: /home/vscode/.codex/auth.json
 
       # Persist Claude Code sign-in, settings, and history across rebuilds
       - claude-state:/home/vscode/.claude
@@ -289,6 +285,7 @@ services:
 
 volumes:
   sqlserver-elevated-devcontainer-data:
+  codex-home:
   codex-tmp:
   codex-state:
   claude-state:

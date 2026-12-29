@@ -24,11 +24,10 @@ and local port forwarding as described in step 4.
 - Both profiles initialize missing `.env` files using the repository's
   development defaults. For local overrides, follow the
   [devcontainer configuration instructions](./devcontainer-developer-workflow.md#configurations).
-- Both Compose profiles bind-mount `${HOME}/.codex/auth.json` and several
-  host directories. These paths refer to the Docker host, not your local
-  computer. A fresh Codespace does not inherit your workstation files;
-  review these mounts for the cloud host before building. Do not commit
-  credentials to make a mount available.
+- Both profiles mount Codex sessions, plugins, skills, and rules from the
+  Docker host. A fresh Codespace does not inherit your workstation files.
+  To use Codex, [sign in inside the container](./devcontainer-developer-workflow.md#codex-cli).
+  Credentials stay in the profile's Docker volume.
 
 If creation fails, inspect the build log for missing environment variables
 or mount sources. GitHub's
