@@ -1,0 +1,9 @@
+interface:
+  display_name: "Publish Review Replies"
+  short_description: "Ask about pushing changes before posting PR replies"
+  default_prompt: >-
+    Use $publish-review-replies for this session's PR. First ask whether
+    to commit and push any pending changes. Then post each suggested
+    reply from address-review-comments in its original thread.
+policy:
+  allow_implicit_invocation: false
